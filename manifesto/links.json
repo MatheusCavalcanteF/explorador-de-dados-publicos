@@ -1,5 +1,5 @@
 {
- "conferido_em": "2026-11-22T07:33:38Z",
+ "conferido_em": "2026-11-29T08:00:45Z",
  "metricas": {
   "populacao_estimada": {
    "tabela": {
@@ -9,211 +9,75 @@
    },
    "amostra": [
     {
-     "codigo": "5002803",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/5002803/v/9324/p/2026",
-     "publicado": 5078,
+     "codigo": "2608255",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2608255/v/9324/p/2026",
+     "publicado": 12067,
      "status": 200,
-     "na_origem": 5078,
+     "na_origem": 12067,
      "ok": true
     },
     {
-     "codigo": "4103156",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4103156/v/9324/p/2026",
-     "publicado": 4083,
+     "codigo": "2111052",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2111052/v/9324/p/2026",
+     "publicado": 10078,
      "status": 200,
-     "na_origem": 4083,
+     "na_origem": 10078,
      "ok": true
     },
     {
-     "codigo": "3523404",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3523404/v/9324/p/2026",
-     "publicado": 127729,
+     "codigo": "3117306",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3117306/v/9324/p/2026",
+     "publicado": 30589,
      "status": 200,
-     "na_origem": 127729,
+     "na_origem": 30589,
      "ok": true
     },
     {
-     "codigo": "3109105",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3109105/v/9324/p/2026",
-     "publicado": 11176,
+     "codigo": "2604007",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2604007/v/9324/p/2026",
+     "publicado": 83727,
      "status": 200,
-     "na_origem": 11176,
+     "na_origem": 83727,
      "ok": true
     },
     {
-     "codigo": "2110237",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2110237/v/9324/p/2026",
-     "publicado": 10744,
+     "codigo": "3147956",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3147956/v/9324/p/2026",
+     "publicado": 4789,
      "status": 200,
-     "na_origem": 10744,
+     "na_origem": 4789,
      "ok": true
     },
     {
-     "codigo": "3549102",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3549102/v/9324/p/2026",
-     "publicado": 96365,
+     "codigo": "2802106",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2802106/v/9324/p/2026",
+     "publicado": 67136,
      "status": 200,
-     "na_origem": 96365,
+     "na_origem": 67136,
      "ok": true
     },
     {
-     "codigo": "4315503",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4315503/v/9324/p/2026",
-     "publicado": 15205,
+     "codigo": "4204707",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4204707/v/9324/p/2026",
+     "publicado": 11276,
      "status": 200,
-     "na_origem": 15205,
+     "na_origem": 11276,
      "ok": true
     },
     {
-     "codigo": "2501203",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2501203/v/9324/p/2026",
-     "publicado": 7473,
+     "codigo": "3301108",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3301108/v/9324/p/2026",
+     "publicado": 20023,
      "status": 200,
-     "na_origem": 7473,
+     "na_origem": 20023,
      "ok": true
     },
     {
-     "codigo": "3160900",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3160900/v/9324/p/2026",
-     "publicado": 4189,
+     "codigo": "1600600",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/1600600/v/9324/p/2026",
+     "publicado": 119224,
      "status": 200,
-     "na_origem": 4189,
-     "ok": true
-    },
-    {
-     "codigo": "3519204",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3519204/v/9324/p/2026",
-     "publicado": 6189,
-     "status": 200,
-     "na_origem": 6189,
-     "ok": true
-    },
-    {
-     "codigo": "5219753",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/5219753/v/9324/p/2026",
-     "publicado": 75814,
-     "status": 200,
-     "na_origem": 75814,
-     "ok": true
-    },
-    {
-     "codigo": "2206357",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2206357/v/9324/p/2026",
-     "publicado": 6719,
-     "status": 200,
-     "na_origem": 6719,
-     "ok": true
-    },
-    {
-     "codigo": "2930303",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2930303/v/9324/p/2026",
-     "publicado": 17558,
-     "status": 200,
-     "na_origem": 17558,
-     "ok": true
-    },
-    {
-     "codigo": "5002209",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/5002209/v/9324/p/2026",
-     "publicado": 25294,
-     "status": 200,
-     "na_origem": 25294,
-     "ok": true
-    },
-    {
-     "codigo": "4302204",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4302204/v/9324/p/2026",
-     "publicado": 7129,
-     "status": 200,
-     "na_origem": 7129,
-     "ok": true
-    },
-    {
-     "codigo": "4320677",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4320677/v/9324/p/2026",
-     "publicado": 8684,
-     "status": 200,
-     "na_origem": 8684,
-     "ok": true
-    },
-    {
-     "codigo": "3137908",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3137908/v/9324/p/2026",
-     "publicado": 3201,
-     "status": 200,
-     "na_origem": 3201,
-     "ok": true
-    },
-    {
-     "codigo": "4306551",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4306551/v/9324/p/2026",
-     "publicado": 2617,
-     "status": 200,
-     "na_origem": 2617,
-     "ok": true
-    },
-    {
-     "codigo": "2702405",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2702405/v/9324/p/2026",
-     "publicado": 52858,
-     "status": 200,
-     "na_origem": 52858,
-     "ok": true
-    },
-    {
-     "codigo": "2915700",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2915700/v/9324/p/2026",
-     "publicado": 7158,
-     "status": 200,
-     "na_origem": 7158,
-     "ok": true
-    },
-    {
-     "codigo": "3506201",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3506201/v/9324/p/2026",
-     "publicado": 2638,
-     "status": 200,
-     "na_origem": 2638,
-     "ok": true
-    },
-    {
-     "codigo": "3101805",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3101805/v/9324/p/2026",
-     "publicado": 7009,
-     "status": 200,
-     "na_origem": 7009,
-     "ok": true
-    },
-    {
-     "codigo": "5107297",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/5107297/v/9324/p/2026",
-     "publicado": 2653,
-     "status": 200,
-     "na_origem": 2653,
-     "ok": true
-    },
-    {
-     "codigo": "2927804",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2927804/v/9324/p/2026",
-     "publicado": 4612,
-     "status": 200,
-     "na_origem": 4612,
-     "ok": true
-    },
-    {
-     "codigo": "3111507",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3111507/v/9324/p/2026",
-     "publicado": 13020,
-     "status": 200,
-     "na_origem": 13020,
-     "ok": true
-    },
-    {
-     "codigo": "5207535",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/5207535/v/9324/p/2026",
-     "publicado": 7169,
-     "status": 200,
-     "na_origem": 7169,
+     "na_origem": 119224,
      "ok": true
     },
     {
@@ -225,27 +89,163 @@
      "ok": true
     },
     {
-     "codigo": "4201802",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4201802/v/9324/p/2026",
-     "publicado": 3263,
+     "codigo": "4201604",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4201604/v/9324/p/2026",
+     "publicado": 3640,
      "status": 200,
-     "na_origem": 3263,
+     "na_origem": 3640,
      "ok": true
     },
     {
-     "codigo": "4105706",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4105706/v/9324/p/2026",
-     "publicado": 14699,
+     "codigo": "4304903",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4304903/v/9324/p/2026",
+     "publicado": 9698,
      "status": 200,
-     "na_origem": 14699,
+     "na_origem": 9698,
      "ok": true
     },
     {
-     "codigo": "2100501",
-     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2100501/v/9324/p/2026",
-     "publicado": 11401,
+     "codigo": "3142304",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3142304/v/9324/p/2026",
+     "publicado": 5340,
      "status": 200,
-     "na_origem": 11401,
+     "na_origem": 5340,
+     "ok": true
+    },
+    {
+     "codigo": "2508109",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2508109/v/9324/p/2026",
+     "publicado": 4476,
+     "status": 200,
+     "na_origem": 4476,
+     "ok": true
+    },
+    {
+     "codigo": "3170305",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3170305/v/9324/p/2026",
+     "publicado": 2743,
+     "status": 200,
+     "na_origem": 2743,
+     "ok": true
+    },
+    {
+     "codigo": "4211207",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4211207/v/9324/p/2026",
+     "publicado": 19708,
+     "status": 200,
+     "na_origem": 19708,
+     "ok": true
+    },
+    {
+     "codigo": "5004809",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/5004809/v/9324/p/2026",
+     "publicado": 8472,
+     "status": 200,
+     "na_origem": 8472,
+     "ok": true
+    },
+    {
+     "codigo": "3513702",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3513702/v/9324/p/2026",
+     "publicado": 32685,
+     "status": 200,
+     "na_origem": 32685,
+     "ok": true
+    },
+    {
+     "codigo": "5201108",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/5201108/v/9324/p/2026",
+     "publicado": 424647,
+     "status": 200,
+     "na_origem": 424647,
+     "ok": true
+    },
+    {
+     "codigo": "3203304",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3203304/v/9324/p/2026",
+     "publicado": 13090,
+     "status": 200,
+     "na_origem": 13090,
+     "ok": true
+    },
+    {
+     "codigo": "3165008",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3165008/v/9324/p/2026",
+     "publicado": 11598,
+     "status": 200,
+     "na_origem": 11598,
+     "ok": true
+    },
+    {
+     "codigo": "4309506",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4309506/v/9324/p/2026",
+     "publicado": 7547,
+     "status": 200,
+     "na_origem": 7547,
+     "ok": true
+    },
+    {
+     "codigo": "3117504",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3117504/v/9324/p/2026",
+     "publicado": 24846,
+     "status": 200,
+     "na_origem": 24846,
+     "ok": true
+    },
+    {
+     "codigo": "3101805",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3101805/v/9324/p/2026",
+     "publicado": 7009,
+     "status": 200,
+     "na_origem": 7009,
+     "ok": true
+    },
+    {
+     "codigo": "3543303",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3543303/v/9324/p/2026",
+     "publicado": 119023,
+     "status": 200,
+     "na_origem": 119023,
+     "ok": true
+    },
+    {
+     "codigo": "2208403",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2208403/v/9324/p/2026",
+     "publicado": 68076,
+     "status": 200,
+     "na_origem": 68076,
+     "ok": true
+    },
+    {
+     "codigo": "4312351",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/4312351/v/9324/p/2026",
+     "publicado": 1530,
+     "status": 200,
+     "na_origem": 1530,
+     "ok": true
+    },
+    {
+     "codigo": "2705507",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/2705507/v/9324/p/2026",
+     "publicado": 25923,
+     "status": 200,
+     "na_origem": 25923,
+     "ok": true
+    },
+    {
+     "codigo": "3163508",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/3163508/v/9324/p/2026",
+     "publicado": 6267,
+     "status": 200,
+     "na_origem": 6267,
+     "ok": true
+    },
+    {
+     "codigo": "1503903",
+     "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/1503903/v/9324/p/2026",
+     "publicado": 54546,
+     "status": 200,
+     "na_origem": 54546,
      "ok": true
     }
    ]
@@ -258,243 +258,243 @@
    },
    "amostra": [
     {
-     "codigo": "1300508",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/1300508/v/93/p/2022",
-     "publicado": 31051,
+     "codigo": "2104552",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2104552/v/93/p/2022",
+     "publicado": 18411,
      "status": 200,
-     "na_origem": 31051,
+     "na_origem": 18411,
      "ok": true
     },
     {
-     "codigo": "2802601",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2802601/v/93/p/2022",
-     "publicado": 5834,
+     "codigo": "4306700",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4306700/v/93/p/2022",
+     "publicado": 3079,
      "status": 200,
-     "na_origem": 5834,
+     "na_origem": 3079,
      "ok": true
     },
     {
-     "codigo": "5107859",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/5107859/v/93/p/2022",
-     "publicado": 13621,
+     "codigo": "1506195",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/1506195/v/93/p/2022",
+     "publicado": 35769,
      "status": 200,
-     "na_origem": 13621,
+     "na_origem": 35769,
      "ok": true
     },
     {
-     "codigo": "1301209",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/1301209/v/93/p/2022",
-     "publicado": 70616,
+     "codigo": "2407609",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2407609/v/93/p/2022",
+     "publicado": 4274,
      "status": 200,
-     "na_origem": 70616,
+     "na_origem": 4274,
      "ok": true
     },
     {
-     "codigo": "2913606",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2913606/v/93/p/2022",
-     "publicado": 178649,
+     "codigo": "2910107",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2910107/v/93/p/2022",
+     "publicado": 11884,
      "status": 200,
-     "na_origem": 178649,
+     "na_origem": 11884,
      "ok": true
     },
     {
-     "codigo": "2101608",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2101608/v/93/p/2022",
-     "publicado": 84532,
+     "codigo": "2400802",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2400802/v/93/p/2022",
+     "publicado": 11632,
      "status": 200,
-     "na_origem": 84532,
+     "na_origem": 11632,
      "ok": true
     },
     {
-     "codigo": "5204102",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/5204102/v/93/p/2022",
-     "publicado": 11513,
+     "codigo": "2608404",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2608404/v/93/p/2022",
+     "publicado": 13648,
      "status": 200,
-     "na_origem": 11513,
+     "na_origem": 13648,
      "ok": true
     },
     {
-     "codigo": "5212303",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/5212303/v/93/p/2022",
-     "publicado": 8745,
+     "codigo": "2304400",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2304400/v/93/p/2022",
+     "publicado": 2428708,
      "status": 200,
-     "na_origem": 8745,
+     "na_origem": 2428708,
      "ok": true
     },
     {
-     "codigo": "2807105",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2807105/v/93/p/2022",
-     "publicado": 42578,
+     "codigo": "3506300",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3506300/v/93/p/2022",
+     "publicado": 11607,
      "status": 200,
-     "na_origem": 42578,
+     "na_origem": 11607,
      "ok": true
     },
     {
-     "codigo": "3512902",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3512902/v/93/p/2022",
-     "publicado": 8719,
+     "codigo": "4112108",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4112108/v/93/p/2022",
+     "publicado": 21408,
      "status": 200,
-     "na_origem": 8719,
+     "na_origem": 21408,
      "ok": true
     },
     {
-     "codigo": "5209101",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/5209101/v/93/p/2022",
-     "publicado": 35664,
+     "codigo": "2614709",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2614709/v/93/p/2022",
+     "publicado": 13738,
      "status": 200,
-     "na_origem": 35664,
+     "na_origem": 13738,
      "ok": true
     },
     {
-     "codigo": "4202875",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4202875/v/93/p/2022",
-     "publicado": 2489,
+     "codigo": "2407500",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2407500/v/93/p/2022",
+     "publicado": 10255,
      "status": 200,
-     "na_origem": 2489,
+     "na_origem": 10255,
      "ok": true
     },
     {
-     "codigo": "4310108",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4310108/v/93/p/2022",
-     "publicado": 32808,
+     "codigo": "3127305",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3127305/v/93/p/2022",
+     "publicado": 6222,
      "status": 200,
-     "na_origem": 32808,
+     "na_origem": 6222,
      "ok": true
     },
     {
-     "codigo": "3557006",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3557006/v/93/p/2022",
-     "publicado": 127923,
+     "codigo": "4319752",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4319752/v/93/p/2022",
+     "publicado": 2251,
      "status": 200,
-     "na_origem": 127923,
+     "na_origem": 2251,
      "ok": true
     },
     {
-     "codigo": "2104404",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2104404/v/93/p/2022",
-     "publicado": 17206,
+     "codigo": "3502200",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3502200/v/93/p/2022",
+     "publicado": 24022,
      "status": 200,
-     "na_origem": 17206,
+     "na_origem": 24022,
      "ok": true
     },
     {
-     "codigo": "3523206",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3523206/v/93/p/2022",
-     "publicado": 44438,
+     "codigo": "4104055",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4104055/v/93/p/2022",
+     "publicado": 4027,
      "status": 200,
-     "na_origem": 44438,
+     "na_origem": 4027,
      "ok": true
     },
     {
-     "codigo": "3116159",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3116159/v/93/p/2022",
-     "publicado": 12355,
+     "codigo": "2905602",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2905602/v/93/p/2022",
+     "publicado": 22579,
      "status": 200,
-     "na_origem": 12355,
+     "na_origem": 22579,
      "ok": true
     },
     {
-     "codigo": "4316477",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4316477/v/93/p/2022",
-     "publicado": 2877,
+     "codigo": "3202306",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3202306/v/93/p/2022",
+     "publicado": 29358,
      "status": 200,
-     "na_origem": 2877,
+     "na_origem": 29358,
      "ok": true
     },
     {
-     "codigo": "4205100",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4205100/v/93/p/2022",
-     "publicado": 4221,
+     "codigo": "2907558",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2907558/v/93/p/2022",
+     "publicado": 8841,
      "status": 200,
-     "na_origem": 4221,
+     "na_origem": 8841,
      "ok": true
     },
     {
-     "codigo": "2111409",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2111409/v/93/p/2022",
-     "publicado": 17818,
+     "codigo": "3529609",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3529609/v/93/p/2022",
+     "publicado": 4572,
      "status": 200,
-     "na_origem": 17818,
+     "na_origem": 4572,
      "ok": true
     },
     {
-     "codigo": "2922656",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2922656/v/93/p/2022",
-     "publicado": 18523,
+     "codigo": "2615300",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2615300/v/93/p/2022",
+     "publicado": 46147,
      "status": 200,
-     "na_origem": 18523,
+     "na_origem": 46147,
      "ok": true
     },
     {
-     "codigo": "2105609",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2105609/v/93/p/2022",
-     "publicado": 14924,
+     "codigo": "3136108",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3136108/v/93/p/2022",
+     "publicado": 4329,
      "status": 200,
-     "na_origem": 14924,
+     "na_origem": 4329,
      "ok": true
     },
     {
-     "codigo": "2513901",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2513901/v/93/p/2022",
-     "publicado": 32235,
+     "codigo": "3555356",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3555356/v/93/p/2022",
+     "publicado": 5365,
      "status": 200,
-     "na_origem": 32235,
+     "na_origem": 5365,
      "ok": true
     },
     {
-     "codigo": "3151404",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3151404/v/93/p/2022",
-     "publicado": 26685,
+     "codigo": "1200427",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/1200427/v/93/p/2022",
+     "publicado": 14938,
      "status": 200,
-     "na_origem": 26685,
+     "na_origem": 14938,
      "ok": true
     },
     {
-     "codigo": "3530904",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3530904/v/93/p/2022",
-     "publicado": 3722,
+     "codigo": "3508108",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3508108/v/93/p/2022",
+     "publicado": 17210,
      "status": 200,
-     "na_origem": 3722,
+     "na_origem": 17210,
      "ok": true
     },
     {
-     "codigo": "4102703",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4102703/v/93/p/2022",
-     "publicado": 2814,
+     "codigo": "4302238",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4302238/v/93/p/2022",
+     "publicado": 2271,
      "status": 200,
-     "na_origem": 2814,
+     "na_origem": 2271,
      "ok": true
     },
     {
-     "codigo": "3508009",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3508009/v/93/p/2022",
-     "publicado": 20250,
+     "codigo": "2108306",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/2108306/v/93/p/2022",
+     "publicado": 32511,
      "status": 200,
-     "na_origem": 20250,
+     "na_origem": 32511,
      "ok": true
     },
     {
-     "codigo": "3156908",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3156908/v/93/p/2022",
-     "publicado": 26670,
+     "codigo": "4103701",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4103701/v/93/p/2022",
+     "publicado": 107208,
      "status": 200,
-     "na_origem": 26670,
+     "na_origem": 107208,
      "ok": true
     },
     {
-     "codigo": "3144656",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3144656/v/93/p/2022",
-     "publicado": 10588,
+     "codigo": "4219507",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4219507/v/93/p/2022",
+     "publicado": 51607,
      "status": 200,
-     "na_origem": 10588,
+     "na_origem": 51607,
      "ok": true
     },
     {
-     "codigo": "3160454",
-     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/3160454/v/93/p/2022",
-     "publicado": 6629,
+     "codigo": "4322376",
+     "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/4322376/v/93/p/2022",
+     "publicado": 1995,
      "status": 200,
-     "na_origem": 6629,
+     "na_origem": 1995,
      "ok": true
     }
    ]

@@ -1,15 +1,15 @@
-"""População estimada por município e ano: a série da tabela 6579 da SIDRA, do primeiro ano do catálogo em diante.
+"""População estimada por município e ano: série oficial do IBGE em ftp.ibge.gov.br, do primeiro ano do catálogo em diante.
 
-Os anos que a tabela tem saem dela mesma, num pedido no nível Brasil, que também traz o total do país em
-cada ano. Depois, cada ano é um pedido com todos os municípios, com a própria URL, o próprio hash e a
-própria data de coleta. Nada é suprimido: é um agregado oficial que o IBGE já publica, e o motivo fica no
-catálogo (bases.ibge_estimativa.supressao).
+Os anos disponíveis saem da listagem de pastas Estimativas_AAAA/ em ftp.ibge.gov.br/Estimativas_de_Populacao/.
+Cada ano lê a planilha .ods mais recente da pasta correspondente, com a própria URL, o próprio hash, a própria
+data de coleta e a conferência da soma dos municípios contra o total do Brasil da própria planilha. Nada é
+suprimido: é um agregado oficial que o IBGE já publica, e o motivo fica no catálogo (bases.ibge_estimativa.supressao).
 
 A série reprova (pipeline/isoladas.py) quando:
-- a tabela ganha um ano que o catálogo declara sem dado, ou perde um que ele espera;
-- o último ano da tabela não é o da estimativa que a página mostra, ou os valores dos dois diferem;
-- um valor não é contagem positiva nem o sinal de ausência "...", ou um município está fora da DTB;
-- a soma dos municípios difere do total do Brasil da própria tabela naquele ano;
+- a origem ganha um ano que o catálogo declara sem dado, ou perde um que ele espera;
+- o último ano disponível não é o da estimativa que a página mostra, ou os valores dos dois diferem;
+- um valor não é contagem positiva, ou um município está fora da DTB;
+- a soma dos municípios difere do total do Brasil da própria planilha (fora a exceção documentada de 2015);
 - uma passagem entre dois anos muda de patamar sem estar na lista de quebras do catálogo.
 
 A série tem quebras: o valor de depois não se compara com o de antes. Elas ficam no catálogo, com a ressalva
@@ -17,14 +17,14 @@ que a tela mostra, e cada linha do arquivo publicado diz desde que ano o valor �
 """
 from __future__ import annotations
 
-from . import ibge
+from . import ibge, ibge_ftp
 from .contrato import ErroDeContrato, sha256_valores
 
 CRUZAMENTO = "ibge_pop_ano"
 VARIAVEL = ibge.ESTIMATIVA["variavel"]
-URL_PERIODOS = f"https://apisidra.ibge.gov.br/values/t/{ibge.ESTIMATIVA['tabela']}/n1/all/v/{VARIAVEL}/p/all"
-URL_POR_ANO = ibge.URL_SIDRA.format(tabela=ibge.ESTIMATIVA["tabela"], variavel=VARIAVEL, periodo="{ano}")
-# "Valor não disponível" na SIDRA: o município ainda não existia, ou ainda não tinha estimativa.
+URL_PERIODOS = ibge_ftp.RAIZ_ESTIMATIVAS
+URL_POR_ANO = ibge_ftp.RAIZ_ESTIMATIVAS + ibge_ftp.PASTA_ESTIMATIVA
+# "Valor não disponível" na SIDRA: mantido para ler_sidra_com_ausencia.
 SINAL_DE_AUSENCIA = "..."
 ONDE = "População por ano"
 
@@ -71,7 +71,7 @@ def conferir_anos(na_tabela: list[int], anos: dict, periodo_da_estimativa: str) 
     ultimo = max(na_tabela)
     if str(ultimo) != periodo_da_estimativa:
         raise ErroDeContrato(f"{onde}: o último ano da tabela é {ultimo}, e a estimativa que a página mostra é de "
-                             f"{periodo_da_estimativa}. As duas respostas da SIDRA se contradizem.")
+                             f"{periodo_da_estimativa}. As duas leituras da origem se contradizem.")
     presentes = {a for a in na_tabela if a >= primeiro}
     apareceram = sorted(presentes & sem_dado)
     if apareceram:
@@ -108,33 +108,30 @@ def conferir_quebras(valores: dict[int, dict[str, int]], regra_da_serie: dict) -
             raise ErroDeContrato(
                 f"{ONDE}: de {antes} para {depois}, {mudaram} municípios mudam mais de {limite['variacao_anual_pct']}% ao "
                 f"ano, acima do máximo de {limite['municipios_max']} de uma passagem comum. Parece uma quebra de série "
-                f"que o catálogo não declara. Confira na SIDRA e, se for quebra, declare-a em "
+                f"que o catálogo não declara. Confira nas planilhas oficiais do IBGE e, se for quebra, declare-a em "
                 f"cruzamentos_da_origem.{CRUZAMENTO}.quebras, com a ressalva.")
     return passagens
 
 
 def coletar(regra_da_serie: dict, codigos: set[str], lista: str, periodo_da_estimativa: str,
             estimativa: dict[str, int], anterior: dict | None, pedir, coletado_em: str) -> dict:
-    """A série inteira, com um registro por ano: URL, data da coleta, hash da resposta e dos valores, desde
-    quando a coleta vê aqueles valores e o que mudou em relação à coleta anterior (`anterior`, do manifesto)."""
-    resposta = ibge.baixar(URL_PERIODOS, pedir, ONDE)
-    totais = ler_periodos(resposta.corpo)
-    anos = conferir_anos(sorted(totais), regra_da_serie["anos"], periodo_da_estimativa)
+    """A série inteira pelas planilhas oficiais em ftp.ibge.gov.br, com um registro por ano: URL da planilha .ods,
+    data da coleta, hash do arquivo e dos valores, desde quando a coleta vê aqueles valores e o que mudou em
+    relação à coleta anterior (`anterior`, do manifesto)."""
+    resposta = ibge_ftp.baixar(URL_PERIODOS, pedir, ONDE)
+    na_tabela = ibge_ftp.anos_da_listagem(resposta.corpo, ONDE)
+    anos = conferir_anos(na_tabela, regra_da_serie["anos"], periodo_da_estimativa)
     quebras = regra_da_serie.get("quebras") or []
     antes = (anterior or {}).get("anos") or {}
     valores: dict[int, dict[str, int]] = {}
     por_ano: dict[str, dict] = {}
     for ano in anos:
-        onde, url = f"{ONDE}, {ano}", URL_POR_ANO.format(ano=ano)
-        r = ibge.baixar(url, pedir, onde)
-        periodo, numeros, _ = ibge.ler_sidra_com_ausencia(r.corpo, VARIAVEL, onde, (SINAL_DE_AUSENCIA,))
-        if periodo != str(ano):
-            raise ErroDeContrato(f"{onde}: a resposta é do período {periodo}")
+        onde = f"{ONDE}, {ano}"
+        url = ibge_ftp.achar_planilha(ano, pedir, ONDE)
+        r = ibge_ftp.baixar(url, pedir, onde)
+        total_br, numeros = ibge_ftp.ler_estimativa(r.corpo, str(ano), onde)
         ausentes = ibge.conferir_cobertura(codigos, numeros, onde, lista, consequencia="")
-        soma = sum(numeros.values())
-        if soma != totais[ano]:
-            raise ErroDeContrato(f"{onde}: a soma dos municípios ({soma}) difere do total do Brasil da própria tabela "
-                                 f"({totais[ano]}).")
+        soma = ibge_ftp.conferir_soma_brasil(numeros, total_br, ano, onde)
         valores[ano] = numeros
         hash_valores, velho = sha256_valores(numeros), antes.get(str(ano)) or {}
         if not velho.get("sha256_valores"):
@@ -148,8 +145,8 @@ def coletar(regra_da_serie: dict, codigos: set[str], lista: str, periodo_da_esti
             "valores_desde": (velho.get("valores_desde") or velho["coletado_em"]) if relacao == "igual" else coletado_em}
     if valores[anos[-1]] != estimativa:
         raise ErroDeContrato(f"{ONDE}, {anos[-1]}: os valores da série diferem da estimativa que a página mostra, pedida "
-                             f"minutos antes. A SIDRA pode estar no meio de uma atualização.")
+                             f"minutos antes. A origem pode estar no meio de uma atualização.")
     return {"base": regra_da_serie["base"], "cruzamento": CRUZAMENTO, "coletado_em": coletado_em,
-            "periodos": ibge.origem(URL_PERIODOS, resposta, coletado_em) | {"na_tabela": sorted(totais)},
+            "periodos": ibge.origem(URL_PERIODOS, resposta, coletado_em) | {"na_tabela": na_tabela},
             "anos": por_ano, "passagens": conferir_quebras(valores, regra_da_serie),
             "valores": {str(ano): valores[ano] for ano in anos}}

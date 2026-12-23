@@ -21,10 +21,10 @@ def coleta(censo_origem="fonte"):
         {"codigo": "5101837", "nome": "Boa Esperança do Norte", "uf": "MT", "uf_nome": "Mato Grosso",
          "populacao_estimada": 5983, "populacao_censo": None},
     ]
-    comum = {"coletado_em": "2026-11-07T23:23:20Z", "bytes": 1508656, "origem": "fonte",
-             "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/last%201"}
-    censo = {**comum, "periodo": "2022", "sha256": HASH_CENSO, "bytes": 1447059, "origem": censo_origem,
-             "url": "https://apisidra.ibge.gov.br/values/t/4714/n6/all/v/93/p/2022"}
+    comum = {"coletado_em": "2026-11-07T23:23:20Z", "bytes": 212873, "origem": "fonte",
+             "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2026/POP2026_20261029.ods"}
+    censo = {**comum, "periodo": "2022", "sha256": HASH_CENSO, "bytes": 389120, "origem": censo_origem,
+             "url": "https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Populacao_e_domicilios_Primeiros_resultados/Resultados_da_2a_apuracao_20231027/CD2022_Populacao_Coletada_Imputada_e_Total_Municipio_e_UF_20231222.ods"}
     if censo_origem == "release":
         censo |= {"coletado_em": "2026-11-01T10:00:00Z", "conferido_com_a_fonte_em": "2026-11-07T23:23:20Z"}
     dtb = {"base": "ibge_dtb", "periodo": "2025", "data_base": "2025-12-31", "coletado_em": "2026-11-07T23:23:20Z",
@@ -50,9 +50,9 @@ def test_pagina_do_municipio_tem_numero_link_exato_e_coleta(construido):
     html = ler(construido, "municipio/3548500/index.html")
     assert "<h1 class=\"placa__nome\">Santos</h1>" in html
     assert '<data value="429528">429.528</data>' in html and '<data value="418608">418.608</data>' in html
-    assert "https://apisidra.ibge.gov.br/values/t/6579/n6/3548500/v/9324/p/2026" in html
-    assert "https://apisidra.ibge.gov.br/values/t/4714/n6/3548500/v/93/p/2022" in html
-    assert "https://sidra.ibge.gov.br/tabela/6579" in html
+    assert "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2026/POP2026_20261029.ods" in html
+    assert "CD2022_Populacao_Coletada_Imputada_e_Total_Municipio_e_UF_20231222.ods" in html
+    assert "https://ftp.ibge.gov.br/Estimativas_de_Populacao/" in html
     assert HASH_EST in html and HASH_CENSO in html
     # 23:23 UTC é 20:23 em Brasília
     assert "07/11/2026, 20:23 (Brasília)" in html
@@ -106,14 +106,17 @@ def test_censo_da_release_diz_de_onde_veio(tmp_path):
     assert "conferida de novo em 07/11/2026, 20:23 (Brasília), sem mudança" in html
 
 
-def conferido(codigo, publicado, ok=True, metrica="6579/n6/{}/v/9324/p/2026"):
-    """Um item da amostra como links.conferir grava: o link exato pedido e o valor publicado naquele dia."""
-    return {"codigo": codigo, "url": "https://apisidra.ibge.gov.br/values/t/" + metrica.format(codigo),
-            "publicado": publicado, "ok": ok}
+URL_EST = "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2026/POP2026_20261029.ods"
+URL_CENSO = "https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Populacao_e_domicilios_Primeiros_resultados/Resultados_da_2a_apuracao_20231027/CD2022_Populacao_Coletada_Imputada_e_Total_Municipio_e_UF_20231222.ods"
+
+
+def conferido(codigo, publicado, ok=True, url=URL_EST):
+    """Um item da amostra como links.conferir grava: a planilha oficial pedida e o valor publicado naquele dia."""
+    return {"codigo": codigo, "url": url, "publicado": publicado, "ok": ok}
 
 
 def links_conferidos(estimativa, censo=None):
-    censo = censo or [conferido("3548500", 418608, False, "4714/n6/{}/v/93/p/2022")]
+    censo = censo or [conferido("3548500", 418608, False, URL_CENSO)]
     return {"conferido_em": "2026-11-07T23:40:00Z", "metricas": {
         "populacao_estimada": {"tabela": {"ok": True}, "amostra": estimativa},
         "populacao_censo": {"tabela": {"ok": False}, "amostra": censo}}}
@@ -124,14 +127,15 @@ def test_painel_mostra_a_ultima_conferencia_dos_links(tmp_path):
     saida = tmp_path / "site"
     site.construir(coleta(), catalogo.carregar(), saida, links)
     html = ler(saida, "municipio/3548500/index.html")
-    assert "o link exato devolveu o valor publicado em 2 de 2 municípios sorteados" in html
+    assert "a planilha oficial devolveu o valor publicado em 2 de 2 municípios sorteados" in html
     assert "Este município estava na amostra e conferiu." in html
-    assert 'estado estado--falhou' in html and "a tabela não respondeu" in html
+    assert 'estado estado--falhou' in html and "a pasta oficial não respondeu" in html
 
 
 @pytest.mark.parametrize("amostra, motivo", [
     # A conferência usou a estimativa de 2025, e a página mostra a de 2026.
-    ([conferido("3548500", 429528, metrica="6579/n6/{}/v/9324/p/2025")], "foi feita com outro link ou outro período"),
+    ([conferido("3548500", 429528, url="https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/POP2025_20260828.ods")],
+     "foi feita com outro link ou outro período"),
     # O valor conferido não é o que a página mostra: o IBGE revisou depois.
     ([conferido("3548500", 429000), conferido("4206504", 22000)], "foi feita com valores diferentes"),
     # Formato antigo, sem o link nem o valor: não dá para saber o que foi conferido.
@@ -148,7 +152,7 @@ def test_conferencia_de_outro_periodo_ou_valor_fica_pendente(tmp_path, amostra, 
         assert f"Conferência pendente: a de 07/11/2026 {motivo}" in bloco
         assert "estado--ok" not in bloco and "devolveu o valor publicado" not in bloco and "conferiu" not in bloco
         # A outra métrica, conferida com o período e o valor mostrados, segue com o próprio resultado.
-        assert "a tabela não respondeu" in html.split('id="f-populacao_censo"')[1]
+        assert "a pasta oficial não respondeu" in html.split('id="f-populacao_censo"')[1]
 
 
 def test_sem_conferencia_registrada_diz_isso(construido):
@@ -227,8 +231,9 @@ def test_json_ld_do_municipio_traz_fonte_licenca_periodo_e_municipio(construido)
     assert set(partes) == {"2025-12-31", "2026", "2022"}
     est = partes["2026"]
     assert est["creator"] == {"@type": "Organization", "name": "IBGE"}
-    assert est["isBasedOn"] == "https://sidra.ibge.gov.br/tabela/6579"
-    assert est["distribution"]["contentUrl"] == "https://apisidra.ibge.gov.br/values/t/6579/n6/3548500/v/9324/p/2026"
+    assert est["isBasedOn"] == "https://ftp.ibge.gov.br/Estimativas_de_Populacao/"
+    assert est["distribution"]["contentUrl"] == URL_EST
+    assert est["distribution"]["encodingFormat"] == "application/vnd.oasis.opendocument.spreadsheet"
     assert est["variableMeasured"]["value"] == 429528 and est["variableMeasured"]["unitText"] == "pessoas"
     # A licença é a do catálogo: o IBGE não declara uma, e o JSON-LD não inventa.
     assert est["license"] == dado["license"] == {"@type": "CreativeWork", "name": "Licença não declarada na origem"}
@@ -285,7 +290,7 @@ def test_revisao_do_ibge_vira_ressalva_so_no_municipio_revisado(tmp_path):
     html = ler(saida, "municipio/3548500/index.html")
     # 00:47 UTC de 15/11 ainda é 14/11 em Brasília.
     assert ("Revisado pelo IBGE. A coleta de 14/11/2026 encontrou, para a estimativa de 2026, um valor diferente "
-            "do que a SIDRA informava antes.") in html
+            "do que o IBGE informava antes.") in html
     assert f'href="{projeto.REPOSITORIO}/blob/main/manifesto/ibge.json"' in html
     assert "<li>Revisado pelo IBGE: a mudança foi detectada na coleta de 14/11/2026.</li>" in html
     assert "Revisado pelo IBGE" not in ler(saida, "municipio/4206504/index.html")
@@ -309,7 +314,7 @@ def test_estimativa_retirada_no_mesmo_periodo_avisa_e_muda_o_lastmod(tmp_path):
     site.construir(dados, catalogo.carregar(), saida)
     html = ler(saida, "municipio/4206504/index.html")
     assert "A estimativa de 2026 não traz dado para este município. A ausência não é zero." in html
-    assert ("Revisado pelo IBGE. Na coleta de 14/11/2026, a SIDRA deixou de trazer este município na estimativa "
+    assert ("Revisado pelo IBGE. Na coleta de 14/11/2026, a origem deixou de trazer este município na estimativa "
             "de 2026, que antes tinha valor.") in html
     assert lastmods(saida)[projeto.SITE + "municipio/4206504/"] == "2026-11-15T00:47:00Z"
     dado = jsonld(html)

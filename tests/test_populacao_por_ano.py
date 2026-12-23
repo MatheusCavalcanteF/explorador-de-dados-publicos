@@ -8,9 +8,9 @@ from datetime import datetime, timezone
 import pyarrow.parquet as pq
 import pytest
 
-from pipeline import catalogo, ibge, manifesto, populacao_por_ano as serie, site
+from pipeline import catalogo, ibge, ibge_ftp, manifesto, populacao_por_ano as serie, site
 from pipeline.contrato import ErroDeContrato, sha256_valores
-from conftest import FonteFalsa, codigos, resposta, sidra
+from conftest import FonteFalsa, codigos, indice, ods_censo_2022, ods_estimativa, resposta, sidra
 from test_site import coleta as coleta_do_site
 
 AGORA = "2026-11-15T10:00:00Z"
@@ -41,15 +41,26 @@ def periodos(totais, variavel=9324, nivel="1"):
                           for ano, total in totais.items()]
 
 
-def fonte(valores=None, totais=None, sinal="...", extras=None):
-    """Respostas da SIDRA para a série: a lista de períodos e um pedido por ano, com o sinal de ausência
-    para quem está na lista e não tem valor."""
+def url_ano(ano):
+    return f"{ibge_ftp.RAIZ_ESTIMATIVAS}Estimativas_{ano}/POP{ano}_20261029.ods"
+
+
+def fonte(valores=None, totais=None, sinal=None, extras=None):
+    """Respostas do FTP oficial do IBGE para a série: listagem de pastas, pasta de cada ano e planilha .ods."""
     valores = valores_padrao() if valores is None else valores
     totais = {ano: sum(v.values()) for ano, v in valores.items()} if totais is None else totais
-    urls = {serie.URL_PERIODOS: resposta(periodos({2001: 5, 2012: 7, **totais}))}
+    pastas = ["Estimativas_2001/", "Estimativas_2012/", *[f"Estimativas_{a}/" for a in sorted(valores)]]
+    urls = {serie.URL_PERIODOS: resposta(indice(pastas))}
     for ano, numeros in valores.items():
-        linhas = {c: numeros.get(c, sinal) for c in LISTA} | {c: v for c, v in numeros.items() if c not in LISTA}
-        urls[serie.URL_POR_ANO.format(ano=ano)] = resposta(sidra(linhas, 9324, str(ano)))
+        pasta_url = f"{ibge_ftp.RAIZ_ESTIMATIVAS}Estimativas_{ano}/"
+        arquivo = f"POP{ano}_20261029.ods"
+        urls[pasta_url] = resposta(indice([arquivo]))
+        dados_planilha = dict(numeros)
+        if sinal is not None:
+            for c in LISTA:
+                if c not in dados_planilha:
+                    dados_planilha[c] = sinal
+        urls[pasta_url + arquivo] = resposta(ods_estimativa(str(ano), dados_planilha, total_brasil=totais[ano]))
     return FonteFalsa(urls | (extras or {}))
 
 
@@ -63,11 +74,14 @@ def test_cada_ano_tem_a_propria_fonte_data_de_coleta_e_hash():
     falsa = fonte()
     r = coletar(falsa)
     assert list(r["anos"]) == ["2019", "2020", "2021", "2024", "2025", "2026"]
-    assert [url for url, _ in falsa.pedidos] == [serie.URL_PERIODOS] + [serie.URL_POR_ANO.format(ano=a) for a in ANOS]
+    esperados = [serie.URL_PERIODOS]
+    for a in ANOS:
+        esperados += [f"{ibge_ftp.RAIZ_ESTIMATIVAS}Estimativas_{a}/", url_ano(a)]
+    assert [url for url, _ in falsa.pedidos] == esperados
     assert r["periodos"]["na_tabela"] == [2001, 2012, *ANOS] and r["periodos"]["url"] == serie.URL_PERIODOS
     for ano in ANOS:
         item, numeros = r["anos"][str(ano)], valores_padrao()[ano]
-        assert item["url"] == f"https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/{ano}"
+        assert item["url"] == url_ano(ano)
         assert item["coletado_em"] == item["valores_desde"] == AGORA and len(item["sha256"]) == 64 and item["bytes"] > 0
         assert item["sha256_valores"] == sha256_valores(numeros) and item["soma"] == sum(numeros.values())
         assert item["em_relacao_a_coleta_anterior"] == "sem_coleta_anterior"
@@ -114,17 +128,14 @@ def _com(mudar):
     (lambda: dict(falsa=fonte(sinal="X")), "não é contagem positiva"),
     (lambda: dict(falsa=fonte(sinal="-")), "não é contagem positiva"),
     (lambda: dict(falsa=fonte(sinal="0")), "não é contagem positiva"),
-    (lambda: dict(valores=_com(lambda v: v[2021].update({"9900001": 5}))), "fora da lista da DTB 2025"),
+    (lambda: dict(valores=_com(lambda v: v[2021].update({"3599999": 5}))), "fora da lista da DTB 2025"),
     (lambda: dict(falsa=fonte(totais={a: sum(v.values()) + (1 if a == 2021 else 0) for a, v in valores_padrao().items()})),
      "2021: a soma dos municípios .* difere do total do Brasil"),
-    # Resposta de outro ano, de outra variável, ou fora do ar.
-    (lambda: dict(falsa=fonte(extras={serie.URL_POR_ANO.format(ano=2020): resposta(sidra(valores_padrao()[2021], 9324, "2021"))})),
-     "2020: a resposta é do período 2021"),
-    (lambda: dict(falsa=fonte(extras={serie.URL_PERIODOS: resposta(periodos({2019: 1, 2026: 1}, variavel=93))})), "outro nível ou variável"),
-    (lambda: dict(falsa=fonte(extras={serie.URL_PERIODOS: resposta(periodos({2019: 1, 2026: 1}, nivel="6"))})), "outro nível ou variável"),
-    (lambda: dict(falsa=fonte(extras={serie.URL_PERIODOS: resposta(periodos({2019: "...", 2026: 1}))})), "total do Brasil"),
-    (lambda: dict(falsa=fonte(extras={serie.URL_PERIODOS: resposta(b"<html>manutencao</html>")})), "não é JSON"),
-    (lambda: dict(falsa=fonte(extras={serie.URL_POR_ANO.format(ano=2024): resposta(b"", status=503)})), "HTTP 503"),
+    # Planilha de outro ano, listagem sem pastas, ou fora do ar.
+    (lambda: dict(falsa=fonte(extras={url_ano(2020): resposta(ods_estimativa("2021", valores_padrao()[2021]))})),
+     "não corresponde ao ano 2020"),
+    (lambda: dict(falsa=fonte(extras={serie.URL_PERIODOS: resposta(b"<html>manutencao</html>")})), "não tem pastas"),
+    (lambda: dict(falsa=fonte(extras={url_ano(2024): resposta(b"", status=503)})), "HTTP 503"),
 ])
 def test_contrato_para_a_coleta_com_erro_claro(preparar, mensagem):
     with pytest.raises(ErroDeContrato, match=mensagem):
@@ -192,9 +203,7 @@ def test_coleta_do_ibge_traz_a_serie_so_quando_pedida(tmp_path, monkeypatch):
     monkeypatch.setattr(ibge.dtb, "coletar", lambda pedir, coletado_em: (
         {"base": "ibge_dtb", "periodo": "2025", "data_base": "2025-12-31", "coletado_em": coletado_em,
          "sha256_valores": "d" * 64}, copy.deepcopy(municipios)))
-    urls = fonte().respostas | {
-        ibge.URL_SIDRA.format(**ibge.ESTIMATIVA): resposta(sidra(estimativa, 9324, "2026")),
-        ibge.URL_SIDRA.format(**ibge.CENSO): resposta(sidra(censo, 93, "2022"))}
+    urls = fonte().respostas | {ibge_ftp.URL_CENSO_2022: resposta(ods_censo_2022(censo))}
     agora = datetime(2026, 11, 15, 10, 0, tzinfo=timezone.utc)
     sem = ibge.coletar(tmp_path / "sem", pedir=FonteFalsa(urls), agora=agora)
     assert "populacao_por_ano" not in sem
@@ -205,7 +214,7 @@ def test_coleta_do_ibge_traz_a_serie_so_quando_pedida(tmp_path, monkeypatch):
     assert gravado["populacao_por_ano"]["valores"]["2026"] == estimativa
     # O manifesto guarda o registro de cada ano, sem os valores; a coleta seguinte compara com ele.
     resumo = manifesto.resumo_ibge(gravado)
-    assert "valores" not in resumo["populacao_por_ano"] and resumo["populacao_por_ano"]["anos"]["2024"]["url"].endswith("/p/2024")
+    assert "valores" not in resumo["populacao_por_ano"] and resumo["populacao_por_ano"]["anos"]["2024"]["url"].endswith("POP2024_20261029.ods")
     assert "populacao_por_ano" not in manifesto.resumo_ibge(sem)
     de_novo = ibge.coletar(tmp_path / "de_novo", pedir=FonteFalsa(urls), agora=agora, serie=REGRA,
                            anterior_da_serie=resumo["populacao_por_ano"])
@@ -221,7 +230,7 @@ def coleta_com_serie():
     anos = [a for a in range(regra["anos"]["primeiro"], 2027) if a not in regra["anos"]["sem_dado"]]
     valores = {str(a): {m["codigo"]: m["populacao_estimada"] - (2026 - a) * 10 for m in base["municipios"]
                         if m["codigo"] != "5101837" or a >= 2025} for a in anos}
-    por_ano = {str(a): {"url": serie.URL_POR_ANO.format(ano=a), "coletado_em": base["coletado_em"], "bytes": 1508611,
+    por_ano = {str(a): {"url": url_ano(a), "coletado_em": base["coletado_em"], "bytes": 212873,
                         "sha256": f"{a:064d}", "sha256_valores": sha256_valores(valores[str(a)]),
                         "municipios": len(valores[str(a)]), "ausentes": sorted({"5101837"} - set(valores[str(a)])),
                         "soma": sum(valores[str(a)].values()),
@@ -276,11 +285,11 @@ def test_ficha_da_serie_tem_fonte_e_coleta_por_ano_quebras_e_o_motivo_de_nao_sup
     assert ficha["arquivo"] == "populacao_por_ano.parquet" and ficha["metrica"] == "populacao_estimada"
     # É por estes dois campos que a validação das consultas sabe até que ano a série vai (comCobertura).
     assert ficha["cruzamento"] == "ibge_pop_ano" and all(len(a) == 4 and a.isdigit() for a in ficha["anos"])
-    assert ficha["fonte"]["orgao"] == "IBGE" and ficha["fonte"]["tabela"] == "https://sidra.ibge.gov.br/tabela/6579"
+    assert ficha["fonte"]["orgao"] == "IBGE" and ficha["fonte"]["tabela"] == "https://ftp.ibge.gov.br/Estimativas_de_Populacao/"
     assert list(ficha["anos"]) == list(coleta["populacao_por_ano"]["anos"])
     assert ficha["anos"]["2024"] == {
-        "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2024", "coletado_em": "2026-11-07T23:23:20Z",
-        "valores_desde": "2026-11-01T10:00:00Z", "sha256": f"{2024:064d}", "bytes": 1508611,
+        "url": url_ano(2024), "coletado_em": "2026-11-07T23:23:20Z",
+        "valores_desde": "2026-11-01T10:00:00Z", "sha256": f"{2024:064d}", "bytes": 212873,
         "municipios_com_valor": 2, "municipios_sem_valor": 1, "comparavel_desde": 2024}
     assert ficha["quebras"] == [{"a_partir_de": q["a_partir_de"], "ressalva": q["ressalva"]}
                                 | ({"documentos": q["documentos"]} if "documentos" in q else {}) for q in regra["quebras"]]

@@ -1,9 +1,9 @@
 """Coleta e contrato do IBGE: lista de municípios (DTB), população estimada e Censo 2022.
 
-A lista vem da DTB no geoftp; a população, da API da SIDRA (apisidra), que também diz qual é o
-período mais recente. Nada aqui usa a API de serviços do IBGE (servicodados), que não aceitou
-conexão do runner. Sem a data de modificação que só ela informava, a mudança é detectada pelo
-hash dos valores, comparado com a coleta anterior registrada no manifesto.
+A lista vem da DTB no geoftp; a população estimada e a conferência do Censo 2022 vêm das planilhas
+oficiais .ods em ftp.ibge.gov.br (a API de serviços do IBGE recusou o runner em 07/11/2026 e a API da
+SIDRA passou a devolver HTTP 403 via Cloudflare em 20 e 23/12/2026). A mudança é detectada pelo hash
+dos valores, comparado com a coleta anterior registrada no manifesto.
 
 O contrato recusa resposta fora do formato, valor não numérico, município desconhecido
 e cobertura baixa. O Censo 2022 é partição fechada: depois da primeira coleta, vem da
@@ -20,7 +20,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import dtb, rede
+from . import dtb, ibge_ftp, rede
 from .contrato import ErroDeContrato, sha256_valores
 
 URL_SIDRA = "https://apisidra.ibge.gov.br/values/t/{tabela}/n6/all/v/{variavel}/p/{periodo}"
@@ -92,9 +92,9 @@ def conferir_cobertura(codigos: set[str], valores: dict[str, int], onde: str, li
     if desconhecidos:
         # Decisão do projeto: parar, em vez de publicar um número sem município na lista oficial.
         raise ErroDeContrato(
-            f"{onde}: {len(desconhecidos)} município(s) na SIDRA fora da lista da {lista}: {desconhecidos[:5]}. "
+            f"{onde}: {len(desconhecidos)} município(s) na origem fora da lista da {lista}: {desconhecidos[:5]}. "
             f"{consequencia}Um município novo só entra quando a DTB seguinte "
-            f"o incluir; confira o código na SIDRA e a pasta de edições da DTB no geoftp.")
+            f"o incluir; confira o código na origem e a pasta de edições da DTB no geoftp.")
     ausentes = sorted(codigos - set(valores))
     if len(ausentes) > MAX_AUSENTES:
         raise ErroDeContrato(f"{onde}: {len(ausentes)} municípios sem valor, mais que o limite de {MAX_AUSENTES}")
@@ -176,10 +176,10 @@ def origem(url: str, resposta: rede.Resposta, coletado_em: str) -> dict:
 
 def _censo(codigos, pedir, release: Path | None, coletado_em: str, lista: str) -> tuple[dict, dict | None]:
     """Devolve (fonte, arquivo novo para a Release ou None se a Release já existe)."""
-    url = URL_SIDRA.format(**CENSO)
+    url = ibge_ftp.URL_CENSO_2022
     try:
-        resposta = baixar(url, pedir, "Censo 2022")
-        _, valores = ler_sidra(resposta.corpo, CENSO["variavel"], "Censo 2022")
+        resposta = ibge_ftp.baixar(url, pedir, "Censo 2022")
+        valores = ibge_ftp.ler_censo_2022(resposta.corpo, "Censo 2022")
     except rede.ErroDeRede:
         if release is None:
             raise
@@ -214,17 +214,18 @@ def coletar(saida: Path, release_censo: Path | None = None, anterior: dict | Non
     `serie` é a regra da população por ano (populacao_por_ano.regra); sem ela, a série não é coletada.
     `anterior_da_serie` é o que o manifesto da última coleta guardou sobre ela.
 
-    A série é uma base isolada (pipeline/isoladas.py): se ela reprovar no contrato, ou a SIDRA não responder
-    para ela, a coleta segue sem ela, e o motivo vai para reprovadas.json. Lista, estimativa e Censo não: se
-    um deles falhar, a coleta para."""
+    A série é uma base isolada (pipeline/isoladas.py): se ela reprovar no contrato, ou o FTP do IBGE
+    não responder para ela, a coleta segue sem ela, e o motivo vai para reprovadas.json. Lista, estimativa
+    e Censo não: se um deles falhar, a coleta para."""
     coletado_em = (agora or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
     fonte_dtb, municipios = dtb.coletar(pedir, coletado_em)
     codigos = {m["codigo"] for m in municipios}
     lista = f"DTB {fonte_dtb['periodo']}"
 
-    url_est = URL_SIDRA.format(**ESTIMATIVA)
-    est = baixar(url_est, pedir, "Estimativa de população")
-    periodo, estimativa = ler_sidra(est.corpo, ESTIMATIVA["variavel"], "Estimativa de população")
+    periodo, url_est = ibge_ftp.achar_mais_recente(pedir, "Estimativa de população")
+    est = ibge_ftp.baixar(url_est, pedir, "Estimativa de população")
+    total_br, estimativa = ibge_ftp.ler_estimativa(est.corpo, periodo, "Estimativa de população")
+    ibge_ftp.conferir_soma_brasil(estimativa, total_br, int(periodo), "Estimativa de população")
     fontes = {
         "dtb": fonte_dtb,
         "estimativa": origem(url_est, est, coletado_em) | {

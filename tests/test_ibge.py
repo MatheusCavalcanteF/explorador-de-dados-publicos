@@ -6,37 +6,49 @@ from datetime import datetime, timezone
 
 import pytest
 
-from pipeline import ibge, rede
+from pipeline import ibge, ibge_ftp, rede
 from pipeline.contrato import sha256_valores
-from conftest import FonteFalsa, codigos, fonte_dtb, resposta, sidra
+from conftest import FonteFalsa, codigos, fonte_dtb, indice, ods_censo_2022, ods_estimativa, resposta, sidra
 
 AGORA = datetime(2026, 11, 7, 23, 30, tzinfo=timezone.utc)
+URL_EST_2026 = ibge_ftp.RAIZ_ESTIMATIVAS + "Estimativas_2026/POP2026_20261029.ods"
 
 
 @functools.lru_cache(maxsize=4)
-def _sidra_padrao(variavel, periodo):
-    """As respostas padrão da SIDRA, montadas uma vez por sessão: 5.571 linhas em JSON a cada teste pesam."""
+def _ods_estimativa_padrao(periodo):
+    """As planilhas padrão de estimativa, montadas uma vez por sessão."""
     lista = codigos()
-    valores = {c: 1000 + i for i, c in enumerate(lista)} if variavel == 9324 else {c: 900 + i for i, c in enumerate(lista[1:])}
-    return resposta(sidra(valores, variavel, periodo))
+    valores = {c: 1000 + i for i, c in enumerate(lista)}
+    return resposta(ods_estimativa(periodo, valores))
+
+
+@functools.lru_cache(maxsize=2)
+def _ods_censo_padrao():
+    lista = codigos()
+    valores = {c: 900 + i for i, c in enumerate(lista[1:])}
+    return resposta(ods_censo_2022(valores))
 
 
 def fonte(estimativa=None, censo=None, censo_fora=False, lista=None, periodo="2026"):
     padrao = lista is None
     lista = lista or codigos()
     urls = fonte_dtb(lista)
+    pasta = f"Estimativas_{periodo}/"
+    arquivo = f"POP{periodo}_20261029.ods"
+    urls[ibge_ftp.RAIZ_ESTIMATIVAS] = resposta(indice([pasta]))
+    urls[ibge_ftp.RAIZ_ESTIMATIVAS + pasta] = resposta(indice([arquivo]))
     if padrao and estimativa is None:
-        urls[ibge.URL_SIDRA.format(**ibge.ESTIMATIVA)] = _sidra_padrao(9324, periodo)
+        urls[ibge_ftp.RAIZ_ESTIMATIVAS + pasta + arquivo] = _ods_estimativa_padrao(periodo)
     else:
         estimativa = {c: 1000 + i for i, c in enumerate(lista)} if estimativa is None else estimativa
-        urls[ibge.URL_SIDRA.format(**ibge.ESTIMATIVA)] = resposta(sidra(estimativa, 9324, periodo))
+        urls[ibge_ftp.RAIZ_ESTIMATIVAS + pasta + arquivo] = resposta(ods_estimativa(periodo, estimativa))
     if censo_fora:
         return FonteFalsa(urls)
     if padrao and censo is None:
-        urls[ibge.URL_SIDRA.format(**ibge.CENSO)] = _sidra_padrao(93, "2022")
+        urls[ibge_ftp.URL_CENSO_2022] = _ods_censo_padrao()
     else:
         censo = {c: 900 + i for i, c in enumerate(lista[1:])} if censo is None else censo
-        urls[ibge.URL_SIDRA.format(**ibge.CENSO)] = resposta(sidra(censo, 93, "2022"))
+        urls[ibge_ftp.URL_CENSO_2022] = resposta(ods_censo_2022(censo))
     return FonteFalsa(urls)
 
 
@@ -160,7 +172,7 @@ def test_censo_fora_do_ar_sem_release_falha(tmp_path):
 
 def test_http_de_erro_na_estimativa_para_o_pipeline(tmp_path):
     falsa = fonte()
-    falsa.respostas[ibge.URL_SIDRA.format(**ibge.ESTIMATIVA)] = resposta(b"erro", status=404)
+    falsa.respostas[URL_EST_2026] = resposta(b"erro", status=404)
     with pytest.raises(ibge.ErroDeContrato, match="HTTP 404"):
         ibge.coletar(tmp_path, pedir=falsa)
 
@@ -200,7 +212,7 @@ def test_municipio_da_sidra_fora_da_dtb_para_com_erro_claro(tmp_path):
     with pytest.raises(ibge.ErroDeContrato) as erro:
         ibge.coletar(tmp_path, pedir=fonte(estimativa=estimativa))
     texto = str(erro.value)
-    assert "Estimativa de população: 1 município(s) na SIDRA fora da lista da DTB 2025: ['5300109']" in texto
+    assert "Estimativa de população: 1 município(s) na origem fora da lista da DTB 2025: ['5300109']" in texto
     assert "Nada foi publicado, e o site anterior continua no ar" in texto
     assert not (tmp_path / "ibge.json").exists()
 

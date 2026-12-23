@@ -64,13 +64,18 @@ def parte_metrica(chave: str, metrica: dict, base: dict, fonte: dict, m: dict | 
     f, periodo, rotulo = metrica["fonte"], fonte["periodo"], metrica["rotulo"]
     onde = f"{m['nome']} ({m['uf']})" if m else "cada município do Brasil"
     nome = f"{rotulo} de {onde}" + ("" if periodo in rotulo else f", {periodo}")
-    download = f["acesso"]["url"].format(municipio=m["codigo"], periodo=periodo) if m else fonte["url"]
+    if f["acesso"]["tipo"] == "arquivo":
+        download = fonte["url"] if fonte["url"].endswith(".ods") else f["acesso"]["url"].format(periodo=periodo)
+        formato = "application/vnd.oasis.opendocument.spreadsheet" if download.endswith(".ods") else "text/html"
+    else:
+        download = f["acesso"]["url"].format(municipio=m["codigo"], periodo=periodo) if m else fonte["url"]
+        formato = "application/json"
     descricao = (f"{rotulo}, em {metrica['unidade']}, de {onde}, segundo o {f['orgao']}: {f['pesquisa']}. "
                  f"Período de referência: {periodo}.")
     variavel = {"@type": "PropertyValue", "name": rotulo, "unitText": metrica["unidade"]}
     if m and m.get(chave) is not None:
         variavel["value"] = m[chave]
-    return _parte(nome, descricao, base, periodo, f["tabela"], download, "application/json", variavel)
+    return _parte(nome, descricao, base, periodo, f["tabela"], download, formato, variavel)
 
 
 def parte_dtb(base: dict, fonte: dict, m: dict | None = None, uf_nome: str | None = None) -> dict:

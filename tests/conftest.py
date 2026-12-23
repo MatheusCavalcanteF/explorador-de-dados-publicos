@@ -84,22 +84,74 @@ def _celula_ods(texto):
     return f'<table:table-cell office:value-type="string"><text:p>{corpo}</text:p></table:table-cell>'
 
 
-def ods(linhas):
-    """Planilha .ods mínima: um zip com content.xml, células repetidas no fim de cada linha e linhas vazias no fim."""
-    corpo = "".join("<table:table-row>" + "".join(_celula_ods(c) for c in linha)
-                    + '<table:table-cell table:number-columns-repeated="16365"/></table:table-row>' for linha in linhas)
+def ods_folhas(folhas):
+    """Planilha .ods mínima com várias folhas: `folhas` é [(nome, linhas), ...]."""
+    tabelas = []
+    for nome, linhas in folhas:
+        corpo = "".join("<table:table-row>" + "".join(_celula_ods(c) for c in linha)
+                        + '<table:table-cell table:number-columns-repeated="16365"/></table:table-row>' for linha in linhas)
+        tabelas.append(f'<table:table table:name="{escape(nome)}">{corpo}'
+                       '<table:table-row table:number-rows-repeated="1042997"><table:table-cell table:number-columns-repeated="16384"/>'
+                       '</table:table-row></table:table>')
     xml = ('<?xml version="1.0" encoding="UTF-8"?><office:document-content '
            'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
            'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" '
            'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:spreadsheet>'
-           f'<table:table table:name="DTB_Municípios">{corpo}'
-           '<table:table-row table:number-rows-repeated="1042997"><table:table-cell table:number-columns-repeated="16384"/>'
-           '</table:table-row></table:table></office:spreadsheet></office:body></office:document-content>')
+           + "".join(tabelas) + "</office:spreadsheet></office:body></office:document-content>")
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as z:
         z.writestr("mimetype", "application/vnd.oasis.opendocument.spreadsheet")
         z.writestr("content.xml", xml)
     return buffer.getvalue()
+
+
+def ods(linhas):
+    """Planilha .ods mínima: um zip com content.xml, células repetidas no fim de cada linha e linhas vazias no fim."""
+    return ods_folhas([("DTB_Municípios", linhas)])
+
+
+def _fmt_milhar(valor):
+    return f"{valor:,}".replace(",", ".") if isinstance(valor, int) else str(valor)
+
+
+def ods_estimativa(ano, valores, total_brasil=None, notas=()):
+    """Planilha .ods no formato oficial de ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_AAAA/."""
+    total = sum(v for v in valores.values() if isinstance(v, int)) if total_brasil is None else total_brasil
+    folha_br = [
+        [f"ESTIMATIVAS DA POPULAÇÃO RESIDENTE NO BRASIL E UNIDADES DA FEDERAÇÃO COM DATA DE REFERÊNCIA EM 1º DE JULHO DE {ano}"],
+        ["BRASIL E UNIDADES DA FEDERAÇÃO", "POPULAÇÃO ESTIMADA"],
+        ["Brasil", _fmt_milhar(total)],
+    ]
+    folha_mun = [
+        [f"ESTIMATIVAS DA POPULAÇÃO RESIDENTE NOS MUNICÍPIOS BRASILEIROS COM DATA DE REFERÊNCIA EM 1º DE JULHO DE {ano}"],
+        ["UF", "COD. UF", "COD. MUNIC", "NOME DO MUNICÍPIO", "POPULAÇÃO ESTIMADA"],
+    ]
+    for codigo, valor in valores.items():
+        uf_c, mun_c = codigo[:2], codigo[2:]
+        sigla = UFS.get(int(uf_c), "XX") if uf_c.isdigit() else "XX"
+        folha_mun.append([sigla, uf_c, mun_c, f"Município {codigo}", _fmt_milhar(valor)])
+    for nota in notas:
+        folha_mun.append([nota])
+    return ods_folhas([("BRASIL_E_UFs", folha_br), ("Municípios", folha_mun)])
+
+
+def ods_censo_2022(valores, total_brasil=None):
+    """Planilha .ods no formato oficial do Censo Demográfico 2022 (Primeiros Resultados, 2ª apuração)."""
+    total = sum(v for v in valores.values() if isinstance(v, int)) if total_brasil is None else total_brasil
+    folha_mun = [
+        ["", "Censo Demográfico 2022: População e Domicílios - Primeiros Resultados"],
+        ["", "UF", "COD. UF", "COD. MUNIC", "NOME DO MUNICÍPIO", "POP. COLETADA", "POP. IMPUTADA", "POP. TOTAL"],
+    ]
+    for codigo, valor in valores.items():
+        uf_c, mun_c = codigo[:2], codigo[2:]
+        sigla = UFS.get(int(uf_c), "XX") if uf_c.isdigit() else "XX"
+        folha_mun.append(["", sigla, uf_c, mun_c, f"Município {codigo}", _fmt_milhar(valor), "0", _fmt_milhar(valor)])
+    folha_uf = [
+        ["", "Primeiros Resultados de População do Censo Demográfico 2022"],
+        ["", "UF", "COD. UF", "POP. COLETADA", "POP. IMPUTADA", "POP. TOTAL"],
+        ["", "Brasil", "-", _fmt_milhar(total), "0", _fmt_milhar(total)],
+    ]
+    return ods_folhas([("Municípios", folha_mun), ("Unidados_da_Federação", folha_uf)])
 
 
 def dtb_zip(linhas=None, membro="RELATORIO_DTB_BRASIL_2025_MUNICIPIOS.ods", extras=("RELATORIO_DTB_BRASIL_2025_DISTRITOS.ods",)):

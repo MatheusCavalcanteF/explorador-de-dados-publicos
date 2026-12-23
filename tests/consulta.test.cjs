@@ -155,7 +155,7 @@ const principal = async () => {
   assert.equal(linhasCsv.length, 1 + 14);
   const de = (ano) => linhasCsv.find((l) => l.split(';')[3] === String(ano)).split(';');
   assert.deepEqual(de(2026).slice(0, 8), ['Santos', 'SP', SANTOS, '2026', '429528', 'pessoas', 'estimativa do IBGE', '2024']);
-  assert.equal(de(2026)[10], 'https://apisidra.ibge.gov.br/values/t/6579/n6/3548500/v/9324/p/2026');
+  assert.equal(de(2026)[10], ficha.anos['2026'].url);
   assert.equal(de(2026)[11], ficha.anos['2026'].coletado_em);
   assert.equal(de(2026)[13], '2018, 2024');
   assert.equal(de(2026)[14], 'https://exemplo/ficha.json');

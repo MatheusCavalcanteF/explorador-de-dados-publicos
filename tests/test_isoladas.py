@@ -11,10 +11,10 @@ from pathlib import Path
 import pytest
 
 from pipeline import __main__ as cli
-from pipeline import catalogo, ibge, isoladas, manifesto, projeto, rede, site
+from pipeline import catalogo, ibge, ibge_ftp, isoladas, manifesto, projeto, rede, site
 from pipeline.contrato import ErroDeContrato
-from conftest import FonteFalsa, resposta, sidra
-from test_populacao_por_ano import LISTA, REGRA, coleta_com_serie, fonte, valores_padrao
+from conftest import FonteFalsa, ods_censo_2022, resposta
+from test_populacao_por_ano import LISTA, REGRA, coleta_com_serie, fonte, url_ano, valores_padrao
 from test_site import coleta as coleta_do_site
 
 SERIE = ["dados/ibge/populacao_por_ano.parquet", "dados/ibge/populacao_por_ano.json"]
@@ -221,24 +221,22 @@ def test_copia_do_site_que_nao_confere_tira_a_base_com_erro_claro(anterior, tmp_
 # ---------------------------------------------------------------- a coleta isola só falha de fonte
 
 def _coletar(tmp_path, monkeypatch, urls_da_serie, regra=REGRA):
-    estimativa = valores_padrao()[2026]
     municipios = [{"codigo": c, "nome": f"Município {c}", "uf": "SP", "uf_nome": "São Paulo"} for c in LISTA]
     monkeypatch.setattr(ibge.dtb, "coletar", lambda pedir, coletado_em: (
         {"base": "ibge_dtb", "periodo": "2025", "data_base": "2025-12-31", "coletado_em": coletado_em,
          "sha256_valores": "d" * 64}, copy.deepcopy(municipios)))
-    urls = urls_da_serie | {
-        ibge.URL_SIDRA.format(**ibge.ESTIMATIVA): resposta(sidra(estimativa, 9324, "2026")),
-        ibge.URL_SIDRA.format(**ibge.CENSO): resposta(sidra({c: 900 for c in LISTA}, 93, "2022"))}
+    urls = urls_da_serie | {ibge_ftp.URL_CENSO_2022: resposta(ods_censo_2022({c: 900 for c in LISTA}))}
     return ibge.coletar(tmp_path, pedir=FonteFalsa(urls), agora=datetime(2026, 11, 22, 7, 13, tzinfo=timezone.utc),
                         serie=regra)
 
 
 @pytest.mark.parametrize("mudar, erro, motivo", [
-    # Contrato: a soma dos municípios difere do total do Brasil.
-    (lambda u: u.update({k: v for k, v in fonte(totais={a: sum(v.values()) + 1 for a, v in valores_padrao().items()})
-                         .respostas.items() if "/n1/" in k}), "ErroDeContrato", "difere do total do Brasil"),
-    # A SIDRA não responde para um ano da série.
-    (lambda u: u.pop(next(k for k in u if k.endswith("/p/2024"))), "ErroDeRede", "/p/2024 fora do ar no teste"),
+    # Contrato: a soma dos municípios difere do total do Brasil na planilha de 2021.
+    (lambda u: u.update({url_ano(2021): fonte(totais={a: sum(v.values()) + (1 if a == 2021 else 0)
+                                                      for a, v in valores_padrao().items()}).respostas[url_ano(2021)]}),
+     "ErroDeContrato", "difere do total do Brasil"),
+    # A planilha de um ano da série não responde.
+    (lambda u: u.pop(url_ano(2024)), "ErroDeRede", "POP2024_20261029.ods fora do ar no teste"),
 ])
 def test_coleta_segue_sem_a_serie_que_reprova_e_registra_o_motivo(tmp_path, monkeypatch, mudar, erro, motivo):
     urls = dict(fonte().respostas)
@@ -268,7 +266,7 @@ def test_falha_que_nao_e_da_fonte_continua_parando_a_coleta(tmp_path, monkeypatc
 
 def test_falha_da_lista_da_estimativa_ou_do_censo_para_tudo(tmp_path, monkeypatch):
     urls = dict(fonte().respostas)
-    estimativa = ibge.URL_SIDRA.format(**ibge.ESTIMATIVA)
+    estimativa = url_ano(2026)
     monkeypatch.setattr(ibge.dtb, "coletar", lambda pedir, coletado_em: ({"periodo": "2025"}, []))
     with pytest.raises(ErroDeContrato, match="Estimativa de população: HTTP 503"):
         ibge.coletar(tmp_path, pedir=FonteFalsa(urls | {estimativa: resposta(b"", status=503)}), serie=REGRA)

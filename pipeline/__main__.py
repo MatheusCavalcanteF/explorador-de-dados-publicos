@@ -167,7 +167,7 @@ def main(argv=None) -> int:
         serie = resultado.get("populacao_por_ano")
         if serie is not None:
             print(f"População por ano: {len(serie['anos'])} anos, de {min(serie['anos'])} a {max(serie['anos'])}, "
-                  f"um pedido à SIDRA por ano")
+                  f"uma planilha oficial do IBGE por ano")
             # Um ano já coletado que muda é revisão do IBGE: fica no manifesto, com a data, e vira aviso aqui.
             for ano, item in serie["anos"].items():
                 if item["em_relacao_a_coleta_anterior"] == "valores_mudaram":

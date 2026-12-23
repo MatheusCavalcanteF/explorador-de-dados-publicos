@@ -271,7 +271,8 @@ const Consulta = (() => {
         const c = modelo.celulas[codigo][ano];
         const coletado = (ficha.anos[ano] || {}).coletado_em || '';
         const exato = c.situacao === 'valor' || c.situacao === 'sem_estimativa'
-          ? metrica.fonte.acesso.url.replace('{municipio}', codigo).replace('{periodo}', String(ano)) : '';
+          ? ((metrica.fonte.acesso.tipo === 'arquivo' && ficha.anos[ano] && ficha.anos[ano].url)
+            || metrica.fonte.acesso.url.replace('{municipio}', codigo).replace('{periodo}', String(ano))) : '';
         const nota = notas.filter((n) => n.municipios.includes(codigo) && n.periodos.includes(String(ano))).map((n) => n.texto).join(' ');
         linhas.push([m ? m.nome : '', m ? m.uf : '', codigo, ano, c.valor, metrica.unidade || '', SITUACOES[c.situacao],
           c.comparavel || '', metrica.rotulo, fonte, exato, coletado, nota, quebras.join(', '), enderecoFicha]);
@@ -881,19 +882,26 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const licenca = base.licenca ? `${base.licenca.atribuicao}. ${base.licenca.url ? '' : 'Licença não declarada na origem.'}` : '';
     const supressao = ficha.supressao && ficha.supressao.aplica === false ? `Sem supressão: ${ficha.supressao.motivo}` : 'Ver a ficha da série.';
     const linha = (dt, ...dd) => [h('dt', null, dt), h('dd', null, ...dd)];
+    const porArquivo = f.acesso.tipo === 'arquivo';
+    const acesso = porArquivo
+      ? ['Planilhas oficiais do IBGE em .ods, por ano: ',
+        modelo.coletados.map((ano, k) => [k ? ', ' : '', h('a', { href: (ficha.anos[ano] && ficha.anos[ano].url) || f.acesso.url.replace('{periodo}', String(ano)) }, String(ano))]),
+        '. ', h('a', { href: f.tabela }, 'Pasta oficial'), ', com todas as edições.']
+      : ['Valores exatos na API da SIDRA, em JSON: ',
+        modelo.municipios.map((codigo, k) => [k ? ', ' : '', h('a', { href: exato(codigo) }, C.nomeDe(nomes, codigo))]),
+        '. ', h('a', { href: f.tabela }, 'Tabela completa'), ', para conferir outro município ou ano.'];
+    const unidadeColeta = porArquivo ? 'uma planilha oficial do IBGE por ano.' : 'um pedido à SIDRA por ano.';
     return h('details', { class: 'fonte' },
       h('summary', null, 'Fonte e método', SETA()),
       h('section', { class: 'fonte__bloco' },
         h('dl', { class: 'ficha' },
           linha('Órgão e pesquisa', `${f.orgao}, ${f.pesquisa}.`),
-          linha('Acesso', 'Valores exatos na API da SIDRA, em JSON: ',
-            modelo.municipios.map((codigo, k) => [k ? ', ' : '', h('a', { href: exato(codigo) }, C.nomeDe(nomes, codigo))]),
-            '. ', h('a', { href: f.tabela }, 'Tabela completa'), ', para conferir outro município ou ano.'),
+          linha('Acesso', ...acesso),
           linha('Período de referência', modelo.coletados.length ? C.faixas(modelo.coletados) : 'nenhum ano coletado no período pedido'),
-          linha('Coleta', coletas.length === 1 ? `${C.dataHora(coletas[0])}, um pedido à SIDRA por ano.`
-            : coletas.length ? `De ${C.dataHora(coletas[0])} a ${C.dataHora(coletas[coletas.length - 1])}, um pedido à SIDRA por ano.` : '—'),
+          linha('Coleta', coletas.length === 1 ? `${C.dataHora(coletas[0])}, ${unidadeColeta}`
+            : coletas.length ? `De ${C.dataHora(coletas[0])} a ${C.dataHora(coletas[coletas.length - 1])}, ${unidadeColeta}` : '—'),
           linha('Arquivo usado', h('a', { href: arquivo }, c.arquivo.split('/').pop()), ', lido neste navegador, e a ',
-            h('a', { href: ficheiro }, 'ficha da série'), ', com o endereço, a data, o tamanho e o SHA-256 da resposta de cada ano.'),
+            h('a', { href: ficheiro }, 'ficha da série'), ', com o endereço, a data, o tamanho e o SHA-256 do arquivo de cada ano.'),
           linha('Como a consulta foi feita', 'Cada número é uma linha do arquivo, do município e do ano pedidos, sem soma nem cálculo.'),
           (metrica.ressalvas || []).length ? linha('Ressalvas', h('ul', null, metrica.ressalvas.map((r) => h('li', null, r)))) : null,
           linha('Privacidade', supressao),

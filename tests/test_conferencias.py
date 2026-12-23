@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from pipeline import catalogo, hospedagem, links, manifesto, rede
-from conftest import FonteFalsa, resposta, sidra
+from pipeline import catalogo, hospedagem, ibge_ftp, links, manifesto, rede
+from conftest import FonteFalsa, ods_censo_2022, ods_estimativa, resposta
 from test_site import coleta
 
 AGORA = datetime(2026, 11, 8, 0, 0, tzinfo=timezone.utc)
@@ -21,23 +21,23 @@ def test_amostra_e_deterministica_e_muda_com_a_semente():
 
 def test_links_marca_valor_divergente_e_tabela_fora():
     dados = coleta()
-    respostas = {"https://sidra.ibge.gov.br/tabela/6579": resposta(b"<html>"),
-                 "https://sidra.ibge.gov.br/tabela/4714": resposta(b"erro", status=404)}
-    for m in dados["municipios"]:
-        estimativa = m["populacao_estimada"] + (1 if m["codigo"] == "4206504" else 0)
-        respostas[f"https://apisidra.ibge.gov.br/values/t/6579/n6/{m['codigo']}/v/9324/p/2026"] = \
-            resposta(sidra({m["codigo"]: estimativa}, 9324, "2026"))
-        if m["populacao_censo"]:
-            respostas[f"https://apisidra.ibge.gov.br/values/t/4714/n6/{m['codigo']}/v/93/p/2022"] = \
-                resposta(sidra({m["codigo"]: m["populacao_censo"]}, 93, "2022"))
+    est_valores = {m["codigo"]: m["populacao_estimada"] + (1 if m["codigo"] == "4206504" else 0)
+                   for m in dados["municipios"]}
+    censo_valores = {m["codigo"]: m["populacao_censo"] for m in dados["municipios"] if m["populacao_censo"]}
+    respostas = {
+        ibge_ftp.RAIZ_ESTIMATIVAS: resposta(b"<html>"),
+        ibge_ftp.PASTA_CENSO_2022: resposta(b"erro", status=404),
+        dados["fontes"]["estimativa"]["url"]: resposta(ods_estimativa("2026", est_valores)),
+        ibge_ftp.URL_CENSO_2022: resposta(ods_censo_2022(censo_valores)),
+    }
     resultado = links.conferir(dados, catalogo.carregar(), FonteFalsa(respostas), AGORA)
     estimativa = resultado["metricas"]["populacao_estimada"]
     assert estimativa["tabela"]["ok"] is True
     assert {a["codigo"]: a["ok"] for a in estimativa["amostra"]} == {"3548500": True, "4206504": False, "5101837": True}
     censo = resultado["metricas"]["populacao_censo"]
-    # Município sem valor publicado não entra na amostra do link exato.
+    # Município sem valor publicado não entra na amostra do link oficial.
     assert {a["codigo"] for a in censo["amostra"]} == {"3548500", "4206504"}
-    assert censo["tabela"] == {"url": "https://sidra.ibge.gov.br/tabela/4714", "status": 404, "ok": False}
+    assert censo["tabela"] == {"url": ibge_ftp.PASTA_CENSO_2022, "status": 404, "ok": False}
     assert resultado["quebrados"] == 2
 
 

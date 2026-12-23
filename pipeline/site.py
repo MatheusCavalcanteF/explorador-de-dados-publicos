@@ -130,18 +130,25 @@ def conferencias(links: dict | None, coleta: dict, catalogo: dict) -> dict:
     for nome, item in ((links or {}).get("metricas") or {}).items():
         if nome not in FONTE_DA_METRICA:
             continue
-        periodo = coleta["fontes"][FONTE_DA_METRICA[nome]]["periodo"]
-        modelo = catalogo["metricas"][nome]["fonte"]["acesso"]["url"]
+        fonte_coleta = coleta["fontes"][FONTE_DA_METRICA[nome]]
+        periodo = fonte_coleta["periodo"]
+        acesso = catalogo["metricas"][nome]["fonte"]["acesso"]
+        if acesso["tipo"] == "arquivo":
+            alvo = fonte_coleta["url"] if fonte_coleta["url"].endswith(".ods") else acesso["url"].format(periodo=periodo)
+            esperada = lambda codigo, _alvo=alvo: _alvo
+        else:
+            modelo = acesso["url"]
+            esperada = lambda codigo, _m=modelo, _p=periodo: _m.format(municipio=codigo, periodo=_p)
         valores = {m["codigo"]: m[nome] for m in coleta["municipios"]}
         amostra = item["amostra"]
         pendente = None
-        if any(a.get("url") != modelo.format(municipio=a["codigo"], periodo=periodo) for a in amostra):
+        if any(a.get("url") != esperada(a.get("codigo", "")) for a in amostra):
             pendente = f"foi feita com outro link ou outro período, não com o de {periodo} que esta página mostra"
         elif any("publicado" not in a or a["publicado"] != valores.get(a["codigo"]) for a in amostra):
             pendente = "foi feita com valores diferentes dos que o site mostra hoje"
         saida[nome] = {"quando": data(links["conferido_em"]), "pendente": pendente, "total": len(amostra),
                        "certos": sum(1 for a in amostra if a["ok"]), "tabela": bool(item["tabela"]["ok"]),
-                       "por_codigo": {a["codigo"]: bool(a["ok"]) for a in amostra}}
+                       "tipo": acesso["tipo"], "por_codigo": {a["codigo"]: bool(a["ok"]) for a in amostra}}
     return saida
 
 
@@ -154,8 +161,12 @@ def _conferencia(conferidas: dict | None, metrica: str, codigo: str) -> str:
         texto = f"Conferência pendente: a de {item['quando']} {item['pendente']}."
         return f'<p class="estado">{MARCAS["pendente"]}{escape(texto)}</p>'
     estado = "ok" if item["certos"] == item["total"] and item["tabela"] else "falhou"
-    texto = (f"Em {item['quando']}, o link exato devolveu o valor publicado em {item['certos']} de {item['total']} "
-             f"municípios sorteados, e a tabela {'respondeu' if item['tabela'] else 'não respondeu'}.")
+    if item.get("tipo") == "arquivo":
+        onde, indice = "a planilha oficial", "a pasta oficial"
+    else:
+        onde, indice = "o link exato", "a tabela"
+    texto = (f"Em {item['quando']}, {onde} devolveu o valor publicado em {item['certos']} de {item['total']} "
+             f"municípios sorteados, e {indice} {'respondeu' if item['tabela'] else 'não respondeu'}.")
     if codigo in item["por_codigo"]:
         texto += " Este município estava na amostra" + (" e conferiu." if item["por_codigo"][codigo] else ", e o link falhou.")
     return f'<p class="estado estado--{estado}">{MARCAS[estado]}{escape(texto)}</p>'
@@ -175,7 +186,18 @@ def na_pagina_do_municipio(ressalva: str) -> str:
 
 def _fonte(metrica: dict, nome: str, fonte: dict, m: dict, links: dict | None, extras: list[str] = ()) -> str:
     f = metrica["fonte"]
-    url = f["acesso"]["url"].format(municipio=m["codigo"], periodo=fonte["periodo"])
+    if f["acesso"]["tipo"] == "arquivo":
+        url = fonte["url"] if fonte["url"].endswith(".ods") else f["acesso"]["url"].format(periodo=fonte["periodo"])
+        arquivo_nome = url.rsplit("/", 1)[-1]
+        acesso_html = (f'<a href="{escape(url)}">Planilha oficial ({escape(arquivo_nome)})</a>, em .ods. '
+                       f'<a href="{escape(f["tabela"])}">Pasta oficial</a> no IBGE.')
+        origem_arquivo = (escape(fonte["url"].rsplit("/", 1)[-1]) if fonte["url"].endswith(".ods")
+                          else "Resposta da API para todos os municípios")
+    else:
+        url = f["acesso"]["url"].format(municipio=m["codigo"], periodo=fonte["periodo"])
+        acesso_html = (f'<a href="{escape(url)}">Valor exato deste município</a>, na API da SIDRA, em JSON. '
+                       f'<a href="{escape(f["tabela"])}">Tabela completa</a>, para escolher outro município ou período.')
+        origem_arquivo = "Resposta da API para todos os municípios"
     if fonte["origem"] == "release":
         coleta = (f"Partição fechada, guardada na Release <a href=\"{projeto.REPOSITORIO}/releases/tag/ibge-censo-2022\">"
                   f"ibge-censo-2022</a>. Coletada da fonte em {escape(data_hora(fonte['coletado_em']))}")
@@ -189,10 +211,10 @@ def _fonte(metrica: dict, nome: str, fonte: dict, m: dict, links: dict | None, e
 <h3 id="f-{nome}">{escape(metrica['rotulo'])}</h3>
 <dl class="ficha">
 <dt>Órgão e pesquisa</dt><dd>{escape(f['orgao'])}, {escape(f['pesquisa'])}.</dd>
-<dt>Acesso</dt><dd><a href="{escape(url)}">Valor exato deste município</a>, na API da SIDRA, em JSON. <a href="{escape(f['tabela'])}">Tabela completa</a>, para escolher outro município ou período.</dd>
+<dt>Acesso</dt><dd>{acesso_html}</dd>
 <dt>Período de referência</dt><dd>{escape(fonte['periodo'])}</dd>
 <dt>Coleta</dt><dd>{coleta}</dd>
-<dt>Arquivo usado</dt><dd>Resposta da API para todos os municípios, {escape(megabytes(fonte['bytes']))}. SHA-256 <code class="hash">{escape(fonte['sha256'])}</code></dd>
+<dt>Arquivo usado</dt><dd>{origem_arquivo}, {escape(megabytes(fonte['bytes']))}. SHA-256 <code class="hash">{escape(fonte['sha256'])}</code></dd>
 <dt>Ressalvas</dt><dd><ul>{ressalvas}</ul></dd>
 <dt>Conferência do link</dt><dd>{_conferencia(links, nome, m['codigo'])}</dd>
 </dl>
@@ -244,18 +266,18 @@ def revisao_do_municipio(codigo: str, por_codigo: dict, geral: dict | None) -> d
 def texto_revisao(evento: dict, periodo: str, codigo: str) -> str:
     quando = dia(evento["detectada_em"])
     if evento.get("municipios") is None:
-        return (f"Revisado pelo IBGE. A coleta de {quando} encontrou valores diferentes dos que a SIDRA informava antes "
+        return (f"Revisado pelo IBGE. A coleta de {quando} encontrou valores diferentes dos que o IBGE informava antes "
                 f"para a estimativa de {periodo}, mas não conseguiu identificar quais municípios mudaram. "
                 f"Por isso o aviso aparece em todas as páginas.")
     item = next(i for i in evento["municipios"] if i["codigo"] == codigo)
     if item["depois"] is None:
-        return (f"Revisado pelo IBGE. Na coleta de {quando}, a SIDRA deixou de trazer este município na estimativa "
+        return (f"Revisado pelo IBGE. Na coleta de {quando}, a origem deixou de trazer este município na estimativa "
                 f"de {periodo}, que antes tinha valor. O valor anterior está no manifesto das coletas.")
     if item["antes"] is None:
-        return (f"Revisado pelo IBGE. Na coleta de {quando}, a SIDRA passou a trazer este município na estimativa "
+        return (f"Revisado pelo IBGE. Na coleta de {quando}, a origem passou a trazer este município na estimativa "
                 f"de {periodo}, que antes não tinha valor.")
     return (f"Revisado pelo IBGE. A coleta de {quando} encontrou, para a estimativa de {periodo}, um valor diferente "
-            f"do que a SIDRA informava antes. O valor anterior está no manifesto das coletas.")
+            f"do que o IBGE informava antes. O valor anterior está no manifesto das coletas.")
 
 
 def alteracao_municipio(fontes: dict, evento: dict | None) -> str:

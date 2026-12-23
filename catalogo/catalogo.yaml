@@ -26,8 +26,10 @@ temas:
   eleicoes: Eleições
   seguranca: Segurança
 
-# A API de serviços do IBGE (servicodados) não aceitou conexão do runner em 07/11/2026. Nenhuma base
-# depende dela: a lista vem da DTB no geoftp, e a população e o período mais recente, da apisidra.
+# A API de serviços do IBGE (servicodados) não aceitou conexão do runner em 07/11/2026, e a API da SIDRA
+# (apisidra) passou a responder HTTP 403 via Cloudflare nos runners em 20 e 23/12/2026. Nenhuma base depende
+# delas: a lista vem da DTB no geoftp, e as estimativas e a conferência do Censo 2022, das planilhas .ods
+# oficiais em ftp.ibge.gov.br.
 bases:
   ibge_dtb:
     nome: Divisão Territorial Brasileira
@@ -49,11 +51,11 @@ bases:
     orgao: IBGE
     licenca: { id: nao-declarada-na-origem, atribuicao: "IBGE, Estimativas de População" }
     coleta:
-      origem: "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/last%201"   # a SIDRA diz o período mais recente
-      # A série por ano (cruzamentos_da_origem.ibge_pop_ano): os anos que a tabela tem saem dela mesma, no
-      # nível Brasil, e cada ano é um pedido com todos os municípios.
-      periodos: "https://apisidra.ibge.gov.br/values/t/6579/n1/all/v/9324/p/all"
-      por_ano: "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/{ano}"
+      origem: "https://ftp.ibge.gov.br/Estimativas_de_Populacao/"   # uma pasta por ano; vale a planilha .ods mais recente
+      # A série por ano (cruzamentos_da_origem.ibge_pop_ano): os anos saem da listagem de pastas Estimativas_AAAA/,
+      # e cada ano lê a planilha .ods mais recente da respectiva pasta.
+      periodos: "https://ftp.ibge.gov.br/Estimativas_de_Populacao/"
+      por_ano: "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_{ano}/"
     mudanca: hash_dos_valores   # a SIDRA revisa estimativas; o hash compara com a coleta anterior
     # Valor que muda no mesmo período: a página ganha a ressalva "revisado pelo IBGE", com a data da
     # coleta que detectou, e o manifesto guarda antes e depois de cada município. Não bloqueia.
@@ -170,7 +172,7 @@ bases:
     orgao: IBGE
     licenca: { id: nao-declarada-na-origem, atribuicao: "IBGE, Censo Demográfico 2022" }
     coleta:
-      origem: "https://apisidra.ibge.gov.br/values/t/4714/n6/all/v/93/p/2022"
+      origem: "https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Populacao_e_domicilios_Primeiros_resultados/Resultados_da_2a_apuracao_20231027/CD2022_Populacao_Coletada_Imputada_e_Total_Municipio_e_UF_20231222.ods"
     particao_fechada: { release: ibge-censo-2022, arquivo: censo-2022.json }
     mudanca: hash_dos_valores   # valor diferente do guardado na Release para o pipeline
     supressao:
@@ -186,11 +188,11 @@ metricas:
     unidade: pessoas
     fonte:
       orgao: IBGE
-      pesquisa: "Estimativas de População, tabela 6579 da SIDRA, variável 9324 (População residente estimada)"
+      pesquisa: "Estimativas de População, planilhas oficiais em ftp.ibge.gov.br (tabela 6579 da SIDRA)"
       acesso:
-        tipo: exato
-        url: "https://apisidra.ibge.gov.br/values/t/6579/n6/{municipio}/v/9324/p/{periodo}"
-      tabela: "https://sidra.ibge.gov.br/tabela/6579"
+        tipo: arquivo
+        url: "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_{periodo}/"
+      tabela: "https://ftp.ibge.gov.br/Estimativas_de_Populacao/"
     ressalvas:
       # Sem dizer onde fica o Censo: cada tela põe os números num lugar. A página de município completa a
       # frase (site.NA_PAGINA_DO_MUNICIPIO), e a consulta a mostra como está.
@@ -203,11 +205,11 @@ metricas:
     unidade: pessoas
     fonte:
       orgao: IBGE
-      pesquisa: "Censo Demográfico 2022, tabela 4714 da SIDRA, variável 93 (População residente)"
+      pesquisa: "Censo Demográfico 2022, Primeiros Resultados, planilha oficial em ftp.ibge.gov.br (tabela 4714 da SIDRA)"
       acesso:
-        tipo: exato
-        url: "https://apisidra.ibge.gov.br/values/t/4714/n6/{municipio}/v/93/p/2022"
-      tabela: "https://sidra.ibge.gov.br/tabela/4714"
+        tipo: arquivo
+        url: "https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Populacao_e_domicilios_Primeiros_resultados/Resultados_da_2a_apuracao_20231027/CD2022_Populacao_Coletada_Imputada_e_Total_Municipio_e_UF_20231222.ods"
+      tabela: "https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Populacao_e_domicilios_Primeiros_resultados/Resultados_da_2a_apuracao_20231027/"
     ressalvas:
       - "Contagem feita em 2022. Um município da lista atual do IBGE sem dado no Censo aparece como ausente, nunca como zero."
   internacoes:
@@ -433,7 +435,7 @@ cruzamentos_da_origem:
     notas:
       - anos: [2024]
         municipios: ["5106240", "5106307", "5107925", "5108501"]
-        ressalva: "Em 2024, o valor da SIDRA para este município é maior que o da planilha de estimativas do IBGE de 30/12/2024. Somadas, as diferenças em Nova Ubiratã, Paranatinga, Sorriso e Vera dão 5.772 pessoas, a população de Boa Esperança do Norte (MT) na mesma planilha; na SIDRA, esse município só tem estimativa de 2025 em diante. A variação de 2024 para 2025 mistura a mudança da população com a do território."
+        ressalva: "Em 2024, a planilha oficial de estimativas do IBGE de 30/12/2024 já desmembra Boa Esperança do Norte (MT, 5.772 pessoas) destes quatro municípios (Nova Ubiratã, Paranatinga, Sorriso e Vera). Na tabela 6579 da SIDRA, esse município só entra em 2025, e a soma das diferenças em 2024 é exatamente 5.772 pessoas."
     # Uma passagem fora da lista acima em que mais municípios do que isto mudem mais do que o percentual,
     # ao ano, para a coleta: é uma quebra que a tela ainda não avisa.
     quebra_nao_declarada: { variacao_anual_pct: 5, municipios_max: 150 }

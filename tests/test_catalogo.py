@@ -46,17 +46,17 @@ def test_leitor_em_c_e_em_python_leem_o_mesmo_catalogo():
 
 
 def test_catalogo_aponta_para_onde_o_pipeline_coleta(cat):
-    from pipeline import dtb, ibge
+    from pipeline import dtb, ibge_ftp
     bases = cat["bases"]
     from pipeline import sih_coleta
     assert set(bases) == {"ibge_dtb", "ibge_estimativa", "ibge_censo_2022", "sih"}
     assert bases["ibge_dtb"]["coleta"]["origem"] == dtb.RAIZ
-    assert bases["ibge_estimativa"]["coleta"]["origem"] == ibge.URL_SIDRA.format(**ibge.ESTIMATIVA)
-    assert bases["ibge_censo_2022"]["coleta"]["origem"] == ibge.URL_SIDRA.format(**ibge.CENSO)
+    assert bases["ibge_estimativa"]["coleta"]["origem"] == ibge_ftp.RAIZ_ESTIMATIVAS
+    assert bases["ibge_censo_2022"]["coleta"]["origem"] == ibge_ftp.URL_CENSO_2022
     assert bases["sih"]["coleta"]["origem"] == f"ftp://{sih_coleta.HOST}{sih_coleta.DIRETORIO}"
     assert all(b["mudanca"] == "hash_dos_valores" for n, b in bases.items() if n.startswith("ibge"))
-    # Nenhuma base depende da API que não aceita o runner.
-    assert "servicodados" not in str(bases)
+    # Nenhuma base depende das APIs do IBGE atrás do Cloudflare que recusam o runner.
+    assert "servicodados" not in str(bases) and "apisidra" not in str(bases)
 
 
 def test_licenca_da_base_vai_para_o_json_ld_e_precisa_estar_completa(cat):

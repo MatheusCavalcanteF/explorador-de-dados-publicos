@@ -17,12 +17,13 @@ Um pipeline em Python que baixa as fontes oficiais, recusa dado fora do contrato
 
 O plano completo, com as medições que decidiram cada escolha, está em [`docs/plano.md`](docs/plano.md).
 
-## O que já está no ar (etapa F1a)
+## O que já está no ar (etapa F1a e primeira tela da F2)
 
-Publicado em 08/11/2026 pela execução manual [42442355751](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/42442355751) do workflow `Publicar`, a primeira no endereço novo:
+Publicado inicialmente em 08/11/2026 pela execução manual [42442355751](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/42442355751) do workflow `Publicar`, e atualizado em 23/12/2026 pela execução [51402072292](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51402072292) com a página de consulta e a coleta pelas planilhas `.ods` oficiais do IBGE:
 
 - Uma página para cada um dos **5.571 municípios** da Divisão Territorial Brasileira 2025 do IBGE, com data-base em 31/12/2025, informada no rodapé de cada página. Cada página traz a população estimada de 2026 e a do Censo 2022. Há busca por nome e listas por estado.
-- No painel **Fonte e método**: link exato da API da SIDRA para o valor de cada município, período de referência, data da coleta e SHA-256 da resposta de onde o número saiu, e o arquivo da DTB de onde vêm código, nome e UF.
+- A página de [consulta](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/consulta/) da série de população por município e ano (2013 a 2026, sem 2022 e 2023), lendo o Parquet direto no navegador com comparação entre municípios, aviso das quebras metodológicas (2018 e 2024), tabela e exportação em CSV.
+- No painel **Fonte e método**: link para a planilha `.ods` oficial do IBGE em `ftp.ibge.gov.br` de onde o número saiu, período de referência, data da coleta e SHA-256 do arquivo coletado, além do arquivo da DTB de onde vêm código, nome e UF.
 - Para buscadores: [sitemap](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/sitemap.xml) com as 5.599 páginas, link canônico, Open Graph e JSON-LD do tipo `Dataset` em cada uma, com fonte oficial, licença da base, período e município.
 - O Censo 2022 ficou guardado como partição fechada na Release [`ibge-censo-2022`](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/releases/tag/ibge-censo-2022). As próximas execuções leem a Release e só a conferem com a fonte; se a fonte mudar, o pipeline para.
 - O [manifesto](manifesto/) da execução está no git: arquivos coletados com hash, totais por UF, hash dos valores de cada fonte e o resultado das conferências.
@@ -35,7 +36,7 @@ A publicação semanal foi religada em 07/11/2026, aos domingos às 00:47 UTC. A
 
 ```mermaid
 flowchart LR
-    I[("IBGE<br/>DTB no geoftp e SIDRA")] -->|"contrato de dados"| C["Coleta<br/>hash e data"]
+    I[("IBGE<br/>DTB no geoftp e .ods no ftp")] -->|"contrato de dados"| C["Coleta<br/>hash e data"]
     R[("Release<br/>Censo 2022")] --> C
     K["Catálogo<br/>fonte, tema, ressalvas"] --> S
     C --> S["Site estático<br/>uma página por município"]
@@ -47,20 +48,20 @@ flowchart LR
 | Parte | Onde | O que faz |
 |---|---|---|
 | Catálogo | `catalogo/catalogo.yaml` | Temas, bases e métricas, com fonte, tipo de acesso e ressalvas. Validado antes de cada execução |
-| Coleta e contrato | `pipeline/dtb.py`, `pipeline/ibge.py` | Acha a DTB mais recente no geoftp e recusa planilha fora da estrutura esperada. Recusa JSON fora do formato, sinal de ausência tratado como número, município fora da DTB e cobertura baixa. Compara o hash dos valores com a coleta anterior |
+| Coleta e contrato | `pipeline/dtb.py`, `ibge_ftp.py`, `ibge.py`, `populacao_por_ano.py` | Acha a DTB mais recente no geoftp e as planilhas `.ods` oficiais de população (estimativas e Censo 2022) em `ftp.ibge.gov.br`. Recusa estrutura fora do contrato, ausência tratada como número, município fora da DTB, cobertura baixa e divergência na soma do Brasil. Compara o hash dos valores com a coleta anterior |
 | Falha isolada por base | `pipeline/isoladas.py` | Uma base listada em `isoladas` no catálogo, como a população por ano, reprova sozinha: o resto do site é publicado, e ela fica com os arquivos que estão no ar, conferidos pelo SHA-256 do manifesto, ou sai do site se não houver versão anterior. A execução termina vermelha com o motivo. Lista de municípios, estimativa e Censo param tudo, porque todas as páginas saem deles |
 | Internações do SUS (em preparo) | `pipeline/sih*.py`, `supressao.py`, `deducao.py` | Coleta das 27 UFs no FTP do DATASUS com contrato por linha, tabelas por mês da alta, supressão por família, teste de dedução em cadeia e ataque conjunto com a versão no ar, por intervalos e por programação linear. O público é só o que a página mostra (`sih_superficie.py`); nada vai para Releases. Ainda não vai para o site: o catálogo marca `publicacao: {site: false}`. Precisa de `requirements-sih.txt` |
 | Educação, coleta do INEP (em preparo) | `pipeline/inep.py`, `inep_cliente.py`, `xlsx.py`, `catalogo/inep.yaml` | Microdados do Censo Escolar de 2019 a 2024 e Ideb 2025 por município, por HTTPS, com o certificado intermediário da RNP versionado e a verificação até uma raiz do sistema. Tenta de novo depois do reset do primeiro contato, baixa só o arquivo que mudou na origem e para com erro claro se uma coluna, um ano ou um município sair do esperado. |
 | Educação, tabelas (em preparo) | `pipeline/educacao.py`, `catalogo/educacao.yaml` | Escolas, matrículas, docentes e turmas por município e rede, matrículas por etapa e Ideb. Matrículas e docentes de 1 a 4 ficam ocultos, com supressão complementar e teste de dedução pelos dois motores, que deram zero nos seis anos. Ainda não vai para o site. Precisa de `requirements-sih.txt` |
-| Site | `pipeline/site.py`, `web/` | HTML gerado em Python, funciona sem JavaScript; a busca é o único script. O build falha se uma página passar de 100 KB ou um arquivo de 25 MiB |
+| Site | `pipeline/site.py`, `web/` | HTML gerado em Python: as páginas de município funcionam sem JavaScript (com `web/busca.js` para a busca) e `/consulta/` lê o Parquet direto no navegador via `web/leitor.js` e `web/consulta.js`. O build falha se uma página passar de 100 KB ou um arquivo de 25 MiB |
 | Buscadores | `pipeline/buscadores.py` | Sitemap, link canônico, Open Graph e JSON-LD do schema.org (`Dataset`) em cada página, com fonte oficial, licença da base, período e município. O pipeline valida cada bloco e não publica um inválido |
 | Endereços | `projeto.yaml` | Única configuração com o endereço do site e do repositório, e o código de verificação do Google Search Console, quando houver |
 | Conferências | `pipeline/alcance.py`, `hospedagem.py`, `links.py`, `ferramentas/leitor/` | Rodam no CI depois da publicação. Falha de alcance ou de hospedagem deixa a execução vermelha; link quebrado só fica marcado |
 | Workflows | `.github/workflows/` | `ci.yml` roda os testes a cada push; `publicar.yml` coleta, publica e confere toda semana; `alcance.yml`, manual, testa cada fonte passo a passo (DNS, conexão, TLS ou FTP, resposta), inclusive as do roteiro depois da v1, numa tabela à parte; `inep.yml` faz um único pedido por dia ao INEP, de 08 a 14/11/2026, e depois se desliga; `sih.yml`, manual, roda o SIH no runner só para medir tempo, disco e tamanho, sem publicar nada; `inep-medicao.yml`, manual, faz o mesmo com a coleta do INEP, e mede também o cache |
 
-**Fontes que o runner não alcança.** Em 07/11/2026, a API de serviços do IBGE (`servicodados.ibge.gov.br`) e o INEP recusaram conexão do runner do GitHub. A coleta não usa mais essa API: a lista de municípios vem da DTB, e a população e o período mais recente, da SIDRA. No INEP, medido em 20/11/2026, a recusa era o primeiro contato: depois de um tempo sem pedidos, um equipamento na frente do servidor responde à primeira conexão com reset, e a seguinte passa. O servidor também não manda o certificado intermediário, que o Linux não completa sozinho. A coleta do INEP tenta de novo 2 s depois e completa a cadeia com o intermediário versionado: em duas execuções no runner, os 9 arquivos chegaram com o mesmo SHA-256 da coleta feita numa máquina local. O `alcance.yml` só pede ao INEP quando isso é marcado no disparo.
+**Fontes que o runner não alcança.** Em 07/11/2026, a API de serviços do IBGE (`servicodados.ibge.gov.br`) e o INEP recusaram conexão do runner do GitHub. Em 23/12/2026, a API da SIDRA (`apisidra.ibge.gov.br`) também passou a responder HTTP 403 (desafio Cloudflare) do runner. A coleta não usa mais nenhuma dessas duas APIs: a lista de municípios vem da DTB no `geoftp`, e as estimativas de população e o Censo 2022 vêm das planilhas `.ods` oficiais em `ftp.ibge.gov.br`. No INEP, medido em 20/11/2026, a recusa era o primeiro contato: depois de um tempo sem pedidos, um equipamento na frente do servidor responde à primeira conexão com reset, e a seguinte passa. O servidor também não manda o certificado intermediário, que o Linux não completa sozinho. A coleta do INEP tenta de novo 2 s depois e completa a cadeia com o intermediário versionado: em execuções no runner, os 9 arquivos chegaram com o mesmo SHA-256 da coleta feita numa máquina local. O `alcance.yml` só pede ao INEP quando isso é marcado no disparo.
 
-**Revisões do IBGE.** Se a estimativa de população mudar sem mudar o período, a coleta compara com o Parquet que está no ar. O município revisado ganha a ressalva "revisado pelo IBGE", com a data da coleta que detectou, e o [manifesto](manifesto/ibge.json) guarda o valor antes e depois. A publicação não para; variação acima de 5% gera aviso na execução. Um município que a SIDRA traga e a DTB não tenha para a coleta, com erro que diz o código e o que conferir.
+**Revisões do IBGE.** Se a estimativa de população mudar sem mudar o período, a coleta compara com o Parquet que está no ar. O município revisado ganha a ressalva "revisado pelo IBGE", com a data da coleta que detectou, e o [manifesto](manifesto/ibge.json) guarda o valor antes e depois. A publicação não para; variação acima de 5% gera aviso na execução. Um município que a planilha do IBGE traga e a DTB não tenha para a coleta, com erro que diz o código e o que conferir.
 
 **Nome do repositório.** Até 08/11/2026, o repositório se chamava `explorador-dados-publicos`. O GitHub redireciona os links do repositório, mas não os do site: o endereço antigo do site responde 404. Medições e manifestos anteriores guardam o endereço da época.
 
@@ -84,7 +85,14 @@ As internações do SUS ainda não são publicadas (`publicacao: {site: false}` 
 
 A opção `--sih-local` para com erro no CI.
 
-Os testes bloqueiam o acesso à rede e usam dados sintéticos no formato da DTB e da SIDRA. Para publicar em outro endereço, como um fork, basta mudar `projeto.yaml`.
+Para gerar localmente as tabelas da educação (Censo Escolar 2019–2024 e Ideb 2019–2025, fora do site; cerca de 229 MB de download na primeira coleta):
+
+```sh
+.venv/bin/python -m pipeline.inep coletar --cache build/inep --municipios build/coleta/ibge.json
+.venv/bin/python -m pipeline.educacao construir --cache build/inep --municipios build/coleta/ibge.json --saida build/educacao --exigir-programacao-linear
+```
+
+Os testes bloqueiam o acesso à rede e usam dados sintéticos no formato da DTB, das planilhas do IBGE e dos arquivos do INEP. Para publicar em outro endereço, como um fork, basta mudar `projeto.yaml`.
 
 ## Dados e licenças
 

@@ -230,7 +230,7 @@ a:hover { text-decoration-thickness: 2px; }
   margin: 0;
 }
 .ficha dt { font-weight: 700; font-size: 0.95rem; color: var(--tinta-suave); padding-top: 0.08em; }
-.ficha dd { margin: 0; max-width: 66ch; }
+.ficha dd { margin: 0; max-width: 66ch; overflow-wrap: anywhere; }
 .ficha ul { margin: 0; padding-left: 1.1rem; }
 .hash {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;

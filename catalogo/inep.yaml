@@ -4,8 +4,9 @@
 #
 # Os anos seguem o plano (Limites de tamanho: "2019 em diante"). Em 23/12/2026, conferido nas páginas oficiais:
 # os microdados de 2025 foram publicados em 31/07/2026 como microdados_censo_escolar_2025_.zip (537 MB, esquema v2
-# com 6 CSVs separados) e o Ideb 2025 em 05/08/2026 em arquivos .zip (com .xlsx, .ods e MD5); até a decisão sobre
-# o novo formato na F1c, esta coleta segue com o Censo 2019-2024 e o Ideb 2023 (as edições 2019 e 2021 respondem 404).
+# com 6 CSVs separados) e o Ideb 2025 em 05/08/2026 em arquivos .zip (com .xlsx, .ods e MD5). Esta coleta já usa
+# o Ideb 2025 em .zip (conferindo MD5 e planilha .xlsx) e mantém o Censo Escolar 2019-2024 até a definição do
+# esquema v2 de 2025 na F1c (as edições 2019 e 2021 do Ideb respondem 404).
 versao: 1
 host: download.inep.gov.br
 
@@ -34,13 +35,15 @@ bases:
   inep_ideb:
     nome: Índice de Desenvolvimento da Educação Básica (Ideb) por município
     orgao: INEP
-    edicao: 2023
-    anos: [2019, 2021, 2023]   # as colunas VL_OBSERVADO_<ano> que a F1c usa
+    edicao: 2025
+    anos: [2019, 2021, 2023, 2025]   # as colunas VL_OBSERVADO_<ano> que a F1c usa
     arquivos:
-      anos_iniciais: "ideb/resultados/divulgacao_anos_iniciais_municipios_{edicao}.xlsx"
-      anos_finais: "ideb/resultados/divulgacao_anos_finais_municipios_{edicao}.xlsx"
-      ensino_medio: "ideb/resultados/divulgacao_ensino_medio_municipios_{edicao}.xlsx"
-    # O cabeçalho estava na linha 10 nas três planilhas; acima dele vêm título e descrição, e abaixo dos dados, as notas.
+      anos_iniciais: "ideb/resultados/divulgacao_anos_iniciais_municipios_{edicao}.zip"
+      anos_finais: "ideb/resultados/divulgacao_anos_finais_municipios_{edicao}.zip"
+      ensino_medio: "ideb/resultados/divulgacao_ensino_medio_municipios_{edicao}.zip"
+    xlsx: "divulgacao_{etapa}_municipios_{edicao}.xlsx"
+    md5: "md5_divulgacao_{etapa}_municipios_{edicao}.txt"
+    # O cabeçalho está na linha 10 nas três planilhas; acima dele vêm título e descrição, e abaixo dos dados, as notas.
     cabecalho_ate_a_linha: 20
     uf: SG_UF
     municipio: CO_MUNICIPIO
@@ -48,7 +51,7 @@ bases:
     valor: VL_OBSERVADO_{ano}
     escala: [0, 10]
     # Ausência documentada nas planilhas oficiais do Ideb (nunca vira zero).
-    # Na edição 2023 (e no ensino médio 2025), só "-" aparece nas colunas VL_OBSERVADO_*;
+    # Na edição 2025 (conferida nas três etapas em 23/12/2026), só "-" aparece nas colunas VL_OBSERVADO_*;
     # ND, ND* e ND*** vêm textualmente das notas de rodapé oficiais das três planilhas.
     marcas:
       "-": "Município e rede sem Ideb calculado no ano"

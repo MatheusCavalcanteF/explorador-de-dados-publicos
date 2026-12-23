@@ -46,10 +46,10 @@ def censo_zip(caminho, ano, linhas=None, cabecalho=COLUNAS, md5=None, pasta=None
 
 
 CAB_IDEB = ["SG_UF", "CO_MUNICIPIO", "NO_MUNICIPIO", "REDE", "VL_OBSERVADO_2017", "VL_OBSERVADO_2019",
-            "VL_OBSERVADO_2021", "VL_OBSERVADO_2023", "VL_PROJECAO_2021"]
-DADOS_IDEB = [["RO", 1100015, "Município A", "Estadual", 4.1, 4.5, "-", 5.0, 4.7],
-              ["RO", 1100015, "Município A", "Pública", 4.0, 4.4, 4.6, 5.1, 4.6],
-              ["AC", 1200013, "Município B", "Municipal", "-", 5.1, 4.9, 5.3, 5.0]]
+            "VL_OBSERVADO_2021", "VL_OBSERVADO_2023", "VL_OBSERVADO_2025", "VL_PROJECAO_2021"]
+DADOS_IDEB = [["RO", 1100015, "Município A", "Estadual", 4.1, 4.5, "-", 5.0, 5.2, 4.7],
+              ["RO", 1100015, "Município A", "Pública", 4.0, 4.4, 4.6, 5.1, 5.3, 4.6],
+              ["AC", 1200013, "Município B", "Municipal", "-", 5.1, 4.9, 5.3, 5.5, 5.0]]
 
 
 def ideb_xlsx(caminho, dados=None, cabecalho=CAB_IDEB, linha_do_cabecalho=10, notas=("Fonte: MEC/Inep", "Notas: ND - ...")):
@@ -63,21 +63,41 @@ def ideb_xlsx(caminho, dados=None, cabecalho=CAB_IDEB, linha_do_cabecalho=10, no
     return xlsx_de_teste(caminho, linhas)
 
 
+def ideb_zip(caminho, etapa, edicao=2025, dados=None, cabecalho=CAB_IDEB, linha_do_cabecalho=10,
+             notas=("Fonte: MEC/Inep", "Notas: ND - ..."), md5=None, nome_xlsx=None, armazenar=False):
+    """O .zip de uma etapa do Ideb (edição 2025 em diante): pasta com .xlsx, .ods e md5_*.txt."""
+    nome_interno = nome_xlsx or f"divulgacao_{etapa}_municipios_{edicao}.xlsx"
+    xlsx_tmp = caminho.with_suffix(".tmp.xlsx")
+    ideb_xlsx(xlsx_tmp, dados=dados, cabecalho=cabecalho, linha_do_cabecalho=linha_do_cabecalho, notas=notas)
+    dados_xlsx = xlsx_tmp.read_bytes()
+    xlsx_tmp.unlink()
+    declarado = md5 or hashlib.md5(dados_xlsx).hexdigest().upper()
+    pasta = f"divulgacao_{etapa}_municipios_{edicao}/"
+    with zipfile.ZipFile(caminho, "w", zipfile.ZIP_STORED if armazenar else zipfile.ZIP_DEFLATED) as z:
+        z.writestr(pasta + nome_interno, dados_xlsx)
+        z.writestr(pasta + f"divulgacao_{etapa}_municipios_{edicao}.ods", b"ods")
+        z.writestr(pasta + f"md5_divulgacao_{etapa}_municipios_{edicao}.txt",
+                   f"{declarado} *divulgacao_{etapa}_municipios_{edicao}.xlsx\r\n")
+    return caminho
+
+
 # --- Regras ---------------------------------------------------------------------------------------------------
 
 
 def test_regras_do_catalogo_seguem_o_plano():
     nomes = [i["nome"] for i in inep.esperados(REGRAS)]
     assert nomes == [f"microdados_censo_escolar_{a}.zip" for a in range(2019, 2025)] + [
-        f"divulgacao_{e}_municipios_2023.xlsx" for e in ("anos_iniciais", "anos_finais", "ensino_medio")]
-    assert IDEB["anos"] == [2019, 2021, 2023]
+        f"divulgacao_{e}_municipios_2025.zip" for e in ("anos_iniciais", "anos_finais", "ensino_medio")]
+    assert IDEB["anos"] == [2019, 2021, 2023, 2025]
     assert set(IDEB["marcas"]) == {"-", "ND", "ND*", "ND***"}
     assert all(isinstance(v, str) and v.strip() for v in IDEB["marcas"].values())
 
 
 @pytest.mark.parametrize("estragar, mensagem", [
     (lambda r: r["bases"]["inep_censo_escolar"].update(anos=[2020, 2019]), "crescente"),
-    (lambda r: r["bases"]["inep_ideb"].update(edicao=2021), "edicao"),
+    (lambda r: r["bases"]["inep_ideb"].update(edicao=2023), "edicao"),
+    (lambda r: r["bases"]["inep_ideb"].update(xlsx="fixo.xlsx"), "{etapa}"),
+    (lambda r: r["bases"]["inep_ideb"].update(md5="md5_{etapa}.txt"), "{edicao}"),
     (lambda r: r["bases"]["inep_censo_escolar"].update(arquivo="dados_abertos/fixo.zip"), "{ano}"),
     (lambda r: r["bases"]["inep_censo_escolar"].update(total="QT_OUTRA"), "total"),
     (lambda r: r["bases"].update(inep_saeb={}), "as bases são"),
@@ -168,20 +188,37 @@ def test_cada_desvio_das_linhas_entra_num_erro_so_sem_valor_da_escola(tmp_path):
 
 def test_planilha_do_ideb_que_segue_o_contrato(tmp_path):
     resumo = inep.conferir_ideb(ideb_xlsx(tmp_path / "a.xlsx"), "ensino_medio", IDEB, MUNICIPIOS)
-    assert resumo == {"etapa": "ensino_medio", "edicao": 2023, "cabecalho_na_linha": 10, "colunas": len(CAB_IDEB),
+    assert resumo == {"etapa": "ensino_medio", "edicao": 2025, "cabecalho_na_linha": 10, "colunas": len(CAB_IDEB),
                       "linhas": 3, "municipios": 2, "redes": {"Estadual": 1, "Municipal": 1, "Pública": 1},
-                      "anos": {"2019": {"com_valor": 3}, "2021": {"-": 1, "com_valor": 2}, "2023": {"com_valor": 3}}}
+                      "anos": {"2019": {"com_valor": 3}, "2021": {"-": 1, "com_valor": 2},
+                               "2023": {"com_valor": 3}, "2025": {"com_valor": 3}}}
+
+
+def test_zip_do_ideb_confere_md5_e_planilha_interna(tmp_path):
+    arquivo = ideb_zip(tmp_path / "em.zip", "ensino_medio")
+    resumo = inep.conferir_ideb(arquivo, "ensino_medio", IDEB, MUNICIPIOS)
+    assert resumo["xlsx"] == "divulgacao_ensino_medio_municipios_2025.xlsx"
+    assert resumo["bytes_xlsx"] > 0 and resumo["md5"] == "confere com o declarado"
+    assert resumo["edicao"] == 2025 and resumo["linhas"] == 3 and resumo["anos"]["2025"] == {"com_valor": 3}
+
+    with pytest.raises(ErroDeContrato, match="MD5 de divulgacao_ensino_medio_municipios_2025.xlsx"):
+        inep.conferir_ideb(ideb_zip(tmp_path / "md5.zip", "ensino_medio", md5="0" * 32), "ensino_medio", IDEB, MUNICIPIOS)
+    with pytest.raises(ErroDeContrato, match="esperado um divulgacao_ensino_medio_municipios_2025.xlsx"):
+        inep.conferir_ideb(ideb_zip(tmp_path / "falta.zip", "ensino_medio", nome_xlsx="outra.xlsx"), "ensino_medio", IDEB, MUNICIPIOS)
+    (tmp_path / "ruim.zip").write_bytes(b"<html>manutencao</html>")
+    with pytest.raises(ErroDeContrato, match="não é um .zip"):
+        inep.conferir_ideb(tmp_path / "ruim.zip", "ensino_medio", IDEB, MUNICIPIOS)
 
 
 def test_codigo_do_municipio_como_texto_tambem_vale(tmp_path):
-    dados = [["RO", "1100015", "Município A", "Estadual", 4.1, 4.5, 4.6, 5.0, 4.7]]
+    dados = [["RO", "1100015", "Município A", "Estadual", 4.1, 4.5, 4.6, 5.0, 5.2, 4.7]]
     assert inep.conferir_ideb(ideb_xlsx(tmp_path / "a.xlsx", dados), "x", IDEB, MUNICIPIOS)["municipios"] == 1
 
 
 @pytest.mark.parametrize("opcoes, mensagem", [
     ({"linha_do_cabecalho": 25}, "cabeçalho com SG_UF não encontrado até a linha 20"),
     ({"cabecalho": [c for c in CAB_IDEB if c != "VL_OBSERVADO_2021"]}, "faltam \\['VL_OBSERVADO_2021'\\]"),
-    ({"cabecalho": CAB_IDEB + ["VL_OBSERVADO_2025"]}, "a última coluna VL_OBSERVADO_\\* é de 2025, e a edição esperada é 2023"),
+    ({"cabecalho": CAB_IDEB + ["VL_OBSERVADO_2027"]}, "a última coluna VL_OBSERVADO_\\* é de 2027, e a edição esperada é 2025"),
     ({"dados": []}, "planilha sem linhas de dados"),
 ])
 def test_planilha_fora_do_formato_para(tmp_path, opcoes, mensagem):
@@ -190,25 +227,26 @@ def test_planilha_fora_do_formato_para(tmp_path, opcoes, mensagem):
 
 
 def test_marcas_documentadas_do_ideb_sao_contadas_sem_virar_zero(tmp_path):
-    dados = [["RO", 1100015, "A", "Estadual", 4.1, "-", "ND", "ND*", 4.7],
-             ["AC", 1200013, "B", "Municipal", 4.0, "ND***", 4.9, 5.3, 5.0]]
+    dados = [["RO", 1100015, "A", "Estadual", 4.1, "-", "ND", "ND*", 5.1, 4.7],
+             ["AC", 1200013, "B", "Municipal", 4.0, "ND***", 4.9, 5.3, "-", 5.0]]
     resumo = inep.conferir_ideb(ideb_xlsx(tmp_path / "a.xlsx", dados), "anos_iniciais", IDEB, MUNICIPIOS)
     assert resumo["anos"] == {
         "2019": {"-": 1, "ND***": 1},
         "2021": {"ND": 1, "com_valor": 1},
         "2023": {"ND*": 1, "com_valor": 1},
+        "2025": {"-": 1, "com_valor": 1},
     }
 
 
 def test_cada_desvio_do_ideb_entra_num_erro_so(tmp_path):
-    dados = [["RO", 1100015, "A", "Estadual", 4.1, 4.5, "ND**", 5.0, 4.7],    # marca que o catálogo não lista
-             ["RO", 1100015, "A", "Pública", 4.0, 11.2, 4.6, None, 4.6],      # fora da escala e célula vazia
-             ["AC", 1100015, "A", "Municipal", 4.0, 4.4, 4.6, 5.1, 4.6],      # UF errada
-             ["AC", 9999999, "Z", "Municipal", 4.0, 4.4, 4.6, 5.1, 4.6],      # fora da DTB
-             ["AC", 1200013, "B", "Privada", 4.0, 4.4, 4.6, 5.1, 4.6],        # rede desconhecida
-             ["RO", 1100015, "A", "Estadual", 4.0, 4.4, 4.6, 5.1, 4.6],       # município e rede repetidos
+    dados = [["RO", 1100015, "A", "Estadual", 4.1, 4.5, "ND**", 5.0, 5.1, 4.7],    # marca que o catálogo não lista
+             ["RO", 1100015, "A", "Pública", 4.0, 11.2, 4.6, None, 5.2, 4.6],      # fora da escala e célula vazia
+             ["AC", 1100015, "A", "Municipal", 4.0, 4.4, 4.6, 5.1, 5.3, 4.6],      # UF errada
+             ["AC", 9999999, "Z", "Municipal", 4.0, 4.4, 4.6, 5.1, 5.3, 4.6],      # fora da DTB
+             ["AC", 1200013, "B", "Privada", 4.0, 4.4, 4.6, 5.1, 5.3, 4.6],        # rede desconhecida
+             ["RO", 1100015, "A", "Estadual", 4.0, 4.4, 4.6, 5.1, 5.3, 4.6],       # município e rede repetidos
              [None], ["Fonte: MEC/Inep"],
-             ["AC", 1200013, "B", "Municipal", 4.0, 4.4, 4.6, 5.1, 4.6]]      # dado depois das notas
+             ["AC", 1200013, "B", "Municipal", 4.0, 4.4, 4.6, 5.1, 5.3, 4.6]]      # dado depois das notas
     with pytest.raises(ErroDeContrato) as erro:
         inep.conferir_ideb(ideb_xlsx(tmp_path / "a.xlsx", dados, notas=()), "x", IDEB, MUNICIPIOS)
     texto = str(erro.value)
@@ -241,6 +279,8 @@ class Inep:
             destino = pasta / item["nome"]
             if item["base"] == "inep_censo_escolar":
                 censo_zip(destino, item["ano"])
+            elif item["caminho"].endswith(".zip"):
+                ideb_zip(destino, item["etapa"], item["edicao"])
             else:
                 ideb_xlsx(destino)
             self.conteudo[item["caminho"]], self.last_modified[item["caminho"]] = destino.read_bytes(), LM
@@ -295,7 +335,7 @@ def test_consulta_grava_so_o_que_identifica_cada_arquivo(origem, intermediario):
 
 
 def test_arquivo_esperado_que_some_da_origem_para_a_consulta_com_todos_os_que_faltam(origem, intermediario):
-    origem.ausentes = {"dados_abertos/microdados_censo_escolar_2019.zip", "ideb/resultados/divulgacao_anos_finais_municipios_2023.xlsx"}
+    origem.ausentes = {"dados_abertos/microdados_censo_escolar_2019.zip", "ideb/resultados/divulgacao_anos_finais_municipios_2025.zip"}
     with pytest.raises(ErroDeContrato, match="2 arquivo\\(s\\) .* respondem 404: .*2019.zip, .*anos_finais.*Nada foi baixado"):
         inep.consultar(REGRAS, None, intermediario, pedir=origem)
 
@@ -336,12 +376,12 @@ def test_so_o_arquivo_que_mudou_na_origem_e_baixado(origem, intermediario, tmp_p
 def test_copia_estragada_no_cache_e_baixada_de_novo(origem, intermediario, tmp_path):
     cache = tmp_path / "cache"
     manifesto, _ = rodada(origem, intermediario, cache)
-    copia = cache / "divulgacao_anos_iniciais_municipios_2023.xlsx"
+    copia = cache / "divulgacao_anos_iniciais_municipios_2025.zip"
     dados = bytearray(copia.read_bytes())
     dados[-1] ^= 0xFF
     copia.write_bytes(bytes(dados))
     manifesto2, medicao2 = rodada(origem, intermediario, cache, anterior=manifesto)
-    assert origem.gets() == ["ideb/resultados/divulgacao_anos_iniciais_municipios_2023.xlsx"]
+    assert origem.gets() == ["ideb/resultados/divulgacao_anos_iniciais_municipios_2025.zip"]
     assert medicao2["arquivos"][copia.name]["motivo"] == "cópia do cache não confere com o SHA-256 do índice"
     assert manifesto2["arquivos"][copia.name]["em_relacao_a_coleta_anterior"] == "igual"
 

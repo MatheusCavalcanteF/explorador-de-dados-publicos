@@ -85,6 +85,11 @@ def validar(regras: dict) -> None:
         raise ErroDeRegras("inep_ideb.edicao é o último ano de inep_ideb.anos")
     if not ideb.get("arquivos") or any("{edicao}" not in str(m) for m in ideb["arquivos"].values()):
         raise ErroDeRegras("inep_ideb.arquivos: um caminho com {edicao} por etapa")
+    if any(str(m).lower().endswith(".zip") for m in ideb["arquivos"].values()):
+        for chave in ("xlsx", "md5"):
+            modelo = str(ideb.get(chave, ""))
+            if "{etapa}" not in modelo or "{edicao}" not in modelo:
+                raise ErroDeRegras(f"inep_ideb.{chave} precisa de {{etapa}} e {{edicao}} quando arquivos forem .zip")
     marcas = ideb.get("marcas")
     if ("{ano}" not in str(ideb.get("valor", "")) or len(ideb.get("escala") or []) != 2
             or not isinstance(marcas, dict) or not marcas
@@ -319,10 +324,39 @@ def _linhas_do_censo(z: zipfile.ZipFile, membro: zipfile.ZipInfo, ano: int, regr
             f"total_{regra['total'].lower()}": total}
 
 
+def _abrir_ideb(caminho: Path, etapa: str, regra: dict, nome: str) -> tuple[Path | io.BytesIO, str | None, dict]:
+    """Aceita .xlsx direto ou .zip com .xlsx e arquivo de MD5 (edição 2025 em diante)."""
+    if caminho.suffix.lower() != ".zip":
+        return caminho, None, {}
+    try:
+        z = zipfile.ZipFile(caminho)
+    except zipfile.BadZipFile as e:
+        raise ErroDeContrato(f"{nome}: não é um .zip ({e})") from e
+    with z:
+        alvo_xlsx = regra["xlsx"].format(etapa=etapa, edicao=regra["edicao"]).lower()
+        alvo_md5 = regra["md5"].format(etapa=etapa, edicao=regra["edicao"]).lower()
+        xlsxs = [m for m in z.infolist() if _nome_interno(m.filename) == alvo_xlsx]
+        md5s = [m for m in z.infolist() if _nome_interno(m.filename) == alvo_md5]
+        if len(xlsxs) != 1 or len(md5s) != 1:
+            raise ErroDeContrato(f"{nome}: esperado um {alvo_xlsx} e um {alvo_md5} no .zip; achados {len(xlsxs)} e {len(md5s)}")
+        declarado = _md5_declarado(z.read(md5s[0]), alvo_xlsx, nome)
+        try:
+            dados = z.read(xlsxs[0])
+        except (zipfile.BadZipFile, EOFError, zlib.error) as e:
+            raise ErroDeContrato(f"{nome}: {alvo_xlsx} corrompido dentro do .zip ({e})") from e
+        calculado = hashlib.md5(dados).hexdigest()
+        if calculado != declarado:
+            raise ErroDeContrato(f"{nome}: MD5 de {alvo_xlsx} é {calculado}, e o .zip declara {declarado}")
+        meta = {"xlsx": _nome_interno(xlsxs[0].filename), "bytes_xlsx": xlsxs[0].file_size, "md5": "confere com o declarado"}
+        return io.BytesIO(dados), alvo_xlsx, meta
+
+
 def conferir_ideb(caminho: Path, etapa: str, regra: dict, municipios: dict[str, str]) -> dict:
-    """Planilha de uma etapa: o cabeçalho pelo nome, as colunas dos anos esperados e a edição, municípios da DTB na
-    UF certa, redes conhecidas, uma linha por município e rede, e valor na escala ou marca conhecida."""
+    """Planilha de uma etapa (.xlsx direto ou dentro de .zip com MD5): o cabeçalho pelo nome, as colunas dos anos
+    esperados e a edição, municípios da DTB na UF certa, redes conhecidas, uma linha por município e rede, e valor
+    na escala ou marca conhecida."""
     nome = caminho.name
+    fonte_xlsx, nome_xlsx, meta = _abrir_ideb(caminho, etapa, regra, nome)
     ufs, problemas = set(municipios.values()), _Problemas()
     colunas_valor = {ano: regra["valor"].format(ano=ano) for ano in regra["anos"]}
     prefixo = regra["valor"].split("{ano}")[0]
@@ -335,7 +369,7 @@ def conferir_ideb(caminho: Path, etapa: str, regra: dict, municipios: dict[str, 
     por_ano = {ano: collections.Counter() for ano in regra["anos"]}
     pegar = lambda valores, coluna: valores[indice[coluna]] if indice[coluna] < len(valores) else None
     try:
-        for numero, valores in xlsx.linhas(caminho):
+        for numero, valores in xlsx.linhas(fonte_xlsx, nome=nome_xlsx):
             if indice is None:
                 if numero > regra["cabecalho_ate_a_linha"]:
                     break
@@ -396,9 +430,9 @@ def conferir_ideb(caminho: Path, etapa: str, regra: dict, municipios: dict[str, 
     if linhas == 0:
         problemas("planilha sem linhas de dados", "nenhuma")
     problemas.levantar(nome)
-    return {"etapa": etapa, "edicao": regra["edicao"], "cabecalho_na_linha": linha_do_cabecalho, "colunas": len(indice),
-            "linhas": linhas, "municipios": len(vistos), "redes": dict(sorted(redes.items())),
-            "anos": {str(ano): dict(sorted(c.items())) for ano, c in por_ano.items()}}
+    return meta | {"etapa": etapa, "edicao": regra["edicao"], "cabecalho_na_linha": linha_do_cabecalho, "colunas": len(indice),
+                   "linhas": linhas, "municipios": len(vistos), "redes": dict(sorted(redes.items())),
+                   "anos": {str(ano): dict(sorted(c.items())) for ano, c in por_ano.items()}}
 
 
 # ---------------------------------------------------------------------------------------------------------------

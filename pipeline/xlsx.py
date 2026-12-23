@@ -6,6 +6,7 @@ e o estilo é ignorado. A planilha é lida em fluxo, sem montar a árvore inteir
 """
 from __future__ import annotations
 
+import io
 import posixpath
 import re
 import zipfile
@@ -77,17 +78,18 @@ def _valor(celula: ET.Element, textos: list[str]):
     return _numero(v.text)
 
 
-def linhas(caminho: Path) -> Iterator[tuple[int, list]]:
+def linhas(caminho: Path | io.IOBase, nome: str | None = None) -> Iterator[tuple[int, list]]:
     """(número da linha no Excel, valores da linha), na ordem do arquivo. Linha sem célula não aparece."""
+    rotulo = nome or (Path(caminho).name if isinstance(caminho, (str, Path)) else "planilha.xlsx")
     try:
         z = zipfile.ZipFile(caminho)
     except zipfile.BadZipFile as e:
-        raise ErroDePlanilha(f"{Path(caminho).name} não é um .xlsx: {e}") from e
+        raise ErroDePlanilha(f"{rotulo} não é um .xlsx: {e}") from e
     with z:
         try:
             planilha, textos = _primeira_planilha(z), _textos(z)
         except KeyError as e:
-            raise ErroDePlanilha(f"{Path(caminho).name}: falta {e} no pacote") from e
+            raise ErroDePlanilha(f"{rotulo}: falta {e} no pacote") from e
         with z.open(planilha) as arquivo:
             anterior = 0
             for _, elemento in ET.iterparse(arquivo, events=("end",)):

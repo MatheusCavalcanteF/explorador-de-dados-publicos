@@ -23,7 +23,7 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
-from . import alcance, dtb, rede
+from . import alcance, dtb, inep_cliente, rede
 
 TEMPO_DNS = 10
 TEMPO_CONEXAO = 10
@@ -52,8 +52,8 @@ ALVOS = [
     # Divisão Territorial Brasileira: de onde a coleta tira a lista oficial de municípios.
     {"nome": "ibge_geoftp_https", "url": f"{dtb.RAIZ}2025/DTB_2025.zip", "cabecalhos": {"Range": "bytes=0-1023"}},
     {"nome": "datasus_ftp", "url": f"ftp://ftp.datasus.gov.br{alcance.SIH_PASTA}/{alcance.SIH_ARQUIVO}"},
-    # Fora do alcance obrigatório do Publicar até a F1c; só este diagnóstico manual testa o INEP.
-    {"nome": "inep", "url": alcance.INEP_URL, "cabecalhos": {"Range": "bytes=0-1023"}},
+    # Fora do alcance obrigatório do Publicar até a F1c; este diagnóstico manual usa o cliente da F1c.
+    {"nome": "inep", "url": alcance.INEP_URL, "cabecalhos": {"Range": "bytes=0-1023"}, "sonda": "inep"},
     {"nome": "pdet_ftp", "url": f"ftp://ftp.mtps.gov.br{alcance.CAGED_PASTA}/"},
     {"nome": "siconfi", "url": alcance.SICONFI_URL},
     # Controle: se nem o GitHub responde, o problema é do ambiente, não da fonte.
@@ -338,7 +338,83 @@ def sondar_ftp(alvo: dict) -> dict:
     return item
 
 
-SONDAS = {"https": sondar_https, "ftp": sondar_ftp}
+def _preparar_inep(carregar, contexto):
+    intermediario = carregar()
+    ctx = contexto(intermediario)
+    return (intermediario, ctx), {"intermediario": intermediario.resumo()}
+
+
+def sondar_inep(alvo: dict, carregar=inep_cliente.carregar_intermediario, contexto=inep_cliente.contexto,
+                pedir=inep_cliente.pedir, sem_intermediario=None) -> dict:
+    """Sonda o INEP pelo cliente da F1c (intermediário da RNP e novas tentativas depois do reset).
+
+    A sonda sem o intermediário roda como dado secundário, para detectar se o servidor passou a
+    mandar a cadeia completa, sem derrubar o resultado principal.
+    """
+    partes = urlsplit(alvo["url"])
+    host, porta = partes.hostname, partes.port or 443
+    caminho = partes.path.lstrip("/") + (f"?{partes.query}" if partes.query else "")
+    item = {"url": alvo["url"], "host": host, "passos": {}}
+    try:
+        _passo(item["passos"], "dns", lambda: resolver(host, porta))
+        intermediario, ctx = _passo(item["passos"], "certificado", lambda: _preparar_inep(carregar, contexto))
+        inicio = time.monotonic()
+        try:
+            resposta = pedir(caminho, ctx, intermediario, metodo="HEAD")
+        except inep_cliente.ErroDeCertificado as e:
+            item["passos"]["tls"] = {"ok": False, "ms": _ms(inicio), "erro": _erro(e)}
+            raise _Interrompido("tls") from e
+        except Exception as e:
+            item["passos"]["resposta"] = {"ok": False, "ms": _ms(inicio), "erro": _erro(e)}
+            raise _Interrompido("resposta") from e
+        ms_pedido = _ms(inicio)
+        verificada = resposta.get("cadeia") or []
+        if not verificada or not verificada[-1].get("autoassinado"):
+            erro_raiz = inep_cliente.ErroDeCertificado("a cadeia verificada não termina numa raiz autoassinada")
+            item["passos"]["tls"] = {"ok": False, "ms": ms_pedido, "erro": _erro(erro_raiz)}
+            raise _Interrompido("tls") from erro_raiz
+        item["passos"]["tls"] = {
+            "ok": True,
+            "ms": ms_pedido,
+            "versao": f"TLS até {verificada[-1]['assunto']}",
+            "cadeia": [c["assunto"] for c in verificada],
+            "intermediario_versionado_na_cadeia": intermediario.sha256 in {c["sha256"] for c in verificada},
+            "tentativas_anteriores": resposta.get("tentativas") or [],
+        }
+        detalhe_resp = {"ok": resposta["status"] == 200, "ms": ms_pedido, "status": resposta["status"]}
+        if resposta.get("bytes") is not None:
+            detalhe_resp["bytes"] = resposta["bytes"]
+        if resposta.get("last_modified"):
+            detalhe_resp["last_modified"] = resposta["last_modified"]
+        if resposta["status"] != 200:
+            detalhe_resp["erro"] = f"HTTP {resposta['status']}"
+            item["passos"]["resposta"] = detalhe_resp
+            raise _Interrompido("resposta")
+        item["passos"]["resposta"] = detalhe_resp
+    except _Interrompido as e:
+        item["falhou_em"] = e.passo
+
+    if item["passos"].get("dns", {}).get("ok"):
+        sonda_padrao = sem_intermediario or (lambda a: sondar_https(a, unico=True))
+        try:
+            secundaria = sonda_padrao(alvo)
+        except Exception as e:
+            item["sem_intermediario"] = {"ok": False, "falhou_em": "diagnostico", "erro": _erro(e)}
+        else:
+            ok_sec = "falhou_em" not in secundaria
+            resumo_sec = {"ok": ok_sec}
+            if ok_sec:
+                resumo_sec["versao"] = (secundaria.get("passos", {}).get("tls") or {}).get("versao")
+            else:
+                passo_sec = secundaria["falhou_em"]
+                resumo_sec["falhou_em"] = passo_sec
+                resumo_sec["erro"] = (secundaria.get("erro")
+                                      or (secundaria.get("passos", {}).get(passo_sec) or {}).get("erro", ""))
+            item["sem_intermediario"] = resumo_sec
+    return item
+
+
+SONDAS = {"https": sondar_https, "ftp": sondar_ftp, "inep": sondar_inep}
 
 
 def _ambiente() -> dict:
@@ -353,7 +429,8 @@ def executar(alvos=ALVOS, sondas=SONDAS, agora=None) -> dict:
     for alvo in alvos:
         inicio = time.monotonic()
         try:
-            item = sondas[urlsplit(alvo["url"]).scheme](alvo)
+            chave = alvo.get("sonda") or urlsplit(alvo["url"]).scheme
+            item = sondas[chave](alvo)
         except Exception as e:
             item = {"url": alvo["url"], "passos": {}, "falhou_em": "diagnostico", "erro": _erro(e)}
         item["ok"] = "falhou_em" not in item
@@ -438,9 +515,18 @@ def _texto_resultado(item: dict) -> str:
         passo = item["falhou_em"]
         erro = item.get("erro") or item["passos"].get(passo, {}).get("erro", "")
         texto = f"**falhou em {passo}**: {erro}"
+    tentativas = (item.get("passos", {}).get("tls") or {}).get("tentativas_anteriores") or []
+    if tentativas:
+        texto += f" ({len(tentativas)} tentativa(s) antes)"
     for nome, repeticao in item.get("repeticoes", {}).items():
         texto += f"; de novo com {ROTULOS.get(nome, nome)}: " + (f"falhou em {repeticao['falhou_em']}"
                                                                   if "falhou_em" in repeticao else "ok")
+    sec = item.get("sem_intermediario")
+    if sec is not None:
+        if sec["ok"]:
+            texto += "; sem intermediário: ok (cadeia completa no servidor)"
+        else:
+            texto += f"; sem intermediário: falhou em {sec['falhou_em']}"
     return texto
 
 

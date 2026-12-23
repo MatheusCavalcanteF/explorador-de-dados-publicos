@@ -264,3 +264,126 @@ def test_diagnostico_manual_pode_deixar_o_inep_de_fora(monkeypatch, tmp_path):
     monkeypatch.setattr(diagnostico, "executar", executar)
     assert main(["diagnostico", "--saida", str(tmp_path), "--pular", "inep"]) == 0
     assert "inep" not in vistos and "datasus_ftp" in vistos and "tse_cdn" in vistos
+
+
+# --- Sonda do INEP no Alcance usando o cliente da F1c ---------------------------------------------------------
+
+def _alvo_inep():
+    return next(a for a in diagnostico.ALVOS if a["nome"] == "inep")
+
+
+def _cadeia_inep():
+    from pipeline import inep_cliente
+    return [
+        {"assunto": "*.inep.gov.br", "emissor": "RNP ICPEdu GR46 OV TLS CA 2025", "autoassinado": False, "sha256": "f" * 64},
+        {"assunto": "RNP ICPEdu GR46 OV TLS CA 2025", "emissor": "GlobalSign Root R46", "autoassinado": False,
+         "sha256": inep_cliente.INTERMEDIARIO_SHA256},
+        {"assunto": "GlobalSign Root R46", "emissor": "GlobalSign Root R46", "autoassinado": True, "sha256": "a" * 64},
+    ]
+
+
+def test_sondar_inep_usa_cliente_f1c_e_mantem_sonda_sem_intermediario_como_secundaria(monkeypatch):
+    from datetime import datetime, timezone
+    from pipeline import inep_cliente
+    monkeypatch.setattr(diagnostico, "resolver", enderecos((V4, "200.130.24.15")))
+    interm = inep_cliente.carregar_intermediario(agora=datetime(2026, 11, 20, tzinfo=timezone.utc))
+    chamadas = []
+
+    def pedir(caminho, ctx, intermediario, metodo="HEAD"):
+        chamadas.append((caminho, metodo, intermediario.sha256))
+        return {"url": f"https://{inep_cliente.HOST}/{caminho}", "status": 200, "bytes": 33829396,
+                "last_modified": "Wed, 08 Jul 2026 12:22:27 GMT", "cadeia": _cadeia_inep(),
+                "tentativas": [{"passo": "tls", "erro": "reset", "ms": 121, "espera_s": 2}], "s": 2.3}
+
+    def sem_interm(alvo):
+        return {"url": alvo["url"], "host": inep_cliente.HOST, "falhou_em": "tls",
+                "passos": {"tls": {"ok": False, "ms": 120, "erro": "SSLCertVerificationError: unable to get local issuer certificate"}}}
+
+    resultado = diagnostico.executar(
+        [_alvo_inep()],
+        {**diagnostico.SONDAS, "inep": lambda a: diagnostico.sondar_inep(
+            a, carregar=lambda: interm, contexto=lambda i: object(), pedir=pedir, sem_intermediario=sem_interm)},
+    )
+    item = resultado["fontes"]["inep"]
+    assert item["ok"] is True
+    assert chamadas == [("dados_abertos/microdados_censo_escolar_2024.zip", "HEAD", interm.sha256)]
+    assert item["passos"]["tls"]["intermediario_versionado_na_cadeia"] is True
+    assert item["passos"]["resposta"]["status"] == 200 and item["passos"]["resposta"]["bytes"] == 33829396
+    assert item["sem_intermediario"]["ok"] is False and item["sem_intermediario"]["falhou_em"] == "tls"
+    linha = next(l for l in diagnostico.resumo(resultado).splitlines() if l.startswith("| `inep`"))
+    assert "TLS até GlobalSign Root R46" in linha
+    assert "ok (1 tentativa(s) antes); sem intermediário: falhou em tls" in linha
+
+
+def test_sondar_inep_sinaliza_quando_servidor_manda_cadeia_completa_sem_intermediario(monkeypatch):
+    from datetime import datetime, timezone
+    from pipeline import inep_cliente
+    monkeypatch.setattr(diagnostico, "resolver", enderecos((V4, "200.130.24.15")))
+    interm = inep_cliente.carregar_intermediario(agora=datetime(2026, 11, 20, tzinfo=timezone.utc))
+
+    def pedir(caminho, ctx, intermediario, metodo="HEAD"):
+        return {"url": f"https://{inep_cliente.HOST}/{caminho}", "status": 200, "bytes": 100,
+                "last_modified": "Wed, 08 Jul 2026 12:22:27 GMT", "cadeia": _cadeia_inep(),
+                "tentativas": [], "s": 0.2}
+
+    def sem_interm(alvo):
+        return {"url": alvo["url"], "host": inep_cliente.HOST, "passos": {"tls": {"ok": True, "ms": 90, "versao": "TLSv1.2"}}}
+
+    resultado = diagnostico.executar(
+        [_alvo_inep()],
+        {**diagnostico.SONDAS, "inep": lambda a: diagnostico.sondar_inep(
+            a, carregar=lambda: interm, contexto=lambda i: object(), pedir=pedir, sem_intermediario=sem_interm)},
+    )
+    item = resultado["fontes"]["inep"]
+    assert item["ok"] is True and item["sem_intermediario"] == {"ok": True, "versao": "TLSv1.2"}
+    assert "ok; sem intermediário: ok (cadeia completa no servidor)" in diagnostico._texto_resultado(item)
+
+
+def test_sondar_inep_falha_em_certificado_rede_ou_404_e_nao_roda_secundaria_sem_dns(monkeypatch):
+    from datetime import datetime, timezone
+    from pipeline import inep_cliente, rede
+    interm = inep_cliente.carregar_intermediario(agora=datetime(2026, 11, 20, tzinfo=timezone.utc))
+    chamou_secundaria = []
+
+    def sec(alvo):
+        chamou_secundaria.append(1)
+        return {"url": alvo["url"], "host": inep_cliente.HOST, "falhou_em": "tls", "passos": {}}
+
+    # Falha de DNS não gasta tempo na sonda secundária.
+    monkeypatch.setattr(diagnostico, "resolver", lambda host, porta: (_ for _ in ()).throw(TimeoutError("dns")))
+    item = diagnostico.sondar_inep(_alvo_inep(), carregar=lambda: interm, contexto=lambda i: object(),
+                                   pedir=lambda *a, **k: pytest.fail("pediu"), sem_intermediario=sec)
+    assert item["falhou_em"] == "dns" and "sem_intermediario" not in item and chamou_secundaria == []
+
+    # Erro de certificado falha em tls.
+    monkeypatch.setattr(diagnostico, "resolver", enderecos((V4, "200.130.24.15")))
+    item = diagnostico.sondar_inep(
+        _alvo_inep(), carregar=lambda: interm, contexto=lambda i: object(),
+        pedir=lambda *a, **k: (_ for _ in ()).throw(inep_cliente.ErroDeCertificado("intermediário mudou")),
+        sem_intermediario=sec,
+    )
+    assert item["falhou_em"] == "tls" and "intermediário mudou" in item["passos"]["tls"]["erro"]
+    assert item["sem_intermediario"]["ok"] is False
+
+    # Erro de rede ou 404 falham em resposta.
+    item_rede = diagnostico.sondar_inep(
+        _alvo_inep(), carregar=lambda: interm, contexto=lambda i: object(),
+        pedir=lambda *a, **k: (_ for _ in ()).throw(rede.ErroDeRede("3 tentativas")),
+        sem_intermediario=sec,
+    )
+    assert item_rede["falhou_em"] == "resposta" and "3 tentativas" in item_rede["passos"]["resposta"]["erro"]
+
+    item_404 = diagnostico.sondar_inep(
+        _alvo_inep(), carregar=lambda: interm, contexto=lambda i: object(),
+        pedir=lambda *a, **k: {"url": "x", "status": 404, "cadeia": _cadeia_inep(), "tentativas": [], "s": 0.1},
+        sem_intermediario=sec,
+    )
+    assert item_404["falhou_em"] == "resposta" and item_404["passos"]["resposta"]["erro"] == "HTTP 404"
+
+    # Cadeia sem raiz autoassinada também falha em tls.
+    item_sem_raiz = diagnostico.sondar_inep(
+        _alvo_inep(), carregar=lambda: interm, contexto=lambda i: object(),
+        pedir=lambda *a, **k: {"url": "x", "status": 200, "cadeia": _cadeia_inep()[:2], "tentativas": [], "s": 0.1},
+        sem_intermediario=sec,
+    )
+    assert item_sem_raiz["falhou_em"] == "tls" and "raiz autoassinada" in item_sem_raiz["passos"]["tls"]["erro"]

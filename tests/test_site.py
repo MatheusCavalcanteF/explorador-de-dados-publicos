@@ -203,7 +203,8 @@ def coleta_com_historico(revisoes=None):
 
 def test_toda_pagina_tem_canonico_open_graph_e_json_ld_valido(construido):
     caminhos = paginas(construido)
-    assert len(caminhos) == 1 + 3 + 3
+    # Inicial, consulta (com construtor ligado), 3 UFs e 3 municípios.
+    assert len(caminhos) == 1 + 1 + 3 + 3
     for caminho in caminhos:
         html = ler(construido, caminho)
         url = projeto.SITE + caminho.removesuffix("index.html")

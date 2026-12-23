@@ -235,8 +235,8 @@ def coleta_com_serie():
 def sites(tmp_path_factory):
     pasta = tmp_path_factory.mktemp("serie")
     coleta, cat = coleta_com_serie()
-    site.construir(coleta, cat, pasta / "com", execucao="1")
-    site.construir(coleta_do_site(), cat, pasta / "sem", execucao="1")
+    site.construir(coleta, cat, pasta / "com", execucao="1", construtor=False)
+    site.construir(coleta_do_site(), cat, pasta / "sem", execucao="1", construtor=False)
     return pasta / "com", pasta / "sem", coleta, cat
 
 

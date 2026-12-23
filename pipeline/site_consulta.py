@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
-from . import site
+from . import buscadores, projeto, site
 
 CAMINHO = "consulta/"
 # Os arquivos de web/ que só a página de consulta usa: com a chave desligada, ficam fora do build.
@@ -130,7 +130,57 @@ def rodape(coleta: dict) -> str:
             f"ficam em “Fonte e método”, abaixo da tabela.")
 
 
-def pagina(catalogo: dict, coleta: dict) -> str:
+def ficha_da_serie(saida: Path, catalogo: dict) -> dict | None:
+    """A ficha JSON da série que de fato foi ao ar (publicada ou mantida). Sem os dois arquivos no site, None."""
+    cruzamento = _serie(catalogo)
+    if cruzamento is None:
+        return None
+    parquet = Path(saida) / cruzamento["arquivo"]
+    ficha = parquet.with_suffix(".json")
+    if not (parquet.is_file() and ficha.is_file()):
+        return None
+    return json.loads(ficha.read_text(encoding="utf-8"))
+
+
+def alterado_em(coleta: dict, ficha: dict | None = None) -> str:
+    """Data da última mudança dos dados usados pela página de consulta, para o sitemap e o JSON-LD."""
+    fontes = coleta["fontes"]
+    datas = [buscadores.desde(fontes["dtb"]), buscadores.desde(fontes["estimativa"])]
+    if ficha and ficha.get("anos"):
+        datas.extend(buscadores.desde(a) for a in ficha["anos"].values())
+    return max(datas)
+
+
+def _dados_consulta(catalogo: dict, publicado: dict, coleta: dict, ficha: dict | None,
+                    rotulo: str, descricao: str) -> dict:
+    fontes, bases, metricas = coleta["fontes"], catalogo["bases"], catalogo["metricas"]
+    cruzamento = _serie(publicado)
+    metrica_id = cruzamento["metricas"][0] if cruzamento else "populacao_estimada"
+    metrica = metricas[metrica_id]
+    fonte_est = fontes["estimativa"]
+    distribuicao = None
+    if cruzamento and ficha and ficha.get("anos"):
+        anos = sorted(ficha["anos"], key=int)
+        periodo = f"{anos[0]}/{anos[-1]}" if len(anos) > 1 else anos[0]
+        fonte_est = fonte_est | {"periodo": periodo}
+        ficha_rel = Path(cruzamento["arquivo"]).with_suffix(".json").as_posix()
+        distribuicao = [
+            {"@type": "DataDownload", "contentUrl": projeto.SITE + cruzamento["arquivo"],
+             "encodingFormat": "application/vnd.apache.parquet"},
+            {"@type": "DataDownload", "contentUrl": projeto.SITE + ficha_rel,
+             "encodingFormat": "application/json"},
+        ]
+    partes = [
+        buscadores.parte_dtb(bases["ibge_dtb"], fontes["dtb"]),
+        buscadores.parte_metrica(metrica_id, metrica, bases[metrica["base"]], fonte_est),
+    ]
+    return buscadores.dataset(
+        f"{rotulo} por município e ano", descricao, CAMINHO, alterado_em(coleta, ficha), buscadores.BRASIL,
+        partes, ["consulta", "municípios", "população", "série histórica", "IBGE", "Brasil", "dados públicos"],
+        distribuicao)
+
+
+def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None) -> str:
     publicado = catalogo_publicado(catalogo)
     cruzamento = _serie(publicado)
     rotulo = publicado["metricas"][cruzamento["metricas"][0]]["rotulo"] if cruzamento else "Consulta"
@@ -151,5 +201,6 @@ def pagina(catalogo: dict, coleta: dict) -> str:
 </main>
 <p class="sr-only" id="anuncio" aria-live="polite"></p>
 <script type="application/json" id="catalogo">{_json_no_html(publicado)}</script>"""
+    dados = _dados_consulta(catalogo, publicado, coleta, ficha, rotulo, descricao)
     return site.pagina(f"Consulta · {site.NOME}", descricao, "../", corpo, rodape(coleta),
-                       endereco=CAMINHO, cabeca_extra=cabeca)
+                       endereco=CAMINHO, dados=dados, cabeca_extra=cabeca)

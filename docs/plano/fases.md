@@ -32,7 +32,7 @@ A divisão proposta (deploy e CI; SIH e catálogo; educação e IBGE) foi mantid
 - **Sem supressão**, com o motivo no catálogo: é um agregado oficial que o IBGE já publica por município, e o projeto não o cruza com outra dimensão. Uma base com `supressao.aplica: false` e sem motivo não valida.
 - **Conferido por dois outros caminhos** ([`conferencia_populacao_serie.json`](../medicoes/resultados/conferencia_populacao_serie.json)). Na SIDRA, pedindo um município com todos os anos, em vez de um ano com todos os municípios: 360 de 360 valores iguais, em 30 municípios de 13 UFs. Nas planilhas de estimativas do FTP do IBGE, com todos os municípios: em 2018, 2021 e 2025, a SIDRA é igual à planilha mais recente do ano. Em 2024, difere dela em 4 municípios de Mato Grosso, e a soma das diferenças é a população de Boa Esperança do Norte na planilha, município que a SIDRA só traz de 2025 em diante. Esses 4 municípios têm uma ressalva própria em 2024.
 - **Até onde a série vai, a validação sabe pela coleta.** O catálogo diz o primeiro ano e os sem estimativa; o último vem da ficha `.json` publicada com o arquivo. Pedido de 2030 é recusado, e a sugestão é 2026; pedido de 2025 a 2028 vale, com a ressalva de que 2027 e 2028 não têm dado.
-- **Tela para a série, em 18/11/2026:** a [página de consulta](arquitetura.md#página-de-consulta), fora do ar até o OK do dono do projeto.
+- **Tela para a série, em 18/11/2026 (ligada em 23/12/2026):** a [página de consulta](arquitetura.md#página-de-consulta), ativada em `projeto.yaml` com `construtor: true`.
 - **Não feito:** a conferência semanal de links sortear também município e ano; o antes e depois por município quando o IBGE revisar um ano antigo; e a taxa de internação, que continua sem população em 2022 e 2023.
 
 **F1b. SIH do Brasil, com catálogo e supressão**
@@ -59,7 +59,7 @@ A divisão proposta (deploy e CI; SIH e catálogo; educação e IBGE) foi mantid
 
 ### F2. Construtor de dashboards
 
-**Primeira tela, em 18/11/2026, fora do ar:** a [página de consulta](arquitetura.md#página-de-consulta), com a população por município e ano como única consulta publicada, desligada pela chave `construtor` de `projeto.yaml`. O commit que liga a chave tira também o gabarito do site sem a consulta, que até lá garante que nada dela vai ao ar. Não feito: acrescentar painel pela tela (um link com vários painéis já abre, cada um com a sua interpretação e a sua recusa), os caminhos estáveis dos dados abertos, o teste em aparelho físico e no Safari do iOS.
+**Primeira tela, em 18/11/2026, ligada em 23/12/2026:** a [página de consulta](arquitetura.md#página-de-consulta), com a população por município e ano como única consulta publicada, ligada pela chave `construtor: true` em `projeto.yaml` (removendo o gabarito do site sem a consulta, como decidido em 20/11/2026). Não feito: acrescentar painel pela tela (um link com vários painéis já abre, cada um com a sua interpretação e a sua recusa), os caminhos estáveis dos dados abertos, o teste em aparelho físico e no Safari do iOS.
 
 - Especificação na URL, exportação, **leitor em JavaScript sobre arquivos por UF**.
 - **Teste de igualdade entre leitor e motor no CI.** O motor só entra na v1 se uma função provar que precisa dele.

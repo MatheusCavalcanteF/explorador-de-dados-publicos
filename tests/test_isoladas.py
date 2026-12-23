@@ -135,8 +135,11 @@ def test_serie_reprova_e_o_site_sai_com_os_arquivos_anteriores_iguais_byte_a_byt
     assert sorted(u.split("?")[0].removeprefix(projeto.SITE) for u in no_ar.pedidos) == sorted(SERIE)
     for caminho in SERIE:
         assert novo[caminho] == velho[caminho], caminho
-    # O resto do site é o da coleta nova, como sem o mecanismo: a página de Santos mudou com a data.
-    assert {k: v for k, v in novo.items() if k not in SERIE} == construir_sem_mecanismo(coleta, "2")
+    # O resto do site é o da coleta nova com a série mantida (incluindo o link de série e o JSON-LD da consulta):
+    # a página de Santos mudou com a data, e mantém o link para a série anterior.
+    esperado = construir_sem_mecanismo(coleta | {"populacao_por_ano": coleta_com_serie()[0]["populacao_por_ano"]}, "2")
+    assert {k: v for k, v in novo.items() if k not in SERIE} == {k: v for k, v in esperado.items() if k not in SERIE}
+    assert b'class="serie-link"' in novo["municipio/3548500/index.html"]
     assert novo["municipio/3548500/index.html"] != velho["municipio/3548500/index.html"]
     # O manifesto registra a versão mantida, da coleta de antes, e continua com o registro da série dela:
     # é com ele que a coleta seguinte compara.

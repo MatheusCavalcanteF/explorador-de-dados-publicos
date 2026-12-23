@@ -606,12 +606,14 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     for uf, lista in sorted(por_uf.items()):
         gravar(f"uf/{uf.lower()}/index.html", pagina_uf(uf, lista[0]["uf_nome"], lista, coleta, catalogo))
         enderecos.append((f"uf/{uf.lower()}/", buscadores.desde(fontes["dtb"])))
+    if construtor:
+        ficha = site_consulta.ficha_da_serie(saida, catalogo)
+        gravar(site_consulta.CAMINHO + "index.html", site_consulta.pagina(catalogo, coleta, ficha))
+        enderecos.append((site_consulta.CAMINHO, site_consulta.alterado_em(coleta, ficha)))
     gravar("sitemap.xml", buscadores.sitemap(enderecos + sorted(paginas_municipio)))
     if google:
         nome, conteudo = buscadores.verificacao_google(google)
         gravar(nome, conteudo)
-    if construtor:
-        gravar(site_consulta.CAMINHO + "index.html", site_consulta.pagina(catalogo, coleta))
     versao = {"execucao": execucao, "coletado_em": coleta["coletado_em"], "municipios": len(municipios)}
     if sih is not None:
         versao["sih"] = "build local, fora do catálogo publicado"

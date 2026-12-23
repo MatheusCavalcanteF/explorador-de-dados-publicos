@@ -234,6 +234,26 @@ A F6 deve testar máscara por medida, escondendo só as admissões quando elas f
 | Município x rede: matrículas | 14.951 | 0,2% | 0,02% | 0,10 MB (as 3 medidas) |
 | Município x rede: docentes | 14.951 | 3,1% | 0,45% | |
 
+Esta tabela é da Etapa 0, que tratava a soma das etapas como o total da rede e protegia também município x etapa e UF x rede x etapa. O pipeline (`pipeline/educacao.py`, regras em `catalogo/educacao.yaml`) parte do que os arquivos mostram:
+
+- **O total da rede não é a soma das cinco etapas.** `QT_MAT_BAS` também conta a educação profissional concomitante, a subsequente e a de formação inicial. Nos seis anos, em 1,33 milhão de linhas, a soma não passa do total em nenhuma escola, e a diferença é de 1,10 a 1,47 milhão de matrículas por ano. **Em 14 a 28 pares de município e rede por ano, ela é de 1 a 4:** com as duas tabelas visíveis, sairia por subtração.
+- **A diferença entra na supressão e no teste como uma sexta categoria**, com a mesma regra das etapas, e nunca é publicada. Com ela, as seis somam exatamente o total em todo nível. Uma escola em que a soma passe do total é recusada pelo contrato.
+- **O ataque usa o que a tabela mostra ao lado.** Zero é sempre publicado, então a oculta vale ao menos 1; e toda escola com matrícula tem turma, então a matrícula oculta da rede não é menor que o número de turmas, nem os docentes que o de escolas, onde isso vale nos dados.
+- **Margens supostas conhecidas:** município, UF x rede, UF x etapa, rede x etapa, UF e Brasil. Esta entrega não as publica. Outra soma, como município x etapa, precisa passar pelo teste antes de ir para uma tela.
+
+Medido em 23/12/2026, com os arquivos do INEP dessa data ([`educacao_f1c.json`](../medicoes/resultados/educacao_f1c.json)). Células ocultas sobre as positivas, e a parcela do total que elas somam; os dois motores deram zero em todos os anos, sem abrir mão de nenhuma margem:
+
+| Ano | Rede: matrículas | Rede: docentes | Rede x etapa: matrículas | Rodadas de reforço (matrículas / docentes) |
+|---|---:|---:|---:|---:|
+| 2019 | 0,40% / 0,114% | 3,66% / 0,504% | 1,89% / 0,195% | 4 / 0 |
+| 2020 | 0,45% / 0,039% | 3,84% / 0,528% | 1,85% / 0,122% | 2 / 0 |
+| 2021 | 0,40% / 0,047% | 3,65% / 0,596% | 1,83% / 0,134% | 3 / 0 |
+| 2022 | 0,25% / 0,058% | 3,31% / 0,522% | 1,82% / 0,175% | 4 / 1 |
+| 2023 | 0,55% / 0,125% | 2,99% / 0,437% | 2,04% / 0,283% | 2 / 2 |
+| 2024 | 0,29% / 0,027% | 3,09% / 0,453% | 1,59% / 0,172% | 3 / 0 |
+
+**A programação linear fez diferença com dados reais:** em cinco dos seis anos (todos menos 2019), ela revelou contagens que os intervalos já davam como seguras, e o reforço as cobriu. **Não coberto:** a comparação entre versões. O INEP republica anos antigos (o de 2024 mudou em 08/07/2026), e quem guardar duas versões pode subtrair uma da outra. Isso precisa ser resolvido antes de a educação ir ao site.
+
 ### Onde a regra se aplica
 
 - **Aplica:** internações, óbitos, emprego, matrículas e docentes.

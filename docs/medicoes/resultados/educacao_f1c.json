@@ -1,0 +1,981 @@
+{
+ "publicavel": true,
+ "supressao": {
+  "k": 5,
+  "criterio_publicacao": {
+   "valor_oculto_pct_max": 5,
+   "celulas_ocultas_pct_max": 50
+  },
+  "motores": [
+   "intervalos",
+   "programacao_linear"
+  ],
+  "regra": "Matrículas e docentes de 1 a 4 saem nulos, e outras células saem nulas junto, para que nenhuma conta com o que ficou visível devolva os primeiros. Zero sai como zero.",
+  "margens_supostas_conhecidas": {
+   "matriculas": [
+    "codigo",
+    "uf+rede",
+    "uf+etapa",
+    "rede+etapa",
+    "uf",
+    "rede",
+    "etapa",
+    "brasil"
+   ],
+   "docentes": [
+    "codigo",
+    "uf+rede",
+    "uf",
+    "rede",
+    "brasil"
+   ]
+  }
+ },
+ "tabelas": {
+  "censo_mun_rede_etapa": {
+   "rotulo": "Matrículas por município, rede e etapa",
+   "base": "inep_censo_escolar",
+   "chave": [
+    "ano",
+    "codigo",
+    "uf",
+    "rede",
+    "etapa"
+   ],
+   "metricas": {
+    "matriculas": {
+     "rotulo": "Matrículas",
+     "unidade": "matrículas",
+     "supressao": {
+      "aplica": true
+     }
+    }
+   },
+   "ressalvas": [
+    "São as cinco etapas que não se sobrepõem. A soma delas pode ficar abaixo do total da rede em censo_mun_rede, que também conta a educação profissional concomitante, subsequente e de formação inicial.",
+    "Nulo é valor oculto pela regra de privacidade. Zero é zero: a rede tem escola no cadastro e nenhuma matrícula na etapa."
+   ]
+  },
+  "censo_mun_rede": {
+   "rotulo": "Escolas, matrículas, docentes e turmas por município e rede",
+   "base": "inep_censo_escolar",
+   "chave": [
+    "ano",
+    "codigo",
+    "uf",
+    "rede"
+   ],
+   "metricas": {
+    "escolas": {
+     "rotulo": "Escolas com matrícula",
+     "unidade": "escolas",
+     "supressao": {
+      "aplica": false,
+      "motivo": "Conta estabelecimentos, não pessoas."
+     }
+    },
+    "matriculas": {
+     "rotulo": "Matrículas na educação básica",
+     "unidade": "matrículas",
+     "supressao": {
+      "aplica": true
+     }
+    },
+    "docentes": {
+     "rotulo": "Docentes, somados por escola",
+     "unidade": "docentes",
+     "supressao": {
+      "aplica": true
+     }
+    },
+    "turmas": {
+     "rotulo": "Turmas",
+     "unidade": "turmas",
+     "supressao": {
+      "aplica": false,
+      "motivo": "Conta turmas, não pessoas. O teste de dedução considera que a coluna é visível."
+     }
+    }
+   },
+   "ressalvas": [
+    "Quem leciona em mais de uma escola conta uma vez em cada uma: a soma não é o número de pessoas.",
+    "Escola com matrícula e sem docente informado entra com zero docentes. O número de escolas nesse caso está em cada ano, em escolas_sem_docente_informado.",
+    "Nulo é valor oculto pela regra de privacidade. Zero é zero. Rede que não aparece no município não tem escola no cadastro."
+   ]
+  },
+  "ideb": {
+   "rotulo": "Ideb por município, etapa e rede",
+   "base": "inep_ideb",
+   "chave": [
+    "codigo",
+    "uf",
+    "etapa",
+    "rede",
+    "ano"
+   ],
+   "metricas": {
+    "ideb": {
+     "rotulo": "Ideb observado",
+     "unidade": "índice de 0 a 10",
+     "supressao": {
+      "aplica": false,
+      "motivo": "Índice oficial que o INEP já publica por município e rede. Não é contagem de pessoas."
+     }
+    }
+   },
+   "ressalvas": [
+    "Nulo é município e rede sem Ideb divulgado no ano, nunca zero. As marcas de ausência da planilha estão contadas em ideb.marcas.",
+    "A rede publica reúne as redes federal, estadual e municipal, como na planilha do INEP."
+   ]
+  }
+ },
+ "anos": {
+  "2019": {
+   "publicavel": true,
+   "municipios": 5570,
+   "relacao_etapas_total": {
+    "qt_mat_bas": 47874246,
+    "diferenca": 1238179,
+    "soma_etapas": 46636067,
+    "escolas_com_diferenca": 4703,
+    "pares_municipio_rede_com_diferenca": 2331,
+    "escolas_com_soma_maior": 0
+   },
+   "escolas_sem_docente_informado": 279,
+   "tabelas": {
+    "censo_mun_rede": {
+     "linhas": 15338,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 14973,
+       "celulas_ocultas": 60,
+       "pct_celulas_ocultas": 0.4,
+       "pct_valor_oculto": 0.114
+      },
+      "docentes": {
+       "celulas_positivas": 14970,
+       "celulas_ocultas": 548,
+       "pct_celulas_ocultas": 3.66,
+       "pct_valor_oculto": 0.504
+      }
+     }
+    },
+    "censo_mun_rede_etapa": {
+     "linhas": 76690,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 46509,
+       "celulas_ocultas": 880,
+       "pct_celulas_ocultas": 1.89,
+       "pct_valor_oculto": 0.195
+      }
+     }
+    }
+   },
+   "nao_publicados": {},
+   "deducao": {
+    "matriculas": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 755,
+       "intervalos": 17,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 919,
+       "intervalos": 2,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 932,
+       "intervalos": 2,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 937,
+       "intervalos": 2,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 940,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    },
+    "docentes": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 548,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    }
+   }
+  },
+  "2020": {
+   "publicavel": true,
+   "municipios": 5570,
+   "relacao_etapas_total": {
+    "qt_mat_bas": 47295294,
+    "diferenca": 1193167,
+    "soma_etapas": 46102127,
+    "escolas_com_diferenca": 4775,
+    "pares_municipio_rede_com_diferenca": 2432,
+    "escolas_com_soma_maior": 0
+   },
+   "escolas_sem_docente_informado": 484,
+   "tabelas": {
+    "censo_mun_rede": {
+     "linhas": 15333,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 14973,
+       "celulas_ocultas": 68,
+       "pct_celulas_ocultas": 0.45,
+       "pct_valor_oculto": 0.039
+      },
+      "docentes": {
+       "celulas_positivas": 14970,
+       "celulas_ocultas": 575,
+       "pct_celulas_ocultas": 3.84,
+       "pct_valor_oculto": 0.528
+      }
+     }
+    },
+    "censo_mun_rede_etapa": {
+     "linhas": 76665,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 46137,
+       "celulas_ocultas": 854,
+       "pct_celulas_ocultas": 1.85,
+       "pct_valor_oculto": 0.122
+      }
+     }
+    }
+   },
+   "nao_publicados": {},
+   "deducao": {
+    "matriculas": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 786,
+       "intervalos": 22,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 892,
+       "intervalos": 0,
+       "programacao_linear": 6
+      },
+      {
+       "ocultas": 922,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    },
+    "docentes": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 575,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    }
+   }
+  },
+  "2021": {
+   "publicavel": true,
+   "municipios": 5570,
+   "relacao_etapas_total": {
+    "qt_mat_bas": 46668401,
+    "diferenca": 1100522,
+    "soma_etapas": 45567879,
+    "escolas_com_diferenca": 4699,
+    "pares_municipio_rede_com_diferenca": 2354,
+    "escolas_com_soma_maior": 0
+   },
+   "escolas_sem_docente_informado": 244,
+   "tabelas": {
+    "censo_mun_rede": {
+     "linhas": 15333,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 14917,
+       "celulas_ocultas": 60,
+       "pct_celulas_ocultas": 0.4,
+       "pct_valor_oculto": 0.047
+      },
+      "docentes": {
+       "celulas_positivas": 14914,
+       "celulas_ocultas": 544,
+       "pct_celulas_ocultas": 3.65,
+       "pct_valor_oculto": 0.596
+      }
+     }
+    },
+    "censo_mun_rede_etapa": {
+     "linhas": 76665,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 45711,
+       "celulas_ocultas": 838,
+       "pct_celulas_ocultas": 1.83,
+       "pct_valor_oculto": 0.134
+      }
+     }
+    }
+   },
+   "nao_publicados": {},
+   "deducao": {
+    "matriculas": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 808,
+       "intervalos": 8,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 896,
+       "intervalos": 0,
+       "programacao_linear": 4
+      },
+      {
+       "ocultas": 897,
+       "intervalos": 0,
+       "programacao_linear": 4
+      },
+      {
+       "ocultas": 898,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    },
+    "docentes": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 544,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    }
+   }
+  },
+  "2022": {
+   "publicavel": true,
+   "municipios": 5570,
+   "relacao_etapas_total": {
+    "qt_mat_bas": 47382074,
+    "diferenca": 1259959,
+    "soma_etapas": 46122115,
+    "escolas_com_diferenca": 5059,
+    "pares_municipio_rede_com_diferenca": 2566,
+    "escolas_com_soma_maior": 0
+   },
+   "escolas_sem_docente_informado": 235,
+   "tabelas": {
+    "censo_mun_rede": {
+     "linhas": 15386,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 14938,
+       "celulas_ocultas": 38,
+       "pct_celulas_ocultas": 0.25,
+       "pct_valor_oculto": 0.058
+      },
+      "docentes": {
+       "celulas_positivas": 14937,
+       "celulas_ocultas": 494,
+       "pct_celulas_ocultas": 3.31,
+       "pct_valor_oculto": 0.522
+      }
+     }
+    },
+    "censo_mun_rede_etapa": {
+     "linhas": 76930,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 45608,
+       "celulas_ocultas": 832,
+       "pct_celulas_ocultas": 1.82,
+       "pct_valor_oculto": 0.175
+      }
+     }
+    }
+   },
+   "nao_publicados": {},
+   "deducao": {
+    "matriculas": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 773,
+       "intervalos": 16,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 826,
+       "intervalos": 0,
+       "programacao_linear": 4
+      },
+      {
+       "ocultas": 857,
+       "intervalos": 0,
+       "programacao_linear": 2
+      },
+      {
+       "ocultas": 865,
+       "intervalos": 0,
+       "programacao_linear": 1
+      },
+      {
+       "ocultas": 870,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    },
+    "docentes": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 492,
+       "intervalos": 0,
+       "programacao_linear": 1
+      },
+      {
+       "ocultas": 494,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    }
+   }
+  },
+  "2023": {
+   "publicavel": true,
+   "municipios": 5570,
+   "relacao_etapas_total": {
+    "qt_mat_bas": 47304632,
+    "diferenca": 1468711,
+    "soma_etapas": 45835921,
+    "escolas_com_diferenca": 5530,
+    "pares_municipio_rede_com_diferenca": 2745,
+    "escolas_com_soma_maior": 0
+   },
+   "escolas_sem_docente_informado": 230,
+   "tabelas": {
+    "censo_mun_rede": {
+     "linhas": 15333,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 14938,
+       "celulas_ocultas": 82,
+       "pct_celulas_ocultas": 0.55,
+       "pct_valor_oculto": 0.125
+      },
+      "docentes": {
+       "celulas_positivas": 14936,
+       "celulas_ocultas": 447,
+       "pct_celulas_ocultas": 2.99,
+       "pct_valor_oculto": 0.437
+      }
+     }
+    },
+    "censo_mun_rede_etapa": {
+     "linhas": 76665,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 45405,
+       "celulas_ocultas": 924,
+       "pct_celulas_ocultas": 2.04,
+       "pct_valor_oculto": 0.283
+      }
+     }
+    }
+   },
+   "nao_publicados": {},
+   "deducao": {
+    "matriculas": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 834,
+       "intervalos": 20,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 1002,
+       "intervalos": 0,
+       "programacao_linear": 1
+      },
+      {
+       "ocultas": 1006,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    },
+    "docentes": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 442,
+       "intervalos": 0,
+       "programacao_linear": 2
+      },
+      {
+       "ocultas": 446,
+       "intervalos": 0,
+       "programacao_linear": 1
+      },
+      {
+       "ocultas": 447,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    }
+   }
+  },
+  "2024": {
+   "publicavel": true,
+   "municipios": 5570,
+   "relacao_etapas_total": {
+    "qt_mat_bas": 47088922,
+    "diferenca": 1412957,
+    "soma_etapas": 45675965,
+    "escolas_com_diferenca": 6150,
+    "pares_municipio_rede_com_diferenca": 3083,
+    "escolas_com_soma_maior": 0
+   },
+   "escolas_sem_docente_informado": 289,
+   "tabelas": {
+    "censo_mun_rede": {
+     "linhas": 15358,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 14951,
+       "celulas_ocultas": 44,
+       "pct_celulas_ocultas": 0.29,
+       "pct_valor_oculto": 0.027
+      },
+      "docentes": {
+       "celulas_positivas": 14950,
+       "celulas_ocultas": 462,
+       "pct_celulas_ocultas": 3.09,
+       "pct_valor_oculto": 0.453
+      }
+     }
+    },
+    "censo_mun_rede_etapa": {
+     "linhas": 76790,
+     "metricas": {
+      "matriculas": {
+       "celulas_positivas": 45072,
+       "celulas_ocultas": 718,
+       "pct_celulas_ocultas": 1.59,
+       "pct_valor_oculto": 0.172
+      }
+     }
+    }
+   },
+   "nao_publicados": {},
+   "deducao": {
+    "matriculas": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 677,
+       "intervalos": 9,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 703,
+       "intervalos": 1,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 746,
+       "intervalos": 0,
+       "programacao_linear": 1
+      },
+      {
+       "ocultas": 762,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    },
+    "docentes": {
+     "passou": true,
+     "motores": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "rodadas": [
+      {
+       "ocultas": 462,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "margens_que_nao_podem_ser_publicadas": 0
+    }
+   }
+  }
+ },
+ "ideb": {
+  "marcas": {
+   "anos_iniciais": {
+    "2019": {
+     "-": 2329,
+     "com_valor": 12188
+    },
+    "2021": {
+     "-": 3336,
+     "com_valor": 11181
+    },
+    "2023": {
+     "-": 2642,
+     "com_valor": 11875
+    },
+    "2025": {
+     "-": 2610,
+     "com_valor": 11907
+    }
+   },
+   "anos_finais": {
+    "2019": {
+     "-": 2389,
+     "com_valor": 12024
+    },
+    "2021": {
+     "-": 3835,
+     "com_valor": 10578
+    },
+    "2023": {
+     "-": 2263,
+     "com_valor": 12150
+    },
+    "2025": {
+     "-": 1994,
+     "com_valor": 12419
+    }
+   },
+   "ensino_medio": {
+    "2019": {
+     "-": 2010,
+     "com_valor": 9742
+    },
+    "2021": {
+     "-": 4926,
+     "com_valor": 6826
+    },
+    "2023": {
+     "-": 1438,
+     "com_valor": 10314
+    },
+    "2025": {
+     "-": 625,
+     "com_valor": 11127
+    }
+   }
+  }
+ },
+ "fontes": {
+  "microdados_censo_escolar_2019.zip": {
+   "base": "inep_censo_escolar",
+   "ano": 2019,
+   "url": "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2019.zip",
+   "bytes": 26219731,
+   "last_modified": "Wed, 08 Mar 2023 20:18:00 GMT",
+   "sha256": "ff023a2fccab4402772a1e1d87426cf5d35e10fcf2d13749a8bcb862d86894e7"
+  },
+  "microdados_censo_escolar_2020.zip": {
+   "base": "inep_censo_escolar",
+   "ano": 2020,
+   "url": "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2020.zip",
+   "bytes": 26033386,
+   "last_modified": "Wed, 08 Mar 2023 20:18:00 GMT",
+   "sha256": "1e4bd258c08906908438bbc0fbcf7e6a378919c467f11afb4785e3fd4b098f04"
+  },
+  "microdados_censo_escolar_2021.zip": {
+   "base": "inep_censo_escolar",
+   "ano": 2021,
+   "url": "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2021.zip",
+   "bytes": 25942916,
+   "last_modified": "Wed, 08 Mar 2023 20:18:00 GMT",
+   "sha256": "b4083b55058ba19d7e45982239e5d6f3e843786da210b657e77c653e5558b1f2"
+  },
+  "microdados_censo_escolar_2022.zip": {
+   "base": "inep_censo_escolar",
+   "ano": 2022,
+   "url": "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2022.zip",
+   "bytes": 26394408,
+   "last_modified": "Mon, 06 Feb 2023 22:19:00 GMT",
+   "sha256": "450d6f60d3447a8ca926b58d64eb5a0c4da823da07f045e129c3c8f154253a39"
+  },
+  "microdados_censo_escolar_2023.zip": {
+   "base": "inep_censo_escolar",
+   "ano": 2023,
+   "url": "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2023.zip",
+   "bytes": 32094587,
+   "last_modified": "Mon, 19 Feb 2024 21:11:24 GMT",
+   "sha256": "8ed0db8c557137593727b0574d5c99d0abb52491cd7c5769f8cefa98e1fa9e66"
+  },
+  "microdados_censo_escolar_2024.zip": {
+   "base": "inep_censo_escolar",
+   "ano": 2024,
+   "url": "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2024.zip",
+   "bytes": 33829396,
+   "last_modified": "Wed, 08 Jul 2026 12:22:27 GMT",
+   "sha256": "ae29d81d45ddecef59e11eda39788cbfd30dfa1cc71be9d29f23051fc2d640db"
+  },
+  "divulgacao_anos_iniciais_municipios_2025.zip": {
+   "base": "inep_ideb",
+   "etapa": "anos_iniciais",
+   "edicao": 2025,
+   "url": "https://download.inep.gov.br/ideb/resultados/divulgacao_anos_iniciais_municipios_2025.zip",
+   "bytes": 25308289,
+   "last_modified": "Wed, 05 Aug 2026 20:14:35 GMT",
+   "sha256": "89100286327ab07a4b1318ba51974d62da90af334f663bedf6374cb67298a3e7"
+  },
+  "divulgacao_anos_finais_municipios_2025.zip": {
+   "base": "inep_ideb",
+   "etapa": "anos_finais",
+   "edicao": 2025,
+   "url": "https://download.inep.gov.br/ideb/resultados/divulgacao_anos_finais_municipios_2025.zip",
+   "bytes": 24381009,
+   "last_modified": "Wed, 05 Aug 2026 20:14:34 GMT",
+   "sha256": "5f81ae18d33567608f10551d4f563a6879afc0182ff28cfd81e913958a30a6b3"
+  },
+  "divulgacao_ensino_medio_municipios_2025.zip": {
+   "base": "inep_ideb",
+   "etapa": "ensino_medio",
+   "edicao": 2025,
+   "url": "https://download.inep.gov.br/ideb/resultados/divulgacao_ensino_medio_municipios_2025.zip",
+   "bytes": 8531020,
+   "last_modified": "Wed, 05 Aug 2026 20:14:35 GMT",
+   "sha256": "f6ab7d7a5ebd28734f7f4a0e4494f93110ef864574dab1f09214a43cdff50c9e"
+  }
+ },
+ "arquivos": {
+  "ano=2019/censo_mun_rede.parquet": {
+   "linhas": 15338,
+   "bytes": 203739,
+   "sha256": "a32a4384339a6eded116071f1b5c4e09acb3897fc1af900ae8be31f5fcf8e76e"
+  },
+  "ano=2019/censo_mun_rede_etapa.parquet": {
+   "linhas": 76690,
+   "bytes": 268576,
+   "sha256": "bf53d3588a19960afe259b5e2997cf25336b746b8365b6690ee01c5717a694f4"
+  },
+  "ano=2020/censo_mun_rede.parquet": {
+   "linhas": 15333,
+   "bytes": 205571,
+   "sha256": "030955ce5faafc2e481637292f7cd47a871cf2a6f6a6bbcbe5e66bfff68ad20c"
+  },
+  "ano=2020/censo_mun_rede_etapa.parquet": {
+   "linhas": 76665,
+   "bytes": 268239,
+   "sha256": "ff7e693f45e4455a8d88a516f9143a6c83da95dd6707bd98b4d048de6f3078f1"
+  },
+  "ano=2021/censo_mun_rede.parquet": {
+   "linhas": 15333,
+   "bytes": 205646,
+   "sha256": "aea5a8d6a9f0b6e11defbb64cc4a083f15be17964fba11171c0300e8f8861e6d"
+  },
+  "ano=2021/censo_mun_rede_etapa.parquet": {
+   "linhas": 76665,
+   "bytes": 268342,
+   "sha256": "9eaef11d3108cde4dca84d04ddcdc19aeb2ea171ff77ba7aae764fbcf58155db"
+  },
+  "ano=2022/censo_mun_rede.parquet": {
+   "linhas": 15386,
+   "bytes": 206135,
+   "sha256": "0111be6c88bd7614cd1f6d7f260b287bed70195a7891cb6e75f065d4f0a25618"
+  },
+  "ano=2022/censo_mun_rede_etapa.parquet": {
+   "linhas": 76930,
+   "bytes": 268765,
+   "sha256": "563499c4aa6cca2e54efe3a038649447015291f4463026114a5a158567e79946"
+  },
+  "ano=2023/censo_mun_rede.parquet": {
+   "linhas": 15333,
+   "bytes": 205842,
+   "sha256": "e099b031a3f0832d69f771a3e335733b55893a74b1a6ce67bb010ffc5880b781"
+  },
+  "ano=2023/censo_mun_rede_etapa.parquet": {
+   "linhas": 76665,
+   "bytes": 268326,
+   "sha256": "5376de5c20085213ae77f6b911f047402789477887f47d5edf0cffc8743df87c"
+  },
+  "ano=2024/censo_mun_rede.parquet": {
+   "linhas": 15358,
+   "bytes": 205928,
+   "sha256": "6d0f6782fb3e2e403a2b4e0e5ea4b37098de65095f186f7e7047f9b3abef20c9"
+  },
+  "ano=2024/censo_mun_rede_etapa.parquet": {
+   "linhas": 76790,
+   "bytes": 268306,
+   "sha256": "a6393d9d252d81bf70414f18715ddbdac2e852ee272cb98925bdbba5f9994d80"
+  },
+  "ideb.parquet": {
+   "linhas": 162728,
+   "bytes": 334900,
+   "sha256": "2ec19c0479cd831bef405b19ca158a830373cec4d9c2a5542fa45d40c62ccc15"
+  }
+ }
+}

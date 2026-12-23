@@ -12,15 +12,15 @@ import pytest
 
 from pipeline import rede
 
-# Os testes do SIH precisam de requirements-sih.txt. O Publicar instala só requirements.txt e não roda
-# o SIH, então neles esses módulos ficam de fora. O CI define EXIGIR_SIH=1: lá, faltar dependência é erro,
+# Os testes do SIH e das tabelas da educação precisam de requirements-sih.txt. O Publicar instala só requirements.txt e
+# não roda nenhum dos dois, então neles esses módulos ficam de fora. O CI define EXIGIR_SIH=1: lá, faltar dependência é erro,
 # para que nenhum teste do SIH seja pulado sem aviso.
 _SIH = ("numpy", "pandas", "duckdb", "dbfread", "hypothesis", "scipy")
 _FALTAM = [m for m in _SIH if importlib.util.find_spec(m) is None]
 if _FALTAM and os.environ.get("EXIGIR_SIH") == "1":
     raise RuntimeError(f"EXIGIR_SIH=1, mas faltam {_FALTAM}: instale requirements-sih.txt")
-collect_ignore = (["test_dbf_reader.py", "test_deducao.py", "test_medicoes.py", "test_sih_coleta.py", "test_sih_superficie.py",
-                   "test_sih_tabelas.py", "test_sih_trava.py", "test_sih_versoes.py", "test_site_sih.py"]
+collect_ignore = (["test_dbf_reader.py", "test_deducao.py", "test_educacao.py", "test_medicoes.py", "test_sih_coleta.py",
+                   "test_sih_superficie.py", "test_sih_tabelas.py", "test_sih_trava.py", "test_sih_versoes.py", "test_site_sih.py"]
                   if _FALTAM else [])
 
 # Códigos reais das 27 UFs; os municípios são inventados.

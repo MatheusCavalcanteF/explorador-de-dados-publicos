@@ -1,0 +1,81 @@
+# Regras das tabelas da educação (F1c): o que sai do Censo Escolar e do Ideb, a supressão e o critério de publicação.
+# A coleta e o contrato dos arquivos estão em inep.yaml. Fica fora de catalogo.yaml enquanto a educação não vai ao
+# site: só `python -m pipeline.educacao` lê este arquivo, e nada do Publicar depende dele.
+versao: 1
+
+supressao:
+  k: 5                          # contagem de pessoas de 1 a k-1 não é publicada; zero é
+  # Toda célula oculta sai igual, nula, sem o motivo: com ele, o teste de dedução do SIH revelou 4.365 contagens.
+  motivo_por_celula: false
+  reforco_max_rodadas: 15
+  # Os dois precisam dar zero. Sem o scipy, a programação linear não roda, e o resultado sai marcado como não publicável.
+  motores: [intervalos, programacao_linear]
+  # Sobre as células positivas de cada tabela e ano: os zeros nunca são ocultos e baixariam o percentual.
+  criterio_publicacao: { valor_oculto_pct_max: 5, celulas_ocultas_pct_max: 50 }
+
+censo:
+  redes: { "1": federal, "2": estadual, "3": municipal, "4": privada }   # TP_DEPENDENCIA
+  # Mutuamente exclusivas. Especial e profissional ficam de fora porque se sobrepõem a estas.
+  etapas:
+    infantil: QT_MAT_INF
+    fund_iniciais: QT_MAT_FUND_AI
+    fund_finais: QT_MAT_FUND_AF
+    medio: QT_MAT_MED
+    eja: QT_MAT_EJA
+  total: QT_MAT_BAS
+  docentes: QT_DOC_BAS
+  turmas: QT_TUR_BAS
+
+ideb:
+  redes: { Estadual: estadual, Municipal: municipal, Pública: publica, Federal: federal }
+
+tabelas:
+  censo_mun_rede_etapa:
+    rotulo: Matrículas por município, rede e etapa
+    base: inep_censo_escolar
+    chave: [ano, codigo, uf, rede, etapa]
+    metricas:
+      matriculas:
+        rotulo: Matrículas
+        unidade: matrículas
+        supressao: { aplica: true }
+    ressalvas:
+      - "São as cinco etapas que não se sobrepõem. A soma delas pode ficar abaixo do total da rede em censo_mun_rede, que também conta a educação profissional concomitante, subsequente e de formação inicial."
+      - "Nulo é valor oculto pela regra de privacidade. Zero é zero: a rede tem escola no cadastro e nenhuma matrícula na etapa."
+  censo_mun_rede:
+    rotulo: Escolas, matrículas, docentes e turmas por município e rede
+    base: inep_censo_escolar
+    chave: [ano, codigo, uf, rede]
+    metricas:
+      escolas:
+        rotulo: Escolas com matrícula
+        unidade: escolas
+        supressao: { aplica: false, motivo: "Conta estabelecimentos, não pessoas." }
+      matriculas:
+        rotulo: Matrículas na educação básica
+        unidade: matrículas
+        supressao: { aplica: true }
+      docentes:
+        rotulo: Docentes, somados por escola
+        unidade: docentes
+        supressao: { aplica: true }
+      turmas:
+        rotulo: Turmas
+        unidade: turmas
+        supressao: { aplica: false, motivo: "Conta turmas, não pessoas. O teste de dedução considera que a coluna é visível." }
+    ressalvas:
+      - "Quem leciona em mais de uma escola conta uma vez em cada uma: a soma não é o número de pessoas."
+      - "Escola com matrícula e sem docente informado entra com zero docentes. O número de escolas nesse caso está em cada ano, em escolas_sem_docente_informado."
+      - "Nulo é valor oculto pela regra de privacidade. Zero é zero. Rede que não aparece no município não tem escola no cadastro."
+  ideb:
+    rotulo: Ideb por município, etapa e rede
+    base: inep_ideb
+    chave: [codigo, uf, etapa, rede, ano]
+    metricas:
+      ideb:
+        rotulo: Ideb observado
+        unidade: índice de 0 a 10
+        supressao: { aplica: false, motivo: "Índice oficial que o INEP já publica por município e rede. Não é contagem de pessoas." }
+    ressalvas:
+      - "Nulo é município e rede sem Ideb divulgado no ano, nunca zero. As marcas de ausência da planilha estão contadas em ideb.marcas."
+      - "A rede publica reúne as redes federal, estadual e municipal, como na planilha do INEP."

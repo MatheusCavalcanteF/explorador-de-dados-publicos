@@ -1,6 +1,6 @@
-# Regras da coleta do INEP para a F1c (rota 1: HTTPS no runner, decidida em 20/11/2026). Só a coleta: sem
-# tabelas, supressão nem site. Fica fora de catalogo.yaml enquanto a educação não vai ao site: só
-# `python -m pipeline.inep` lê este arquivo, e nada do Publicar nem do site depende dele.
+# Regras da coleta do INEP para a F1c (rota 1: HTTPS no runner, decidida em 20/11/2026). Só a coleta: as tabelas e
+# a supressão estão em educacao.yaml. Fica fora de catalogo.yaml enquanto a educação não vai ao site: só
+# `python -m pipeline.inep` e `pipeline.educacao` leem este arquivo, e nada do Publicar nem do site depende dele.
 #
 # Os anos seguem o plano (Limites de tamanho: "2019 em diante"). Em 23/12/2026, conferido nas páginas oficiais:
 # os microdados de 2025 foram publicados em 31/07/2026 como microdados_censo_escolar_2025_.zip (537 MB, esquema v2

@@ -85,8 +85,12 @@ def validar(regras: dict) -> None:
         raise ErroDeRegras("inep_ideb.edicao é o último ano de inep_ideb.anos")
     if not ideb.get("arquivos") or any("{edicao}" not in str(m) for m in ideb["arquivos"].values()):
         raise ErroDeRegras("inep_ideb.arquivos: um caminho com {edicao} por etapa")
-    if "{ano}" not in str(ideb.get("valor", "")) or not ideb.get("marcas") or len(ideb.get("escala") or []) != 2:
-        raise ErroDeRegras("inep_ideb: valor com {ano}, marcas e escala [mínimo, máximo]")
+    marcas = ideb.get("marcas")
+    if ("{ano}" not in str(ideb.get("valor", "")) or len(ideb.get("escala") or []) != 2
+            or not isinstance(marcas, dict) or not marcas
+            or any(not (isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip())
+                   for k, v in marcas.items())):
+        raise ErroDeRegras("inep_ideb: valor com {ano}, marcas documentadas ({marca: significado}) e escala [mínimo, máximo]")
     if not (ideb.get("rede") or {}).get("coluna") or not ideb["rede"].get("valores") or not ideb.get("uf") \
             or not ideb.get("municipio") or not isinstance(ideb.get("cabecalho_ate_a_linha"), int):
         raise ErroDeRegras("inep_ideb: uf, municipio, rede e cabecalho_ate_a_linha")

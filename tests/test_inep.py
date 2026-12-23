@@ -70,7 +70,9 @@ def test_regras_do_catalogo_seguem_o_plano():
     nomes = [i["nome"] for i in inep.esperados(REGRAS)]
     assert nomes == [f"microdados_censo_escolar_{a}.zip" for a in range(2019, 2025)] + [
         f"divulgacao_{e}_municipios_2023.xlsx" for e in ("anos_iniciais", "anos_finais", "ensino_medio")]
-    assert IDEB["anos"] == [2019, 2021, 2023] and IDEB["marcas"] == ["-"]
+    assert IDEB["anos"] == [2019, 2021, 2023]
+    assert set(IDEB["marcas"]) == {"-", "ND", "ND*", "ND***"}
+    assert all(isinstance(v, str) and v.strip() for v in IDEB["marcas"].values())
 
 
 @pytest.mark.parametrize("estragar, mensagem", [
@@ -79,6 +81,8 @@ def test_regras_do_catalogo_seguem_o_plano():
     (lambda r: r["bases"]["inep_censo_escolar"].update(arquivo="dados_abertos/fixo.zip"), "{ano}"),
     (lambda r: r["bases"]["inep_censo_escolar"].update(total="QT_OUTRA"), "total"),
     (lambda r: r["bases"].update(inep_saeb={}), "as bases são"),
+    (lambda r: r["bases"]["inep_ideb"].update(marcas=["-"]), "marcas documentadas"),
+    (lambda r: r["bases"]["inep_ideb"].update(marcas={"ND": "   "}), "marcas documentadas"),
     (lambda r: r.update(host="inep.gov.br"), "host"),
 ])
 def test_regras_que_se_contradizem_param(estragar, mensagem):
@@ -185,9 +189,20 @@ def test_planilha_fora_do_formato_para(tmp_path, opcoes, mensagem):
         inep.conferir_ideb(ideb_xlsx(tmp_path / "a.xlsx", **opcoes), "x", IDEB, MUNICIPIOS)
 
 
+def test_marcas_documentadas_do_ideb_sao_contadas_sem_virar_zero(tmp_path):
+    dados = [["RO", 1100015, "A", "Estadual", 4.1, "-", "ND", "ND*", 4.7],
+             ["AC", 1200013, "B", "Municipal", 4.0, "ND***", 4.9, 5.3, 5.0]]
+    resumo = inep.conferir_ideb(ideb_xlsx(tmp_path / "a.xlsx", dados), "anos_iniciais", IDEB, MUNICIPIOS)
+    assert resumo["anos"] == {
+        "2019": {"-": 1, "ND***": 1},
+        "2021": {"ND": 1, "com_valor": 1},
+        "2023": {"ND*": 1, "com_valor": 1},
+    }
+
+
 def test_cada_desvio_do_ideb_entra_num_erro_so(tmp_path):
-    dados = [["RO", 1100015, "A", "Estadual", 4.1, 4.5, "ND", 5.0, 4.7],      # marca que o catálogo não lista
-             ["RO", 1100015, "A", "Pública", 4.0, 11.2, 4.6, 5.1, 4.6],       # fora da escala
+    dados = [["RO", 1100015, "A", "Estadual", 4.1, 4.5, "ND**", 5.0, 4.7],    # marca que o catálogo não lista
+             ["RO", 1100015, "A", "Pública", 4.0, 11.2, 4.6, None, 4.6],      # fora da escala e célula vazia
              ["AC", 1100015, "A", "Municipal", 4.0, 4.4, 4.6, 5.1, 4.6],      # UF errada
              ["AC", 9999999, "Z", "Municipal", 4.0, 4.4, 4.6, 5.1, 4.6],      # fora da DTB
              ["AC", 1200013, "B", "Privada", 4.0, 4.4, 4.6, 5.1, 4.6],        # rede desconhecida
@@ -197,7 +212,8 @@ def test_cada_desvio_do_ideb_entra_num_erro_so(tmp_path):
     with pytest.raises(ErroDeContrato) as erro:
         inep.conferir_ideb(ideb_xlsx(tmp_path / "a.xlsx", dados, notas=()), "x", IDEB, MUNICIPIOS)
     texto = str(erro.value)
-    for trecho in ("VL_OBSERVADO_2021 com marca que o catálogo não lista: 1 (por exemplo, 'ND')",
+    for trecho in ("VL_OBSERVADO_2021 com marca que o catálogo não lista: 1 (por exemplo, 'ND**')",
+                   "VL_OBSERVADO_2023 com marca que o catálogo não lista: 1 (por exemplo, None)",
                    "VL_OBSERVADO_2019 fora de 0 a 10: 1 (por exemplo, linha 12)",
                    "SG_UF diferente da UF do município na DTB: 1 (por exemplo, linha 13: 1100015 em AC)",
                    "CO_MUNICIPIO fora da DTB: 1 (por exemplo, 9999999)",

@@ -2,9 +2,10 @@
 # tabelas, supressão nem site. Fica fora de catalogo.yaml enquanto a educação não vai ao site: só
 # `python -m pipeline.inep` lê este arquivo, e nada do Publicar nem do site depende dele.
 #
-# Os anos seguem o plano (Limites de tamanho: "2019 em diante"). Os microdados de 2025 respondiam 404 em 20/11/2026,
-# e o Ideb só existe na edição 2023, que traz a série de cada município de 2005 a 2023 numa planilha por etapa:
-# as edições 2019 e 2021 respondem 404 na mesma pasta.
+# Os anos seguem o plano (Limites de tamanho: "2019 em diante"). Em 23/12/2026, conferido nas páginas oficiais:
+# os microdados de 2025 foram publicados em 31/07/2026 como microdados_censo_escolar_2025_.zip (537 MB, esquema v2
+# com 6 CSVs separados) e o Ideb 2025 em 05/08/2026 em arquivos .zip (com .xlsx, .ods e MD5); até a decisão sobre
+# o novo formato na F1c, esta coleta segue com o Censo 2019-2024 e o Ideb 2023 (as edições 2019 e 2021 respondem 404).
 versao: 1
 host: download.inep.gov.br
 
@@ -46,6 +47,11 @@ bases:
     rede: { coluna: REDE, valores: [Estadual, Municipal, Pública, Federal] }
     valor: VL_OBSERVADO_{ano}
     escala: [0, 10]
-    # Município e rede sem Ideb no ano. As notas da planilha citam ND, ND* e ND***, que não aparecem nessas colunas
-    # na edição 2023: se aparecerem, a coleta para e pede a decisão.
-    marcas: ["-"]
+    # Ausência documentada nas planilhas oficiais do Ideb (nunca vira zero).
+    # Na edição 2023 (e no ensino médio 2025), só "-" aparece nas colunas VL_OBSERVADO_*;
+    # ND, ND* e ND*** vêm textualmente das notas de rodapé oficiais das três planilhas.
+    marcas:
+      "-": "Município e rede sem Ideb calculado no ano"
+      "ND": "Número de participantes no SAEB insuficiente para que os resultados sejam divulgados"
+      "ND*": "Solicitação de não divulgação conforme Portaria Inep nº 410 de 03 de novembro de 2011 ou Portaria Inep nº 304 de 24 de junho de 2013"
+      "ND***": "Município com pelo menos 20% do material extraviado, com participação insuficiente para divulgação dos resultados"

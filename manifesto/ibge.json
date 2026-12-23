@@ -1,5 +1,5 @@
 {
- "coletado_em": "2026-12-13T13:54:41Z",
+ "coletado_em": "2026-12-23T18:05:17Z",
  "fontes": {
   "dtb": {
    "base": "ibge_dtb",
@@ -7,7 +7,7 @@
    "periodo": "2025",
    "data_base": "2025-12-31",
    "planilha": "RELATORIO_DTB_BRASIL_2025_MUNICIPIOS.ods",
-   "coletado_em": "2026-12-13T13:54:41Z",
+   "coletado_em": "2026-12-23T18:05:17Z",
    "bytes": 1635600,
    "sha256": "d077a0e48c36cf18bcc96268b4a436200c014c6b8522c1a62d894acaf39dad27",
    "last_modified": "Thu, 26 Mar 2026 21:07:36 GMT",
@@ -18,10 +18,10 @@
    "valores_desde": "2026-11-08T02:36:11Z"
   },
   "estimativa": {
-   "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/last%201",
-   "coletado_em": "2026-12-13T13:54:41Z",
-   "bytes": 1508656,
-   "sha256": "2af3c54c40389e6aa25a347ae4ac023e9b1c0b5d7da7eccf76ccd85fd6716a73",
+   "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2026/POP2026_20261029.ods",
+   "coletado_em": "2026-12-23T18:05:17Z",
+   "bytes": 202018,
+   "sha256": "3ffcd867aecc8d144ef309e597976e84666d192811256f917bc8d6045f1301a7",
    "base": "ibge_estimativa",
    "periodo": "2026",
    "sha256_valores": "ad1d9bb6dc006e7d71872e82b40a57b7adb2aca9c0ca241667d719e36fc39360",
@@ -42,7 +42,7 @@
    "sha256_valores": "0d8985b36b749500f5e8cd0c546b0eb6edc0a2067f0a9bd9936977bab3aed4cb",
    "origem": "release",
    "sha256_release": "2993aea87e42b2066e8c8a873dc87bfeafef285b9cec30c2c18bfd29341b081d",
-   "conferido_com_a_fonte_em": "2026-12-13T13:54:41Z",
+   "conferido_com_a_fonte_em": "2026-12-23T18:05:17Z",
    "ausentes": [
     "5101837"
    ],
@@ -191,13 +191,22 @@
  "populacao_por_ano": {
   "base": "ibge_estimativa",
   "cruzamento": "ibge_pop_ano",
-  "coletado_em": "2026-12-13T13:54:41Z",
+  "coletado_em": "2026-12-23T18:05:17Z",
   "periodos": {
-   "url": "https://apisidra.ibge.gov.br/values/t/6579/n1/all/v/9324/p/all",
-   "coletado_em": "2026-12-13T13:54:41Z",
-   "bytes": 5932,
-   "sha256": "653dd360119f5e0ea1634babdee172193b07e05ac1e21653191af51d55fa943f",
+   "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/",
+   "coletado_em": "2026-12-23T18:05:17Z",
+   "bytes": 26141,
+   "sha256": "147852977d6ad922d8cadb71bc371c3378d39d467bb3b89b74d37fc446cdabd4",
    "na_tabela": [
+    1989,
+    1992,
+    1993,
+    1994,
+    1995,
+    1997,
+    1998,
+    1999,
+    2000,
     2001,
     2002,
     2003,
@@ -224,10 +233,10 @@
   },
   "anos": {
    "2013": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2013",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508611,
-    "sha256": "e75232444432aeedad651f6f5f926badf6e079bf2708fe6285e7e3844915ead8",
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2013/estimativa_2013_TCU_20170614.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 236987,
+    "sha256": "ab17510f5dcaa7c7383e94b4c5977da4d6a72a257078d7fc5742996a8bcdf943",
     "sha256_valores": "375f5b08afb102e56d5f7974d51f671a97c16249dc5d2bc105c0c29e104b6929",
     "municipios": 5570,
     "ausentes": [
@@ -239,10 +248,10 @@
     "valores_desde": "2026-11-22T07:29:38Z"
    },
    "2014": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2014",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508628,
-    "sha256": "c6f947001bfb0a30699799db27e6758a4afe2e0f72fe4cf35bc604624111e28b",
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2014/estimativa_TCU_2014_20170614.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 205596,
+    "sha256": "6a96263be9a438f0085b0b912be787bf4943dd97cd485ae74fad03e5db6c7d6b",
     "sha256_valores": "b1ab84c58609d78d74fc848ef0b48fd8144d643a0fd65868f06941a08bd5d9cf",
     "municipios": 5570,
     "ausentes": [
@@ -254,10 +263,10 @@
     "valores_desde": "2026-11-22T07:29:38Z"
    },
    "2015": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2015",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508639,
-    "sha256": "de8827be20796ed33e56329507b938a03725a742f3339209957a336eb3f64f55",
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2015/estimativa_TCU_2015_20170614.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 232715,
+    "sha256": "34c801de4b3384f13789f783ad8b211e0a5a174def9e5e6a9fa6dd58be7ee410",
     "sha256_valores": "4fe18374424a2c51f7d585b4b18c5ec998df41c63ae6cf045e2ad2c4da8e9d54",
     "municipios": 5570,
     "ausentes": [
@@ -269,10 +278,10 @@
     "valores_desde": "2026-11-22T07:29:38Z"
    },
    "2016": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2016",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508649,
-    "sha256": "fa484dc099fef2c3105db99002552d83d92ea8f18104444498b8d037429f3f3a",
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2016/estimativa_TCU_2016_20170614.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 191402,
+    "sha256": "63c992a5b3668f5123e70032ee4ce4a399fd018dd6333b2b4b17ec00bdcebef9",
     "sha256_valores": "7ebd56a8d5a6d290cbd3bf970f3ee03eea9f39e5609779dda7127bf23bb30f47",
     "municipios": 5570,
     "ausentes": [
@@ -284,10 +293,10 @@
     "valores_desde": "2026-11-22T07:29:38Z"
    },
    "2017": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2017",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508646,
-    "sha256": "0afa9c65290fc18ab57dfdf723f8abe8cf581c8111b29b80e3fc9510bbe0044d",
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2017/POP2017_20220905.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 171044,
+    "sha256": "417d71107cead0fc0a1633e902ea463560fc6902879558fbc2b0fbe8671ecf5a",
     "sha256_valores": "56dc855436839bd5539033def17d0d485addf096608d0f99ec3ce72aa133563a",
     "municipios": 5570,
     "ausentes": [
@@ -299,10 +308,10 @@
     "valores_desde": "2026-11-22T07:29:38Z"
    },
    "2018": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2018",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508643,
-    "sha256": "89a4599c4a4591050c605d5825a5a90f7397d4dcf8ff1d87384a3cd7572b5ffb",
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2018/POP2018_20220905.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 185578,
+    "sha256": "01f06bad64ac57ec5b6b7c4d2de712c59daf19c1bfea473458cc67ad7546ff66",
     "sha256_valores": "4207baf15d1244d08d0e7dfc24de6c4e14e480cd49fdff5d0e46315c70c4e876",
     "municipios": 5570,
     "ausentes": [
@@ -314,10 +323,10 @@
     "valores_desde": "2026-11-22T07:29:38Z"
    },
    "2019": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2019",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508658,
-    "sha256": "313a958cba93409fbff6ff050ba8af7746314dc2219281881fb104ac00ca1ea6",
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2019/POP2019_20220905.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 188410,
+    "sha256": "dbb10e337a0948d5f655a5e45c3321b8a1377579d362109c60dbfd532caa1efa",
     "sha256_valores": "37f1baf302f8ee8b329974d49b99067aef44278e2085937f2e7a200fa13dfb9f",
     "municipios": 5570,
     "ausentes": [
@@ -329,10 +338,10 @@
     "valores_desde": "2026-11-22T07:29:38Z"
    },
    "2020": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2020",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508662,
-    "sha256": "c1155cfe1217a6b2f6d7fca8d1b25974ffe63fc1434aa0a455de5ae652931b26",
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2020/POP2020_20220905.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 194777,
+    "sha256": "d42425964927f97801e658e746ff469096818826dff125fd838fc9bf3840b6cc",
     "sha256_valores": "510811e02e31aee470a12332e6b182dc3fca7c11eef148fa50985765dfccee2b",
     "municipios": 5570,
     "ausentes": [
@@ -344,10 +353,10 @@
     "valores_desde": "2026-11-22T07:29:38Z"
    },
    "2021": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2021",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508660,
-    "sha256": "38cd175e7f345de65baec455672bf7204115e2bc9f863f0740628b1e813900d7",
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2021/POP2021_20240624.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 208689,
+    "sha256": "909da50040de6054ee2bd4a555631c83c591b72ec0c4fdb20f08a4eb881b83cb",
     "sha256_valores": "29e1fc6732264cde9d341876cb0d6a86c22df7189753df2792f07e1597ea3783",
     "municipios": 5570,
     "ausentes": [
@@ -359,25 +368,23 @@
     "valores_desde": "2026-11-22T07:29:38Z"
    },
    "2024": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2024",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508654,
-    "sha256": "b0dd3ad00824c6718c8298b690243d0f7fe6a6f48eb140af631e7412065b4c01",
-    "sha256_valores": "fdeaa9ab2385890280c0cbbf164a855cc1fb176a932143722811625617e81359",
-    "municipios": 5570,
-    "ausentes": [
-     "5101837"
-    ],
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2024/POP2024_20241230.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 191994,
+    "sha256": "a1a05b51982d8ac398f1069bf2f2756c13d7b785c92302146bd490c266e14664",
+    "sha256_valores": "5ee99779561fb351dc2d42422626730091a765344cff6bc020c469a2607934de",
+    "municipios": 5571,
+    "ausentes": [],
     "soma": 212583750,
     "comparavel_desde": 2024,
-    "em_relacao_a_coleta_anterior": "igual",
-    "valores_desde": "2026-11-22T07:29:38Z"
+    "em_relacao_a_coleta_anterior": "valores_mudaram",
+    "valores_desde": "2026-12-23T18:05:17Z"
    },
    "2025": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2025",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508654,
-    "sha256": "3a2be712c79be2c8c50bd16527cd5cfcf14a58b0ab4c80bef379dc0f7c7e262d",
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/POP2025_20260828.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 212873,
+    "sha256": "748303510fb724f11a6e36b3d3ba19d1655397cacabe7dad5ba82ac11d781629",
     "sha256_valores": "2ee624d0a8df789182c41f1f66a8d3425f04a2fe5ddcf2a2a1c87210e1e9ce39",
     "municipios": 5571,
     "ausentes": [],
@@ -387,10 +394,10 @@
     "valores_desde": "2026-11-22T07:29:38Z"
    },
    "2026": {
-    "url": "https://apisidra.ibge.gov.br/values/t/6579/n6/all/v/9324/p/2026",
-    "coletado_em": "2026-12-13T13:54:41Z",
-    "bytes": 1508656,
-    "sha256": "2af3c54c40389e6aa25a347ae4ac023e9b1c0b5d7da7eccf76ccd85fd6716a73",
+    "url": "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2026/POP2026_20261029.ods",
+    "coletado_em": "2026-12-23T18:05:17Z",
+    "bytes": 202018,
+    "sha256": "3ffcd867aecc8d144ef309e597976e84666d192811256f917bc8d6045f1301a7",
     "sha256_valores": "ad1d9bb6dc006e7d71872e82b40a57b7adb2aca9c0ca241667d719e36fc39360",
     "municipios": 5571,
     "ausentes": [],
@@ -434,11 +441,11 @@
     "quebra_declarada": false
    },
    "2021-2024": {
-    "municipios_acima_do_limite": 952,
+    "municipios_acima_do_limite": 953,
     "quebra_declarada": true
    },
    "2024-2025": {
-    "municipios_acima_do_limite": 5,
+    "municipios_acima_do_limite": 3,
     "quebra_declarada": false
    },
    "2025-2026": {

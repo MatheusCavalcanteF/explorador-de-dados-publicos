@@ -1,6 +1,6 @@
 {
- "conferido_em": "2026-12-13T13:56:35Z",
- "url": "https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao.parquet?conferencia=49118084033-1",
+ "conferido_em": "2026-12-23T18:06:51Z",
+ "url": "https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao.parquet?conferencia=51402072292-1",
  "leitor": "hyparquet 1.32.0, sem descompressor",
  "status": 200,
  "content_encoding": "gzip",
@@ -9,6 +9,6 @@
  "esperadas": 5571,
  "divergentes": 0,
  "exemplos": [],
- "segundos": 0.08,
+ "segundos": 0.15,
  "ok": true
 }

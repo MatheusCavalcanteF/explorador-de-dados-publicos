@@ -1,19 +1,19 @@
 {
- "execucao": "51402072292-1",
- "coletado_em": "2026-12-23T18:05:17Z",
+ "execucao": "51461692533-1",
+ "coletado_em": "2026-12-23T23:17:03Z",
  "bases": {
   "ibge_pop_ano": {
    "rotulo": "População por município e ano",
    "situacao": "publicada",
-   "coletado_em": "2026-12-23T18:05:17Z",
-   "execucao": "51402072292-1",
+   "coletado_em": "2026-12-23T23:17:03Z",
+   "execucao": "51461692533-1",
    "arquivos": {
     "dados/ibge/populacao_por_ano.parquet": {
      "sha256": "9c3b0339be21d7039914ccb4962184977fe113de3a361415a48d913457389f15",
      "bytes": 389393
     },
     "dados/ibge/populacao_por_ano.json": {
-     "sha256": "7442b7197bef5c099ada550ac2c372c0bc78c6b49d739e305b98a7c9b76f50ae",
+     "sha256": "2d9b47354520ee123873df43ca82cd3320b40aa7567f04938b1f7e098664c7c2",
      "bytes": 8738
     }
    },

@@ -252,7 +252,19 @@ Medido em 23/12/2026, com os arquivos do INEP dessa data ([`educacao_f1c.json`](
 | 2023 | 0,55% / 0,125% | 2,99% / 0,437% | 2,04% / 0,283% | 2 / 2 |
 | 2024 | 0,29% / 0,027% | 3,09% / 0,453% | 1,59% / 0,172% | 3 / 0 |
 
-**A programação linear fez diferença com dados reais:** em cinco dos seis anos (todos menos 2019), ela revelou contagens que os intervalos já davam como seguras, e o reforço as cobriu. **Não coberto:** a comparação entre versões. O INEP republica anos antigos (o de 2024 mudou em 08/07/2026), e quem guardar duas versões pode subtrair uma da outra. Isso precisa ser resolvido antes de a educação ir ao site.
+**A programação linear fez diferença com dados reais:** em cinco dos seis anos (todos menos 2019), ela revelou contagens que os intervalos já davam como seguras, e o reforço as cobriu.
+
+**Comparação entre versões (`pipeline/educacao_versoes.py`, em 23/12/2026).** O INEP republica anos antigos (o de 2024 mudou em 08/07/2026), e quem guardar duas versões pode subtrair uma da outra. Com `construir --no-ar PASTA`, anos com o mesmo SHA-256 de origem e a mesma impressão de regras (`ALGORITMO_DA_EDUCACAO`) são reaproveitados byte a byte; anos republicados passam pelo ataque conjunto com a superfície já publicada (herdando as células ocultas no ar, ocultando diferenças diretas de 1 a 4 e reforçando com programação linear até os dois motores darem zero contagem e zero diferença de 1 a 4, inclusive nas somas fora das etapas e nos totais nacionais do resumo). O critério de publicação é reavaliado depois do reforço.
+
+Medido em 23/12/2026 sobre republicações simuladas do Censo Escolar 2024 (3 sorteios independentes por porte, alterando de 1 a 4 matrículas/docentes por escola, [`educacao_versoes_f1c.json`](../medicoes/resultados/educacao_versoes_f1c.json)). Nos 9 sorteios, o reforço zerou em 1 rodada (48 a 95 s) nos dois motores e na conferência independente de somas à vista:
+
+| Escolas alteradas (3 sorteios) | Diferenças de 1 a 4 sem proteção (somas à vista) | Rede: matrículas (% valor oculto) | Rede: docentes (% valor oculto) | Rede x etapa: matrículas (% valor oculto) | Critério (≤ 5% do valor) |
+|---|---:|---:|---:|---:|---|
+| 10 | 61 a 65 | 0,53% a 2,48% | 0,50% a 1,81% | 0,67% a 2,48% | Passa nos 3 |
+| 50 | 273 a 296 | 1,83% a 4,62% | 0,68% a 1,43% | 2,80% a 4,67% | Passa nos 3 |
+| 200 | 858 a 936 | 8,22% a 11,01% | 4,50% a 5,54% | 9,36% a 12,33% | Reprova nos 3 |
+
+Quando uma republicação corrige centenas de escolas (atingindo redes de grandes cidades em 1 a 4), ocultar a rede inteira estoura o limite de 5% do total e barra a republicação automática do ano. **Não coberto:** três versões ou mais mantidas juntas (cada rodada compara com a imediatamente anterior; a herança das células ocultas reduz, mas não elimina, esse risco).
 
 ### Onde a regra se aplica
 

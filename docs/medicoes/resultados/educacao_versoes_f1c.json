@@ -1,0 +1,1162 @@
+{
+ "o_que_e": "Republicação simulada do Censo Escolar de 2024, atacada junto com a versão no ar",
+ "fonte": {
+  "arquivo": "microdados_censo_escolar_2024.zip",
+  "sha256": "ae29d81d45ddecef59e11eda39788cbfd30dfa1cc71be9d29f23051fc2d640db"
+ },
+ "calculo": {
+  "regras_sha256": "646987552a9abbe05d12bf71b1031a46f2af5e0299f966e4beca19bd6a0ac63e",
+  "algoritmo_da_educacao": 1,
+  "algoritmo_de_supressao": 1
+ },
+ "k": 5,
+ "criterio_publicacao": {
+  "valor_oculto_pct_max": 5,
+  "celulas_ocultas_pct_max": 50
+ },
+ "versao_no_ar": {
+  "censo_mun_rede.matriculas": {
+   "celulas_ocultas": 44,
+   "pct_celulas_ocultas": 0.29,
+   "pct_valor_oculto": 0.027
+  },
+  "censo_mun_rede.docentes": {
+   "celulas_ocultas": 462,
+   "pct_celulas_ocultas": 3.09,
+   "pct_valor_oculto": 0.453
+  },
+  "censo_mun_rede_etapa.matriculas": {
+   "celulas_ocultas": 718,
+   "pct_celulas_ocultas": 1.59,
+   "pct_valor_oculto": 0.172
+  }
+ },
+ "simultaneas": 3,
+ "sorteios": [
+  {
+   "escolas_alteradas": 10,
+   "semente": 1,
+   "sem_a_protecao": {
+    "diferencas_de_1_a_4_reveladas": {
+     "matriculas": 59,
+     "docentes": 5
+    },
+    "somas_a_vista_que_mudam_de_1_a_4": 62
+   },
+   "com_a_protecao": {
+    "somas_a_vista_que_mudam_de_1_a_4": 0,
+    "motores": {
+     "matriculas": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "docentes": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     }
+    },
+    "rodadas_de_reforco": {
+     "matriculas": 1,
+     "docentes": 1
+    },
+    "rodadas": {
+     "matriculas": [
+      {
+       "ocultas": 880,
+       "intervalos": 12,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 880,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "docentes": [
+      {
+       "ocultas": 468,
+       "intervalos": 3,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 468,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ]
+    },
+    "margens_que_nao_podem_ser_publicadas": {
+     "matriculas": 184,
+     "docentes": 330
+    }
+   },
+   "ocultas_sozinha": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 44,
+     "pct_celulas_ocultas": 0.29,
+     "pct_valor_oculto": 0.027
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 462,
+     "pct_celulas_ocultas": 3.09,
+     "pct_valor_oculto": 0.453
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 718,
+     "pct_celulas_ocultas": 1.59,
+     "pct_valor_oculto": 0.172
+    }
+   },
+   "ocultas_com_a_versao_no_ar": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 74,
+     "pct_celulas_ocultas": 0.49,
+     "pct_valor_oculto": 2.48
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 468,
+     "pct_celulas_ocultas": 3.13,
+     "pct_valor_oculto": 0.496
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 806,
+     "pct_celulas_ocultas": 1.79,
+     "pct_valor_oculto": 2.476
+    }
+   },
+   "celulas_ocultas_a_mais": {
+    "censo_mun_rede.matriculas": 30,
+    "censo_mun_rede.docentes": 6,
+    "censo_mun_rede_etapa.matriculas": 88
+   },
+   "reprovadas_no_criterio": {},
+   "segundos": {
+    "sozinha": 22.7,
+    "com_a_versao_no_ar": 65.5
+   }
+  },
+  {
+   "escolas_alteradas": 10,
+   "semente": 2,
+   "sem_a_protecao": {
+    "diferencas_de_1_a_4_reveladas": {
+     "matriculas": 63,
+     "docentes": 4
+    },
+    "somas_a_vista_que_mudam_de_1_a_4": 65
+   },
+   "com_a_protecao": {
+    "somas_a_vista_que_mudam_de_1_a_4": 0,
+    "motores": {
+     "matriculas": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "docentes": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     }
+    },
+    "rodadas_de_reforco": {
+     "matriculas": 1,
+     "docentes": 1
+    },
+    "rodadas": {
+     "matriculas": [
+      {
+       "ocultas": 961,
+       "intervalos": 16,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 961,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "docentes": [
+      {
+       "ocultas": 470,
+       "intervalos": 2,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 470,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ]
+    },
+    "margens_que_nao_podem_ser_publicadas": {
+     "matriculas": 196,
+     "docentes": 330
+    }
+   },
+   "ocultas_sozinha": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 34,
+     "pct_celulas_ocultas": 0.23,
+     "pct_valor_oculto": 0.019
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 462,
+     "pct_celulas_ocultas": 3.09,
+     "pct_valor_oculto": 0.453
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 684,
+     "pct_celulas_ocultas": 1.52,
+     "pct_valor_oculto": 0.164
+    }
+   },
+   "ocultas_com_a_versao_no_ar": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 94,
+     "pct_celulas_ocultas": 0.63,
+     "pct_valor_oculto": 0.531
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 470,
+     "pct_celulas_ocultas": 3.14,
+     "pct_valor_oculto": 1.814
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 867,
+     "pct_celulas_ocultas": 1.92,
+     "pct_valor_oculto": 0.665
+    }
+   },
+   "celulas_ocultas_a_mais": {
+    "censo_mun_rede.matriculas": 60,
+    "censo_mun_rede.docentes": 8,
+    "censo_mun_rede_etapa.matriculas": 183
+   },
+   "reprovadas_no_criterio": {},
+   "segundos": {
+    "sozinha": 24.5,
+    "com_a_versao_no_ar": 57.2
+   }
+  },
+  {
+   "escolas_alteradas": 10,
+   "semente": 3,
+   "sem_a_protecao": {
+    "diferencas_de_1_a_4_reveladas": {
+     "matriculas": 59,
+     "docentes": 4
+    },
+    "somas_a_vista_que_mudam_de_1_a_4": 61
+   },
+   "com_a_protecao": {
+    "somas_a_vista_que_mudam_de_1_a_4": 0,
+    "motores": {
+     "matriculas": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "docentes": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     }
+    },
+    "rodadas_de_reforco": {
+     "matriculas": 1,
+     "docentes": 1
+    },
+    "rodadas": {
+     "matriculas": [
+      {
+       "ocultas": 890,
+       "intervalos": 11,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 890,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "docentes": [
+      {
+       "ocultas": 468,
+       "intervalos": 2,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 468,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ]
+    },
+    "margens_que_nao_podem_ser_publicadas": {
+     "matriculas": 189,
+     "docentes": 330
+    }
+   },
+   "ocultas_sozinha": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 66,
+     "pct_celulas_ocultas": 0.44,
+     "pct_valor_oculto": 0.042
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 462,
+     "pct_celulas_ocultas": 3.09,
+     "pct_valor_oculto": 0.453
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 771,
+     "pct_celulas_ocultas": 1.71,
+     "pct_valor_oculto": 0.186
+    }
+   },
+   "ocultas_com_a_versao_no_ar": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 78,
+     "pct_celulas_ocultas": 0.52,
+     "pct_valor_oculto": 0.619
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 468,
+     "pct_celulas_ocultas": 3.13,
+     "pct_valor_oculto": 0.498
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 812,
+     "pct_celulas_ocultas": 1.8,
+     "pct_valor_oculto": 0.761
+    }
+   },
+   "celulas_ocultas_a_mais": {
+    "censo_mun_rede.matriculas": 12,
+    "censo_mun_rede.docentes": 6,
+    "censo_mun_rede_etapa.matriculas": 41
+   },
+   "reprovadas_no_criterio": {},
+   "segundos": {
+    "sozinha": 21.9,
+    "com_a_versao_no_ar": 47.6
+   }
+  },
+  {
+   "escolas_alteradas": 50,
+   "semente": 1,
+   "sem_a_protecao": {
+    "diferencas_de_1_a_4_reveladas": {
+     "matriculas": 256,
+     "docentes": 21
+    },
+    "somas_a_vista_que_mudam_de_1_a_4": 273
+   },
+   "com_a_protecao": {
+    "somas_a_vista_que_mudam_de_1_a_4": 0,
+    "motores": {
+     "matriculas": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "docentes": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     }
+    },
+    "rodadas_de_reforco": {
+     "matriculas": 1,
+     "docentes": 1
+    },
+    "rodadas": {
+     "matriculas": [
+      {
+       "ocultas": 1272,
+       "intervalos": 11,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 1272,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "docentes": [
+      {
+       "ocultas": 489,
+       "intervalos": 7,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 489,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ]
+    },
+    "margens_que_nao_podem_ser_publicadas": {
+     "matriculas": 244,
+     "docentes": 339
+    }
+   },
+   "ocultas_sozinha": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 66,
+     "pct_celulas_ocultas": 0.44,
+     "pct_valor_oculto": 0.042
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 462,
+     "pct_celulas_ocultas": 3.09,
+     "pct_valor_oculto": 0.453
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 766,
+     "pct_celulas_ocultas": 1.7,
+     "pct_valor_oculto": 0.176
+    }
+   },
+   "ocultas_com_a_versao_no_ar": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 176,
+     "pct_celulas_ocultas": 1.18,
+     "pct_valor_oculto": 3.722
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 489,
+     "pct_celulas_ocultas": 3.27,
+     "pct_valor_oculto": 0.679
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 1096,
+     "pct_celulas_ocultas": 2.43,
+     "pct_valor_oculto": 3.662
+    }
+   },
+   "celulas_ocultas_a_mais": {
+    "censo_mun_rede.matriculas": 110,
+    "censo_mun_rede.docentes": 27,
+    "censo_mun_rede_etapa.matriculas": 330
+   },
+   "reprovadas_no_criterio": {},
+   "segundos": {
+    "sozinha": 20.9,
+    "com_a_versao_no_ar": 52.9
+   }
+  },
+  {
+   "escolas_alteradas": 50,
+   "semente": 2,
+   "sem_a_protecao": {
+    "diferencas_de_1_a_4_reveladas": {
+     "matriculas": 274,
+     "docentes": 26
+    },
+    "somas_a_vista_que_mudam_de_1_a_4": 296
+   },
+   "com_a_protecao": {
+    "somas_a_vista_que_mudam_de_1_a_4": 0,
+    "motores": {
+     "matriculas": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "docentes": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     }
+    },
+    "rodadas_de_reforco": {
+     "matriculas": 1,
+     "docentes": 1
+    },
+    "rodadas": {
+     "matriculas": [
+      {
+       "ocultas": 1295,
+       "intervalos": 14,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 1295,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "docentes": [
+      {
+       "ocultas": 495,
+       "intervalos": 17,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 495,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ]
+    },
+    "margens_que_nao_podem_ser_publicadas": {
+     "matriculas": 243,
+     "docentes": 343
+    }
+   },
+   "ocultas_sozinha": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 34,
+     "pct_celulas_ocultas": 0.23,
+     "pct_valor_oculto": 0.019
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 462,
+     "pct_celulas_ocultas": 3.09,
+     "pct_valor_oculto": 0.453
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 684,
+     "pct_celulas_ocultas": 1.52,
+     "pct_valor_oculto": 0.166
+    }
+   },
+   "ocultas_com_a_versao_no_ar": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 188,
+     "pct_celulas_ocultas": 1.26,
+     "pct_valor_oculto": 4.624
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 495,
+     "pct_celulas_ocultas": 3.31,
+     "pct_valor_oculto": 1.431
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 1107,
+     "pct_celulas_ocultas": 2.46,
+     "pct_valor_oculto": 4.673
+    }
+   },
+   "celulas_ocultas_a_mais": {
+    "censo_mun_rede.matriculas": 154,
+    "censo_mun_rede.docentes": 33,
+    "censo_mun_rede_etapa.matriculas": 423
+   },
+   "reprovadas_no_criterio": {},
+   "segundos": {
+    "sozinha": 24.3,
+    "com_a_versao_no_ar": 51.4
+   }
+  },
+  {
+   "escolas_alteradas": 50,
+   "semente": 3,
+   "sem_a_protecao": {
+    "diferencas_de_1_a_4_reveladas": {
+     "matriculas": 270,
+     "docentes": 24
+    },
+    "somas_a_vista_que_mudam_de_1_a_4": 288
+   },
+   "com_a_protecao": {
+    "somas_a_vista_que_mudam_de_1_a_4": 0,
+    "motores": {
+     "matriculas": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "docentes": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     }
+    },
+    "rodadas_de_reforco": {
+     "matriculas": 1,
+     "docentes": 1
+    },
+    "rodadas": {
+     "matriculas": [
+      {
+       "ocultas": 1271,
+       "intervalos": 21,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 1271,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "docentes": [
+      {
+       "ocultas": 500,
+       "intervalos": 10,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 500,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ]
+    },
+    "margens_que_nao_podem_ser_publicadas": {
+     "matriculas": 243,
+     "docentes": 342
+    }
+   },
+   "ocultas_sozinha": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 36,
+     "pct_celulas_ocultas": 0.24,
+     "pct_valor_oculto": 0.02
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 462,
+     "pct_celulas_ocultas": 3.09,
+     "pct_valor_oculto": 0.453
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 686,
+     "pct_celulas_ocultas": 1.52,
+     "pct_valor_oculto": 0.164
+    }
+   },
+   "ocultas_com_a_versao_no_ar": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 180,
+     "pct_celulas_ocultas": 1.2,
+     "pct_valor_oculto": 1.83
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 500,
+     "pct_celulas_ocultas": 3.34,
+     "pct_valor_oculto": 0.99
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 1091,
+     "pct_celulas_ocultas": 2.42,
+     "pct_valor_oculto": 2.796
+    }
+   },
+   "celulas_ocultas_a_mais": {
+    "censo_mun_rede.matriculas": 144,
+    "censo_mun_rede.docentes": 38,
+    "censo_mun_rede_etapa.matriculas": 405
+   },
+   "reprovadas_no_criterio": {},
+   "segundos": {
+    "sozinha": 21.8,
+    "com_a_versao_no_ar": 62.0
+   }
+  },
+  {
+   "escolas_alteradas": 200,
+   "semente": 1,
+   "sem_a_protecao": {
+    "diferencas_de_1_a_4_reveladas": {
+     "matriculas": 850,
+     "docentes": 87
+    },
+    "somas_a_vista_que_mudam_de_1_a_4": 936
+   },
+   "com_a_protecao": {
+    "somas_a_vista_que_mudam_de_1_a_4": 0,
+    "motores": {
+     "matriculas": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "docentes": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     }
+    },
+    "rodadas_de_reforco": {
+     "matriculas": 1,
+     "docentes": 1
+    },
+    "rodadas": {
+     "matriculas": [
+      {
+       "ocultas": 2076,
+       "intervalos": 18,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 2076,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "docentes": [
+      {
+       "ocultas": 555,
+       "intervalos": 16,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 555,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ]
+    },
+    "margens_que_nao_podem_ser_publicadas": {
+     "matriculas": 356,
+     "docentes": 374
+    }
+   },
+   "ocultas_sozinha": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 56,
+     "pct_celulas_ocultas": 0.37,
+     "pct_valor_oculto": 0.056
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 462,
+     "pct_celulas_ocultas": 3.09,
+     "pct_valor_oculto": 0.453
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 779,
+     "pct_celulas_ocultas": 1.73,
+     "pct_valor_oculto": 0.219
+    }
+   },
+   "ocultas_com_a_versao_no_ar": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 368,
+     "pct_celulas_ocultas": 2.46,
+     "pct_valor_oculto": 11.007
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 555,
+     "pct_celulas_ocultas": 3.71,
+     "pct_valor_oculto": 5.495
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 1708,
+     "pct_celulas_ocultas": 3.79,
+     "pct_valor_oculto": 12.325
+    }
+   },
+   "celulas_ocultas_a_mais": {
+    "censo_mun_rede.matriculas": 312,
+    "censo_mun_rede.docentes": 93,
+    "censo_mun_rede_etapa.matriculas": 929
+   },
+   "reprovadas_no_criterio": {
+    "censo_mun_rede": "matriculas: 11,007% do total oculto (limite: 5%); docentes: 5,495% do total oculto (limite: 5%)",
+    "censo_mun_rede_etapa": "matriculas: 12,325% do total oculto (limite: 5%)"
+   },
+   "segundos": {
+    "sozinha": 11.1,
+    "com_a_versao_no_ar": 95.1
+   }
+  },
+  {
+   "escolas_alteradas": 200,
+   "semente": 2,
+   "sem_a_protecao": {
+    "diferencas_de_1_a_4_reveladas": {
+     "matriculas": 845,
+     "docentes": 81
+    },
+    "somas_a_vista_que_mudam_de_1_a_4": 917
+   },
+   "com_a_protecao": {
+    "somas_a_vista_que_mudam_de_1_a_4": 0,
+    "motores": {
+     "matriculas": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "docentes": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     }
+    },
+    "rodadas_de_reforco": {
+     "matriculas": 1,
+     "docentes": 1
+    },
+    "rodadas": {
+     "matriculas": [
+      {
+       "ocultas": 2016,
+       "intervalos": 10,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 2017,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "docentes": [
+      {
+       "ocultas": 556,
+       "intervalos": 17,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 556,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ]
+    },
+    "margens_que_nao_podem_ser_publicadas": {
+     "matriculas": 360,
+     "docentes": 371
+    }
+   },
+   "ocultas_sozinha": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 44,
+     "pct_celulas_ocultas": 0.29,
+     "pct_valor_oculto": 0.027
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 462,
+     "pct_celulas_ocultas": 3.09,
+     "pct_valor_oculto": 0.453
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 742,
+     "pct_celulas_ocultas": 1.65,
+     "pct_valor_oculto": 0.187
+    }
+   },
+   "ocultas_com_a_versao_no_ar": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 352,
+     "pct_celulas_ocultas": 2.35,
+     "pct_valor_oculto": 10.824
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 556,
+     "pct_celulas_ocultas": 3.72,
+     "pct_valor_oculto": 4.499
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 1665,
+     "pct_celulas_ocultas": 3.69,
+     "pct_valor_oculto": 11.269
+    }
+   },
+   "celulas_ocultas_a_mais": {
+    "censo_mun_rede.matriculas": 308,
+    "censo_mun_rede.docentes": 94,
+    "censo_mun_rede_etapa.matriculas": 923
+   },
+   "reprovadas_no_criterio": {
+    "censo_mun_rede": "matriculas: 10,824% do total oculto (limite: 5%)",
+    "censo_mun_rede_etapa": "matriculas: 11,269% do total oculto (limite: 5%)"
+   },
+   "segundos": {
+    "sozinha": 29.0,
+    "com_a_versao_no_ar": 66.5
+   }
+  },
+  {
+   "escolas_alteradas": 200,
+   "semente": 3,
+   "sem_a_protecao": {
+    "diferencas_de_1_a_4_reveladas": {
+     "matriculas": 796,
+     "docentes": 74
+    },
+    "somas_a_vista_que_mudam_de_1_a_4": 858
+   },
+   "com_a_protecao": {
+    "somas_a_vista_que_mudam_de_1_a_4": 0,
+    "motores": {
+     "matriculas": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     },
+     "docentes": {
+      "intervalos": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0
+      },
+      "programacao_linear": {
+       "rodou": true,
+       "reveladas_no_ar": 0,
+       "reveladas_na_candidata": 0,
+       "diferencas": 0,
+       "inconclusivas": 0
+      }
+     }
+    },
+    "rodadas_de_reforco": {
+     "matriculas": 1,
+     "docentes": 1
+    },
+    "rodadas": {
+     "matriculas": [
+      {
+       "ocultas": 2039,
+       "intervalos": 7,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 2039,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ],
+     "docentes": [
+      {
+       "ocultas": 549,
+       "intervalos": 15,
+       "programacao_linear": null
+      },
+      {
+       "ocultas": 549,
+       "intervalos": 0,
+       "programacao_linear": 0
+      }
+     ]
+    },
+    "margens_que_nao_podem_ser_publicadas": {
+     "matriculas": 347,
+     "docentes": 366
+    }
+   },
+   "ocultas_sozinha": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 46,
+     "pct_celulas_ocultas": 0.31,
+     "pct_valor_oculto": 0.03
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 462,
+     "pct_celulas_ocultas": 3.09,
+     "pct_valor_oculto": 0.453
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 730,
+     "pct_celulas_ocultas": 1.62,
+     "pct_valor_oculto": 0.199
+    }
+   },
+   "ocultas_com_a_versao_no_ar": {
+    "censo_mun_rede.matriculas": {
+     "celulas_ocultas": 355,
+     "pct_celulas_ocultas": 2.37,
+     "pct_valor_oculto": 8.218
+    },
+    "censo_mun_rede.docentes": {
+     "celulas_ocultas": 549,
+     "pct_celulas_ocultas": 3.67,
+     "pct_valor_oculto": 5.535
+    },
+    "censo_mun_rede_etapa.matriculas": {
+     "celulas_ocultas": 1684,
+     "pct_celulas_ocultas": 3.74,
+     "pct_valor_oculto": 9.36
+    }
+   },
+   "celulas_ocultas_a_mais": {
+    "censo_mun_rede.matriculas": 309,
+    "censo_mun_rede.docentes": 87,
+    "censo_mun_rede_etapa.matriculas": 954
+   },
+   "reprovadas_no_criterio": {
+    "censo_mun_rede": "matriculas: 8,218% do total oculto (limite: 5%); docentes: 5,535% do total oculto (limite: 5%)",
+    "censo_mun_rede_etapa": "matriculas: 9,36% do total oculto (limite: 5%)"
+   },
+   "segundos": {
+    "sozinha": 21.7,
+    "com_a_versao_no_ar": 57.2
+   }
+  }
+ ]
+}

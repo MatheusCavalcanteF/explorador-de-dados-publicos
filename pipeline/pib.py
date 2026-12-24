@@ -5,6 +5,10 @@
         Regionais, confere tudo e grava pib.parquet e pib.json. Se algo não passa, nada é gravado. Com --cache, a cópia
         guardada só vale se o tamanho e o Last-Modified forem os que a origem diz agora e o SHA-256 bater.
 
+    python -m pipeline.pib publicacao
+        publicar=true ou publicar=false, por publicacao.site de catalogo/pib.yaml. A saída vai para $GITHUB_OUTPUT, e por
+        isso os erros saem em stderr.
+
 As regras (colunas, unidades, o que falta em cada ano, tolerâncias) estão em catalogo/pib.yaml e saíram da medição da fonte
 real (docs/medicoes/scripts/medir_pib.py). Só usa o que está em requirements.txt.
 
@@ -51,6 +55,7 @@ PARQUET, RESUMO, INDICE = "pib.parquet", "pib.json", "indice.json"
 PIB, PER_CAPITA = "pib_mil_reais", "pib_per_capita_reais"
 # (fim do nome da métrica, unidade, fim do nome da coluna na origem): os três dizem a mesma coisa, ou o catálogo não vale.
 UNIDADES = (("_mil_reais", "R$ mil", "(R$ 1.000)"), ("_reais", "R$", "(R$ 1,00)"))
+PASTA_NO_SITE = re.compile(r"dados/[a-z0-9_-]+")
 MAX_XML = 400_000_000        # a folha de 2010 a 2023 tem 134 MB
 ONDE = "PIB dos Municípios"
 
@@ -68,15 +73,38 @@ def _unidade(metrica: str) -> tuple[str, str] | None:
     return next(((unidade, coluna) for fim, unidade, coluna in UNIDADES if metrica.endswith(fim)), None)
 
 
+def _problema_na_publicacao(regras) -> str | None:
+    """O que há de errado em `publicacao` e `superficie`, ou None."""
+    publicacao, superficie = (regras.get(c) if isinstance(regras, dict) else None for c in ("publicacao", "superficie"))
+    if not isinstance(publicacao, dict) or set(publicacao) != {"site"} or type(publicacao["site"]) is not bool:
+        return "publicacao só aceita site, como true ou false"
+    if (not isinstance(superficie, dict) or set(superficie) != {"pasta"} or not isinstance(superficie["pasta"], str)
+            or not PASTA_NO_SITE.fullmatch(superficie["pasta"])):
+        return "superficie só aceita pasta, como dados/pib"
+    return None
+
+
+def _exigir_publicacao(regras) -> dict:
+    if problema := _problema_na_publicacao(regras):
+        raise ErroDeRegras(f"catalogo/pib.yaml: {problema}")
+    return regras
+
+
+def publicar_no_site(regras: dict) -> bool:
+    return _exigir_publicacao(regras)["publicacao"]["site"]
+
+
+def pasta_no_site(regras: dict) -> str:
+    return _exigir_publicacao(regras)["superficie"]["pasta"]
+
+
 def validar(regras: dict) -> None:
     def exigir(condicao, mensagem: str) -> None:
         if not condicao:
             raise ErroDeRegras(f"catalogo/pib.yaml: {mensagem}")
 
     exigir(isinstance(regras, dict) and regras.get("versao") == 1, "versão 1")
-    publicacao = regras.get("publicacao")
-    exigir(isinstance(publicacao, dict) and set(publicacao) == {"site"} and type(publicacao["site"]) is bool,
-           "publicacao só aceita site, como true ou false")
+    _exigir_publicacao(regras)
     base, coleta = regras.get("base") or {}, regras.get("coleta") or {}
     exigir(all(base.get(c) for c in ("id", "nome", "orgao", "licenca")), "base precisa de id, nome, orgao e licenca")
     supressao = base.get("supressao") or {}
@@ -139,7 +167,11 @@ def _positivo(valor) -> bool:
 
 
 def carregar_regras(caminho: Path | None = None) -> dict:
-    regras = yaml.safe_load(Path(caminho or CATALOGO).read_text(encoding="utf-8"))
+    caminho = Path(caminho or CATALOGO)
+    try:
+        regras = yaml.safe_load(caminho.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as erro:
+        raise ErroDeRegras(f"{caminho}: não foi possível ler as regras ({erro})") from None
     validar(regras)
     return regras
 
@@ -491,7 +523,15 @@ def main(argv=None) -> int:
     p.add_argument("--municipios", type=Path, required=True, help="ibge.json de `python -m pipeline coletar`: a lista de municípios da DTB")
     p.add_argument("--saida", type=Path, required=True)
     p.add_argument("--cache", type=Path, metavar="PASTA", help="guarda os arquivos da origem e só baixa de novo o que mudou nela")
+    sub.add_parser("publicacao", help="publicar=true ou false, para $GITHUB_OUTPUT")
     args = parser.parse_args(argv)
+    if args.comando == "publicacao":
+        try:
+            print(f"publicar={'true' if publicar_no_site(carregar_regras()) else 'false'}")
+        except ErroDeRegras as erro:
+            print(f"::error title=PIB, publicação::{erro}", file=sys.stderr)
+            return 1
+        return 0
     try:
         resumo = coletar(ler_municipios(args.municipios), args.saida, args.cache)
     except (ErroDeContrato, ErroDeRegras, rede.ErroDeRede) as erro:

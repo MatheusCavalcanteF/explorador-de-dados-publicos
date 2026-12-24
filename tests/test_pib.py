@@ -157,8 +157,6 @@ def test_catalogo_do_pib_fica_fora_do_site_e_sem_supressao_com_o_motivo():
     assert REAIS["publicacao"] == {"site": False}
     assert REAIS["base"]["supressao"]["aplica"] is False and REAIS["base"]["supressao"]["motivo"].strip()
     assert not [b for b in catalogo.carregar()["bases"] if "pib" in b]
-    for workflow in (RAIZ / ".github" / "workflows").glob("*.yml"):
-        assert "pipeline.pib" not in workflow.read_text(encoding="utf-8"), workflow.name
     # A unidade está no nome da métrica, no campo unidade e no nome da coluna da origem.
     assert {m: (r["unidade"], r["coluna"][-10:]) for m, r in REAIS["metricas"].items() if m in (PIB, PER_CAPITA)} == {
         PIB: ("R$ mil", "(R$ 1.000)"), PER_CAPITA: ("R$", " (R$ 1,00)")}
@@ -187,6 +185,11 @@ def test_catalogo_diz_o_que_a_medicao_da_fonte_real_achou():
     (lambda r: r.pop("publicacao"), "publicacao só aceita site"),
     (lambda r: r["publicacao"].update(site="false"), "publicacao só aceita site"),
     (lambda r: r["publicacao"].update(releases=False), "publicacao só aceita site"),
+    (lambda r: r.pop("superficie"), "superficie só aceita pasta"),
+    (lambda r: r["superficie"].update(arquivo="x"), "superficie só aceita pasta"),
+    *[(lambda r, p=p: r["superficie"].update(pasta=p), "superficie só aceita pasta") for p in (
+        "../fora", "dados/..", "dados/../..", "dados/pib/..", "/dados/pib", "dados/pib/", "dados\\pib", "C:/pib", "pib", "dados/", "dados/PIB",
+        "dados/pib\n", "", None, 1)],
     (lambda r: r["base"].pop("licenca"), "licenca"),
     (lambda r: r["base"]["supressao"].update(aplica=True), "supressao.aplica é false"),
     (lambda r: r["base"]["supressao"].update(motivo="  "), "precisa do motivo"),
@@ -219,6 +222,29 @@ def test_catalogo_que_se_contradiz_nao_valida(estragar, mensagem):
     estragar(regras)
     with pytest.raises(pib.ErroDeRegras, match=mensagem):
         pib.validar(regras)
+
+
+def test_comando_publicacao_segue_o_catalogo_e_erro_nao_vira_false(tmp_path, monkeypatch, capsys):
+    assert pib.publicar_no_site(REAIS) is False and pib.pasta_no_site(REAIS) == "dados/pib"
+    assert pib.main(["publicacao"]) == 0
+    assert capsys.readouterr().out == "publicar=false\n"
+    texto, caminho = (RAIZ / "catalogo" / "pib.yaml").read_text(encoding="utf-8"), tmp_path / "pib.yaml"
+    monkeypatch.setattr(pib, "CATALOGO", caminho)
+    for troca, saida in (("{ site: true }", "publicar=true\n"), ('{ site: "true" }', None), ("{ site: 1 }", None), ("{ site: [ }", None)):
+        caminho.write_text(texto.replace("publicacao: { site: false }", f"publicacao: {troca}"), encoding="utf-8")
+        assert pib.main(["publicacao"]) == (1 if saida is None else 0), troca
+        lido = capsys.readouterr()
+        # Nada em stdout quando há erro: o workflow grava stdout em $GITHUB_OUTPUT.
+        assert (lido.out, "::error title=PIB, publicação::" in lido.err) == (saida or "", saida is None), troca
+    caminho.unlink()
+    assert pib.main(["publicacao"]) == 1 and capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("regras", [None, {}, {"publicacao": {"site": True}}, {"publicacao": {"site": True}, "superficie": {"pasta": "../x"}}])
+def test_publicacao_e_pasta_nao_saem_de_regras_erradas(regras):
+    for funcao in (pib.publicar_no_site, pib.pasta_no_site):
+        with pytest.raises(pib.ErroDeRegras, match="catalogo/pib.yaml: (publicacao|superficie) só aceita"):
+            funcao(regras)
 
 
 def test_so_precisa_do_que_esta_em_requirements():

@@ -1,4 +1,4 @@
-"""Página do município com o PIB, no build local (--pib-local), sobre um pib.parquet sintético.
+"""Página do município com o PIB, no build local (--pib-local) e publicado (--pib), sobre um pib.parquet sintético.
 
 Sem rede e sem dependências de requirements-sih.txt (apenas biblioteca padrão, pyarrow, yaml e pytest).
 """
@@ -18,7 +18,7 @@ from test_site import coleta, ler
 from test_site_educacao import educacao_sintetica
 
 from pipeline import __main__ as cli
-from pipeline import catalogo, site, site_pib
+from pipeline import catalogo, educacao_no_ar, pib, site, site_pib
 
 RAIZ = Path(__file__).resolve().parent.parent
 REGRAS = yaml.safe_load((RAIZ / "catalogo" / "pib.yaml").read_text(encoding="utf-8"))
@@ -497,3 +497,185 @@ def test_pib_e_educacao_na_mesma_pagina(tmp_path, pasta):
     Pagina(html)
     ordem = [html.index(t) for t in ('<h2 id="educacao">', '<h2 id="pib">', '<details class="fonte">', 'id="f-ideb"', 'id="f-pib"', 'id="f-municipio"')]
     assert ordem == sorted(ordem)
+
+
+# --- Publicação: `construir --pib` ----------------------------------------------------------------------------
+
+
+def arquivos(pasta):
+    return {p.relative_to(pasta).as_posix(): p.read_bytes() for p in sorted(pasta.rglob("*")) if p.is_file()}
+
+
+def ligar(tmp_path, monkeypatch, modulo, nome):
+    """O catálogo com publicacao.site: true, só para o teste."""
+    texto = (RAIZ / "catalogo" / nome).read_text(encoding="utf-8")
+    assert texto.count("publicacao: { site: false }") == 1
+    caminho = tmp_path / f"ligado-{nome}"
+    caminho.write_text(texto.replace("publicacao: { site: false }", "publicacao: { site: true }"), encoding="utf-8")
+    monkeypatch.setattr(modulo, "CATALOGO", caminho)
+
+
+@pytest.fixture
+def ligado(tmp_path, monkeypatch):
+    ligar(tmp_path, monkeypatch, pib, "pib.yaml")
+
+
+@pytest.fixture
+def construir(tmp_path):
+    """O comando, com a coleta sintética do IBGE. Devolve os arquivos do site."""
+    origem = tmp_path / "coleta"
+    origem.mkdir()
+    (origem / "ibge.json").write_text(json.dumps(coleta(), ensure_ascii=False), encoding="utf-8")
+
+    def rodar(nome, *mais):
+        assert cli.main(["construir", "--coleta", str(origem), "--saida", str(tmp_path / nome), *map(str, mais)]) == 0
+        return arquivos(tmp_path / nome)
+    return rodar
+
+
+def test_copia_so_os_dois_arquivos_conferidos(tmp_path):
+    origem, destino = pib_sintetico(tmp_path / "pib"), tmp_path / "site" / "dados" / "pib"
+    (origem / "notas.txt").write_text("não vai", encoding="utf-8")
+    dados = site_pib.carregar(origem)
+    assert site_pib.copiar(origem, destino, dados) == ["pib.json", "pib.parquet"]
+    assert arquivos(destino) == {n: d for n, d in arquivos(origem).items() if n != "notas.txt"}
+    # O que foi publicado serve de entrada, e destino que já existe não é misturado nem sobrescrito.
+    assert site_pib.carregar(destino).resumo_sha256 == dados.resumo_sha256
+    with pytest.raises(site_pib.ErroPib, match="misturaria duas versões"):
+        site_pib.copiar(origem, destino, dados)
+
+
+@pytest.mark.parametrize("nome, estragar", [
+    ("pib.parquet", lambda b: b[:-1] + b"x"), ("pib.parquet", lambda b: b + b"x"), ("pib.parquet", lambda b: b""),
+    # O pib.json não está na lista de arquivos dele mesmo: qualquer mudança conta, não só a dos SHA-256 que ele traz.
+    ("pib.json", lambda b: b.replace(b"2026-12-25T01:30:00Z", b"2026-12-26T01:30:00Z")), ("pib.json", lambda b: b + b"\n"), ("pib.json", lambda b: b"{}"),
+])
+def test_arquivo_que_muda_depois_de_carregar_nao_e_copiado(tmp_path, nome, estragar):
+    origem = pib_sintetico(tmp_path / "pib")
+    dados = site_pib.carregar(origem)
+    antes = (origem / nome).read_bytes()
+    (origem / nome).write_bytes(estragar(antes))
+    assert (origem / nome).read_bytes() != antes
+    with pytest.raises(site_pib.ErroPib, match=f"{nome}: mudou depois de conferido"):
+        site_pib.copiar(origem, tmp_path / "destino", dados)
+    assert not (tmp_path / "destino").exists()
+
+
+@pytest.mark.parametrize("ci", [True, False])
+def test_pib_recusado_enquanto_o_catalogo_nao_mandar(ci, tmp_path, monkeypatch, pasta):
+    if ci:
+        monkeypatch.setenv("CI", "true")
+        monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    saida = tmp_path / "site"
+    saida.mkdir()
+    (saida / "index.html").write_text("site anterior", encoding="utf-8")
+    with pytest.raises(site.ErroDePublicacao, match=r"catalogo/pib.yaml tem publicacao: \{site: false\}"):
+        site.construir(coleta(), catalogo.carregar(), saida, pib=pasta)
+    assert list(arquivos(saida)) == ["index.html"]
+
+
+def test_pib_e_pib_local_nao_andam_juntas(tmp_path, ligado, pasta, capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["construir", "--coleta", "c", "--saida", str(tmp_path / "s"), "--pib", str(pasta), "--pib-local", str(pasta)])
+    assert "not allowed with argument" in capsys.readouterr().err
+    with pytest.raises(site.ErroDePublicacao, match="não andam juntas"):
+        site.construir(coleta(), catalogo.carregar(), tmp_path / "s", pib=pasta, pib_local=pasta)
+    assert not (tmp_path / "s").exists()
+
+
+def test_pib_publicado_leva_a_secao_e_os_dois_arquivos(ligado, construir, pasta, monkeypatch):
+    sem, local = construir("sem"), construir("local", "--pib-local", pasta)
+    monkeypatch.setenv("CI", "true")                       # publicar é justamente o que roda no CI
+    publicado = construir("publicado", "--pib", pasta)
+    novos = {f"dados/pib/{n}": d for n, d in arquivos(pasta).items()}
+    assert set(novos) == {"dados/pib/pib.json", "dados/pib/pib.parquet"} and publicado.keys() - sem.keys() == set(novos)
+    assert {n: publicado[n] for n in novos} == novos
+    # As páginas são as que o build local mostra, e o resto do site é o de sempre. A data do IBGE é mais nova: o sitemap não muda.
+    paginas = {n for n in sem if n.startswith("municipio/")}
+    assert all(publicado[n] == local[n] != sem[n] for n in paginas)
+    assert {n for n in sem if publicado[n] != sem[n]} == paginas | {"versao.json"}
+    assert json.loads(publicado["versao.json"])["pib"] == "publicado, com os arquivos em dados/pib"
+    # Com a chave ligada e sem --pib, nada do PIB aparece.
+    assert construir("sem-de-novo") == sem and "pib" not in json.loads(sem["versao.json"])
+
+
+def test_pib_mais_recente_que_o_ibge_muda_sitemap_e_data_so_quando_publicado(tmp_path, ligado, construir):
+    origem = pib_sintetico(tmp_path / "pib", mudar=lambda r: r["fonte"].update(last_modified="Fri, 15 Jan 2027 12:00:00 GMT"))
+    sem, local, publicado = construir("sem"), construir("local", "--pib-local", origem), construir("publicado", "--pib", origem)
+    data, pagina = b"2027-01-15T12:00:00Z", f"municipio/{SANTOS}/index.html"
+    assert local["sitemap.xml"] == sem["sitemap.xml"] and data not in local["sitemap.xml"] and data not in local[pagina]
+    # Todas as páginas de município, e só elas: a inicial e as de UF não mostram o PIB.
+    assert publicado["sitemap.xml"].count(b"<lastmod>" + data + b"</lastmod>") == len(coleta()["municipios"]) == 3
+    assert b'"dateModified":"' + data + b'"' in publicado[pagina].replace(b" ", b"")
+
+
+def test_alteracao_do_municipio_e_a_mais_nova_entre_ibge_educacao_e_pib(dados):
+    fontes = coleta()["fontes"]
+    do_ibge = site.alteracao_municipio(fontes, None)
+    assert site.alteracao_municipio(fontes, None, pib=dados) == do_ibge > site_pib.ultima_alteracao(dados)
+    novo = copy.deepcopy(dados)
+    novo.conferencia["last_modified"] = "Fri, 15 Jan 2027 12:00:00 GMT"
+    assert site.alteracao_municipio(fontes, None, pib=novo) == "2027-01-15T12:00:00Z"
+    assert site.alteracao_municipio(fontes, {"detectada_em": "2027-02-01T00:00:00Z"}, pib=novo) == "2027-02-01T00:00:00Z"
+
+
+def test_arquivos_do_pib_passam_pelo_limite_do_site(tmp_path, ligado, pasta):
+    cat = copy.deepcopy(catalogo.carregar())
+    cat["limites"]["arquivo_mib"] = 0.0001
+    with pytest.raises(site.ErroDeLimite, match="dados/pib/pib.parquet"):
+        site.construir(coleta(), cat, tmp_path / "site", pib=pasta)
+
+
+def test_pib_e_educacao_publicados_juntos(tmp_path, monkeypatch, ligado, construir, pasta):
+    ligar(tmp_path, monkeypatch, educacao_no_ar, "educacao.yaml")
+    edu = educacao_sintetica(tmp_path / "edu", anos=(2024, 2025))
+    juntos = construir("juntos", "--pib", pasta, "--educacao", edu)
+    assert {n for n in juntos if n.startswith("dados/pib/")} == {"dados/pib/pib.json", "dados/pib/pib.parquet"}
+    assert {n for n in juntos if n.startswith("dados/educacao/")} == {f"dados/educacao/{n}" for n in arquivos(edu)}
+    versao = json.loads(juntos["versao.json"])
+    assert versao["pib"].startswith("publicado") and versao["educacao"].startswith("publicada")
+
+
+# --- O Publicar -----------------------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def jobs():
+    return yaml.safe_load((RAIZ / ".github" / "workflows" / "publicar.yml").read_text(encoding="utf-8"))["jobs"]
+
+
+def posicao(passos, trecho):
+    (achado,) = [i for i, p in enumerate(passos) if trecho in p.get("run", "")]
+    return achado
+
+
+def test_o_publicar_so_coleta_o_pib_quando_o_catalogo_manda(jobs):
+    passos = jobs["construir"]["steps"]
+    decide, coleta_pib = posicao(passos, "pipeline.pib publicacao"), posicao(passos, "pipeline.pib coletar")
+    assert passos[decide]["id"] == "pib" and passos[decide]["run"] == 'python -m pipeline.pib publicacao >> "$GITHUB_OUTPUT"' and "if" not in passos[decide]
+    assert passos[coleta_pib]["if"] == "steps.pib.outputs.publicar == 'true'"
+    assert passos[coleta_pib]["run"] == "python -m pipeline.pib coletar --municipios build/coleta/ibge.json --saida build/pib"
+    assert not any("continue-on-error" in passos[i] for i in (decide, coleta_pib))
+    # A lista de municípios vem antes, e o site, depois.
+    assert posicao(passos, "pipeline coletar") < decide < coleta_pib < posicao(passos, "pipeline construir")
+    # Fora desses dois passos e do site, nenhum outro, em job nenhum, fala do PIB.
+    outros = [p for j in jobs.values() for p in j["steps"] if p not in (passos[decide], passos[coleta_pib]) and p.get("name") != "Site"]
+    assert not [p for p in outros if "pib" in json.dumps(p).lower()]
+
+
+def test_o_site_recebe_o_pib_pela_variavel_e_so_com_a_decisao(jobs):
+    passos = jobs["construir"]["steps"]
+    passo = passos[posicao(passos, "pipeline construir")]
+    assert passo["env"] == {"PUBLICAR_EDUCACAO": "${{ steps.educacao.outputs.publicar }}", "PUBLICAR_PIB": "${{ steps.pib.outputs.publicar }}"}
+    assert "${{" not in passo["run"] and "if" not in passo
+    linhas = passo["run"].splitlines()
+    assert linhas[2:4] == ["pib=()", 'if [ "$PUBLICAR_PIB" = "true" ]; then pib=(--pib build/pib); fi']
+    assert linhas[4].endswith('--mantidos build/mantidos "${educacao[@]}" "${pib[@]}"') and passo["run"].count("--pib") == 1
+
+
+def test_nada_do_pib_vira_artefato_nem_release():
+    for workflow in (RAIZ / ".github" / "workflows").glob("*.yml"):
+        for job in yaml.safe_load(workflow.read_text(encoding="utf-8"))["jobs"].values():
+            for passo in job["steps"]:
+                if "upload-artifact" in passo.get("uses", "") or "gh release" in passo.get("run", ""):
+                    assert "pib" not in json.dumps(passo).lower(), (workflow.name, passo.get("name"))

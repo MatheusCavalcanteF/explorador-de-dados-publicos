@@ -1,11 +1,15 @@
 # Regras do PIB dos Municípios (F1c): de onde vem, o que cada coluna é, o contrato e as ressalvas. Fica fora de
-# catalogo.yaml enquanto o PIB não vai ao site: só `python -m pipeline.pib` lê este arquivo, e nada do Publicar depende dele.
+# catalogo.yaml enquanto o PIB não vai ao site: o Publicar só lê daqui a chave publicacao.
 #
 # Os números deste arquivo saíram da medição de 24/12/2026 na pasta oficial (docs/medicoes/resultados/pib_municipios.json).
 versao: 1
 
-# Nada do PIB vai para o site enquanto site for false. Ligar é uma decisão à parte.
+# Enquanto site for false, nada do PIB vai para o site nem é coletado no Publicar: o passo dele em publicar.yml é pulado, e
+# `python -m pipeline construir --pib` para com erro. Ligar é uma decisão à parte.
 publicacao: { site: false }
+
+# Onde o site guarda o que publica do PIB: pib.json e pib.parquet, os mesmos das páginas.
+superficie: { pasta: dados/pib }
 
 base:
   id: ibge_pib_municipios

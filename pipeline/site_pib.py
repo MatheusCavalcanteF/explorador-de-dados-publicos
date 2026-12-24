@@ -1,6 +1,9 @@
-"""PIB dos Municípios na página de município, com o arquivo já conferido de `python -m pipeline.pib coletar`. Só entra com
-`python -m pipeline construir --pib-local`, num build local: não muda o catálogo, não publica o Parquet e recusa rodar no CI,
-enquanto catalogo/pib.yaml tiver `publicacao: {site: false}`.
+"""PIB dos Municípios na página de município, com o arquivo já conferido de `python -m pipeline.pib coletar`. Entra no site
+por uma de duas opções de `python -m pipeline construir`:
+
+- `--pib-local`, num build local: não muda o catálogo, não publica os arquivos e recusa rodar no CI;
+- `--pib`, para publicar: só com `publicacao: {site: true}` em catalogo/pib.yaml. Também copia para o site o pib.json e o
+  pib.parquet (`copiar`).
 
 O HTML usa só tabelas puras e semânticas, sem SVG inline e sem JavaScript:
 - a unidade está em cada cabeçalho ou ao lado de cada medida: R$ mil no PIB, no valor adicionado e nos impostos, e R$ no per
@@ -72,6 +75,7 @@ class DadosPib:
     conferencia: dict
     coletado_em: str
     arquivos: dict[str, dict]
+    resumo_sha256: str                                        # do pib.json que foi conferido
     regras: dict
 
 
@@ -255,7 +259,8 @@ def carregar(pasta: Path) -> DadosPib:
     if not caminho.is_file():
         raise ErroPib(f"{pasta}: falta {RESUMO}; rode antes `python -m pipeline.pib coletar`")
     try:
-        resumo = json.loads(caminho.read_text(encoding="utf-8"))
+        lido = caminho.read_bytes()
+        resumo = json.loads(lido.decode("utf-8"))
     except (OSError, ValueError) as erro:
         raise ErroPib(f"{caminho}: JSON inválido ({erro})") from None
     _conferir_resumo(resumo, regras, caminho)
@@ -275,7 +280,25 @@ def carregar(pasta: Path) -> DadosPib:
         raise ErroPib(f"{caminho}: nenhum ano com valor adicionado e impostos")
     return DadosPib(anos=anos, ano_detalhe=com_detalhe[-1], municipios=_ler_parquet(bruto, resumo, regras, f"{pasta}: {PARQUET}"),
                     fonte=resumo["fonte"], conferencia=resumo["conferencia"], coletado_em=resumo["coletado_em"], arquivos=resumo["arquivos"],
-                    regras=regras)
+                    resumo_sha256=hashlib.sha256(lido).hexdigest(), regras=regras)
+
+
+def copiar(pasta: Path, destino: Path, dados: DadosPib) -> list[str]:
+    """Copia para `destino` o pib.json e o pib.parquet, e nenhum outro arquivo de `pasta`. `dados` é o que `carregar` leu
+    dela: os dois precisam ser os mesmos que foram conferidos e desenhados."""
+    pasta, destino = Path(pasta), Path(destino)
+    if destino.exists():
+        raise ErroPib(f"{destino}: já existe no site e misturaria duas versões")
+    lidos = {RESUMO: (pasta / RESUMO).read_bytes()} | {nome: (pasta / nome).read_bytes() for nome in dados.arquivos}
+    if hashlib.sha256(lidos[RESUMO]).hexdigest() != dados.resumo_sha256:
+        raise ErroPib(f"{pasta / RESUMO}: mudou depois de conferido")
+    for nome, meta in dados.arquivos.items():
+        if len(lidos[nome]) != meta["bytes"] or hashlib.sha256(lidos[nome]).hexdigest() != meta["sha256"]:
+            raise ErroPib(f"{pasta / nome}: mudou depois de conferido")
+    destino.mkdir(parents=True)
+    for nome, bruto in lidos.items():
+        (destino / nome).write_bytes(bruto)
+    return sorted(lidos)
 
 
 # ---------------------------------------------------------------------------------------------------------------

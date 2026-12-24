@@ -467,10 +467,11 @@ def test_comandos_e_cache_da_educacao_no_publicar(passos):
 
 def test_site_recebe_a_educacao_so_com_a_decisao(passos):
     passo = passos[posicao(passos, "pipeline construir")]
-    assert "if" not in passo and passo["env"] == {"PUBLICAR_EDUCACAO": "${{ steps.educacao.outputs.publicar }}"}
+    assert "if" not in passo and passo["env"]["PUBLICAR_EDUCACAO"] == "${{ steps.educacao.outputs.publicar }}" and "${{" not in passo["run"]
     linhas = passo["run"].splitlines()
     assert linhas[:2] == ["educacao=()", 'if [ "$PUBLICAR_EDUCACAO" = "true" ]; then educacao=(--educacao build/educacao); fi']
-    assert linhas[2].endswith('--mantidos build/mantidos "${educacao[@]}"') and passo["run"].count("--educacao") == 1
+    (comando,) = [l for l in linhas if "pipeline construir" in l]
+    assert '--mantidos build/mantidos "${educacao[@]}"' in comando and passo["run"].count("--educacao") == 1
 
 
 def test_nada_da_educacao_vira_artefato_nem_release_e_nenhum_workflow_usa_a_opcao_local():

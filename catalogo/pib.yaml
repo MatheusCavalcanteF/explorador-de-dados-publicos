@@ -1,0 +1,139 @@
+# Regras do PIB dos Municípios (F1c): de onde vem, o que cada coluna é, o contrato e as ressalvas. Fica fora de
+# catalogo.yaml enquanto o PIB não vai ao site: só `python -m pipeline.pib` lê este arquivo, e nada do Publicar depende dele.
+#
+# Os números deste arquivo saíram da medição de 24/12/2026 na pasta oficial (docs/medicoes/resultados/pib_municipios.json).
+versao: 1
+
+# Nada do PIB vai para o site enquanto site for false. Ligar é uma decisão à parte.
+publicacao: { site: false }
+
+base:
+  id: ibge_pib_municipios
+  nome: Produto Interno Bruto dos Municípios
+  orgao: IBGE, em parceria com os órgãos estaduais de estatística, as secretarias estaduais de governo e a Suframa
+  licenca: { id: nao-declarada-na-origem, atribuicao: "IBGE, Produto Interno Bruto dos Municípios" }
+  # Sem supressão, e o motivo fica escrito: sem ele, o catálogo não valida.
+  supressao:
+    aplica: false
+    motivo: "Agregado oficial que o IBGE já publica por município e ano. Nenhum valor sai de registro individual, e o projeto não cruza o PIB com outra dimensão."
+
+coleta:
+  # Uma pasta por edição, com o último ano dela no fim do nome. Pasta mais nova que `edicao` para a coleta: a edição seguinte
+  # revisa anos e pode mudar o que falta em cada um, e isso se decide aqui, não em silêncio.
+  origem: "https://ftp.ibge.gov.br/Pib_Municipios/"
+  edicao: "2022_2023"
+  # O .xlsx, e não o .txt da mesma pasta, porque ele tem cabeçalho: as colunas são achadas pelo nome, que traz a unidade.
+  # Os dois têm os mesmos valores nas 77.965 linhas.
+  arquivo: "base/base_de_dados_2010_2023_xlsx.zip"
+  # O PIB de cada UF nas Contas Regionais da mesma edição, em R$ milhão inteiros: a soma dos municípios precisa dar o mesmo.
+  contas_regionais:
+    url: "https://ftp.ibge.gov.br/Contas_Regionais/2023/ods/Especiais_2010_2023_ods.zip"
+    planilha: tab01.ods
+    unidade: "(1 000 000 R$)"
+    tolerancia_milhoes: 0.5
+
+# A série de referência 2010. O IBGE publica 2002 a 2009 em outro arquivo, retropolado, que não entra.
+anos: { primeiro: 2010, ultimo: 2023 }
+
+chave: { ano: "Ano", codigo: "Código do Município", uf: "Sigla da Unidade da Federação" }
+
+# O nome de cada métrica termina na unidade, que é a da origem e está também no nome da coluna: o PIB vem em R$ mil, e o
+# per capita, em R$. `coluna` é o cabeçalho inteiro, com as quebras de linha trocadas por um espaço. `casas` são as decimais
+# da origem.
+metricas:
+  pib_mil_reais:
+    rotulo: PIB a preços correntes
+    unidade: R$ mil
+    coluna: "Produto Interno Bruto, a preços correntes (R$ 1.000)"
+    casas: 3
+  pib_per_capita_reais:
+    rotulo: PIB per capita a preços correntes
+    unidade: R$
+    coluna: "Produto Interno Bruto per capita, a preços correntes (R$ 1,00)"
+    casas: 2
+  vab_agropecuaria_mil_reais:
+    rotulo: Valor adicionado bruto da agropecuária
+    unidade: R$ mil
+    coluna: "Valor adicionado bruto da Agropecuária, a preços correntes (R$ 1.000)"
+    casas: 3
+  vab_industria_mil_reais:
+    rotulo: Valor adicionado bruto da indústria
+    unidade: R$ mil
+    coluna: "Valor adicionado bruto da Indústria, a preços correntes (R$ 1.000)"
+    casas: 3
+  vab_servicos_mil_reais:
+    rotulo: Valor adicionado bruto dos serviços, exceto administração pública
+    unidade: R$ mil
+    coluna: "Valor adicionado bruto dos Serviços, a preços correntes - exceto Administração, defesa, educação e saúde públicas e seguridade social (R$ 1.000)"
+    casas: 3
+  vab_administracao_mil_reais:
+    rotulo: Valor adicionado bruto da administração, defesa, educação e saúde públicas e seguridade social
+    unidade: R$ mil
+    coluna: "Valor adicionado bruto da Administração, defesa, educação e saúde públicas e seguridade social, a preços correntes (R$ 1.000)"
+    casas: 3
+  vab_total_mil_reais:
+    rotulo: Valor adicionado bruto total
+    unidade: R$ mil
+    coluna: "Valor adicionado bruto total, a preços correntes (R$ 1.000)"
+    casas: 3
+  impostos_mil_reais:
+    rotulo: Impostos, líquidos de subsídios, sobre produtos
+    unidade: R$ mil
+    coluna: "Impostos, líquidos de subsídios, sobre produtos, a preços correntes (R$ 1.000)"
+    casas: 3
+
+# Célula vazia é a única ausência da planilha, e só onde esta lista diz: nunca vira zero, e um valor aqui também para a coleta.
+sem_dado:
+  anos: [2022, 2023]
+  metricas: [vab_agropecuaria_mil_reais, vab_industria_mil_reais, vab_servicos_mil_reais, vab_administracao_mil_reais,
+             vab_total_mil_reais, impostos_mil_reais]
+  motivo: "Para 2022 e 2023, o IBGE divulgou só o PIB e o PIB per capita, conforme a nota técnica 02/2024 do Sistema de Contas Nacionais."
+
+# Município da DTB que a série não tem até o ano dado. Qualquer outro que falte, ou um destes que apareça, para a coleta.
+municipios_sem_dado:
+  "1504752": { nome: Mojuí dos Campos, ate: 2012 }
+  "4212650": { nome: Pescaria Brava, ate: 2012 }
+  "4220000": { nome: Balneário Rincão, ate: 2012 }
+  "4314548": { nome: Pinto Bandeira, ate: 2012 }
+  "5006275": { nome: Paraíso das Águas, ate: 2012 }
+  "5101837": { nome: Boa Esperança do Norte, ate: 2023 }
+
+# Cada parcela é arredondada na origem, então o total difere da soma em alguns milésimos de R$ mil. A tolerância é a maior
+# diferença medida nas 66.825 linhas de 2010 a 2021.
+somas:
+  - total: vab_total_mil_reais
+    parcelas: [vab_agropecuaria_mil_reais, vab_industria_mil_reais, vab_servicos_mil_reais, vab_administracao_mil_reais]
+    tolerancia: 0.002
+  - total: pib_mil_reais
+    parcelas: [vab_total_mil_reais, impostos_mil_reais]
+    tolerancia: 0.001
+
+# Valor negativo existe: impostos menores que os subsídios, ou uma indústria que consome mais do que produz. No PIB, só um
+# caso em 14 anos; outro que apareça para a coleta, para ser conferido na SIDRA antes de entrar aqui.
+pib_negativo:
+  2012: ["2404507"]     # Guamaré (RN): R$ -19.046 mil, o mesmo valor na tabela 5938 da SIDRA
+
+# O PIB dividido pelo per capita é a população que o IBGE usou: um inteiro, a menos do arredondamento, em toda linha. Um
+# engano de unidade, R$ mil no lugar de R$ ou o contrário, sai destes limites por um fator de mil.
+populacao_implicita:
+  municipio: [500, 15000000]          # medido: de 771 a 12.396.372
+  brasil: [185000000, 220000000]      # medido: de 190,7 a 213,3 milhões
+  variacao_anual_pct: 1.5             # passagem que varie mais precisa estar em quebras; nas comuns, de 0,01% a 0,86%
+
+quebras:
+  - metrica: pib_per_capita_reais
+    a_partir_de: 2013
+    ressalva: "De 2012 para 2013, a população usada no per capita cresce 3,7%, contra no máximo 0,9% nas passagens comuns, o que indica troca da base das estimativas. O per capita de 2013 em diante não é diretamente comparável com o anterior."
+  - metrica: pib_per_capita_reais
+    a_partir_de: 2018
+    ressalva: "Em 2018 o IBGE trocou a projeção que reparte a população entre os municípios, a mesma quebra da série de população estimada. Em parte deles, o per capita muda por causa da população, não do PIB."
+  - metrica: pib_per_capita_reais
+    a_partir_de: 2022
+    ressalva: "Até 2021, o per capita usa a estimativa anual de população; em 2022 e 2023, a do Censo 2022. A população usada cai 4,8% de 2021 para 2022, e só isso já aumenta o per capita. Os valores de 2022 em diante não são comparáveis com os anteriores."
+
+ressalvas:
+  - "O PIB dos Municípios sai cerca de dois anos depois do ano de referência: o último é 2023, publicado em 23/12/2025."
+  - "Valores a preços correntes, sem correção pela inflação: a diferença entre dois anos mistura preço e volume."
+  - "Os dados de 2022 e 2023 são sujeitos a revisão na próxima publicação. Nesta edição, o IBGE revisou o PIB de 2021 em 4.223 dos 5.570 municípios."
+  - "O PIB mede o que é produzido no município, não a renda de quem mora nele: onde há petróleo, usina ou refinaria, o per capita pode ser muito alto sem que a renda seja."
+  - "O PIB e o valor adicionado podem ser negativos num ano, como em Guamaré (RN) em 2012."

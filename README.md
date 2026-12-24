@@ -53,6 +53,7 @@ flowchart LR
 | Internações do SUS (em preparo) | `pipeline/sih*.py`, `supressao.py`, `deducao.py` | Coleta das 27 UFs no FTP do DATASUS com contrato por linha, tabelas por mês da alta, supressão por família, teste de dedução em cadeia e ataque conjunto com a versão no ar, por intervalos e por programação linear. O público é só o que a página mostra (`sih_superficie.py`); nada vai para Releases. Ainda não vai para o site: o catálogo marca `publicacao: {site: false}`. Precisa de `requirements-sih.txt` |
 | Educação, coleta do INEP (em preparo) | `pipeline/inep.py`, `inep_cliente.py`, `xlsx.py`, `catalogo/inep.yaml` | Microdados do Censo Escolar de 2019 a 2025 e Ideb 2025 por município, por HTTPS, com o certificado intermediário da RNP versionado e a verificação até uma raiz do sistema. Tenta de novo depois do reset do primeiro contato, baixa só o arquivo que mudou na origem e para com erro claro se uma coluna, um ano ou um município sair do esperado. O Censo de 2025 vem em CSVs separados, e toda escola de matrícula, docente e turma precisa estar no cadastro, com o mesmo município e a mesma rede |
 | Educação, tabelas (em preparo) | `pipeline/educacao.py`, `educacao_versoes.py`, `educacao_no_ar.py`, `catalogo/educacao.yaml` | Escolas, matrículas, docentes e turmas por município e rede, matrículas por etapa e Ideb. Matrículas e docentes de 1 a 4 ficam ocultos, com supressão complementar, comparação entre versões (`--no-ar`) e teste de dedução pelos dois motores, que deram zero nos sete anos e nas republicações simuladas. Ainda não vai para o site: `catalogo/educacao.yaml` marca `publicacao: {site: false}`, e os passos dela no `Publicar` são pulados. Precisa de `requirements-sih.txt` |
+| PIB dos Municípios (em preparo) | `pipeline/pib.py`, `catalogo/pib.yaml` | PIB, PIB per capita e valor adicionado por setor, por município, de 2010 a 2023, da planilha oficial em `ftp.ibge.gov.br`. A unidade está no nome de cada coluna (R$ mil no PIB, R$ no per capita) e é conferida nos valores. Recusa coluna que mudou de nome, ausência tratada como número, município que falta sem estar declarado, parcelas que não somam o total e soma de UF diferente da publicada nas Contas Regionais. Ainda não vai para o site |
 | Site | `pipeline/site.py`, `web/` | HTML gerado em Python: as páginas de município funcionam sem JavaScript (com `web/busca.js` para a busca) e `/consulta/` lê o Parquet direto no navegador via `web/leitor.js` e `web/consulta.js`. O build falha se uma página passar de 100 KB ou um arquivo de 25 MiB |
 | Buscadores | `pipeline/buscadores.py` | Sitemap, link canônico, Open Graph e JSON-LD do schema.org (`Dataset`) em cada página, com fonte oficial, licença da base, período e município. O pipeline valida cada bloco e não publica um inválido |
 | Endereços | `projeto.yaml` | Única configuração com o endereço do site e do repositório, e o código de verificação do Google Search Console, quando houver |
@@ -91,6 +92,12 @@ Para gerar localmente as tabelas da educação (Censo Escolar 2019–2025 e Ideb
 .venv/bin/python -m pipeline.inep consultar --saida build/inep
 .venv/bin/python -m pipeline.inep coletar --remoto build/inep/remoto.json --cache build/inep-cache --municipios build/coleta/ibge.json --saida build/inep
 .venv/bin/python -m pipeline.educacao construir --cache build/inep-cache --municipios build/coleta/ibge.json --saida build/educacao --exigir-programacao-linear
+```
+
+Para gerar localmente o arquivo do PIB dos Municípios (2010–2023, fora do site; 21 MB de download):
+
+```sh
+.venv/bin/python -m pipeline.pib coletar --municipios build/coleta/ibge.json --saida build/pib --cache build/pib-cache
 ```
 
 Os testes bloqueiam o acesso à rede e usam dados sintéticos no formato da DTB, das planilhas do IBGE e dos arquivos do INEP. Para publicar em outro endereço, como um fork, basta mudar `projeto.yaml`.

@@ -330,6 +330,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   const raiz = document.getElementById('paineis');
   const placa = document.getElementById('entendido');
   const tituloDaPagina = document.getElementById('titulo');
+  const lugarDaPergunta = document.getElementById('pergunta');
   const lead = document.getElementById('lead');
   const anuncio = document.getElementById('anuncio');
   const fonteDoCatalogo = document.getElementById('catalogo');
@@ -412,6 +413,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     dados.series.clear();
     dados.prontas.clear();
     montados = [];
+    motorDePerguntas = null;
     atualizar();
   };
 
@@ -423,10 +425,10 @@ if (typeof module !== 'undefined') module.exports = Consulta;
 
   // Leva a um estado, já em texto. Acrescentar e tirar painel (`nova`) ganham uma entrada no histórico, e o Voltar
   // desfaz; mudar um campo troca a entrada atual, senão cada ano escolhido seria um Voltar a mais.
-  const ir = (r, { foco, rolar, aviso, nova } = {}) => {
+  const ir = (r, { foco, rolar, aviso, nova, entendi } = {}) => {
     if (nova && href(r.texto) !== location.hash) history.pushState(null, '', href(r.texto));
     else history.replaceState(null, '', href(r.texto));
-    atualizar({ foco, rolar }).then(() => { if (aviso) anunciar(aviso); });
+    atualizar({ foco, rolar, entendi }).then(() => { if (aviso) anunciar(aviso); });
   };
   // A mudança que não cabe num link não acontece: o endereço fica como está, os campos voltam ao que ele diz, e o
   // aviso sai junto de onde a pessoa mexeu (`onde`), não no alto da página.
@@ -516,7 +518,11 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const coberto = c ? C.comCobertura(catalogo, dados.fichas).cruzamentos_da_origem.find((x) => x.id === c.id) : null;
     const anos = anosDaSerie(coberto);
     const codigos = painel.territorio.municipios;
-    const comPeriodo = (de, ate) => ({ ...painel, periodo: { de, ate } });
+    // O número em destaque é de um município num ano. Com mais anos ele vira linha, e com mais municípios, barras: sem
+    // isso, ampliar a consulta pelos campos daria numa recusa.
+    const comPeriodo = (de, ate) => ({ ...painel, periodo: { de, ate }, grafico: painel.grafico === 'numero' && de !== ate ? 'linha' : painel.grafico });
+    const comMunicipio = (codigo) => ({ ...painel, territorio: { ...painel.territorio, municipios: [...codigos, codigo] },
+      grafico: painel.grafico === 'numero' ? 'barras' : painel.grafico });
     const umaCelula = codigos.length === 1 && painel.periodo.de === painel.periodo.ate;
 
     const fichas = h('ul', { class: 'municipios-escolhidos' }, codigos.map((codigo) => {
@@ -547,7 +553,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       h('span', { class: 'entendido__valor' }, metrica ? `${metrica.rotulo}${metrica.unidade ? `, em ${metrica.unidade}` : ''}`
         : `"${painel.metrica}", que não está publicada no site`)),
     h('fieldset', { class: 'entendido__grupo' }, h('legend', null, codigos.length > 1 ? 'Municípios' : 'Município'), fichas,
-      adicionar(prefixo, codigos, (codigo, foco) => trocar(i, { ...painel, territorio: { ...painel.territorio, municipios: [...codigos, codigo] } },
+      adicionar(prefixo, codigos, (codigo, foco) => trocar(i, comMunicipio(codigo),
         foco, `${C.nomeDe(dados.nomes, codigo)} entrou na consulta.`), 'Adicionar município')),
     h('div', { class: 'entendido__grupo entendido__periodo' }, h('span', { class: 'entendido__rotulo' }, 'Período'),
       seletorDeAno(`${prefixo}-de`, 'de', painel.periodo.de, anos, coberto, (v) => trocar(i,
@@ -555,6 +561,46 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       seletorDeAno(`${prefixo}-ate`, 'até', painel.periodo.ate, anos, coberto, (v) => trocar(i,
         comPeriodo(Number(v) < Number(painel.periodo.de) ? v : painel.periodo.de, v), `${prefixo}-ate`))),
     grafico);
+  };
+
+  // ---------------------------------------------------------------- pergunta em português
+
+  // Uma pergunta vira um estado, como se a pessoa tivesse preenchido os campos: o resultado diz o que foi entendido, e os
+  // campos corrigem. O que não tem resposta, ou tem mais de uma leitura, sai aqui mesmo e não mexe nos painéis abertos.
+  let motorDePerguntas = null;
+  const responder = (...conteudo) => { document.getElementById('pergunta-resposta').replaceChildren(...conteudo.flat().filter(Boolean)); };
+  const perguntar = async (texto) => {
+    await carregarBase();
+    if (!dados.lista) {
+      responder(h('p', null, 'A lista de municípios não carregou, e sem ela não dá para saber de qual município é a pergunta. '), botaoTentar());
+      return;
+    }
+    motorDePerguntas ??= Pergunta.preparar(C.comCobertura(catalogo, dados.fichas), dados.lista);
+    const r = motorDePerguntas.interpretar(texto);
+    if (r.ok) {
+      const estado = E.serializar({ v: E.VERSAO, paineis: [r.painel] });
+      if (estado.ok) {
+        const havia = atual !== null;
+        ir(estado, { nova: true, foco: 'p0-titulo', rolar: 'titulo', entendi: `${r.explicacao} Se não for isso, corrija os campos acima.`,
+          aviso: `${r.explicacao}${havia ? ' O botão Voltar do navegador traz a consulta anterior.' : ''}` });
+        return;
+      }
+    }
+    const opcoes = (r.opcoes || []).map((o) => ({ texto: o.texto, estado: E.serializar({ v: E.VERSAO, paineis: [o.painel] }) })).filter((o) => o.estado.ok);
+    responder(h('p', null, r.mensagem),
+      r.tipo === 'sem_resposta' && opcoes.length ? h('p', { class: 'recusa__chamada' }, opcoes.length === 1 ? 'O que dá para ver:' : 'O que dá para ver, se ajudar:') : null,
+      opcoes.length ? h('ul', { class: 'sugestoes' }, opcoes.map((o) => h('li', null, h('a', { href: href(o.estado.texto) }, o.texto, SETA())))) : null);
+  };
+  const EXEMPLOS = ['população de Natal', 'moradores de Santos e Guarujá desde 2019'];
+  const montarPergunta = () => {
+    if (!lugarDaPergunta || typeof Pergunta === 'undefined') return;
+    const campo = h('input', { id: 'pergunta-texto', type: 'text', maxlength: '200', autocomplete: 'off', enterkeyhint: 'search',
+      placeholder: `Ex.: ${EXEMPLOS[0]}`, 'aria-describedby': 'pergunta-ajuda' });
+    lugarDaPergunta.replaceChildren(h('form', { class: 'pergunta', 'aria-label': 'Perguntar em português', onsubmit: (e) => { e.preventDefault(); perguntar(campo.value); } },
+      h('label', { for: 'pergunta-texto' }, 'Pergunte em português'),
+      h('div', { class: 'pergunta__linha' }, campo, h('button', { type: 'submit', class: 'acao acao--forte', id: 'pergunta-enviar' }, 'Perguntar')),
+      h('p', { class: 'pergunta__ajuda', id: 'pergunta-ajuda' }, `Responde sobre a população estimada dos municípios. Também vale "${EXEMPLOS[1]}".`),
+      h('div', { class: 'pergunta__resposta', id: 'pergunta-resposta', role: 'status' })));
   };
 
   // ---------------------------------------------------------------- desenho
@@ -1217,7 +1263,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       h('div', { class: 'entendido__grupo' }, adicionar('p0', [], (codigo) => {
         const painel = painelInicial(codigo);
         if (painel) ir(E.serializar({ v: E.VERSAO, paineis: [painel] }), { foco: 'p0-busca', aviso: `${C.nomeDe(dados.nomes, codigo)}: série de ${painel.periodo.de} a ${painel.periodo.ate}.` });
-      }, 'Escolha um município'))));
+      }, lugarDaPergunta && lugarDaPergunta.querySelector('form') ? 'Ou escolha um município' : 'Escolha um município'))));
     const anos = coberto.anos.coletados;
     const quebras = (coberto.quebras || []).map((q) => q.a_partir_de);
     raiz.replaceChildren(h('div', { class: 'inicio' },
@@ -1259,15 +1305,17 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     secoes.forEach((e, k) => { if (raiz.children[k] !== e) raiz.insertBefore(e, raiz.children[k] || null); });
   };
 
-  // `foco` é o id do elemento que recebe o foco; com `rolar`, a página vai até ele. Quando o endereço muda por fora
-  // (`desde` é o estado que estava na tela), os dois vão ao painel que ficou diferente.
-  const atualizar = async ({ foco: pedido, rolar, desde } = {}) => {
+  // `foco` é o id do elemento que recebe o foco; com `rolar`, a página vai até ele, ou ao alto, se é o primeiro painel e
+  // `rolar` não é 'titulo'. Quando o endereço muda por fora (`desde` é o estado que estava na tela), os dois vão ao painel
+  // que ficou diferente. `entendi` é o que a pergunta em português entendeu: sai no resultado, até a próxima mudança.
+  const atualizar = async ({ foco: pedido, rolar, desde, entendi } = {}) => {
     const minha = ++geracao;
     let foco = pedido || (document.activeElement && document.activeElement.id);
     const texto = location.hash.replace(/^#/, '');
     await carregarBase();
     if (minha !== geracao) return;
     esconderDica();
+    if (document.getElementById('pergunta-resposta')) responder();
     if (!texto) {
       montados = [];
       atual = null;
@@ -1329,16 +1377,19 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       return { chave, secao };
     });
     document.querySelectorAll('.nota--aviso').forEach((e) => e.remove());
+    document.querySelectorAll('.entendi').forEach((e) => e.remove());
+    if (entendi) montados[0].secao.children[0].after(h('p', { class: 'entendi' }, entendi));
     conciliar([...montados.map((m) => m.secao), ...(novo ? [novo] : [])]);
     for (const d of aDesenhar) d();
     document.title = `${varios ? 'Consulta' : C.titulo(catalogo, atual.paineis[0], dados.nomes)} · ${document.title.split(' · ').pop()}`;
     restaurarFoco(foco);
-    const alvo = rolar && foco !== 'p0-titulo' && document.getElementById(foco);
+    const alvo = rolar && (rolar === 'titulo' || foco !== 'p0-titulo') && document.getElementById(foco);
     if (alvo) alvo.scrollIntoView();
     else window.scrollTo(0, rolar ? 0 : altura);
   };
 
   // O endereço mudou por fora: um link seguido dentro da página (uma sugestão, por exemplo), o Voltar ou o Avançar.
   window.addEventListener('hashchange', () => atualizar({ desde: atual, rolar: true }));
+  montarPergunta();
   atualizar();
 })();

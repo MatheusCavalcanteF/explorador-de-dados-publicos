@@ -16,6 +16,31 @@
 .placa--consulta .placa__nome { font-size: clamp(2.2rem, 6.5vw, 4.25rem); }
 .placa--consulta .placa__lead { max-width: 52ch; }
 
+/* A pergunta em português: o primeiro campo da placa, acima dos que ela preenche. */
+.pergunta { display: grid; gap: 0.5rem; max-width: 46rem; margin-top: clamp(1.25rem, 3.5vw, 2rem); }
+.pergunta label { font-size: 1.1rem; font-weight: 700; }
+.pergunta__linha { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.pergunta input {
+  flex: 1 1 18rem;
+  min-width: 0;
+  padding: 0.6rem 0.85rem 0.5rem;
+  border: 3px solid var(--placa-tinta);
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1a1d1b;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.pergunta input::placeholder { color: #5b625d; font-weight: 500; }
+.pergunta__ajuda { margin: 0; font-size: 0.95rem; color: var(--placa-suave); }
+.pergunta__resposta:empty { display: none; }
+.pergunta__resposta { margin-top: 0.35rem; padding: 0.9rem 1.1rem 0.6rem; border: 2px solid var(--placa-tinta); border-radius: 10px; }
+.pergunta__resposta p { margin: 0 0 0.5rem; max-width: 62ch; }
+.pergunta__resposta .sugestoes { margin: 0; }
+.pergunta__resposta .sugestoes li { border-color: var(--placa-fio); }
+.entendi { max-width: 66ch; margin: 0 0 1rem; color: var(--tinta-suave); }
+
 /* O que foi entendido: na placa, branco sobre verde; num painel de vários, tinta sobre o papel. */
 .entendido {
   --e-tinta: var(--placa-tinta);
@@ -163,7 +188,7 @@
 /* Resultado */
 .resultado { margin-top: 1rem; }
 .resultado + .resultado { margin-top: 3rem; padding-top: 1rem; border-top: 2px solid var(--tinta); }
-.resultado__titulo { margin: 1.25rem 0 1rem; font-size: clamp(1.3rem, 3.2vw, 1.75rem); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; text-wrap: balance; }
+.resultado__titulo { scroll-margin-top: 0.75rem; margin: 1.25rem 0 1rem; font-size: clamp(1.3rem, 3.2vw, 1.75rem); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; text-wrap: balance; }
 /* O botão de tirar fica no alto do painel, ao lado do título, e desce para baixo dele quando não cabe. */
 .resultado__cabeca { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1.5rem; }
 .resultado__cabeca .resultado__titulo { flex: 1 1 22rem; min-width: 0; }
@@ -250,6 +275,8 @@
 .acao--forte:hover { border-color: var(--link); background: var(--link); }
 .placa .acao { display: inline-flex; align-items: center; gap: 0.6rem; border-color: var(--placa-tinta); color: var(--placa-tinta); }
 .placa .acao:hover { background: rgb(255 255 255 / 0.14); }
+.placa .acao--forte { background: var(--placa-tinta); color: var(--placa); }
+.placa .acao--forte:hover { background: var(--placa-suave); border-color: var(--placa-suave); }
 .placa .acao .seta { width: 1em; height: 1em; transform: rotate(90deg); }
 .entendido__novo { margin: 1.5rem 0 0; }
 

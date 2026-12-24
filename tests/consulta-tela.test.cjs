@@ -10,10 +10,10 @@ const { abrir } = require('./dom.cjs');
 const [site] = process.argv.slice(2);
 const pagina = fs.readFileSync(path.join(site, 'consulta/index.html'), 'utf-8');
 const doHtml = (padrao) => padrao.exec(pagina)[1];
-const FIXOS = [['h1', 'titulo', doHtml(/<h1[^>]*id="titulo">(.*?)<\/h1>/)], ['p', 'lead', doHtml(/<p[^>]*id="lead">(.*?)<\/p>/)], ['div', 'entendido'],
+const FIXOS = [['h1', 'titulo', doHtml(/<h1[^>]*id="titulo">(.*?)<\/h1>/)], ['p', 'lead', doHtml(/<p[^>]*id="lead">(.*?)<\/p>/)], ['div', 'pergunta'], ['div', 'entendido'],
   ['main', 'paineis'], ['p', 'anuncio'], ['script', 'catalogo', doHtml(/<script type="application\/json" id="catalogo">(.*?)<\/script>/s)]];
 const SCRIPTS = [...pagina.matchAll(/<script src="\.\.\/([\w.]+)" defer>/g)].map((m) => fs.readFileSync(path.join(site, m[1]), 'utf-8'));
-const [SANTOS, HERVAL, BOA] = ['3548500', '4206504', '5101837'];
+const [SANTOS, HERVAL, BOA, SORRISO] = ['3548500', '4206504', '5101837', '5107925'];
 const P = (codigos, periodo = '2013,2026', grafico = 'linha') => `p=m:populacao_estimada;t:n,${codigos};p:${periodo};g:${grafico}`;
 const link = (...paineis) => ['v=1', ...paineis].join('&');
 
@@ -49,6 +49,8 @@ const abrirTela = async (estado, buscar = (p) => p) => {
       id(campo).disparar('keydown', { key: 'Enter' });
       await tela.assentar();
     },
+    perguntar: async (texto) => { id('pergunta-texto').focus(); id('pergunta-texto').value = texto; id('pergunta-enviar').disparar('submit'); await tela.assentar(); },
+    resposta: () => id('pergunta-resposta'),
     mudar: async (campo, valor) => { id(campo).focus(); id(campo).value = valor; id(campo).disparar('change'); await tela.assentar(); },
     voltar: async () => { t.historico.back(); await tela.assentar(); },
     avancar: async () => { t.historico.forward(); await tela.assentar(); },
@@ -216,6 +218,72 @@ const principal = async () => {
     t = await abrirTela(estado, buscar);
     assert.deepEqual([t.tem('novo'), t.tem('ir-para-novo')], [false, false], estado);
   }
+  // ------------------------------------------------ pergunta em português
+  // Do início: a resposta abre o estado, com o que foi entendido no resultado e nos campos.
+  t = await abrirTela('');
+  assert.ok(!t.tem('novo'));
+  assert.equal(t.documento.querySelector('label').textContent, 'Pergunte em português');
+  assert.match(t.id('entendido').textContent, /Ou escolha um município/);
+  await t.perguntar('quantos habitantes tinha Santos em 2020?');
+  assert.equal(t.estado(), link(P(SANTOS, '2020', 'numero')));
+  assert.deepEqual([t.foco(), t.documento.rolagens.at(-1)], ['p0-titulo', 'p0-titulo'], 'a leitura vai ao resultado');
+  assert.equal(t.documento.querySelector('.entendi').textContent,
+    'Entendi: população estimada de Santos (SP), em 2020. Se não for isso, corrija os campos acima.');
+  await t.dito('Entendi: população estimada de Santos (SP), em 2020.');
+  assert.equal(t.id('p0-de').value, '2020');
+  assert.equal(t.resposta().textContent, '');
+  assert.equal(t.id('pergunta-texto').value, 'quantos habitantes tinha Santos em 2020?', 'a pergunta fica no campo');
+  await t.perguntar('quantos habitantes tinha Santos em 2020?');
+  assert.equal(t.documento.querySelectorAll('.entendi').length, 1, 'perguntar de novo não repete o "Entendi"');
+  // Corrigir um campo tira o "Entendi", que já não descreve a tela.
+  await t.mudar('p0-ate', '2021');
+  assert.equal(t.documento.querySelectorAll('.entendi').length, 0);
+  assert.equal(t.estado(), link(P(SANTOS, '2020,2021')), 'com mais de um ano, o número em destaque vira linha');
+  // Outra pergunta entra por cima, e o Voltar traz a consulta anterior.
+  await t.perguntar('Santos e Sorriso desde 2019, população em tabela');
+  assert.equal(t.estado(), link(P(`${SANTOS},${SORRISO}`, '2019,2026', 'tabela')));
+  await t.dito("Entendi: população estimada de Santos (SP) e Sorriso (MT), de 2019 a 2026. O botão Voltar do navegador traz a consulta anterior.");
+  await t.voltar();
+  assert.equal(t.estado(), link(P(SANTOS, '2020,2021')));
+  await t.perguntar('população de Santos');
+  await t.escolher('p0-busca', 'Sorriso');
+  assert.equal(t.estado(), link(P(`${SANTOS},${SORRISO}`, '2026', 'barras')), 'e com mais de um município, barras');
+
+  // Sem resposta: a tela diz por quê e o que dá para ver, e os painéis abertos ficam como estavam.
+  const abertos = link(P(SANTOS, '2013,2026', 'barras'), P(HERVAL, '2025', 'numero'));
+  t = await abrirTela(abertos);
+  const antes = [t.id('painel-1'), t.id('painel-2')];
+  for (const [pergunta, diz] of [['PIB de Santos em 2021', /^O tema Economia ainda não está na consulta \(li "PIB"\)/], ['população de Santos em 2022', /não tem dado em 2022/],
+    ['população de Santos em 1991', /^A série vai de 2013 a 2026\. Não há estimativa de 1991/], ['população de Gotham', /^Não achei "Gotham" na lista/], ['', /^Escreva o município/]]) {
+    await t.perguntar(pergunta);
+    assert.match(t.resposta().textContent, diz, pergunta);
+    assert.equal(t.resposta().getAttribute('role'), 'status');
+    assert.deepEqual([t.estado(), t.historico.length, t.foco()], [abertos, 1, 'pergunta-texto'], pergunta);
+    assert.ok(t.id('painel-1') === antes[0] && t.id('painel-2') === antes[1], pergunta);
+  }
+  await t.perguntar('PIB de Santos em 2021');
+  assert.match(t.resposta().textContent, /O que dá para ver:População estimada de Santos \(SP\), de 2013 a 2026, em linha/);
+  // Ambígua: as opções são links para o estado de cada uma.
+  await t.perguntar('Santos em 2020');
+  assert.match(t.resposta().textContent, /^O que você quer saber de Santos\?/);
+  assert.equal(t.estado(), abertos);
+  const [escolha] = t.resposta().querySelectorAll('a');
+  assert.equal(escolha.getAttribute('href'), `#${link(P(SANTOS, '2020', 'numero'))}`);
+  t.seguir(escolha.getAttribute('href'));
+  await t.assentar();
+  assert.deepEqual([t.estado(), t.resposta().textContent, t.foco()], [link(P(SANTOS, '2020', 'numero')), '', 'p0-titulo']);
+  await t.voltar();
+  assert.deepEqual([t.estado(), t.paineis().length], [abertos, 2]);
+  // Os exemplos que a tela mostra têm resposta com a lista completa: tests/pergunta.test.cjs confere.
+
+  // Sem a ficha ou sem a lista de municípios, a pergunta diz o que faltou.
+  t = await abrirTela('', (p) => (p.endsWith('.json') && p.includes('ibge') ? null : p));
+  await t.perguntar('população de Santos');
+  assert.match(t.resposta().textContent, /^Não foi possível saber quais anos estão publicados/);
+  t = await abrirTela('', (p) => (p === 'dados/municipios.json' ? null : p));
+  await t.perguntar('população de Santos');
+  assert.match(t.resposta().textContent, /^A lista de municípios não carregou/);
+
   // O primeiro município, do início, continua abrindo a série inteira.
   t = await abrirTela('');
   await t.escolher('p0-busca', 'Santos');

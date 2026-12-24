@@ -264,7 +264,7 @@ const principal = async () => {
   assert.deepEqual(C.codigosNoTexto('v=1&p=m:x;t:n,35485001'), []);
   assert.deepEqual(C.codigosNoTexto('3548500'), [SANTOS]);
   // O código-fonte do site não usa lookbehind em expressão regular (Safari antes do 16.4).
-  for (const f of ['especificacao.js', 'consulta.js', 'busca.js']) {
+  for (const f of ['especificacao.js', 'pergunta.js', 'consulta.js', 'busca.js']) {
     assert.ok(!/\(\?<[=!]/.test(fs.readFileSync(path.join(__dirname, '..', 'web', f), 'utf-8')), f);
   }
 

@@ -2,7 +2,8 @@
 
 A página é estática. O estado vem do endereço, depois do "#", e o navegador faz o resto: valida a
 especificação no catálogo embutido (web/especificacao.js), junta a cobertura da ficha publicada, lê o Parquet
-da série com o leitor (web/leitor.js) e desenha (web/consulta.js). Só entra no build com a chave `construtor`
+da série com o leitor (web/leitor.js) e desenha (web/consulta.js). A pergunta em português vira especificação em
+web/pergunta.js, também no navegador. Só entra no build com a chave `construtor`
 de projeto.yaml, ou com `construir --construtor` no build local.
 
 O catálogo embutido tem só o que vai para o site: base com `publicacao.site: false` fica de fora, com as
@@ -21,7 +22,7 @@ from . import buscadores, projeto, site
 CAMINHO = "consulta/"
 # Os arquivos de web/ que só a página de consulta usa: com a chave desligada, ficam fora do build.
 ARQUIVOS_WEB = ("especificacao.js", "leitor.js", "pergunta.js", "consulta.js", "consulta.css")
-SCRIPTS = ("busca.js", "especificacao.js", "leitor.js", "consulta.js")
+SCRIPTS = ("busca.js", "especificacao.js", "leitor.js", "pergunta.js", "consulta.js")
 # A regra do link da página de município. Nunca vai para o site como arquivo: com a chave ligada, o build a
 # acrescenta ao fim de estilo.css; com ela desligada, estilo.css sai igual ao de antes da consulta.
 ESTILO_DO_LINK = "serie-link.css"
@@ -193,6 +194,7 @@ def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None) -> str:
 <nav class="trilha" aria-label="Trilha"><a href="../">Brasil</a></nav>
 <h1 class="placa__nome" id="titulo">{escape(rotulo)}</h1>
 <p class="placa__lead" id="lead">Por município e ano, em gráfico e tabela, com a fonte e as ressalvas de cada número.</p>
+<div id="pergunta"></div>
 <div id="entendido"></div>
 </div>
 </header>

@@ -58,6 +58,9 @@ const RESPOSTAS = {
   'Santos tem mais habitantes que Guarujá?': 'Santos SP, Guarujá SP | 2026-2026 | barras',
   'compare a população de Santos com a de Guarujá': 'Santos SP, Guarujá SP | 2026-2026 | barras',
 };
+// Os exemplos que a página mostra.
+const daPagina = /const EXEMPLOS = \[(.*)\];/.exec(fs.readFileSync(path.join(__dirname, '../web/consulta.js'), 'utf-8'))[1].split(',').map((x) => x.trim().slice(1, -1));
+assert.deepEqual(daPagina.map((p) => resumo(motor.interpretar(p).painel)), ['Natal RN | 2026-2026 | numero', 'Santos SP, Guarujá SP | 2019-2026 | linha']);
 for (const [pergunta, esperado] of Object.entries(RESPOSTAS)) {
   const r = motor.interpretar(pergunta);
   assert.equal(r.ok ? resumo(r.painel) : `${r.tipo}/${r.motivo}`, esperado, pergunta);
@@ -78,6 +81,9 @@ const DUVIDAS = {
   'compare a população de santos, são paulo e campinas': ['municipio_ou_estado', ['Santos SP, Campinas SP | 2026-2026 | barras', 'Santos SP, Campinas SP, São Paulo SP | 2026-2026 | barras']],
   'população de Cachoeiro': ['grafia', ['Cachoeira BA | 2026-2026 | numero', 'Cachoeiro de Itapemirim ES | 2026-2026 | numero']],
   'população de Paris': ['grafia', ['Patis MG | 2026-2026 | numero', 'Parisi SP | 2026-2026 | numero']],
+  'população de São Paulo em 2020': ['municipio_ou_estado', ['São Paulo SP | 2020-2020 | numero']],
+  'população de São José': ['homonimo', ['São José SC | 2026-2026 | numero']],
+  'população de Sorocab': ['grafia', ['Sorocaba SP | 2026-2026 | numero']],
   'população de Luanda': ['grafia', ['Loanda PR | 2026-2026 | numero']],
   'Evolução de Santos': ['falta_metrica', ['Santos SP | 2013-2026 | linha']],
   'quanto cresceu a população de Santos em 2020': ['periodo_vago', ['Santos SP | 2019-2020 | linha', 'Santos SP | 2020-2026 | linha']],
@@ -107,7 +113,7 @@ const RECUSAS = {
   municipio_desconhecido: ['população de Santos RJ', 'população de Embu', 'população de Lisboa em 2020', 'população de Atenas'],
   fora_do_escopo: ['quantos turistas visitam Santos', 'quando Santos foi fundada', 'melhor cidade para morar em Santos'],
   nao_entendida: ['', '   ', 'oi', 'asdfgh', 'quanto é 2+2', '<script>alert(1)</script>', 'não quero a população de Santos', 'população flutuante de Santos', 'população de Santos FC',
-    'quantas pessoas foram a Santos em 2020', 'quantas pessoas de Santos moram em Campinas', 'quantos moradores de Campinas são de Santos', 'população de Santos mais Guarujá',
+    'quantas pessoas foram a Santos em 2020', 'quantas pessoas de Santos moram em Campinas', 'pessoas de Santos que moram em Campinas', 'quantos moradores de Campinas são de Santos', 'população de Santos mais Guarujá',
     'população de Londrina menos Maringá', 'quanta gente passa por Santos', 'quantas pessoas vivem sozinhas em Santos', 'quantas pessoas com mais de 60 anos vivem em Santos',
     'Santos tem mais de 100 mil habitantes?', 'população de Santos em 20', `população de Santos ${'a'.repeat(300)}`],
 };

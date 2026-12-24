@@ -13,6 +13,12 @@ supressao:
   # Sobre as células positivas de cada tabela e ano: os zeros nunca são ocultos e baixariam o percentual.
   criterio_publicacao: { valor_oculto_pct_max: 5, celulas_ocultas_pct_max: 50 }
 
+# Com a versão já publicada (`construir --no-ar PASTA`), quem guardou as duas não pode achar contagem nem diferença de 1
+# a k-1. O ataque usa os motores de supressao.motores, e o critério de publicação é medido depois dele.
+versoes:
+  ataque_conjunto_obrigatorio: true
+  herdar_ocultas: true          # a célula nula na versão no ar continua nula: mostrá-la entregaria o que ela protegia
+
 censo:
   redes: { "1": federal, "2": estadual, "3": municipal, "4": privada }   # TP_DEPENDENCIA
   # Mutuamente exclusivas. Especial e profissional ficam de fora porque se sobrepõem a estas.

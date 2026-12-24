@@ -1,6 +1,6 @@
 """Tabelas da educação (F1c): agregação do Censo Escolar e do Ideb, supressão, teste de dedução e partições. Fora do site.
 
-    python -m pipeline.educacao construir --cache PASTA --municipios build/coleta/ibge.json --saida build/educacao
+    python -m pipeline.educacao construir --cache PASTA --municipios build/coleta/ibge.json --saida build/educacao [--no-ar PASTA]
         Lê do cache os arquivos que `python -m pipeline.inep coletar` baixou, sem usar a rede. Confere o SHA-256 de
         cada um com o índice do cache e o contrato com pipeline/inep.py. Grava ano=AAAA/censo_mun_rede.parquet,
         ano=AAAA/censo_mun_rede_etapa.parquet, ideb.parquet e educacao.json, com as regras, as fontes, os testes e o
@@ -25,6 +25,9 @@ recusada, porque a sexta categoria seria negativa e a conta deixaria de fechar.
   mas uma página pode vir a mostrar. A margem que revelaria algo entra como desconhecida e é contada na situação do
   ano (margens_que_nao_podem_ser_publicadas). Outra soma, como município x etapa, pede refazer o teste.
 
+**Entre versões.** O INEP republica anos antigos. Com `--no-ar PASTA`, a versão já publicada entra no teste junto com a
+nova, e o ano que não mudou fica como está. Ver educacao_versoes.py. Sem a opção, nada muda.
+
 **Supressão.** Primária (1 a k-1); a rede oculta esconde as etapas dela; complementar (supressao.complementar) nas somas
 que quem lê conhece; e o reforço guiado pelo teste, até os dois motores darem zero: intervalos (deducao.Sistema) e
 programação linear (deducao_lp). Zero nunca é escolhido para esconder. Matrículas e docentes são sistemas separados.
@@ -41,6 +44,7 @@ import shutil
 import sys
 import zipfile
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -108,6 +112,9 @@ def validar(regras: dict, regras_inep: dict) -> None:
     exigir(all(isinstance(criterio.get(c), (int, float)) and 0 <= criterio[c] <= 100
                for c in ("valor_oculto_pct_max", "celulas_ocultas_pct_max")),
            "supressao.criterio_publicacao com valor_oculto_pct_max e celulas_ocultas_pct_max, de 0 a 100")
+    versoes = regras.get("versoes") or {}
+    exigir(versoes.get("ataque_conjunto_obrigatorio") is True and versoes.get("herdar_ocultas") is True,
+           "versoes.ataque_conjunto_obrigatorio e versoes.herdar_ocultas são true: sem eles, duas versões entregam a diferença")
     exigir(set(censo.get("redes") or {}) == set(coleta["dependencia"]["valores"]) and len(set(censo["redes"].values())) == 4,
            "censo.redes dá um nome a cada dependência de inep.yaml")
     # Outra etapa se sobreporia a estas, e a diferença para o total poderia ficar negativa.
@@ -648,14 +655,24 @@ def _coluna(valor: np.ndarray, oculta: np.ndarray | None = None) -> pa.Array:
     return pa.array(valor, pa.int32(), mask=oculta)
 
 
-def construir_ano(censo: Censo, regras: dict, exigir_lp: bool = True, aplicar_criterio: bool = True) -> Ano:
-    """As duas tabelas de um ano, suprimidas e testadas, e a situação dele. Só sai daqui o que passou."""
+def construir_ano(censo: Censo, regras: dict, exigir_lp: bool = True, aplicar_criterio: bool = True, no_ar=None) -> Ano:
+    """As duas tabelas de um ano, suprimidas e testadas, e a situação dele. Só sai daqui o que passou.
+
+    Com `no_ar` (educacao_versoes.AnoNoAr), a versão já publicada do ano, a supressão e o teste valem para quem tem as duas."""
     regra, redes = regras["supressao"], censo.redes
     k, rodadas = regra["k"], regra["reforco_max_rodadas"]
     vista_mat, linha_mat, posicoes = vista_das_matriculas(redes, k)
     vista_doc, linha_doc = vista_dos_docentes(redes, k)
-    deduzir = {nome: suprimir_ate_passar(v, rodadas, exigir_lp, f"{censo.ano}, {nome}")
-               for nome, v in (("matriculas", vista_mat), ("docentes", vista_doc))}
+    vistas, relacao, conjunto = {"matriculas": vista_mat, "docentes": vista_doc}, censo.relacao, {}
+    if no_ar is None:
+        deduzir = {nome: suprimir_ate_passar(v, rodadas, exigir_lp, f"{censo.ano}, {nome}") for nome, v in vistas.items()}
+    else:
+        from . import educacao_versoes as versoes
+        deduzir = {}
+        for nome, v in vistas.items():
+            deduzir[nome], conjunto[nome] = versoes.suprimir_ate_passar(versoes.alinhar(nome, redes, v, no_ar, k), no_ar, rodadas,
+                                                                        exigir_lp, f"{censo.ano}, {nome}")
+        relacao = versoes.relacao_publicavel(relacao, vista_mat)
     n, categorias = len(redes), len(ETAPAS) + 1
     oculta = {"matriculas": np.zeros(n, dtype=bool), "docentes": np.zeros(n, dtype=bool)}
     oculta["matriculas"][linha_mat] = vista_mat.oculta[MUN_REDE]
@@ -677,10 +694,11 @@ def construir_ano(censo: Censo, regras: dict, exigir_lp: bool = True, aplicar_cr
               REDE_ETAPA: {"linhas": n * len(ETAPAS), "metricas": {"matriculas": _medir(valor_etapa, por_etapa)}}}
     fora = _reprovadas(resumo, regra["criterio_publicacao"]) if aplicar_criterio else {}
     situacao = {"publicavel": all(d["passou"] for d in deduzir.values()), "municipios": censo.contrato["municipios"],
-                "relacao_etapas_total": censo.relacao, "escolas_sem_docente_informado": censo.sem_docente,
+                "relacao_etapas_total": relacao, "escolas_sem_docente_informado": censo.sem_docente,
                 "tabelas": resumo, "nao_publicados": fora, "deducao": deduzir}
-    return Ano({t: tabela for t, tabela in tabelas.items() if t not in fora}, situacao,
-               {"matriculas": vista_mat, "docentes": vista_doc})
+    if no_ar is not None:
+        situacao["versoes"] = versoes.registro("recalculado", "refeito e testado junto com a versão no ar", conjunto)
+    return Ano({t: tabela for t, tabela in tabelas.items() if t not in fora}, situacao, vistas)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -729,13 +747,40 @@ def _conferir_saida(saida: Path) -> None:
         raise ErroDeSaida(f"{saida} já existe e não é uma versão destas tabelas (falta {RESUMO}): escolha outra pasta")
 
 
+def _ano_com_versao_no_ar(versao, plano, censo, regras: dict, exigir_lp: bool, ano: int) -> tuple[Ano | None, dict]:
+    """(o ano construído, ou None se ficam os arquivos da versão no ar; a situação dele). `censo` lê o arquivo do INEP."""
+    from . import educacao_versoes as versoes
+    if plano.situacao == "novo":
+        feito = construir_ano(censo(), regras, exigir_lp)
+        return feito, feito.situacao | {"versoes": versoes.registro("novo", plano.motivo)}
+    antes = versao.anos[ano]
+    if plano.situacao == "reaproveitado":
+        versoes.conferir_ano(antes, regras["supressao"]["k"])
+        return None, antes.situacao | {"versoes": versoes.registro("reaproveitado", plano.motivo)}
+    lido, motivo = censo(), plano.motivo
+    if plano.situacao == "verificar":
+        feito = construir_ano(lido, regras, exigir_lp)
+        if feito.tabelas.keys() == antes.tabelas.keys() and all(t.equals(antes.tabelas[n]) for n, t in feito.tabelas.items()):
+            versoes.conferir_ano(antes, regras["supressao"]["k"])
+            return None, antes.situacao | {"versoes": versoes.registro("identico", f"{motivo}. Refeito, saiu igual")}
+        motivo += ". Refeito, saiu diferente"
+    feito = construir_ano(lido, regras, exigir_lp, no_ar=antes)
+    return feito, feito.situacao | {"versoes": feito.situacao["versoes"] | {"motivo": motivo}}
+
+
 def construir(cache: Path, municipios: dict[str, str], saida: Path, regras: dict | None = None, exigir_lp: bool = False,
-              registrar=lambda texto: None) -> dict:
+              registrar=lambda texto: None, no_ar: Path | None = None) -> dict:
     """Todas as tabelas, numa pasta nova que só toma o lugar da anterior quando tudo passou. Devolve o resumo.
 
-    O resumo não tem data nem tempo de execução: a mesma entrada dá os mesmos bytes."""
+    O resumo não tem data nem tempo de execução: a mesma entrada dá os mesmos bytes. `no_ar` é a pasta da versão já
+    publicada, uma saída desta função: cada ano dela é mantido ou passa pelo ataque conjunto (educacao_versoes)."""
     regras, regras_inep, saida = regras or carregar_regras(), inep.carregar_regras(), Path(saida).resolve()
     _conferir_saida(saida)
+    versao = calculo = None
+    if no_ar is not None:
+        from . import educacao_versoes as versoes
+        # Lida inteira antes de tudo: a pasta dela pode ser a própria saída.
+        versao, calculo = versoes.ler_no_ar(no_ar, regras, regras_inep), versoes.calculo(regras, regras_inep)
     bases, indice = regras_inep["bases"], inep._ler_indice(Path(cache))
     novo, antigo = saida.with_name(f".{saida.name}.novo"), saida.with_name(f".{saida.name}.antigo")
     for pasta in (novo, antigo):
@@ -750,12 +795,26 @@ def construir(cache: Path, municipios: dict[str, str], saida: Path, regras: dict
                 linhas_ideb += linhas
                 registrar(f"Ideb, {item['etapa']}: {len(linhas)} linhas")
                 continue
-            ano = construir_ano(ler_censo(caminho, item["ano"], bases["inep_censo_escolar"], municipios, regras), regras, exigir_lp)
-            anos[str(item["ano"])] = ano.situacao
+            numero, ler = item["ano"], partial(ler_censo, caminho, item["ano"], bases["inep_censo_escolar"], municipios, regras)
+            if versao is None:
+                ano = construir_ano(ler(), regras, exigir_lp)
+                situacao = ano.situacao
+            else:
+                plano = versoes.planejar(versao, numero, fontes[item["nome"]]["sha256"], calculo)
+                ano, situacao = _ano_com_versao_no_ar(versao, plano, ler, regras, exigir_lp, numero)
+            anos[str(numero)] = situacao
+            if ano is None:
+                for tid in versao.anos[numero].tabelas:
+                    nome = f"ano={numero}/{tid}.parquet"
+                    arquivos[nome], dados = versao.arquivos[nome]
+                    (novo / nome).parent.mkdir(parents=True, exist_ok=True)
+                    (novo / nome).write_bytes(dados)
+                registrar(f"{numero}: igual à versão no ar ({situacao['versoes']['situacao']})")
+                continue
             for tid, tabela in ano.tabelas.items():
-                nome = f"ano={item['ano']}/{tid}.parquet"
+                nome = f"ano={numero}/{tid}.parquet"
                 arquivos[nome] = _gravar_parquet(tabela, novo, nome)
-            registrar(_linha_do_ano(item["ano"], ano.situacao))
+            registrar(_linha_do_ano(numero, situacao))
         arquivos["ideb.parquet"] = _gravar_parquet(_tabela_do_ideb(linhas_ideb), novo, "ideb.parquet")
         sup = regras["supressao"]
         resumo = {
@@ -766,6 +825,8 @@ def construir(cache: Path, municipios: dict[str, str], saida: Path, regras: dict
                          "nenhuma conta com o que ficou visível devolva os primeiros. Zero sai como zero.",
                 "margens_supostas_conhecidas": {m: [_nome(no) for no in nos] for m, nos in MARGENS.items()}},
             "tabelas": regras["tabelas"], "anos": anos, "ideb": {"marcas": marcas}, "fontes": fontes, "arquivos": arquivos}
+        if versao is not None:
+            resumo["versoes"] = {"calculo": calculo, "no_ar": {"educacao_json_sha256": versao.sha256}}
         inep._gravar(novo / RESUMO, resumo)
         if saida.exists():
             saida.rename(antigo)
@@ -802,10 +863,12 @@ def main(argv=None) -> int:
     p.add_argument("--saida", type=Path, required=True)
     p.add_argument("--exigir-programacao-linear", action="store_true",
                    help="parar se o scipy não estiver instalado; com EXIGIR_SIH=1, já é assim")
+    p.add_argument("--no-ar", type=Path, metavar="PASTA",
+                   help="a versão já publicada, uma saída deste comando: nenhuma diferença de 1 a k-1 pode sair das duas juntas")
     args = parser.parse_args(argv)
     exigir_lp = args.exigir_programacao_linear or os.environ.get("EXIGIR_SIH") == "1"
     try:
-        resumo = construir(args.cache, ler_municipios(args.municipios), args.saida, exigir_lp=exigir_lp, registrar=print)
+        resumo = construir(args.cache, ler_municipios(args.municipios), args.saida, exigir_lp=exigir_lp, registrar=print, no_ar=args.no_ar)
     except (ErroDeContrato, ErroDeRegras, inep.ErroDeRegras, ErroDeDeducao, ErroDeSaida) as e:
         print(f"::error title=Educação, {type(e).__name__}::{e}")
         return 1
@@ -819,4 +882,6 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # educacao_versoes importa este módulo pelo nome. Por aqui, os erros que ele levanta são os mesmos que main espera.
+    from pipeline.educacao import main as principal
+    sys.exit(principal())

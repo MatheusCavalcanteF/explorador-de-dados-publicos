@@ -231,7 +231,15 @@ Os do microdados e do Ideb são os mesmos da coleta de 07/11/2026 em `fontes.jso
 - **Contrato:** os quatro CSVs batem com o MD5 declarado, e toda escola dos outros três está no cadastro, com o mesmo município e a mesma dependência. São 214.192 escolas no cadastro, 178.766 em matrícula, 178.772 em docente e 178.772 em turma. Das 35.426 fora de matrícula, 6 têm docentes e turmas, e entram com eles. O contrato leva cerca de 10 s.
 - **Cobertura:** 46.018.380 matrículas em 5.571 municípios. Boa Esperança do Norte (5101837) aparece pela primeira vez.
 - **Equivalência:** a escola que falta num CSV vale o mesmo que a contagem vazia do formato anterior. Com os mesmos dados, os dois formatos dão as mesmas tabelas nos testes, e as 13 partições de 2019 a 2024 e do Ideb saíram iguais, byte a byte, às de antes da mudança.
-- **Não medido:** o download de 537 MB no runner. A 0,8 a 0,9 MB/s, como na medição acima, levaria de 10 a 11 minutos.
+
+**Medido no runner em 24/12/2026, com o Censo Escolar 2025** (`INEP (medição)` [51499781295](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51499781295), runner da AWS, Python 3.14.11 e OpenSSL 3.5.5). O job passou em 9 min 48 s, 580 s deles do primeiro passo ao resumo, sem nenhum aviso:
+
+- **Cache:** 9 dos 10 arquivos vieram do cache anterior (`inep-v1-765d7ed8...`, 228,7 MB), achado pelo prefixo da chave, e só `microdados_censo_escolar_2025_.zip` foi baixado. O cache novo, `inep-v1-ce09713a...`, ficou com 765.951.931 bytes (766 MB).
+- **Download de 2025:** 537.217.189 bytes em 493,8 s (1,1 MB/s), na primeira tentativa. O reset do primeiro contato apareceu só na consulta, no HEAD do primeiro arquivo, e a nova tentativa passou.
+- **Contrato de 2025:** 6,61 s para os quatro CSVs e os MD5.
+- **Consulta e coleta:** a consulta levou 7,7 s, com pico de 31 MB; a coleta, 532,2 s, com pico de 156 MB. O pico da máquina inteira foi de 1,37 GB.
+
+**Educação no `Publicar`, desligada.** Os passos estão em `publicar.yml`, no mesmo desenho dos do SIH: consulta ao INEP, cache, coleta, versão no ar (`pipeline/educacao_no_ar.py`), tabelas com `--no-ar` e site com `--educacao`. Enquanto `catalogo/educacao.yaml` tiver `publicacao: {site: false}`, todos são pulados, e `construir --educacao` é recusado. Quando ligada, o site também publica `dados/educacao/`, com o `educacao.json` e os Parquets, que a execução seguinte baixa e confere pelo SHA-256 antes do ataque conjunto. **Não medido:** esses passos nunca rodaram no runner, e o job tem limite de 30 minutos. Numa máquina local, as tabelas levam 5 minutos nas duas primeiras execuções, porque a primeira publicação não registra as regras e a segunda refaz os anos para conferir, e menos de 1 quando todos são reaproveitados.
 
 ### Trava de queda
 

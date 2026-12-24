@@ -83,6 +83,52 @@ A primeira tela do construtor, feita em 18/11/2026, em `consulta/` (endereço de
 - **Página de município.** Ganha só um link para a série dela, do primeiro ao último ano com valor no Parquet que foi ao ar. Se a série reprova e sai do site, o link não aparece.
 - **Medido no build local de 18/11/2026**, com a coleta real do mesmo dia: página de 8,0 KB; JavaScript da consulta com 49,0 KB em gzip -9 (leitor 19,3, especificação 9,5, tela 20,3), mais 3,0 KB de CSS; a série com 389 KB, ou 241 KB em gzip -9. O gzip do host não foi medido para estes arquivos. No Chrome 157, em 390 e 1280 px, nos dois temas, nenhuma das 12 situações testadas rola na horizontal. Uma amostra de 8 valores mostrados e 1 ausência bateu com os links exatos da SIDRA. Não foi testado em celular de verdade nem em outro navegador.
 
+### Dados abertos e caminhos estáveis
+
+Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes três caminhos são estáveis, a partir de `https://matheuscavalcantef.github.io/explorador-de-dados-publicos/`:
+
+| Caminho | Conteúdo | Uma linha por |
+|---|---|---|
+| `dados/ibge/populacao.parquet` | Estimativa de população mais recente e Censo 2022 | Município |
+| `dados/ibge/populacao_por_ano.parquet` | Série das estimativas, de 2013 em diante | Município e ano |
+| `dados/ibge/populacao_por_ano.json` | Ficha da série: fonte, coleta de cada ano, quebras e notas | (não é tabela) |
+
+**`populacao.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `nome` | string | Nome do município na DTB |
+| `uf` | string | Sigla da UF |
+| `populacao_estimada` | int32 | População residente estimada, em pessoas, na estimativa mais recente. O ano dela muda e não está no arquivo: fica em [`manifesto/ibge.json`](../../manifesto/ibge.json), em `fontes.estimativa.periodo` |
+| `populacao_censo_2022` | int32 | População residente no Censo 2022, em pessoas. Nula em Boa Esperança do Norte (5101837), instalado depois dele |
+
+**`populacao_por_ano.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `ano` | int16 | Ano de referência da estimativa |
+| `populacao` | int32 | População residente estimada, em pessoas |
+| `comparavel_desde` | int16 | Primeiro ano do trecho da série em que a linha está. Linhas com valores diferentes nesta coluna não se comparam |
+
+**`populacao_por_ano.json`**: `cruzamento`, `metrica`, `rotulo`, `unidade`, `arquivo`, `colunas`, `fonte`, `coletado_em`, `anos` (de cada ano, o endereço do arquivo do IBGE, a coleta, o SHA-256 e quantos municípios têm valor), `sem_dado`, `quebras` (com os documentos do IBGE), `notas` e `supressao`.
+
+**O que não muda:**
+- O caminho, o formato (Parquet ou JSON) e a chave de cada linha.
+- O nome, o tipo, a unidade e o sentido de cada coluna e de cada campo listado acima. Uma mudança assim sai em caminho novo, nunca neste.
+- Ausência é nula, nunca zero.
+
+**O que pode mudar sem aviso:**
+- **Colunas e campos novos.** Leia pelo nome, não pela posição.
+- **Linhas novas**, com o ano que o IBGE publicar ou um município novo na DTB.
+- **Valores**, quando o IBGE revisa uma estimativa.
+- **A ordem das linhas e a compressão.** Hoje o arquivo não é comprimido por dentro, e o host manda em gzip.
+
+**Disponibilidade.** Os arquivos são refeitos toda semana. A série por ano é [base isolada](ci-e-historico.md#falha-isolada-por-base): se ela reprovar, ficam os arquivos anteriores; se eles também não puderem ser conferidos, ela sai do site, e os dois caminhos respondem 404 até a publicação seguinte. O SHA-256 dos dois está em [`manifesto/publicado.json`](../../manifesto/publicado.json). O host aceita pedidos de outros sites (`Access-Control-Allow-Origin: *`) e guarda cópia por 10 minutos, conferido em 24/12/2026.
+
+**Só entra nesta lista o que está no ar.** SIH, educação e PIB estão com `publicacao: {site: false}`: os caminhos previstos para eles não existem no site e não são contrato. Cada um entra aqui quando for ligado, com as colunas dele. `dados/municipios.json` alimenta a busca do site e pode mudar. Um teste ([`tests/test_dados_abertos.py`](../../tests/test_dados_abertos.py)) compara estas tabelas com os arquivos que o build grava.
+
 ### Por que leitor em JavaScript, e não motor
 
 Com cruzamentos pré-calculados, a tela só precisa filtrar um arquivo por município e desenhar. Não há junção livre nem agregação nova, porque somar sobre células ocultas é justamente o que não pode acontecer.

@@ -22,7 +22,7 @@ O plano completo, com as medições que decidiram cada escolha, está em [`docs/
 Publicado inicialmente em 08/11/2026 pela execução manual [42442355751](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/42442355751) do workflow `Publicar`, e atualizado em 23/12/2026 pela execução [51402072292](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51402072292) com a página de consulta e a coleta pelas planilhas `.ods` oficiais do IBGE:
 
 - Uma página para cada um dos **5.571 municípios** da Divisão Territorial Brasileira 2025 do IBGE, com data-base em 31/12/2025, informada no rodapé de cada página. Cada página traz a população estimada de 2026 e a do Censo 2022. Há busca por nome e listas por estado.
-- A página de [consulta](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/consulta/) da série de população por município e ano (2013 a 2026, sem 2022 e 2023), lendo o Parquet direto no navegador com comparação entre municípios, aviso das quebras metodológicas (2018 e 2024), tabela e exportação em CSV.
+- A página de [consulta](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/consulta/) da série de população por município e ano (2013 a 2026, sem 2022 e 2023), lendo o Parquet direto no navegador com comparação entre municípios, em até 12 painéis no mesmo link, aviso das quebras metodológicas (2018 e 2024), tabela e exportação em CSV e PNG.
 - No painel **Fonte e método**: link para a planilha `.ods` oficial do IBGE em `ftp.ibge.gov.br` de onde o número saiu, período de referência, data da coleta e SHA-256 do arquivo coletado, além do arquivo da DTB de onde vêm código, nome e UF.
 - Para buscadores: [sitemap](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/sitemap.xml) com as 5.599 páginas, link canônico, Open Graph e JSON-LD do tipo `Dataset` em cada uma, com fonte oficial, licença da base, período e município.
 - O Censo 2022 ficou guardado como partição fechada na Release [`ibge-censo-2022`](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/releases/tag/ibge-censo-2022). As próximas execuções leem a Release e só a conferem com a fonte; se a fonte mudar, o pipeline para.
@@ -31,6 +31,30 @@ Publicado inicialmente em 08/11/2026 pela execução manual [42442355751](https:
 Conferido no site publicado. O CI pediu ao site, em Python e Node, o Parquet da população, a página de Santos e o sitemap: endereço, gzip, `Range`, `HEAD`, sitemap e leitor bateram com o plano, e 30 links exatos sorteados por métrica devolveram o valor publicado. Depois, fora do CI, o sitemap trouxe exatamente as páginas esperadas pela lista de municípios, e o JSON-LD de Santos passou no validador do pipeline com os mesmos valores do Parquet ([`endereco_e_buscadores.json`](docs/medicoes/resultados/endereco_e_buscadores.json)). Em 07/11/2026, ainda no endereço anterior, Chrome 157, Firefox 159 e WebKit 27.2 receberam o Parquet de 225.932 bytes com 116.787 em gzip e o mesmo SHA-256 do build, `Range` voltou `206` com bytes crus, e o leitor em JavaScript leu as 5.571 linhas sem divergência da coleta; esse teste nos navegadores não foi refeito no endereço novo. O build do site tem 5.608 arquivos e 58,1 MB. A página de município tem mediana de 10,1 KB, 3,7 KB deles de JSON-LD; servida em gzip, 3,0 KB numa amostra de 25 páginas.
 
 A publicação semanal foi religada em 07/11/2026, aos domingos às 00:47 UTC. A primeira execução agendada, a [43688982146](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/43688982146), de 15/11/2026, coletou, publicou e conferiu sozinha. Ela começou às 07:13 UTC, 6 h 26 min depois da hora marcada: o horário do agendamento não é garantido, e nada no projeto depende dele.
+
+## Dados abertos
+
+Os arquivos que o site usa podem ser baixados e lidos de qualquer lugar. Estes caminhos são estáveis:
+
+| Arquivo | Conteúdo | Colunas |
+|---|---|---|
+| [`dados/ibge/populacao.parquet`](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao.parquet) | Um município por linha, com a estimativa mais recente e o Censo 2022 | `codigo`, `nome`, `uf`, `populacao_estimada`, `populacao_censo_2022` |
+| [`dados/ibge/populacao_por_ano.parquet`](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao_por_ano.parquet) | Um município e ano por linha, de 2013 a 2026, sem 2022 e 2023 | `codigo`, `ano`, `populacao`, `comparavel_desde` |
+| [`dados/ibge/populacao_por_ano.json`](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao_por_ano.json) | A ficha da série: endereço, coleta e SHA-256 do arquivo de cada ano, quebras e notas do IBGE | (JSON) |
+
+```python
+import pandas as pd
+
+serie = pd.read_parquet("https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao_por_ano.parquet")
+santos = serie[serie["codigo"] == "3548500"]
+```
+
+- **Não muda:** o caminho, o formato, e o nome, o tipo e o sentido de cada coluna. Se um dia precisar, a versão nova sai em outro caminho.
+- **Pode mudar:** colunas e anos novos, a ordem das linhas e os valores que o IBGE revisar. Leia as colunas pelo nome.
+- **Cuidado ao comparar anos:** linhas com `comparavel_desde` diferente estão em lados opostos de uma quebra de série. Valor nulo é ausência de estimativa, nunca zero.
+- **Fonte a citar:** IBGE, Estimativas de População e Censo Demográfico 2022.
+
+SIH, educação e PIB ainda não estão no site (`publicacao: {site: false}`), e os arquivos deles só entram nesta lista quando forem publicados. Tipos, política completa e disponibilidade: [Dados abertos e caminhos estáveis](docs/plano/arquitetura.md#dados-abertos-e-caminhos-estáveis).
 
 ## Como funciona
 

@@ -61,11 +61,11 @@ A divisão proposta (deploy e CI; SIH e catálogo; educação e IBGE) foi mantid
 
 ### F2. Construtor de dashboards
 
-**Primeira tela, em 18/11/2026, ligada em 23/12/2026:** a [página de consulta](arquitetura.md#página-de-consulta), com a população por município e ano como única consulta publicada, ligada pela chave `construtor: true` em `projeto.yaml` (removendo o gabarito do site sem a consulta, como decidido em 20/11/2026). Não feito: acrescentar painel pela tela (um link com vários painéis já abre, cada um com a sua interpretação e a sua recusa), os caminhos estáveis dos dados abertos, o teste em aparelho físico e no Safari do iOS.
+**Primeira tela, em 18/11/2026, ligada em 23/12/2026:** a [página de consulta](arquitetura.md#página-de-consulta), com a população por município e ano como única consulta publicada, ligada pela chave `construtor: true` em `projeto.yaml` (removendo o gabarito do site sem a consulta, como decidido em 20/11/2026). **Em 24/12/2026:** acrescentar e tirar painéis pela tela, nos limites da especificação (ver [Página de consulta](arquitetura.md#página-de-consulta)), e os [caminhos estáveis dos dados abertos](arquitetura.md#dados-abertos-e-caminhos-estáveis). Não feito: o teste em aparelho físico e no Safari do iOS.
 
 - Especificação na URL, exportação, **leitor em JavaScript sobre arquivos por UF**.
 - **Teste de igualdade entre leitor e motor no CI.** O motor só entra na v1 se uma função provar que precisa dele.
-- **Publicar os arquivos como dados abertos e documentar os caminhos estáveis**: já são públicos, então isso custa só documentação. Do SIH, só a superfície (decidido em 10/11/2026): um cruzamento a mais no construtor amplia a superfície e passa antes pelo teste de dedução e pelos dois motores.
+- **Publicar os arquivos como dados abertos e documentar os caminhos estáveis** (feito em 24/12/2026 para a população): três arquivos em `dados/ibge/`, com colunas, política de estabilidade e um teste que compara a documentação com o build. SIH, educação e PIB só entram na lista quando forem ligados. Do SIH, só a superfície (decidido em 10/11/2026): um cruzamento a mais no construtor amplia a superfície e passa antes pelo teste de dedução e pelos dois motores.
 - Teste em aparelho físico e Safari no iOS.
 
 ### F3. Busca em português

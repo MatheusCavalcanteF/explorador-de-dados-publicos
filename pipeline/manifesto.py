@@ -38,7 +38,8 @@ def resumo_ibge(coleta: dict) -> dict:
 def gravar(coleta_dir: Path, destino: Path) -> list[str]:
     """`destino` é a pasta do manifesto no git, ainda com o da execução anterior. Do que vai ao ar de cada base
     isolada (publicado.json, do build), a série por ano mantida no site leva junto o registro anterior dela:
-    é ele que descreve os arquivos que continuam no ar, e é com ele que a coleta seguinte compara."""
+    é ele que descreve os arquivos que continuam no ar, e é com ele que a coleta seguinte compara. Base que já foi ao
+    ar e que o catálogo deixou de publicar continua no registro, como fora do site."""
     coleta = json.loads((coleta_dir / "ibge.json").read_text(encoding="utf-8"))
     resumo = resumo_ibge(coleta)
     publicado = coleta_dir / isoladas.PUBLICADO
@@ -53,7 +54,10 @@ def gravar(coleta_dir: Path, destino: Path) -> list[str]:
     _gravar(destino / "ibge.json", resumo)
     gravados = ["ibge.json"]
     if publicado.exists():
-        _gravar(destino / isoladas.PUBLICADO, json.loads(publicado.read_text(encoding="utf-8")))
+        antes = destino / isoladas.PUBLICADO
+        if antes.exists():
+            registro["bases"] |= isoladas.fora_da_lista(json.loads(antes.read_text(encoding="utf-8")).get("bases") or {}, registro["bases"])
+        _gravar(antes, registro)
         gravados.append(isoladas.PUBLICADO)
     for nome in CONFERENCIAS:
         origem = coleta_dir / f"{nome}.json"

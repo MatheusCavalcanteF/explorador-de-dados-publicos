@@ -2,7 +2,8 @@
 # memória usa e se o contrato passa, antes de o catálogo mandar publicar (catalogo/pib.yaml, publicacao.site). Disparo
 # manual apenas, fora do Publicar. Não publica nada, não escreve no repositório e não depende da chave do catálogo.
 # O artefato é só o pib.json: fonte, SHA-256, cobertura e somas do Brasil por ano, sem valor por município. O Parquet
-# fica no runner. O SHA-256 dele sai no resumo, para comparar com o de uma coleta local.
+# fica no runner. O SHA-256 dele sai no resumo, para comparar com o de uma coleta local feita com o mesmo pyarrow, que
+# grava a própria versão no arquivo.
 name: PIB (medição)
 
 on:

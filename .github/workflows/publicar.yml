@@ -104,9 +104,12 @@ jobs:
 
       # A educação segue a mesma regra: só roda quando catalogo/educacao.yaml mandar publicar (publicacao.site); hoje
       # não manda, e os passos seguintes são pulados, inclusive os pedidos ao INEP. Quando rodar, a versão anterior é a
-      # que está no ar, em dados/educacao, baixada e conferida arquivo por arquivo (404 com o site respondendo é a
-      # primeira publicação; qualquer outra falha para). Ano que mudou passa pelo ataque conjunto com ela, e os outros
-      # são reaproveitados. Falha em qualquer passo para o job antes do site, e o site anterior continua no ar.
+      # que está no ar, em dados/educacao, baixada e conferida arquivo por arquivo. Ano que mudou passa pelo ataque
+      # conjunto com ela, e os outros são reaproveitados.
+      # É base isolada só na consulta e na coleta: INEP que não responde, certificado que não fecha ou contrato reprovado
+      # vão para build/coleta/reprovadas.json, os passos seguintes dela são pulados (segue=false), o passo que mantém as
+      # bases reprovadas busca a versão que está no ar, e a execução termina vermelha. Da versão no ar em diante, com a
+      # supressão e o teste de dedução, qualquer falha para o job antes do site, e o site anterior continua no ar.
       - name: O catálogo manda publicar a educação?
         id: educacao
         run: python -m pipeline.educacao_no_ar publicacao >> "$GITHUB_OUTPUT"
@@ -114,17 +117,20 @@ jobs:
       # O cache é o mesmo do INEP (medição): a chave sai do tamanho e do Last-Modified que a consulta traz de cada
       # arquivo, e a coleta confere o SHA-256 de cada cópia. Com a origem igual, nada é baixado.
       - name: "Educação: consulta ao INEP"
+        id: inep-consulta
         if: steps.educacao.outputs.publicar == 'true'
-        run: python -m pipeline.inep consultar --saida build/inep
+        run: |
+          python -m pipeline.inep consultar --saida build/inep --isolar build/coleta
+          python -m pipeline.educacao_no_ar segue --coleta build/coleta >> "$GITHUB_OUTPUT"
 
       - name: "Educação: chave do cache do INEP"
         id: inep-chave
-        if: steps.educacao.outputs.publicar == 'true'
+        if: steps.inep-consulta.outputs.segue == 'true'
         run: echo "chave=inep-v1-$(sha256sum build/inep/remoto.json | cut -c1-64)" >> "$GITHUB_OUTPUT"
 
       - name: "Educação: cache do INEP"
         id: inep-cache
-        if: steps.educacao.outputs.publicar == 'true'
+        if: steps.inep-consulta.outputs.segue == 'true'
         uses: actions/cache/restore@v6
         with:
           path: ~/inep-cache
@@ -132,30 +138,35 @@ jobs:
           restore-keys: inep-v1-
 
       - name: "Educação: coleta do INEP e contrato"
-        if: steps.educacao.outputs.publicar == 'true'
-        run: >
-          python -m pipeline.inep coletar --remoto build/inep/remoto.json --cache "$HOME/inep-cache"
-          --municipios build/coleta/ibge.json --saida build/inep --anterior manifesto/inep.json
+        id: inep-coleta
+        if: steps.inep-consulta.outputs.segue == 'true'
+        run: |
+          python -m pipeline.inep coletar --remoto build/inep/remoto.json --cache "$HOME/inep-cache" \
+            --municipios build/coleta/ibge.json --saida build/inep --anterior manifesto/inep.json --isolar build/coleta
+          python -m pipeline.educacao_no_ar segue --coleta build/coleta >> "$GITHUB_OUTPUT"
 
-      # Só quando a chave não estava no cache: com a origem igual, a entrada que existe já tem estes arquivos.
+      # Só quando a chave não estava no cache: com a origem igual, a entrada que existe já tem estes arquivos. E só com a
+      # coleta inteira: uma entrada pela metade, com a chave certa, seria restaurada como completa e nunca trocada.
       - name: "Educação: guardar o cache do INEP"
-        if: steps.educacao.outputs.publicar == 'true' && steps.inep-cache.outputs.cache-hit != 'true'
+        if: steps.inep-coleta.outputs.segue == 'true' && steps.inep-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ~/inep-cache
           key: ${{ steps.inep-chave.outputs.chave }}
 
+      # Um 404 com o site respondendo é a primeira publicação só se o manifesto não registrar versão nenhuma. Educação que já
+      # foi ao ar e saiu do site para o job aqui: sem os arquivos dela não há ataque conjunto.
       - name: "Educação: versão no ar (dados/educacao no site)"
-        if: steps.educacao.outputs.publicar == 'true'
-        run: python -m pipeline.educacao_no_ar consultar --destino build/educacao-no-ar
+        if: steps.inep-coleta.outputs.segue == 'true'
+        run: python -m pipeline.educacao_no_ar consultar --destino build/educacao-no-ar --manifesto manifesto/publicado.json
 
       # As mesmas do SIH: se ele rodou, já estão instaladas.
       - name: "Educação: dependências"
-        if: steps.educacao.outputs.publicar == 'true' && steps.sih.outputs.publicar != 'true'
+        if: steps.inep-coleta.outputs.segue == 'true' && steps.sih.outputs.publicar != 'true'
         run: pip install -r requirements-sih.txt
 
       - name: "Educação: tabelas, com a versão no ar"
-        if: steps.educacao.outputs.publicar == 'true'
+        if: steps.inep-coleta.outputs.segue == 'true'
         run: >
           python -m pipeline.educacao construir --cache "$HOME/inep-cache" --municipios build/coleta/ibge.json
           --saida build/educacao --no-ar build/educacao-no-ar --exigir-programacao-linear
@@ -170,7 +181,7 @@ jobs:
       # Grava build/coleta/publicado.json: o que foi ao ar de cada base isolada, com o SHA-256 de cada arquivo.
       # O manifesto o guarda, e a execução seguinte confere com ele a cópia do site.
       # A educação e o PIB só entram quando o catálogo de cada um manda, e o próprio comando recusa --educacao e --pib
-      # sem isso.
+      # sem isso. Se um deles reprovou, a pasta que a opção diz não é lida: vale a de build/mantidos, ou nenhuma.
       - name: Site
         env:
           PUBLICAR_EDUCACAO: ${{ steps.educacao.outputs.publicar }}

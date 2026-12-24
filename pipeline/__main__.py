@@ -8,7 +8,8 @@
     python -m pipeline diagnostico --saida build/diagnostico [--resumo arquivo.md] [--pular inep ...]
     python -m pipeline inep       --saida build/inep [--resumo arquivo.md]
     python -m pipeline manter     --coleta build/coleta --manifesto manifesto/publicado.json --destino build/mantidos
-                                  (das bases isoladas que reprovaram, a versão no site, conferida com o manifesto)
+                                  (das bases isoladas que reprovaram, a versão no site, conferida com o manifesto; o PIB e a
+                                  educação só entram nelas quando o catálogo de cada um manda publicar)
     python -m pipeline construir  --coleta build/coleta --saida build/site [--links manifesto/links.json] [--execucao ID]
                                   [--mantidos build/mantidos]  (grava build/coleta/publicado.json)
                                   [--sih-local PASTA]  (só local: SIH nas páginas sem mudar o catálogo; para no CI)

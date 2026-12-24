@@ -251,10 +251,11 @@ def test_sih_continua_fora_da_publicacao():
             texto = json.dumps(passo, ensure_ascii=False)
             if "pipeline sih " in texto or "pipeline no-ar" in texto:
                 assert passo.get("if") == "steps.sih.outputs.publicar == 'true'", passo.get("name")
-            # As mesmas dependências servem à educação, que só as instala quando o catálogo dela manda e o SIH não rodou.
+            # As mesmas dependências servem à educação, que só as instala quando a coleta do INEP passou, e ela só roda se o
+            # catálogo da educação mandar (test_educacao_no_ar.py), e quando o SIH não rodou.
             if "requirements-sih" in texto:
                 assert passo.get("if") in ("steps.sih.outputs.publicar == 'true'",
-                                           "steps.educacao.outputs.publicar == 'true' && steps.sih.outputs.publicar != 'true'"), passo.get("name")
+                                           "steps.inep-coleta.outputs.segue == 'true' && steps.sih.outputs.publicar != 'true'"), passo.get("name")
             assert "particoes" not in texto and "build/sih" not in texto.replace("--trabalho build/sih --saida build/sih-medicao", "")
 
 

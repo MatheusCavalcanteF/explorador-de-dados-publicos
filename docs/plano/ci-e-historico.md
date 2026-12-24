@@ -32,7 +32,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 
 ### Falha isolada por base
 
-**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície.
+**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB e a educação, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml` e `catalogo/educacao.yaml` mandarem publicar.
 
 - **A coleta segue sem a base.** Contrato reprovado (`ErroDeContrato`) ou fonte sem resposta (`ErroDeRede`) na série tiram só a série da coleta, e o motivo vai para `build/coleta/reprovadas.json`, que a coleta grava mesmo vazio e começa do zero a cada execução. Qualquer outro erro sobe e para o job.
 - **A base que reprovou fica com o que está no ar** (`python -m pipeline manter`, logo antes do site). Cada arquivo dela é baixado do site, com uma marca de consulta no endereço, e o SHA-256 e o tamanho são conferidos com `manifesto/publicado.json`, o registro da última publicação. Batendo todos, eles entram no site novo como estão, byte a byte, e o manifesto continua com o registro da série que descreve esses arquivos: é com ele que a coleta seguinte compara.
@@ -49,6 +49,14 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **Lista de municípios, estimativa e Censo:** continuam parando tudo, como no parágrafo acima.
 - **SIH: uma vez publicado, nunca é tratado como primeira publicação.** A consulta à versão no ar lê o `publicado.json`. Se ele diz que o SIH já foi ao ar e a cópia do site não confere ou não responde, só o SIH bloqueia, e o resto do site publica. Hoje, um `404` com o site respondendo é lido como primeira publicação, sem o ataque conjunto com a versão que esteve no ar; com a regra, isso só vale quando o manifesto não registra publicação anterior do SIH. Fica para o passo que leva o SIH ao site; não foi implementado agora.
 - **Série de população:** cópia que não confere com o manifesto sai do site, e o job fica vermelho, como já faz o mecanismo de 16/11/2026.
+
+**Educação, em 24/12/2026** (desligada; vale quando `catalogo/educacao.yaml` mandar publicar):
+
+- **Só o INEP é isolado.** INEP que não responde, certificado que não fecha e arquivo que não passa no contrato, na consulta ou na coleta (`--isolar`), vão para `reprovadas.json` com o id `inep_educacao`. O `Publicar` pula os passos seguintes dela, inclusive o que guarda o cache, que ficaria pela metade com a chave de um inteiro.
+- **Privacidade nunca é.** Supressão, teste de dedução, ataque conjunto, consulta à versão no ar e regra errada param tudo, e o site anterior continua no ar. `ErroDeVersoes`, do ataque conjunto, é um `ErroDeContrato`: por isso o isolamento fica em volta dos pedidos ao INEP, e não de um comando inteiro.
+- **A lista de arquivos é a da versão.** São o `educacao.json` e os Parquets que ele lista, e mudam com os anos e com as tabelas que passam no critério. `manter` baixa os que o manifesto registra, confere o SHA-256 de cada um e lê a cópia inteira como a página faria. A versão mantida é a mesma, byte a byte, e as páginas dizem a data em que ela foi coletada.
+- **A cópia que o catálogo de hoje não descreve sai do site:** outro `k`, critério, ressalva ou unidade, ou arquivo do INEP que o catálogo não lista mais. Um ano novo no catálogo não a tira: a página mostra os anos que ela tem.
+- **Uma vez publicada, nunca mais é a primeira publicação.** É a regra decidida para o SIH em 18/11/2026. Quem guardou a versão que saiu do site a compararia com a nova, então um `404` com registro no `publicado.json` para o job, em vez de publicar sem o ataque conjunto. O registro fica mesmo se a educação for desligada. A diferença para o SIH: aqui a trava para o `Publicar` inteiro, e o resto do site volta a sair com `publicacao: {site: false}`.
 
 ### Superfície pública do SIH
 
@@ -239,7 +247,24 @@ Os do microdados e do Ideb são os mesmos da coleta de 07/11/2026 em `fontes.jso
 - **Contrato de 2025:** 6,61 s para os quatro CSVs e os MD5.
 - **Consulta e coleta:** a consulta levou 7,7 s, com pico de 31 MB; a coleta, 532,2 s, com pico de 156 MB. O pico da máquina inteira foi de 1,37 GB.
 
+**Construção das tabelas no runner: a medir.** O `INEP (medição)` tem a opção `construir_tabelas`, desligada por padrão. Com ela, instala `requirements-sih.txt`, constrói as tabelas de todos os anos com os dois motores, como na primeira publicação, e registra o tempo e o pico de memória. Do que a construção grava, só o `educacao.json` vai para o artefato, sem nenhum Parquet.
+
 **Educação no `Publicar`, desligada.** Os passos estão em `publicar.yml`, no mesmo desenho dos do SIH: consulta ao INEP, cache, coleta, versão no ar (`pipeline/educacao_no_ar.py`), tabelas com `--no-ar` e site com `--educacao`. Enquanto `catalogo/educacao.yaml` tiver `publicacao: {site: false}`, todos são pulados, e `construir --educacao` é recusado. Quando ligada, o site também publica `dados/educacao/`, com o `educacao.json` e os Parquets, que a execução seguinte baixa e confere pelo SHA-256 antes do ataque conjunto. **Não medido:** esses passos nunca rodaram no runner, e o job tem limite de 30 minutos. Numa máquina local, as tabelas levam 5 minutos nas duas primeiras execuções, porque a primeira publicação não registra as regras e a segunda refaz os anos para conferir, e menos de 1 quando todos são reaproveitados.
+
+### PIB no runner
+
+Medido em 24/12/2026 com o workflow `PIB (medição)`, só disparo manual, no commit `7e5daaf` ([51553817348](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51553817348)). O job passou em 1 min 31 s, e 62 s deles são a coleta da lista de municípios.
+
+| Item | Medido |
+|---|---|
+| Máquina | `ubuntu-latest`: Linux 7.0.0-1024-azure, glibc 2.43, Python 3.14.11 |
+| Coleta e contrato | 17 s, com pico de memória de 248 MB |
+| Planilha do PIB | 20.696.280 bytes, `Last-Modified` de 23/12/2025 12:57:00 GMT, SHA-256 `8d75f54a02a99f3bb1147fcc89d0a3017b5f836b20ca8cc431773df5f0b94950` |
+| Contas Regionais | 470.338 bytes, `Last-Modified` de 17/11/2025 13:00:01 GMT, SHA-256 `8cf36207c435cf2d22d7fed7bf27694dc0bfe3255b561eae327cafc2c9f71c65` |
+| `pib.parquet` | 77.965 linhas, 4.661.201 bytes, SHA-256 `90f2014325d5c5b0f1bee31163e61ffdfcdd6030921d5ddf64084d68844239a3` |
+
+- **`ftp.ibge.gov.br` responde ao runner**, e os dois arquivos têm o mesmo SHA-256 da coleta local.
+- **O SHA-256 do `pib.parquet` muda com a versão do pyarrow**, que ele grava no próprio arquivo. A coleta local usou a 26.0.0, e o runner, a 26.0.1: trocando só esse texto no arquivo local, o SHA-256 fica igual ao do runner.
 
 ### Trava de queda
 

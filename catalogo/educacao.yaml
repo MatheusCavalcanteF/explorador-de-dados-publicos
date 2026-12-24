@@ -5,6 +5,8 @@ versao: 1
 
 # Enquanto site for false, nada da educação vai para o site nem roda no Publicar, como o SIH em catalogo.yaml: os passos
 # dela em publicar.yml são pulados, e `python -m pipeline construir --educacao` para com erro. Ligar é uma decisão à parte.
+# Ligada, a educação é base isolada (pipeline/isoladas.py) só na consulta e na coleta do INEP: se ele falhar, o resto do site é
+# publicado, e ela fica com a versão que está no ar. Falha de supressão, de dedução ou de regra para tudo.
 publicacao: { site: false }
 
 # Onde o site guarda o que publica da educação: educacao.json e os Parquets que ele lista, os mesmos das páginas. É dessa

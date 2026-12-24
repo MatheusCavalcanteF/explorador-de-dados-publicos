@@ -121,14 +121,15 @@ def test_regra_de_publicacao_mal_escrita_para_e_nao_vira_false(mudar, mensagem, 
     assert saida.out == "" and "::error title=Educação no ar::" in saida.err and mensagem in saida.err
 
 
-def test_so_precisa_da_biblioteca_padrao_do_yaml_e_da_rede():
+def test_so_precisa_do_que_requirements_txt_instala():
     importados = set()
     for no in ast.walk(ast.parse((RAIZ / "pipeline" / "educacao_no_ar.py").read_text(encoding="utf-8"))):
         if isinstance(no, ast.Import):
             importados |= {a.name.split(".")[0] for a in no.names}
         elif isinstance(no, ast.ImportFrom):
             importados |= {a.name for a in no.names} if no.level else {no.module.split(".")[0]}
-    assert importados - set(sys.stdlib_module_names) == {"yaml", "projeto", "rede"}
+    # site_educacao, que usa o pyarrow, só na conferência da cópia mantida; nada de numpy.
+    assert importados - set(sys.stdlib_module_names) == {"yaml", "isoladas", "projeto", "rede", "site_educacao"}
 
 
 # --- Consulta ao site -----------------------------------------------------------------------------------------
@@ -406,6 +407,7 @@ def test_volta_completa_com_as_tabelas_de_verdade(tmp_path, ligada, capsys):
 # --- O Publicar -----------------------------------------------------------------------------------------------
 
 LIGADA = "steps.educacao.outputs.publicar == 'true'"
+CONSULTOU, COLETOU = "steps.inep-consulta.outputs.segue == 'true'", "steps.inep-coleta.outputs.segue == 'true'"
 
 
 @pytest.fixture(scope="module")
@@ -427,16 +429,18 @@ def test_passos_da_educacao_na_ordem_e_so_quando_o_catalogo_manda(passos):
     ordem = [posicao(passos, t) for t in ("pipeline coletar", "pipeline sih ", "pipeline.educacao_no_ar publicacao", "pipeline.inep consultar",
                                           "sha256sum build/inep/remoto.json", "actions/cache/restore@", "pipeline.inep coletar", "actions/cache/save@",
                                           "pipeline.educacao_no_ar consultar")]
-    dependencias = next(i for i, p in enumerate(passos) if "requirements-sih" in p.get("run", "") and "educacao" in p["if"])
+    dependencias = next(i for i, p in enumerate(passos) if "requirements-sih" in p.get("run", "") and p["name"].startswith("Educação"))
     ordem += [dependencias, posicao(passos, "pipeline.educacao construir"), posicao(passos, "pipeline manter"), posicao(passos, "pipeline construir")]
     assert ordem == sorted(ordem)
     # Tudo entre a decisão e a manutenção das bases é da educação, com a condição, e nenhuma falha é engolida.
     da_educacao = passos[decide + 1:posicao(passos, "pipeline manter")]
     assert len(da_educacao) == 8
-    extras = {"actions/cache/save@": "steps.inep-cache.outputs.cache-hit != 'true'", "requirements-sih": "steps.sih.outputs.publicar != 'true'"}
+    # A consulta depende da decisão, e cada passo seguinte, de a consulta e a coleta não terem reprovado: a condição de um passo
+    # pulado é vazia, então desligar a educação pula todos. O cache só é guardado com a coleta inteira.
+    condicoes = [LIGADA, CONSULTOU, CONSULTOU, CONSULTOU, f"{COLETOU} && steps.inep-cache.outputs.cache-hit != 'true'", COLETOU,
+                 f"{COLETOU} && steps.sih.outputs.publicar != 'true'", COLETOU]
+    assert [p["if"] for p in da_educacao] == condicoes
     for passo in da_educacao:
-        extra = [c for t, c in extras.items() if t in passo.get("run", "") + passo.get("uses", "")]
-        assert passo["if"] == " && ".join([LIGADA, *extra]), passo["name"]
         assert "continue-on-error" not in passo
     # Fora deles, só a decisão e o site falam de educação ou do INEP.
     for passo in passos:
@@ -445,11 +449,14 @@ def test_passos_da_educacao_na_ordem_e_so_quando_o_catalogo_manda(passos):
 
 
 def test_comandos_e_cache_da_educacao_no_publicar(passos):
-    comando = lambda trecho: " ".join(passos[posicao(passos, trecho)]["run"].split())
+    comando = lambda trecho: " ".join(passos[posicao(passos, trecho)]["run"].replace("\\\n", " ").split())
+    segue = ' python -m pipeline.educacao_no_ar segue --coleta build/coleta >> "$GITHUB_OUTPUT"'
+    assert comando("pipeline.inep consultar") == "python -m pipeline.inep consultar --saida build/inep --isolar build/coleta" + segue
     assert comando("pipeline.inep coletar") == (
         'python -m pipeline.inep coletar --remoto build/inep/remoto.json --cache "$HOME/inep-cache" '
-        "--municipios build/coleta/ibge.json --saida build/inep --anterior manifesto/inep.json")
-    assert comando("pipeline.educacao_no_ar consultar") == "python -m pipeline.educacao_no_ar consultar --destino build/educacao-no-ar"
+        "--municipios build/coleta/ibge.json --saida build/inep --anterior manifesto/inep.json --isolar build/coleta" + segue)
+    assert comando("pipeline.educacao_no_ar consultar") == (
+        "python -m pipeline.educacao_no_ar consultar --destino build/educacao-no-ar --manifesto manifesto/publicado.json")
     assert comando("pipeline.educacao construir") == (
         'python -m pipeline.educacao construir --cache "$HOME/inep-cache" --municipios build/coleta/ibge.json '
         "--saida build/educacao --no-ar build/educacao-no-ar --exigir-programacao-linear")

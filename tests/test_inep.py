@@ -375,6 +375,46 @@ def test_zip_do_ideb_confere_md5_e_planilha_interna(tmp_path):
         inep.conferir_ideb(tmp_path / "ruim.zip", "ensino_medio", IDEB, MUNICIPIOS)
 
 
+def estragar(arquivo, trecho, posicao=0, por=b"\xff"):
+    """Troca bytes no meio de um .zip pronto, a partir de um trecho dele: o índice do .zip continua abrindo."""
+    dados = bytearray(arquivo.read_bytes())
+    inicio = dados.index(trecho) + posicao
+    dados[inicio:inicio + len(por)] = por
+    arquivo.write_bytes(bytes(dados))
+    return arquivo
+
+
+def test_zip_estragado_por_dentro_e_falha_da_fonte(tmp_path):
+    """No Publicar, só ErroDeContrato e ErroDeRede deixam o resto do site sair: o que o zipfile e o csv levantam vira um deles."""
+    md5_do_censo, md5_do_ideb = b"md5_microdados_ed_basica_2024.txt", b"md5_divulgacao_ensino_medio_municipios_2025.txt"
+    # O conteúdo do MD5, que tem CRC, e o nome no cabeçalho, marcado como UTF-8 sem ser.
+    ruim = estragar(censo_zip(tmp_path / "a.zip", 2024, armazenar=True), md5_do_censo, len(md5_do_censo) + 3)
+    with pytest.raises(ErroDeContrato, match="md5_microdados_ed_basica_2024.txt corrompido dentro do .zip"):
+        inep.conferir_censo(ruim, 2024, CENSO, MUNICIPIOS)
+    ruim = estragar(ideb_zip(tmp_path / "b.zip", "ensino_medio", armazenar=True), md5_do_ideb, len(md5_do_ideb) + 3)
+    with pytest.raises(ErroDeContrato, match="md5_divulgacao_ensino_medio_municipios_2025.txt corrompido dentro do .zip"):
+        inep.conferir_ideb(ruim, "ensino_medio", IDEB, MUNICIPIOS)
+    # Aspas que não fecham: o leitor de CSV junta o resto do arquivo num campo, até passar do limite dele.
+    linhas = [escola(2024, "1", "1100015", NO_ENTIDADE='"' + "x" * 140_000)]
+    with pytest.raises(ErroDeContrato, match="microdados_ed_basica_2024.csv corrompido dentro do .zip .field larger than field limit"):
+        inep.conferir_censo(censo_zip(tmp_path / "c.zip", 2024, linhas), 2024, CENSO, MUNICIPIOS)
+
+
+@pytest.mark.parametrize("de, para, erro", [
+    (b"</sheetData>", b"</sheetXata>", "ParseError"),
+    (b"<v>4.1</v>", b"<v>4,1</v>", "ValueError"),
+])
+def test_planilha_que_nao_se_le_e_falha_da_fonte(tmp_path, de, para, erro):
+    arquivo, saida = ideb_xlsx(tmp_path / "a.xlsx"), tmp_path / "ruim.xlsx"
+    with zipfile.ZipFile(arquivo) as z, zipfile.ZipFile(saida, "w") as novo:
+        folha = next(n for n in z.namelist() if n.endswith("sheet1.xml"))
+        assert de in z.read(folha)
+        for nome in z.namelist():
+            novo.writestr(nome, z.read(nome).replace(de, para, 1) if nome == folha else z.read(nome))
+    with pytest.raises(ErroDeContrato, match=f"ruim.xlsx: a planilha não pôde ser lida .{erro}"):
+        inep.conferir_ideb(saida, "x", IDEB, MUNICIPIOS)
+
+
 def test_codigo_do_municipio_como_texto_tambem_vale(tmp_path):
     dados = [["RO", "1100015", "Município A", "Estadual", 4.1, 4.5, 4.6, 5.0, 5.2, 4.7]]
     assert inep.conferir_ideb(ideb_xlsx(tmp_path / "a.xlsx", dados), "x", IDEB, MUNICIPIOS)["municipios"] == 1

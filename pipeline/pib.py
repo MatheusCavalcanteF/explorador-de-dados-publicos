@@ -40,7 +40,6 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
-import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -50,7 +49,7 @@ import yaml
 
 from . import dtb, ibge_ftp, isoladas, rede, xlsx
 from .contrato import ErroDeContrato
-from .inep import _Problemas
+from .inep import ILEGIVEL, _Problemas
 
 CATALOGO = Path(__file__).resolve().parent.parent / "catalogo" / "pib.yaml"
 HOST = "https://ftp.ibge.gov.br/"
@@ -62,8 +61,6 @@ UNIDADES = (("_mil_reais", "R$ mil", "(R$ 1.000)"), ("_reais", "R$", "(R$ 1,00)"
 PASTA_NO_SITE = re.compile(r"dados/[a-z0-9_-]+")
 MAX_XML = 400_000_000        # a folha de 2010 a 2023 tem 134 MB
 ONDE = "PIB dos Municípios"
-# O que um .zip estragado levanta, no conteúdo ou no cabeçalho de um arquivo: é falha da fonte, e vira ErroDeContrato.
-ILEGIVEL = (zipfile.BadZipFile, zlib.error, EOFError, UnicodeDecodeError, NotImplementedError)
 
 
 class ErroDeRegras(ValueError):

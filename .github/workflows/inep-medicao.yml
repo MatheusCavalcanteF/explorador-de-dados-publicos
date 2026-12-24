@@ -1,6 +1,10 @@
 # INEP no runner, só para medir a coleta da F1c pela rota 1 (HTTPS, com o intermediário da RNP versionado e nova
 # tentativa depois do reset do primeiro contato): tempo, tamanho, memória e acertos do cache. Disparo manual apenas,
-# fora do Publicar. Sem tabelas, supressão nem site; nada vai para Releases.
+# fora do Publicar. Sem site; nada vai para Releases.
+# Com `construir_tabelas`, mede também a construção das tabelas: os anos do Censo Escolar e o Ideb, com a supressão e o
+# teste de dedução pelos dois motores, como na primeira publicação. É o passo mais longo que o Publicar ganha quando a
+# educação for ligada. As tabelas ficam no runner: do que ela grava, só o educacao.json, com metadados, contagens de
+# células e o resultado dos testes, vai para o artefato.
 #
 # O cache do Actions guarda os arquivos que o runner baixou e conferiu, para a execução seguinte baixar só o que
 # mudou na origem. A chave sai de build/inep/remoto.json, que tem caminho, tamanho e Last-Modified de cada arquivo,
@@ -17,6 +21,10 @@ on:
     inputs:
       sem_cache:
         description: "Ignorar o cache e baixar tudo de novo"
+        type: boolean
+        default: false
+      construir_tabelas:
+        description: "Medir também a construção das tabelas (instala requirements-sih.txt)"
         type: boolean
         default: false
 
@@ -54,7 +62,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      # Só requirements.txt: a coleta do INEP não usa as dependências do SIH.
+      # Só requirements.txt: a coleta do INEP não usa as dependências do SIH. As tabelas usam, e as instalam no passo delas.
       - name: Instalar dependências
         run: pip install -r requirements.txt
 
@@ -99,6 +107,19 @@ jobs:
           path: ~/inep-cache
           key: ${{ steps.chave.outputs.chave }}
 
+      # Depois do cache: se as tabelas falharem, o que foi baixado já está guardado.
+      - name: "Educação: dependências"
+        if: ${{ inputs.construir_tabelas }}
+        run: pip install -r requirements-sih.txt
+
+      - name: "Educação: tabelas"
+        if: ${{ inputs.construir_tabelas }}
+        run: |
+          medir=(); if [ -x /usr/bin/time ]; then medir=(/usr/bin/time -v -o build/inep-medicao/tabelas_time.txt); fi
+          "${medir[@]}" python -m pipeline.educacao construir --cache "$HOME/inep-cache" --municipios build/coleta/ibge.json \
+            --saida build/educacao --exigir-programacao-linear
+          cp build/educacao/educacao.json build/inep-medicao/educacao.json
+
       - name: Resumo
         if: always()
         env:
@@ -106,6 +127,7 @@ jobs:
           ACERTO: ${{ steps.restaurar.outputs.cache-hit }}
           CHAVE_ACHADA: ${{ steps.restaurar.outputs.cache-matched-key }}
           SEM_CACHE: ${{ inputs.sem_cache }}
+          TABELAS: ${{ inputs.construir_tabelas }}
         run: |
           python - <<'PY'
           import json, os, re, time
@@ -139,6 +161,12 @@ jobs:
                                "cache": coleta.get("cache"), "avisos": coleta.get("avisos")},
                     "pico_memoria_maquina_mb": round(max(memoria, default=0) / 1024),
                     "total_s": int(time.time()) - int(ler("inicio.txt").strip() or time.time())}
+          if os.environ["TABELAS"] == "true":
+              # Sem educacao.json, a construção não terminou: publicavel sai null, e o passo dela está vermelho.
+              educacao = json.loads(ler("educacao.json") or "{}")
+              resumo["tabelas"] = {"s": segundos("tabelas_time.txt"), "pico_rss_mb": maximo_rss("tabelas_time.txt"),
+                                   "publicavel": educacao.get("publicavel"), "arquivos": len(educacao.get("arquivos", {})),
+                                   "bytes": sum(a["bytes"] for a in educacao.get("arquivos", {}).values())}
           (pasta / "resumo.json").write_text(json.dumps(resumo, ensure_ascii=False, indent=1), encoding="utf-8")
           linhas = ["### INEP (medição)", "", "| Item | Valor |", "|---|---|"]
           linhas += [f"| {k} | {json.dumps(v, ensure_ascii=False)} |" for k, v in resumo.items()]
@@ -153,7 +181,8 @@ jobs:
               arquivo.write(texto)
           PY
 
-      # Só os JSON e textos de medição desta pasta; os arquivos do INEP estão em ~/inep-cache, fora dela.
+      # Só os JSON e textos de medição desta pasta. Os arquivos do INEP estão em ~/inep-cache, e os Parquets das tabelas, em
+      # build/educacao, os dois fora dela.
       - uses: actions/upload-artifact@v7
         if: always()
         with:

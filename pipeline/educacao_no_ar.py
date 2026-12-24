@@ -1,19 +1,24 @@
-"""A educação no site publicado: se o catálogo manda publicar, e a versão que está no ar.
+"""A educação no site publicado: se o catálogo manda publicar, a versão que está no ar e o que ela é como base isolada.
 
     python -m pipeline.educacao_no_ar publicacao
         publicar=true ou publicar=false, por publicacao.site de catalogo/educacao.yaml. A saída vai para $GITHUB_OUTPUT, e
         por isso os erros saem em stderr.
 
-    python -m pipeline.educacao_no_ar consultar --destino build/educacao-no-ar
+    python -m pipeline.educacao_no_ar segue --coleta build/coleta
+        segue=true ou segue=false, também para $GITHUB_OUTPUT: false se a consulta ou a coleta do INEP reprovou nesta execução
+        (reprovadas.json). Os passos seguintes da educação são pulados, e ela fica com a versão que está no site.
+
+    python -m pipeline.educacao_no_ar consultar --destino build/educacao-no-ar [--manifesto manifesto/publicado.json]
         Baixa do site o educacao.json e os Parquets que ele lista, confere o tamanho e o SHA-256 de cada um e grava tudo em
         PASTA, com estado.json. É a pasta que `python -m pipeline.educacao construir --no-ar` recebe.
 
 "Não existe" e "não consegui consultar" são diferentes. Só um 404 em educacao.json com o site respondendo é a primeira
-publicação; qualquer outra falha para com erro, porque seguir sem a versão no ar trocaria o que está publicado sem o ataque
-conjunto (educacao_versoes). Uma consulta que falha não deixa pasta nenhuma, nem a de antes: o que há em PASTA é sempre de
-uma consulta que terminou.
+publicação, e só se o manifesto não registrar versão nenhuma: a educação que já foi ao ar e saiu do site continua nas mãos de
+quem a guardou. Qualquer outra falha para com erro, porque seguir sem a versão anterior trocaria o que está publicado sem o
+ataque conjunto (educacao_versoes). Uma consulta que falha não deixa pasta nenhuma, nem a de antes: o que há em PASTA é sempre
+de uma consulta que terminou.
 
-Só precisa de requirements.txt: o Publicar roda os dois comandos antes de instalar as dependências da educação.
+Só precisa de requirements.txt: o Publicar roda os três comandos antes de instalar as dependências da educação.
 """
 from __future__ import annotations
 
@@ -27,9 +32,10 @@ from pathlib import Path
 
 import yaml
 
-from . import projeto, rede
+from . import isoladas, projeto, rede
 
 CATALOGO = Path(__file__).resolve().parent.parent / "catalogo" / "educacao.yaml"
+BASE = "inep_educacao"                                      # o id da base, em reprovadas.json e no manifesto
 RESUMO = "educacao.json"
 ESTADO = "estado.json"
 PASTA = re.compile(r"dados/[a-z0-9_-]+")
@@ -81,6 +87,51 @@ def pasta_no_site(regras: dict) -> str:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Base isolada
+
+
+def arquivos_da_versao(raiz: Path, pasta: str) -> list[str]:
+    """Os arquivos da educação em `raiz`, uma pasta com a estrutura do site: educacao.json e os Parquets que ele lista, ou nenhum,
+    se ela não está lá. ErroNoAr se há na pasta dela arquivo a mais ou a menos."""
+    base = Path(raiz) / pasta
+    no_disco = {p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file()} if base.is_dir() else set()
+    if not no_disco:
+        return []
+    if RESUMO not in no_disco:
+        raise ErroNoAr(f"{base}: há arquivos da educação, mas falta {RESUMO}")
+    nomes = [RESUMO, *_declarados((base / RESUMO).read_bytes(), f"{base / RESUMO}")[1]]
+    if no_disco != set(nomes):
+        raise ErroNoAr(f"{base}: os arquivos não são os que {RESUMO} lista (a mais: {sorted(no_disco - set(nomes))}; faltam: "
+                       f"{sorted(set(nomes) - no_disco)})")
+    return [f"{pasta}/{nome}" for nome in nomes]
+
+
+def isolada(regras: dict) -> dict[str, dict]:
+    """A educação como base isolada (isoladas.bases), ou nada, enquanto o catálogo não mandar publicar."""
+    if not publicar_no_site(regras):
+        return {}
+    pasta = pasta_no_site(regras)
+
+    def reconhecer(caminho: str) -> bool:
+        nome = caminho.removeprefix(f"{pasta}/")
+        return nome != caminho and (nome == RESUMO or PARQUET.fullmatch(nome) is not None)
+
+    def conferir(copia: Path) -> str | None:
+        """O que impede a página de ser desenhada com a versão que está no site: arquivo que falta ou que as regras de hoje já
+        não descrevem."""
+        from . import site_educacao
+        try:
+            arquivos_da_versao(copia, pasta)
+            site_educacao.conferir_mantida(copia / pasta)
+        except (ErroNoAr, site_educacao.ErroEducacao) as erro:
+            return str(erro)
+        return None
+
+    return {BASE: {"rotulo": "Educação", "listar": lambda raiz: arquivos_da_versao(raiz, pasta), "reconhecer": reconhecer,
+                   "conferir": conferir}}
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Consulta ao site
 
 
@@ -117,8 +168,18 @@ def _descartar(destino: Path, novo: Path) -> None:
         shutil.rmtree(novo)
 
 
-def consultar(destino: Path, regras: dict, pedir=rede.pedir, site: str | None = None, agora: datetime | None = None) -> dict:
-    """Baixa a versão no ar para `destino` e devolve o que gravou em estado.json. ErroNoAr se não der para saber qual é."""
+def _registrada(manifesto: Path) -> dict | None:
+    """A última versão da educação que foi ao ar, pelo manifesto/publicado.json, ainda que já tenha saído do site."""
+    try:
+        return isoladas.ja_publicada(json.loads(Path(manifesto).read_text(encoding="utf-8"))["bases"].get(BASE))
+    except (OSError, ValueError, KeyError, AttributeError, TypeError) as erro:
+        raise ErroNoAr(f"{manifesto}: não deu para saber se a educação já foi publicada ({type(erro).__name__}: {erro})") from None
+
+
+def consultar(destino: Path, regras: dict, pedir=rede.pedir, site: str | None = None, agora: datetime | None = None,
+              manifesto: Path | None = None) -> dict:
+    """Baixa a versão no ar para `destino` e devolve o que gravou em estado.json. ErroNoAr se não der para saber qual é, ou se
+    não há nenhuma no site e o `manifesto` registra que já houve."""
     destino, instante = Path(destino).resolve(), agora or datetime.now(timezone.utc)
     site = (site or projeto.SITE).rstrip("/") + "/"
     base = f"{site}{pasta_no_site(regras)}/"
@@ -145,6 +206,12 @@ def consultar(destino: Path, regras: dict, pedir=rede.pedir, site: str | None = 
             if raiz.status != 200:
                 raise ErroNoAr(f"Não consegui consultar a versão no ar da educação: HTTP 404 em {base + RESUMO}, e o site respondeu "
                                f"HTTP {raiz.status}")
+            if anterior := _registrada(manifesto) if manifesto is not None else None:
+                raise ErroNoAr(
+                    f"{base + RESUMO} respondeu 404, mas {Path(manifesto).name} registra uma versão da educação que já foi ao ar (execução "
+                    f"{anterior['execucao']}, coleta de {anterior['coletado_em']}). Não é a primeira publicação: quem guardou aquela versão "
+                    "a compararia com a nova, e o ataque conjunto precisa dos arquivos dela. Enquanto isso não se resolve, publicacao: "
+                    "{site: false} em catalogo/educacao.yaml deixa o resto do site sair")
             estado["motivo"] = "primeira publicação"
         elif resumo.status != 200:
             raise ErroNoAr(f"Não consegui consultar a versão no ar da educação: HTTP {resumo.status} em {base + RESUMO}")
@@ -209,17 +276,22 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline.educacao_no_ar")
     sub = parser.add_subparsers(dest="comando", required=True)
     sub.add_parser("publicacao")
-    sub.add_parser("consultar").add_argument("--destino", type=Path, required=True)
+    sub.add_parser("segue").add_argument("--coleta", type=Path, required=True)
+    p = sub.add_parser("consultar")
+    p.add_argument("--destino", type=Path, required=True)
+    p.add_argument("--manifesto", type=Path, help="manifesto/publicado.json: se ele registra a educação, um 404 não é a primeira publicação")
     args = parser.parse_args(argv)
     try:
         regras = carregar_regras()
         if args.comando == "publicacao":
             print(f"publicar={'true' if publicar_no_site(regras) else 'false'}")
+        elif args.comando == "segue":
+            print(f"segue={'true' if publicar_no_site(regras) and not isoladas.reprovou(BASE, args.coleta) else 'false'}")
         else:
-            estado = consultar(args.destino, regras)
+            estado = consultar(args.destino, regras, manifesto=args.manifesto)
             print("Educação no ar: " + (f"{len(estado['arquivos'])} arquivos, anos {', '.join(map(str, estado['anos']))}"
                                         if estado["existe"] else f"nenhuma versão; {estado['motivo']}"))
-    except ErroNoAr as erro:
+    except (ErroNoAr, isoladas.ErroDeIsolamento) as erro:
         print(f"::error title=Educação no ar::{erro}", file=sys.stderr)
         return 1
     return 0

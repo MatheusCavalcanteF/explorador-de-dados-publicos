@@ -1,8 +1,9 @@
 """Falha isolada por base: uma base que reprova não para o site inteiro.
 
-Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). O PIB, que tem catálogo próprio
-(catalogo/pib.yaml), entra na lista só quando ele manda publicar. Quando uma base reprova no contrato, ou a fonte
-dela não responde, a execução segue sem ela:
+Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). O PIB e a educação, que têm catálogo
+próprio (catalogo/pib.yaml e educacao.yaml), entram na lista só quando ele manda publicar. Os arquivos da educação mudam de
+uma versão para outra, com os anos e as tabelas que passam no critério: a lista dela sai da própria versão. Quando uma base
+reprova no contrato, ou a fonte dela não responde, a execução segue sem ela:
 
 1. a etapa que a coleta grava o motivo em `reprovadas.json`, na pasta da coleta (`registrar`);
 2. `manter` baixa do site no ar os arquivos dela e confere o SHA-256 de cada um com o manifesto da última
@@ -14,8 +15,11 @@ dela não responde, a execução segue sem ela:
    cada base, com o SHA-256 de cada arquivo. Esse registro é o `manifesto/publicado.json` seguinte;
 4. o último passo do `Publicar` (`exigir`) deixa a execução vermelha, dizendo o que reprovou e o que foi ao ar.
 
-Só falha de fonte é isolada: `ErroDeContrato` e `ErroDeRede`. Qualquer outro erro é do próprio build e continua
-parando tudo, como a falha dos testes sem rede, o site acima do limite de tamanho, ou um estado que estas
+Só falha de fonte é isolada: `ErroDeContrato` e `ErroDeRede`, e no INEP também o certificado que não fecha. Na educação, só
+durante os pedidos ao INEP e a leitura do que veio deles (inep.py): supressão, teste de dedução e comparação com a versão no
+ar nunca passam por aqui, e `ErroDeVersoes`, que é um `ErroDeContrato`, para tudo como os outros. Uma base que sai do site
+leva o registro da última versão publicada: para a educação, é ele que impede a volta de parecer uma primeira publicação,
+sem o ataque conjunto (educacao_no_ar.consultar). Qualquer outro erro é do próprio build e continua parando tudo, como a falha dos testes sem rede, o site acima do limite de tamanho, ou um estado que estas
 funções não esperam (`ErroDeIsolamento`).
 
 A lista de municípios, a estimativa e o Censo não são isolados: todas as páginas saem deles, e a série por
@@ -53,17 +57,21 @@ def _gravar(caminho: Path, valor) -> None:
 
 
 def bases(catalogo: dict) -> dict[str, dict]:
-    """As bases isoladas: {id: {rotulo, arquivos}}. As do catálogo e o PIB, quando o catálogo dele manda publicar.
-    `conferir`, se houver, diz o que há de errado na cópia mantida, numa pasta com os arquivos dela, ou None."""
-    from . import pib       # aqui, porque a coleta do PIB registra a própria reprovação por este módulo
-    return (catalogo.get("isoladas") or {}) | pib.isolada(pib.carregar_regras())
+    """As bases isoladas: {id: {rotulo, arquivos}}. As do catálogo, e o PIB e a educação, quando o catálogo de cada um manda
+    publicar. `conferir`, se houver, diz o que há de errado na cópia mantida, numa pasta com os arquivos dela, ou None.
+
+    No lugar de `arquivos`, a base em que eles mudam de uma versão para outra tem `listar`, que dá os da versão numa pasta com
+    a estrutura do site, e `reconhecer`, que diz se um caminho pode ser dela."""
+    from . import educacao_no_ar, pib       # aqui, porque as coletas registram a própria reprovação por este módulo
+    return ((catalogo.get("isoladas") or {}) | pib.isolada(pib.carregar_regras())
+            | educacao_no_ar.isolada(educacao_no_ar.carregar_regras()))
 
 
-def tentar(funcao):
+def tentar(funcao, falhas: tuple = FALHAS_DE_FONTE):
     """Roda `funcao`. Falha de fonte volta como (None, reprovação); qualquer outro erro sobe."""
     try:
         return funcao(), None
-    except FALHAS_DE_FONTE as erro:
+    except falhas as erro:
         return None, {"erro": type(erro).__name__, "motivo": str(erro)}
 
 
@@ -97,6 +105,26 @@ def ler_reprovadas(pasta: Path, catalogo: dict, exigir: bool = False) -> dict:
     return reprovadas
 
 
+def reprovou(base: str, pasta: Path) -> bool:
+    """Se a base já reprovou nesta execução. Sem reprovadas.json não dá para saber, e é erro."""
+    caminho = Path(pasta) / REPROVADAS
+    if not caminho.exists():
+        raise ErroDeIsolamento(f"{caminho} não existe: a coleta não registrou as bases que reprovaram")
+    return base in _ler(caminho)
+
+
+def ja_publicada(item: dict | None) -> dict | None:
+    """Do registro de uma base no manifesto, a última versão que foi ao ar, ainda que ela já tenha saído do site."""
+    return _ultima_publicada(item) or (item or {}).get("ultima_publicada")
+
+
+def fora_da_lista(anteriores: dict[str, dict], registro: dict[str, dict]) -> dict[str, dict]:
+    """O que o manifesto guarda das bases que já foram ao ar e que o catálogo deixou de publicar. Sem isto, desligar uma base e
+    ligar de novo apagaria a lembrança de que ela já foi publicada."""
+    return {base: {"rotulo": item.get("rotulo"), **_fora("o catálogo não a publica mais", ja_publicada(item)), "reprovada": None}
+            for base, item in anteriores.items() if base not in registro and ja_publicada(item)}
+
+
 def _ultima_publicada(item: dict | None) -> dict | None:
     """Do registro de uma base no manifesto, a versão que está no site, ou None se ela não está lá."""
     if not item or item.get("situacao") not in ("publicada", "mantida") or not item.get("arquivos"):
@@ -115,11 +143,19 @@ def _manter_base(base: str, regra: dict, anterior: dict | None, destino: Path, p
         porque = ("o manifesto da última publicação não tem versão desta base no site"
                   + (" (ela já tinha saído do site)" if anterior_fora else ""))
         return _fora(porque, anterior_fora)
-    if sorted(publicada["arquivos"]) != sorted(regra["arquivos"]):
-        return _fora(f"os arquivos que o manifesto registra ({sorted(publicada['arquivos'])}) não são os que o catálogo "
-                     f"lista hoje ({sorted(regra['arquivos'])})", publicada)
+    if "listar" in regra:
+        # Os arquivos são os da versão que foi ao ar. Só a pasta e os nomes que a base usa viram caminho no disco.
+        caminhos = list(publicada["arquivos"])
+        estranhos = sorted(c for c in caminhos if not regra["reconhecer"](c))
+        if estranhos:
+            return _fora(f"o manifesto registra arquivos que não são os que ela põe no site hoje ({estranhos})", publicada)
+    else:
+        caminhos = regra["arquivos"]
+        if sorted(publicada["arquivos"]) != sorted(caminhos):
+            return _fora(f"os arquivos que o manifesto registra ({sorted(publicada['arquivos'])}) não são os que o catálogo "
+                         f"lista hoje ({sorted(caminhos)})", publicada)
     baixados = {}
-    for caminho in regra["arquivos"]:
+    for caminho in caminhos:
         esperado, url = publicada["arquivos"][caminho], site + caminho
         try:
             r = pedir(url + marca, descomprimir=False)
@@ -185,14 +221,14 @@ def _arquivos_mantidos(mantidos: Path, item: dict) -> dict[str, bytes]:
     return lidos
 
 
-def foi_mantida(base: str, mantidos: Path | None) -> bool:
-    """Se a base que reprovou tem, em `mantidos`, a versão que está no site, para as páginas saírem dela. Sem a pasta
-    (build local), ou com a base fora do site, não. Arquivo que mudou desde `manter` é ErroDeIsolamento."""
+def mantida(base: str, mantidos: Path | None) -> dict | None:
+    """O registro da versão que está no site de uma base que reprovou, se ela está em `mantidos`, para as páginas saírem dela.
+    Sem a pasta (build local), ou com a base fora do site, None. Arquivo que mudou desde `manter` é ErroDeIsolamento."""
     item = _ler_mantidas(mantidos).get(base) if mantidos is not None else None
     if item is None or item["situacao"] != "mantida":
-        return False
+        return None
     _arquivos_mantidos(mantidos, item)
-    return True
+    return item
 
 
 def aplicar(saida: Path, catalogo: dict, coletado_em: str, execucao: str, reprovadas: dict,
@@ -212,7 +248,7 @@ def aplicar(saida: Path, catalogo: dict, coletado_em: str, execucao: str, reprov
             raise ErroDeIsolamento(f"{Path(mantidos) / MANTIDAS} trata de {sorted(mantidas)}, mas reprovaram {sorted(reprovadas)}")
     registro = {}
     for base, regra in bases(catalogo).items():
-        arquivos = regra["arquivos"]
+        arquivos = regra["listar"](saida) if "listar" in regra else regra["arquivos"]
         presentes = [a for a in arquivos if (saida / a).exists()]
         if base in reprovadas:
             if presentes:

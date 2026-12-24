@@ -3,7 +3,8 @@
 
 - `--educacao-local`, num build local: não muda o catálogo, não publica os Parquets e recusa rodar no CI;
 - `--educacao`, para publicar: só com `publicacao: {site: true}` em catalogo/educacao.yaml. Também copia para o site o
-  educacao.json e os Parquets (`copiar`), que são a versão no ar para a execução seguinte (educacao_no_ar.py).
+  educacao.json e os Parquets (`copiar`), que são a versão no ar para a execução seguinte (educacao_no_ar.py). Se o INEP
+  falhar, as páginas saem da versão que já está no site (`conferir_mantida`), com a data em que ela foi coletada.
 
 O HTML usa só tabelas puras e semânticas, sem SVG inline e sem JavaScript:
 - nunca soma redes nem etapas para inventar um total do município: mostra estritamente o que está nos Parquets;
@@ -96,6 +97,7 @@ class DadosEducacao:
     marcas_descricao: dict[str, str]
     regras: dict
     regras_inep: dict
+    coletado_em: str | None = None       # só na versão mantida, que é de outra execução; sem ele, vale a data desta
 
 
 def numero(n: int) -> str:
@@ -256,7 +258,7 @@ def _conferir_ideb(tabela: pa.Table, etapas_validas: set[str], redes_validas: se
     return por_mun, sorted(anos_vistos)
 
 
-def carregar(pasta: Path) -> DadosEducacao:
+def carregar(pasta: Path, coletado_em: str | None = None) -> DadosEducacao:
     """Lê e valida os arquivos de `python -m pipeline.educacao construir`, indexando por município (7 dígitos)."""
     pasta = Path(pasta)
     regras = _carregar_yaml(CATALOGO)
@@ -415,7 +417,25 @@ def carregar(pasta: Path) -> DadosEducacao:
         marcas_descricao=dict(regras_inep["bases"]["inep_ideb"]["marcas"]),
         regras=regras,
         regras_inep=regras_inep,
+        coletado_em=coletado_em,
     )
+
+
+def conferir_mantida(pasta: Path) -> None:
+    """A versão que está no site, para uma execução em que o INEP falhou: tudo o que `carregar` confere e, como ela é de outra
+    execução, se as regras de hoje ainda a descrevem. A página diz o critério, as ressalvas, a unidade e a edição pelo
+    catálogo; se ele mudou, diria de uma versão o que vale para outra. Arquivo do INEP que o catálogo não lista mais também
+    tira a versão do site. Ano que só o catálogo de hoje tem não: a página mostra os anos da versão."""
+    dados = carregar(pasta)
+    resumo = json.loads((Path(pasta) / RESUMO).read_text(encoding="utf-8"))
+    for campo, valor, de_hoje in (("supressao.criterio_publicacao", resumo["supressao"].get("criterio_publicacao"), dados.criterio),
+                                  ("tabelas", resumo.get("tabelas"), dados.regras["tabelas"])):
+        if valor != de_hoje:
+            raise ErroEducacao(f"{RESUMO}: {campo} diverge de catalogo/educacao.yaml")
+    from . import inep
+    fora = sorted(set(dados.fontes) - {item["nome"] for item in inep.esperados(dados.regras_inep)})
+    if fora:
+        raise ErroEducacao(f"{RESUMO}: catalogo/inep.yaml não lista mais {', '.join(fora)}")
 
 
 def copiar(pasta: Path, destino: Path, dados: DadosEducacao) -> list[str]:
@@ -680,7 +700,7 @@ def fonte(dados: DadosEducacao, coleta: dict | None = None) -> str:
 
     ressalvas_ideb = "".join(f"<li>{escape(r, quote=True)}</li>" for r in tabelas[IDEB]["ressalvas"])
     edicao = base_ideb["edicao"]
-    coletado_em = coleta.get("coletado_em") if isinstance(coleta, dict) else None
+    coletado_em = dados.coletado_em or (coleta.get("coletado_em") if isinstance(coleta, dict) else None)
     coleta_censo = _linha_coleta("Arquivos do INEP", False, ultima_alteracao(dados, "inep_censo_escolar"), coletado_em)
     coleta_ideb = _linha_coleta("Planilhas do INEP", True, ultima_alteracao(dados, "inep_ideb"), coletado_em)
     bloco_censo = f"""<section class="fonte__bloco" aria-labelledby="f-censo-escolar">

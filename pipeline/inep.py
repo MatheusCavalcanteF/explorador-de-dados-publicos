@@ -1,15 +1,21 @@
 """Coleta do INEP para a F1c: microdados do Censo Escolar e Ideb por município. Só a coleta: sem tabelas,
 supressão nem site.
 
-    python -m pipeline.inep consultar --saida build/inep
+    python -m pipeline.inep consultar --saida build/inep [--isolar build/coleta]
         HEAD de cada arquivo de catalogo/inep.yaml, pelo cliente do INEP (pipeline/inep_cliente.py). Grava
         remoto.json, com caminho, tamanho e Last-Modified de cada arquivo e nada que mude de uma execução para outra:
         o workflow tira dele a chave do cache do Actions. A medição dos pedidos vai para consulta.json.
 
     python -m pipeline.inep coletar --remoto build/inep/remoto.json --cache PASTA --municipios build/coleta/ibge.json
                                     --saida build/inep [--anterior manifesto/inep.json] [--medicao build/inep-medicao]
+                                    [--isolar build/coleta]
         Usa a cópia do cache que bate em tamanho, Last-Modified e SHA-256 e baixa só o resto. Confere o contrato
         de cada arquivo e grava inep.json, o manifesto: SHA-256, tamanho, Last-Modified e contagens agregadas.
+
+Com --isolar, que só vale quando catalogo/educacao.yaml manda publicar, falha da fonte não para o Publicar: o motivo vai para
+reprovadas.json, na pasta da coleta do IBGE, e a educação fica com a versão que está no site (isoladas.py). Falha da fonte é o
+INEP que não responde, o certificado que não fecha ou o arquivo que não passa no contrato, e só durante os pedidos e a leitura
+do que veio deles. Regra errada, intermediário versionado que não confere, lista de municípios ruim e erro do programa param.
 
 O cache não é fonte de dados: a consulta ao INEP roda antes, sempre, e sem ela nada é usado; uma cópia só vale se
 o tamanho e o Last-Modified forem os que a origem diz agora e o SHA-256 bater com o índice do cache e com o
@@ -30,6 +36,7 @@ import re
 import ssl
 import sys
 import time
+import xml.etree.ElementTree as ET
 import zipfile
 import zlib
 from datetime import datetime, timezone
@@ -38,7 +45,7 @@ from pathlib import Path
 
 import yaml
 
-from . import inep_cliente, rede, xlsx
+from . import educacao_no_ar, inep_cliente, isoladas, rede, xlsx
 from .contrato import ErroDeContrato
 
 CATALOGO = Path(__file__).resolve().parent.parent / "catalogo" / "inep.yaml"
@@ -47,6 +54,8 @@ EXEMPLOS = 10
 BLOCO = 1 << 20
 CADASTRO = "escola"                                            # o CSV com todas as escolas, a que os outros se ligam
 CSVS_V2 = [CADASTRO, "matricula", "docente", "turma"]
+# O que um .zip estragado levanta, no conteúdo ou no cabeçalho de um arquivo: é falha da fonte, e vira ErroDeContrato.
+ILEGIVEL = (zipfile.BadZipFile, zlib.error, EOFError, UnicodeDecodeError, NotImplementedError)
 
 
 class ErroDeRegras(ValueError):
@@ -278,6 +287,13 @@ def _nome_interno(caminho: str) -> str:
     return caminho.replace("\\", "/").rsplit("/", 1)[-1].lower()
 
 
+def _ler_membro(z: zipfile.ZipFile, membro: zipfile.ZipInfo, alvo: str, nome: str) -> bytes:
+    try:
+        return z.read(membro)
+    except ILEGIVEL as e:
+        raise ErroDeContrato(f"{nome}: {alvo} corrompido dentro do .zip ({e})") from e
+
+
 def _md5_declarado(conteudo: bytes, alvo: str, nome: str) -> str:
     for linha in conteudo.decode("latin-1").splitlines():
         achado = re.fullmatch(r"\s*([0-9a-fA-F]{32})\s+\*?(.+?)\s*", linha)
@@ -296,7 +312,7 @@ def conferir_censo(caminho: Path, ano: int, regra: dict, municipios: dict[str, s
     nome, csvs = caminho.name, csvs_do_censo(regra, ano)
     try:
         z = zipfile.ZipFile(caminho)
-    except zipfile.BadZipFile as e:
+    except ILEGIVEL as e:
         raise ErroDeContrato(f"{nome}: não é um .zip ({e})") from e
     with z:
         alvo_md5 = _esquema(regra, ano)["md5"].format(ano=ano).lower()
@@ -305,7 +321,7 @@ def conferir_censo(caminho: Path, ano: int, regra: dict, municipios: dict[str, s
         if any(len(achados) != 1 for achados in membros):
             raise ErroDeContrato(f"{nome}: esperado um {' e um '.join(alvos)} no .zip; achados "
                                  f"{' e '.join(str(len(achados)) for achados in membros)}")
-        declarados = z.read(membros[-1][0])
+        declarados = _ler_membro(z, membros[-1][0], alvo_md5, nome)
         cadastro, conferidos, total = None, {}, 0
         for (papel, item), (membro,) in zip(csvs.items(), membros):
             alvo, declarado = item["csv"], _md5_declarado(declarados, item["csv"], nome)
@@ -318,7 +334,7 @@ def conferir_censo(caminho: Path, ano: int, regra: dict, municipios: dict[str, s
                     raise ErroDeContrato(f"{nome}: MD5 de {alvo} é {calculado.hexdigest()}, e o .zip declara {declarado}")
                 linhas, lugares, soma = _linhas_do_censo(z, membro, ano, regra, item["contagens"], municipios,
                                                          nome if len(csvs) == 1 else f"{nome}, {alvo}", cadastro)
-            except (zipfile.BadZipFile, EOFError, zlib.error) as e:
+            except (*ILEGIVEL, csv.Error) as e:
                 raise ErroDeContrato(f"{nome}: {alvo} corrompido dentro do .zip ({e})") from e
             conferidos[papel] = {"csv": alvo, "bytes_csv": membro.file_size, "md5": declarado} | linhas
             total += soma
@@ -393,7 +409,7 @@ def _abrir_ideb(caminho: Path, etapa: str, regra: dict, nome: str) -> tuple[Path
         return caminho, None, {}
     try:
         z = zipfile.ZipFile(caminho)
-    except zipfile.BadZipFile as e:
+    except ILEGIVEL as e:
         raise ErroDeContrato(f"{nome}: não é um .zip ({e})") from e
     with z:
         alvo_xlsx = regra["xlsx"].format(etapa=etapa, edicao=regra["edicao"]).lower()
@@ -402,11 +418,8 @@ def _abrir_ideb(caminho: Path, etapa: str, regra: dict, nome: str) -> tuple[Path
         md5s = [m for m in z.infolist() if _nome_interno(m.filename) == alvo_md5]
         if len(xlsxs) != 1 or len(md5s) != 1:
             raise ErroDeContrato(f"{nome}: esperado um {alvo_xlsx} e um {alvo_md5} no .zip; achados {len(xlsxs)} e {len(md5s)}")
-        declarado = _md5_declarado(z.read(md5s[0]), alvo_xlsx, nome)
-        try:
-            dados = z.read(xlsxs[0])
-        except (zipfile.BadZipFile, EOFError, zlib.error) as e:
-            raise ErroDeContrato(f"{nome}: {alvo_xlsx} corrompido dentro do .zip ({e})") from e
+        declarado = _md5_declarado(_ler_membro(z, md5s[0], alvo_md5, nome), alvo_xlsx, nome)
+        dados = _ler_membro(z, xlsxs[0], alvo_xlsx, nome)
         calculado = hashlib.md5(dados).hexdigest()
         if calculado != declarado:
             raise ErroDeContrato(f"{nome}: MD5 de {alvo_xlsx} é {calculado}, e o .zip declara {declarado}")
@@ -488,6 +501,10 @@ def conferir_ideb(caminho: Path, etapa: str, regra: dict, municipios: dict[str, 
                     problemas(f"{coluna} com marca que o catálogo não lista", repr(valor)[:20])
     except xlsx.ErroDePlanilha as e:
         raise ErroDeContrato(f"{nome}: {e}") from e
+    except ErroDeContrato:
+        raise
+    except (*ILEGIVEL, ET.ParseError, ValueError, IndexError) as e:
+        raise ErroDeContrato(f"{nome}: a planilha não pôde ser lida ({type(e).__name__}: {e})") from e
     if indice is None:
         raise ErroDeContrato(f"{nome}: cabeçalho com {regra['uf']} não encontrado até a linha {regra['cabecalho_ate_a_linha']}")
     if linhas == 0:
@@ -506,6 +523,11 @@ def _iso(data_http: str) -> str:
     return parsedate_to_datetime(data_http).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def conferir_remoto(regras: dict, remoto: dict) -> None:
+    if set(remoto.get("arquivos", {})) != {i["nome"] for i in esperados(regras)} or remoto.get("host") != inep_cliente.HOST:
+        raise ErroDeContrato("remoto.json não corresponde a catalogo/inep.yaml: rode a consulta de novo")
+
+
 def coletar(regras: dict, remoto: dict, cache: Path, municipios: dict[str, str], anterior: dict | None,
             ctx: ssl.SSLContext, intermediario, pedir=None, relogio=time.monotonic,
             agora: datetime | None = None, consulta: dict | None = None) -> tuple[dict, dict]:
@@ -513,8 +535,7 @@ def coletar(regras: dict, remoto: dict, cache: Path, municipios: dict[str, str],
     de consulta.json, cuja cadeia verificada entra no manifesto junto com a dos downloads."""
     inicio_total, pedir = relogio(), pedir or inep_cliente.pedir
     lista = esperados(regras)
-    if set(remoto.get("arquivos", {})) != {i["nome"] for i in lista} or remoto.get("host") != inep_cliente.HOST:
-        raise ErroDeContrato("remoto.json não corresponde a catalogo/inep.yaml: rode a consulta de novo")
+    conferir_remoto(regras, remoto)
     cache.mkdir(parents=True, exist_ok=True)
     indice = _ler_indice(cache)
     anteriores = (anterior or {}).get("arquivos") or {}
@@ -592,11 +613,29 @@ def _maquina() -> dict:
     return {"sistema": platform.platform(), "python": platform.python_version(), "openssl": ssl.OPENSSL_VERSION}
 
 
+def _da_fonte(pasta: Path | None, etapa: str, funcao):
+    """O resultado de `funcao`, que fala com o INEP ou lê o que veio dele. Com `pasta` (--isolar), falha da fonte vira
+    reprovação em reprovadas.json, e o resultado é None. Qualquer outro erro sobe."""
+    if pasta is None:
+        return funcao()
+    resultado, reprovacao = isoladas.tentar(funcao, (*isoladas.FALHAS_DE_FONTE, inep_cliente.ErroDeCertificado))
+    quando = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    isoladas.registrar(pasta, etapa, {educacao_no_ar.BASE: reprovacao}, quando, juntar=True)
+    if reprovacao:
+        print(f"::warning title=Base reprovada: {educacao_no_ar.BASE}::{reprovacao['motivo']} O Publicar segue sem ela; o passo seguinte "
+              "tenta manter a versão que está no site, e a execução termina vermelha.")
+    return resultado
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline.inep")
     sub = parser.add_subparsers(dest="comando", required=True)
-    sub.add_parser("consultar").add_argument("--saida", type=Path, required=True)
+    p = sub.add_parser("consultar")
+    p.add_argument("--saida", type=Path, required=True)
+    p.add_argument("--isolar", type=Path, metavar="PASTA",
+                   help="a pasta da coleta do IBGE: falha da fonte vai para reprovadas.json dela, e o comando termina sem erro")
     p = sub.add_parser("coletar")
+    p.add_argument("--isolar", type=Path, metavar="PASTA", help="como em consultar")
     p.add_argument("--remoto", type=Path, required=True)
     p.add_argument("--cache", type=Path, required=True)
     # A coleta do IBGE (python -m pipeline coletar): os municípios da DTB, com a UF de cada um.
@@ -607,12 +646,24 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         regras = carregar_regras()
+        if args.isolar is not None and not educacao_no_ar.isolada(educacao_no_ar.carregar_regras()):
+            raise ErroDeRegras("--isolar só vale com publicacao: {site: true} em catalogo/educacao.yaml: sem isso a educação não vai ao "
+                               "site, e não há o que isolar")
         intermediario = inep_cliente.carregar_intermediario()
         ctx = inep_cliente.contexto(intermediario)
         if args.comando == "consultar":
+            # A consulta que reprova não deixa a de antes no lugar: a coleta não pode seguir com ela.
+            (args.saida / "remoto.json").unlink(missing_ok=True)
             inicio = time.monotonic()
-            remoto, medicao = consultar(regras, ctx, intermediario)
-            resumo_tls, avisos = tls(medicao, intermediario)
+
+            def pedidos_ao_inep():
+                remoto, medicao = consultar(regras, ctx, intermediario)
+                return remoto, medicao, *tls(medicao, intermediario)
+
+            resultado = _da_fonte(args.isolar, "consulta ao INEP", pedidos_ao_inep)
+            if resultado is None:
+                return 0
+            remoto, medicao, resumo_tls, avisos = resultado
             _gravar(args.saida / "remoto.json", remoto)
             _gravar(args.saida / "consulta.json", {"maquina": _maquina(), "s_total": round(time.monotonic() - inicio, 2),
                                                    "tls": resumo_tls, "pedidos": medicao})
@@ -623,11 +674,18 @@ def main(argv=None) -> int:
             print(f"Cadeia: {' > '.join(c['assunto'] for c in resumo_tls['cadeias'][0])}")
         else:
             anterior = _ler(args.anterior) if args.anterior and args.anterior.exists() else None
-            municipios = {m["codigo"]: m["uf"] for m in _ler(args.municipios)["municipios"]}
+            municipios, remoto = {m["codigo"]: m["uf"] for m in _ler(args.municipios)["municipios"]}, _ler(args.remoto)
+            # Os dois são do próprio build, e não do INEP: conferidos aqui, fora do que --isolar cobre.
+            if not municipios:
+                raise ErroDeContrato(f"{args.municipios}: lista de municípios vazia")
+            conferir_remoto(regras, remoto)
             consulta = args.remoto.with_name("consulta.json")
             pedidos = _ler(consulta)["pedidos"] if consulta.exists() else None
-            manifesto, medicao = coletar(regras, _ler(args.remoto), args.cache, municipios, anterior, ctx, intermediario,
-                                         consulta=pedidos)
+            resultado = _da_fonte(args.isolar, "coleta do INEP", lambda: coletar(
+                regras, remoto, args.cache, municipios, anterior, ctx, intermediario, consulta=pedidos))
+            if resultado is None:
+                return 0
+            manifesto, medicao = resultado
             medicao["maquina"], medicao["pico_de_memoria_mb"] = _maquina(), _pico_de_memoria_mb()
             _gravar(args.saida / "inep.json", manifesto)
             if args.medicao:
@@ -646,7 +704,7 @@ def main(argv=None) -> int:
                   f"{medicao['s_total']} s; pico de memória {medicao['pico_de_memoria_mb']} MB")
         for aviso in avisos:
             print(f"::warning title=INEP::{aviso}")
-    except (ErroDeContrato, ErroDeRegras, inep_cliente.ErroDeCertificado, rede.ErroDeRede) as e:
+    except (ErroDeContrato, ErroDeRegras, inep_cliente.ErroDeCertificado, rede.ErroDeRede, educacao_no_ar.ErroNoAr) as e:
         print(f"::error title=INEP, {type(e).__name__}::{e}")
         return 1
     return 0

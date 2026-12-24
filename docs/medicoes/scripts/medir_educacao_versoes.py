@@ -130,24 +130,14 @@ def somas_a_vista(tabelas: dict) -> dict[tuple, pd.Series]:
 
 def diferencas_a_vista(antes: dict, depois: dict) -> int:
     """Quantas dessas somas mudaram de 1 a k-1 entre as duas versões."""
-    total = 0
+    total, somas_depois = 0, somas_a_vista(depois)
     for grupo, a in somas_a_vista(antes).items():
-        b = somas_a_vista_depois(depois)[grupo]
+        b = somas_depois[grupo]
         chaves = a.index.union(b.index)
         # Fora do índice a célula vale zero; dentro dele e nula, está oculta.
         a2, b2 = (s.reindex(chaves).where(chaves.isin(s.index), 0.0) for s in (a, b))
         total += int((b2 - a2).abs().between(1, K - 1).sum())
     return total
-
-
-_DEPOIS = {}
-
-
-def somas_a_vista_depois(tabelas: dict) -> dict:
-    if id(tabelas) not in _DEPOIS:
-        _DEPOIS.clear()
-        _DEPOIS[id(tabelas)] = somas_a_vista(tabelas)
-    return _DEPOIS[id(tabelas)]
 
 
 def resumir(situacao: dict) -> dict:

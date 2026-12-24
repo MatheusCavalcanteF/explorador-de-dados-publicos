@@ -56,6 +56,31 @@ santos = serie[serie["codigo"] == "3548500"]
 
 SIH, educação e PIB ainda não estão no site (`publicacao: {site: false}`), e os arquivos deles só entram nesta lista quando forem publicados. Tipos, política completa e disponibilidade: [Dados abertos e caminhos estáveis](docs/plano/arquitetura.md#dados-abertos-e-caminhos-estáveis).
 
+## Busca em português
+
+A página de consulta aceita uma pergunta escrita, como "quantos habitantes tinha Campinas em 2020?" ou "Londrina e Maringá desde 2018, população em barras". A pergunta vira a mesma consulta que os campos montam, e a tela diz o que entendeu, para a pessoa corrigir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (41,7 KB, ou 14,7 KB com gzip).
+
+A prioridade é não responder errado: toda palavra da pergunta precisa ser entendida, e a que sobra impede a resposta. "Belém" traz as três cidades com esse nome para escolher. "PIB de Santos" diz que o tema ainda não está na consulta, em vez de mostrar a população.
+
+Medido em 24/12/2026, com as perguntas escritas antes do motor e a lista real de municípios:
+
+| Conjunto | Perguntas | Acerto nas respondíveis | Recusa ou desambiguação correta | Resposta errada |
+|---|---:|---:|---:|---:|
+| Perguntas de dezembro, treino | 64 | 100% (32 de 32) | 100% (32 de 32) | 0% (0 de 64) |
+| Perguntas de dezembro, teste | 64 | 93,8% (30 de 32) | 96,9% (31 de 32) | 0% (0 de 64) |
+| Bateria registrada em novembro, treino | 84 | 100% (6 de 6) | 100% (78 de 78) | 0% (0 de 84) |
+| Bateria registrada em novembro, teste | 36 | 100% (2 de 2) | 100% (34 de 34) | 0% (0 de 36) |
+
+O motor foi ajustado só com o treino, e o teste rodou uma vez, depois de ele estar pronto. As três falhas do teste são recusas a mais, porque ele não conhece as palavras "quem" e "como". "Quem tem mais habitantes, Petrolina ou Juazeiro?" e "como evoluiu a população de Macapá?" deviam ter resposta, e em "como está Joinville?" ele devia perguntar de volta. Ficaram sem ajuste, para o teste continuar valendo.
+
+**Limites conhecidos:**
+- Só responde sobre a população estimada, que é o que a consulta publica hoje. Na bateria de novembro, escrita para o catálogo inteiro, só 8 das 120 perguntas têm resposta hoje, e por isso ela mede sobretudo a recusa.
+- Recusa pergunta legítima que use palavra fora do dicionário.
+- Um erro de digitação que forma o nome de outro município não dá para perceber: "Faro" é uma cidade do Pará, ainda que a pessoa quisesse Farol (PR). A tela mostra o município que entendeu.
+- Uma pergunta, um período e até 10 municípios. Não soma, não faz ranking nem calcula diferença.
+
+As perguntas, o gabarito, as metas e a regra de uso estão em [`docs/avaliacao/`](docs/avaliacao/README.md), e o resultado completo, em [`busca_portugues_f3.json`](docs/medicoes/resultados/busca_portugues_f3.json). O CI mede de novo a cada push e falha se o resultado mudar ou passar das metas.
+
 ## Como funciona
 
 ```mermaid
@@ -79,6 +104,7 @@ flowchart LR
 | Educação, tabelas (em preparo) | `pipeline/educacao.py`, `educacao_versoes.py`, `educacao_no_ar.py`, `catalogo/educacao.yaml` | Escolas, matrículas, docentes e turmas por município e rede, matrículas por etapa e Ideb. Matrículas e docentes de 1 a 4 ficam ocultos, com supressão complementar, comparação entre versões (`--no-ar`) e teste de dedução pelos dois motores, que deram zero nos sete anos e nas republicações simuladas. Ainda não vai para o site: `catalogo/educacao.yaml` marca `publicacao: {site: false}`, e os passos dela no `Publicar` são pulados. Precisa de `requirements-sih.txt` |
 | PIB dos Municípios (em preparo) | `pipeline/pib.py`, `site_pib.py`, `catalogo/pib.yaml` | PIB, PIB per capita e valor adicionado por setor, por município, de 2010 a 2023, da planilha oficial em `ftp.ibge.gov.br`. A unidade está no nome de cada coluna (R$ mil no PIB, R$ no per capita) e é conferida nos valores. Recusa coluna que mudou de nome, ausência tratada como número, município que falta sem estar declarado, parcelas que não somam o total e soma de UF diferente da publicada nas Contas Regionais. Ainda não vai para o site: `catalogo/pib.yaml` marca `publicacao: {site: false}`, e a coleta dele no `Publicar` é pulada |
 | Site | `pipeline/site.py`, `web/` | HTML gerado em Python: as páginas de município funcionam sem JavaScript (com `web/busca.js` para a busca) e `/consulta/` lê o Parquet direto no navegador via `web/leitor.js` e `web/consulta.js`. O build falha se uma página passar de 100 KB ou um arquivo de 25 MiB |
+| Busca em português | `web/pergunta.js`, `ferramentas/avaliar_perguntas.mjs`, `docs/avaliacao/` | Lê a pergunta, acha município, período e gráfico, e devolve uma especificação validada, as opções de uma pergunta ambígua ou o motivo de não haver resposta. O avaliador mede treino e teste no CI |
 | Buscadores | `pipeline/buscadores.py` | Sitemap, link canônico, Open Graph e JSON-LD do schema.org (`Dataset`) em cada página, com fonte oficial, licença da base, período e município. O pipeline valida cada bloco e não publica um inválido |
 | Endereços | `projeto.yaml` | Única configuração com o endereço do site e do repositório, e o código de verificação do Google Search Console, quando houver |
 | Conferências | `pipeline/alcance.py`, `hospedagem.py`, `links.py`, `ferramentas/leitor/` | Rodam no CI depois da publicação. Falha de alcance ou de hospedagem deixa a execução vermelha; link quebrado só fica marcado |

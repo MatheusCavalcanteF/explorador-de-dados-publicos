@@ -26,7 +26,7 @@ flowchart LR
 **Três caminhos de leitura:**
 1. **Página de município:** HTML estático + um JSON. Estimativa para a v1: mediana de 20,6 KB (4,2 KB com gzip).
 2. **Construtor:** Parquet por tema, UF e ano, lido por um leitor em JavaScript. Baixa o arquivo inteiro, o que funciona em qualquer host.
-3. **Busca:** dicionário de sinônimos e correspondência aproximada, tudo no navegador. Só gera uma especificação, validada no catálogo. A consulta sai de um modelo fixo, e nenhuma consulta livre é gerada.
+3. **Busca:** dicionário de sinônimos e correspondência aproximada, tudo no navegador. Só gera uma especificação, validada no catálogo. A consulta sai de um modelo fixo, e nenhuma consulta livre é gerada. Feita em 24/12/2026; ver [Busca em português](#busca-em-português).
 
 **Especificação.** Pergunta, gráfico e dashboard usam o mesmo objeto, que também vai para a URL:
 
@@ -82,6 +82,19 @@ A primeira tela do construtor, feita em 18/11/2026, em `consulta/` (endereço de
 - **Recusas.** Período fora da série, só com anos sem estimativa, número com mais de uma célula, papel de residência ou hospital, métrica fora do site, código fora da lista do IBGE, ficha ausente, ficha e Parquet de coletas diferentes (o que o cache pode juntar logo depois de uma publicação) e link ilegível, antigo, mais novo ou grande demais: cada um vira mensagem com sugestões que validam, nunca um gráfico vazio. Um link ilegível que ainda tenha códigos de município sugere a série deles.
 - **Página de município.** Ganha só um link para a série dela, do primeiro ao último ano com valor no Parquet que foi ao ar. Se a série reprova e sai do site, o link não aparece.
 - **Medido no build local de 18/11/2026**, com a coleta real do mesmo dia: página de 8,0 KB; JavaScript da consulta com 49,0 KB em gzip -9 (leitor 19,3, especificação 9,5, tela 20,3), mais 3,0 KB de CSS; a série com 389 KB, ou 241 KB em gzip -9. O gzip do host não foi medido para estes arquivos. No Chrome 157, em 390 e 1280 px, nos dois temas, nenhuma das 12 situações testadas rola na horizontal. Uma amostra de 8 valores mostrados e 1 ausência bateu com os links exatos da SIDRA. Não foi testado em celular de verdade nem em outro navegador.
+
+### Busca em português
+
+Feita em 24/12/2026, em [`web/pergunta.js`](../../web/pergunta.js), sem dependência nem pedido de rede além da lista de municípios e da ficha que a página de consulta já lê. O campo fica na placa, acima dos que ela preenche, no início e com painéis abertos.
+
+- **O caminho.** Pergunta, leitura, especificação, validação ([`web/especificacao.js`](../../web/especificacao.js)) e endereço. O resultado traz o que foi entendido, inclusive o nome que a pessoa escreveu com erro e o ano que ela não disse, e os campos da consulta corrigem. Responder ganha uma entrada no histórico, e o Voltar traz a consulta anterior.
+- **Toda palavra conta.** O motor marca municípios, UF, tempo, métrica, gráfico e palavras que não mudam o pedido. Se sobra uma, ele não responde, mesmo com município, ano e "população" reconhecidos: em "população flutuante de Santos", é "flutuante" que decide. Os dicionários dos outros 11 temas do catálogo e dos recortes que não existem (ranking, sexo, idade, bairro, mês, previsão) servem para dizer o motivo, não para decidir se há resposta.
+- **Municípios.** Vale o nome mais comprido que casa. Com nome repetido, sai uma opção para cada UF: são 240 nomes, de 521 municípios. Nome que também é de estado, como São Paulo, e nome que começa mais de 30 outros, como São José, também viram pergunta. "Contagem" e "Saúde" são palavra ou município conforme o lugar na frase.
+- **Grafia.** Uma letra trocada, a mais, a menos ou invertida. Só é aceita sozinha em nome de 7 letras ou mais e com um candidato só. Se o que foi escrito é o começo de outro nome, ou se falta ou sobra só a última letra, a tela pergunta: Paris não vira Parisi (SP).
+- **Dois municípios** só são comparados se houver vírgula, "e", "ou", "com" ou parecido entre eles. "Quantas pessoas de Santos moram em Campinas" é outra pergunta.
+- **Sem resposta ou ambígua,** a mensagem e as opções saem junto do campo, e os painéis abertos ficam como estavam. Cada opção é um link para um estado que a validação já aceitou.
+- **Custo.** 41,7 KB, ou 14,7 KB com gzip. No Chrome de mesa, preparar os índices dos 5.571 municípios levou 11,5 ms, e uma pergunta com erro de grafia, 1,4 ms. Não medido em celular.
+- **Testes.** Além dos conjuntos de avaliação, o CI pergunta por cada município da lista de quatro formas: com a UF, a resposta é ele; sem ela, é ele ou uma pergunta que o traz entre as opções.
 
 ### Dados abertos e caminhos estáveis
 

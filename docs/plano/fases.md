@@ -69,9 +69,13 @@ A divisão proposta (deploy e CI; SIH e catálogo; educação e IBGE) foi mantid
 - Teste em aparelho físico e Safari no iOS.
 
 ### F3. Busca em português
-- Pelo menos 100 perguntas escritas antes de ajustar o sistema, incluindo as sem resposta, com treino e teste separados.
-- Dicionário e correspondência aproximada primeiro. Embeddings no navegador só se o ganho compensar o peso.
-- Taxas de acerto, recusa correta e resposta errada publicadas no README.
+**Feita em 24/12/2026**, na [página de consulta](arquitetura.md#busca-em-português), para a população estimada, que é a única métrica publicada nela.
+
+- **Pelo menos 100 perguntas escritas antes de ajustar o sistema, incluindo as sem resposta, com treino e teste separados.** São 248: as 120 registradas em 08/11/2026 pelo SHA-256 e 128 novas, para o que está no ar hoje. As perguntas, o gabarito, a pontuação e as metas entraram num commit antes do motor ([`docs/avaliacao/`](../avaliacao/README.md)).
+- **Dicionário e correspondência aproximada primeiro.** Bastou: o teste passou das metas, sem nenhuma resposta errada. Embeddings no navegador só voltam a ser assunto se uma métrica nova derrubar as taxas.
+- **Taxas no README.** No teste novo, 93,8% de acerto nas respondíveis (30 de 32), 96,9% de recusa ou desambiguação correta (31 de 32) e nenhuma resposta errada em 64. No teste da bateria de novembro, que não foi lido enquanto o motor era escrito, 2 de 2, 34 de 34 e nenhuma errada em 36. No treino, 100% nos dois.
+- **As três falhas** são recusas a mais, por falta das palavras "quem" e "como" no dicionário. Para corrigir, elas passam ao treino, e o teste ganha perguntas novas no lugar.
+- **Falta:** perguntas de quem usa o site. As duas baterias foram escritas para a avaliação. Cada métrica que entrar na consulta precisa de dicionário e de perguntas próprias antes de a busca responder sobre ela.
 
 ### Depois da v1
 

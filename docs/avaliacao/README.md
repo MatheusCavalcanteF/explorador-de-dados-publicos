@@ -58,3 +58,16 @@ Dado certo com outro gráfico não é acerto nem resposta errada, e é contado �
 | Acerto, no mínimo | 95% | 85% |
 | Recusa ou desambiguação correta, no mínimo | 95% | 90% |
 | Resposta errada, no máximo | 0% | 2% |
+
+## Resultado
+
+Medido em 24/12/2026, uma vez, com o motor do commit que veio depois deste arquivo e que não mudou desde então:
+
+| Conjunto | Perguntas | Acerto nas respondíveis | Recusa ou desambiguação correta | Resposta errada |
+|---|---:|---:|---:|---:|
+| Perguntas de dezembro, treino | 64 | 100% (32 de 32) | 100% (32 de 32) | 0% (0 de 64) |
+| Perguntas de dezembro, teste | 64 | 93,8% (30 de 32) | 96,9% (31 de 32) | 0% (0 de 64) |
+| Bateria registrada em novembro, treino | 84 | 100% (6 de 6) | 100% (78 de 78) | 0% (0 de 84) |
+| Bateria registrada em novembro, teste | 36 | 100% (2 de 2) | 100% (34 de 34) | 0% (0 de 36) |
+
+O detalhe de cada falha e o SHA-256 do motor medido estão em [`busca_portugues_f3.json`](../medicoes/resultados/busca_portugues_f3.json). Quando o motor mudar, as perguntas do teste que já foram lidas passam ao treino, e o teste ganha outras.

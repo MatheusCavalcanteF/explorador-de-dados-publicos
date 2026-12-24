@@ -4,7 +4,9 @@
 //   node ferramentas/avaliar_perguntas.mjs --catalogo catalogo.json --ficha populacao_por_ano.json [--com-teste] [--saida arquivo.json]
 //
 // O catálogo e a ficha são os que o site publica; tests/test_pergunta.py os monta e chama este arquivo. Sem --com-teste,
-// só o treino roda e aparece: o teste não é para ajustar o motor.
+// só o treino roda e aparece: o teste não é para ajustar o motor. O resultado publicado, em
+// docs/medicoes/resultados/busca_portugues_f3.json, é gravado com GRAVAR_AVALIACAO=1 python -m pytest tests/test_pergunta.py.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -132,7 +134,11 @@ const principal = () => {
   const resultado = Object.fromEntries(Object.entries(conjuntos()).map(([nome, c]) => [nome,
     Object.fromEntries(partes.map((parte) => [parte, medir(c[parte], (texto) => motor.interpretar(texto))]))]));
   const saida = opcao('--saida');
-  if (saida) fs.writeFileSync(saida, `${JSON.stringify(resultado, null, 1)}\n`);
+  if (saida) {
+    const motorLido = fs.readFileSync(path.join(RAIZ, 'web/pergunta.js'));
+    const motorMedido = { arquivo: 'web/pergunta.js', bytes: motorLido.length, sha256: crypto.createHash('sha256').update(motorLido).digest('hex') };
+    fs.writeFileSync(saida, `${JSON.stringify({ motor: motorMedido, regras: 'docs/avaliacao/README.md', conjuntos: resultado }, null, 1)}\n`);
+  }
   for (const [nome, c] of Object.entries(resultado)) {
     for (const [parte, m] of Object.entries(c)) {
       console.log(`${nome}, ${parte}: acerto ${m.acertos}/${m.respondiveis} (${m.acerto_pct}%), recusa ou desambiguação ${m.recusas_ou_desambiguacoes_corretas}/${m.ambiguas + m.sem_resposta} `

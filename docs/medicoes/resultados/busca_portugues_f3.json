@@ -1,0 +1,102 @@
+{
+ "motor": {
+  "arquivo": "web/pergunta.js",
+  "bytes": 41658,
+  "sha256": "ec9e96af447dd98c7df28c9149c6b9edbeaaec57372f0eb3be26bda9dd13a8ca"
+ },
+ "regras": "docs/avaliacao/README.md",
+ "conjuntos": {
+  "f3": {
+   "treino": {
+    "perguntas": 64,
+    "respondiveis": 32,
+    "acertos": 32,
+    "acerto_pct": 100,
+    "ambiguas": 10,
+    "sem_resposta": 22,
+    "recusas_ou_desambiguacoes_corretas": 32,
+    "recusa_ou_desambiguacao_correta_pct": 100,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [],
+    "falhas": []
+   },
+   "teste": {
+    "perguntas": 64,
+    "respondiveis": 32,
+    "acertos": 30,
+    "acerto_pct": 93.8,
+    "ambiguas": 10,
+    "sem_resposta": 22,
+    "recusas_ou_desambiguacoes_corretas": 31,
+    "recusa_ou_desambiguacao_correta_pct": 96.9,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [],
+    "falhas": [
+     {
+      "id": "B09",
+      "pergunta": "Quem tem mais habitantes, Petrolina ou Juazeiro?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "B12",
+      "pergunta": "como evoluiu a população de Macapá?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "B41",
+      "pergunta": "como está Joinville?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     }
+    ]
+   }
+  },
+  "bateria_de_novembro": {
+   "treino": {
+    "perguntas": 84,
+    "respondiveis": 6,
+    "acertos": 6,
+    "acerto_pct": 100,
+    "ambiguas": 18,
+    "sem_resposta": 60,
+    "recusas_ou_desambiguacoes_corretas": 78,
+    "recusa_ou_desambiguacao_correta_pct": 100,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [],
+    "falhas": []
+   },
+   "teste": {
+    "perguntas": 36,
+    "respondiveis": 2,
+    "acertos": 2,
+    "acerto_pct": 100,
+    "ambiguas": 7,
+    "sem_resposta": 27,
+    "recusas_ou_desambiguacoes_corretas": 34,
+    "recusa_ou_desambiguacao_correta_pct": 100,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [],
+    "falhas": []
+   }
+  }
+ }
+}

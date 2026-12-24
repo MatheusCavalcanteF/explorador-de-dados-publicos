@@ -1,13 +1,15 @@
 """Falha isolada por base: uma base que reprova não para o site inteiro.
 
-Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). Quando ela reprova no
-contrato, ou a fonte dela não responde, a execução segue sem ela:
+Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). O PIB, que tem catálogo próprio
+(catalogo/pib.yaml), entra na lista só quando ele manda publicar. Quando uma base reprova no contrato, ou a fonte
+dela não responde, a execução segue sem ela:
 
 1. a etapa que a coleta grava o motivo em `reprovadas.json`, na pasta da coleta (`registrar`);
 2. `manter` baixa do site no ar os arquivos dela e confere o SHA-256 de cada um com o manifesto da última
    publicação (`manifesto/publicado.json`). Se todos baterem, eles vão para o site novo como estão, byte a
    byte. Sem versão anterior no manifesto, com cópia que não confere ou com o site sem responder, a base sai
-   do site, e o motivo vai junto;
+   do site, e o motivo vai junto. Também sai a cópia que confere com o manifesto, mas que a página de hoje não
+   sabe desenhar, porque o catálogo da base mudou desde então (`conferir`);
 3. `aplicar`, no fim da construção do site, põe os arquivos mantidos no lugar e registra o que foi ao ar de
    cada base, com o SHA-256 de cada arquivo. Esse registro é o `manifesto/publicado.json` seguinte;
 4. o último passo do `Publicar` (`exigir`) deixa a execução vermelha, dizendo o que reprovou e o que foi ao ar.
@@ -51,8 +53,10 @@ def _gravar(caminho: Path, valor) -> None:
 
 
 def bases(catalogo: dict) -> dict[str, dict]:
-    """As bases isoladas do catálogo: {id: {rotulo, arquivos}}."""
-    return catalogo.get("isoladas") or {}
+    """As bases isoladas: {id: {rotulo, arquivos}}. As do catálogo e o PIB, quando o catálogo dele manda publicar.
+    `conferir`, se houver, diz o que há de errado na cópia mantida, numa pasta com os arquivos dela, ou None."""
+    from . import pib       # aqui, porque a coleta do PIB registra a própria reprovação por este módulo
+    return (catalogo.get("isoladas") or {}) | pib.isolada(pib.carregar_regras())
 
 
 def tentar(funcao):
@@ -65,11 +69,15 @@ def tentar(funcao):
 
 def registrar(pasta: Path, etapa: str, reprovadas: dict[str, dict], quando: str, juntar: bool = False) -> dict:
     """Grava as bases que reprovaram nesta etapa em `reprovadas.json`, mesmo sem nenhuma: quem vem depois sabe
-    que a etapa rodou. A primeira etapa começa o arquivo do zero; as seguintes juntam (`juntar`)."""
+    que a etapa rodou. A primeira etapa começa o arquivo do zero; as seguintes juntam (`juntar`). Base com None
+    passou: a reprovação que uma rodada anterior tenha deixado para ela sai."""
     caminho = Path(pasta) / REPROVADAS
     atual = _ler(caminho) if juntar and caminho.exists() else {}
     for base, item in reprovadas.items():
-        atual[base] = item | {"etapa": etapa, "em": quando}
+        if item is None:
+            atual.pop(base, None)
+        else:
+            atual[base] = item | {"etapa": etapa, "em": quando}
     _gravar(caminho, atual)
     return atual
 
@@ -129,6 +137,11 @@ def _manter_base(base: str, regra: dict, anterior: dict | None, destino: Path, p
     for caminho, corpo in baixados.items():
         (destino / caminho).parent.mkdir(parents=True, exist_ok=True)
         (destino / caminho).write_bytes(corpo)
+    problema = regra["conferir"](destino) if "conferir" in regra else None
+    if problema:
+        for caminho in baixados:
+            (destino / caminho).unlink()
+        return _fora(f"a versão que está no site confere com o manifesto, mas não serve para a página de hoje ({problema})", publicada)
     return {"situacao": "mantida", **publicada}
 
 
@@ -155,6 +168,33 @@ def manter(coleta: Path, catalogo: dict, manifesto: Path, destino: Path, pedir=N
     return resultado
 
 
+def _ler_mantidas(mantidos: Path) -> dict[str, dict]:
+    caminho = Path(mantidos) / MANTIDAS
+    if not caminho.exists():
+        raise ErroDeIsolamento(f"{caminho} não existe: o passo que mantém as bases reprovadas não rodou")
+    return _ler(caminho)["bases"]
+
+
+def _arquivos_mantidos(mantidos: Path, item: dict) -> dict[str, bytes]:
+    """Os arquivos de uma base mantida, conferidos de novo com o SHA-256 do manifesto."""
+    lidos = {}
+    for caminho, esperado in item["arquivos"].items():
+        lidos[caminho] = (Path(mantidos) / caminho).read_bytes()
+        if rede.sha256(lidos[caminho]) != esperado["sha256"]:
+            raise ErroDeIsolamento(f"{caminho} mudou entre a conferência com o manifesto e o build")
+    return lidos
+
+
+def foi_mantida(base: str, mantidos: Path | None) -> bool:
+    """Se a base que reprovou tem, em `mantidos`, a versão que está no site, para as páginas saírem dela. Sem a pasta
+    (build local), ou com a base fora do site, não. Arquivo que mudou desde `manter` é ErroDeIsolamento."""
+    item = _ler_mantidas(mantidos).get(base) if mantidos is not None else None
+    if item is None or item["situacao"] != "mantida":
+        return False
+    _arquivos_mantidos(mantidos, item)
+    return True
+
+
 def aplicar(saida: Path, catalogo: dict, coletado_em: str, execucao: str, reprovadas: dict,
             mantidos: Path | None) -> dict:
     """Depois de o site ser construído: os arquivos de cada base reprovada vêm da versão mantida, ou ficam de
@@ -167,12 +207,9 @@ def aplicar(saida: Path, catalogo: dict, coletado_em: str, execucao: str, reprov
     saida = Path(saida)
     mantidas = None
     if mantidos is not None:
-        caminho = Path(mantidos) / MANTIDAS
-        if not caminho.exists():
-            raise ErroDeIsolamento(f"{caminho} não existe: o passo que mantém as bases reprovadas não rodou")
-        mantidas = _ler(caminho)["bases"]
+        mantidas = _ler_mantidas(mantidos)
         if sorted(mantidas) != sorted(reprovadas):
-            raise ErroDeIsolamento(f"{caminho} trata de {sorted(mantidas)}, mas reprovaram {sorted(reprovadas)}")
+            raise ErroDeIsolamento(f"{Path(mantidos) / MANTIDAS} trata de {sorted(mantidas)}, mas reprovaram {sorted(reprovadas)}")
     registro = {}
     for base, regra in bases(catalogo).items():
         arquivos = regra["arquivos"]
@@ -182,10 +219,7 @@ def aplicar(saida: Path, catalogo: dict, coletado_em: str, execucao: str, reprov
                 raise ErroDeIsolamento(f"{base} reprovou, mas o build gravou {presentes}")
             item = (mantidas or {}).get(base) or _fora("build local, sem consultar a versão no ar", None)
             if item["situacao"] == "mantida":
-                for caminho, esperado in item["arquivos"].items():
-                    corpo = (Path(mantidos) / caminho).read_bytes()
-                    if rede.sha256(corpo) != esperado["sha256"]:
-                        raise ErroDeIsolamento(f"{caminho} mudou entre a conferência com o manifesto e o build")
+                for caminho, corpo in _arquivos_mantidos(mantidos, item).items():
                     (saida / caminho).parent.mkdir(parents=True, exist_ok=True)
                     (saida / caminho).write_bytes(corpo)
             registro[base] = {"rotulo": regra["rotulo"], **item, "reprovada": reprovadas[base]}

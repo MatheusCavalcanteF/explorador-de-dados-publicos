@@ -1,4 +1,5 @@
 import gzip
+import http.client
 import io
 import urllib.error
 
@@ -53,3 +54,19 @@ def test_descomprime_gzip_so_quando_pedido(monkeypatch):
                           Aberta(comprimido, cabecalhos={"Content-Encoding": "gzip"})])
     assert rede.pedir("https://x").corpo == b'{"a": 1}'
     assert rede.pedir("https://x", descomprimir=False).corpo == comprimido
+
+
+class Cortada(Aberta):
+    """A conexão cai no meio do corpo: o servidor prometeu mais do que mandou."""
+
+    def read(self, *args):
+        raise http.client.IncompleteRead(b"0123456789", 990)
+
+
+def test_corpo_cortado_e_falha_de_rede_e_tenta_de_novo(monkeypatch):
+    # IncompleteRead não é OSError: sem tratamento próprio, passaria por erro do programa e pararia quem isola falha de fonte.
+    chamadas = roteiro(monkeypatch, [Cortada(b""), Aberta(b"inteiro")])
+    assert rede.pedir("https://x", dormir=lambda s: None).corpo == b"inteiro" and len(chamadas) == 2
+    roteiro(monkeypatch, [Cortada(b"") for _ in range(3)])
+    with pytest.raises(rede.ErroDeRede, match="IncompleteRead"):
+        rede.pedir("https://x", dormir=lambda s: None)

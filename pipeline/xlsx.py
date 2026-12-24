@@ -90,6 +90,8 @@ def linhas(caminho: Path | io.IOBase, nome: str | None = None) -> Iterator[tuple
             planilha, textos = _primeira_planilha(z), _textos(z)
         except KeyError as e:
             raise ErroDePlanilha(f"{rotulo}: falta {e} no pacote") from e
+        if planilha not in z.namelist():
+            raise ErroDePlanilha(f"{rotulo}: falta {planilha} no pacote")
         with z.open(planilha) as arquivo:
             anterior = 0
             for _, elemento in ET.iterparse(arquivo, events=("end",)):

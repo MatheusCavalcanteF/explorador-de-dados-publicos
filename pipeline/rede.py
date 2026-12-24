@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import http.client
 import time
 import urllib.error
 import urllib.request
@@ -35,7 +36,8 @@ def sha256(dados: bytes) -> str:
 
 def pedir(url: str, metodo: str = "GET", cabecalhos: dict | None = None, tentativas: int = 3,
           espera: float = 5.0, tempo: float = 60, descomprimir: bool = True, dormir=time.sleep) -> Resposta:
-    """Repete em falha de rede e em 5xx; 4xx volta como resposta, para quem chamou decidir."""
+    """Repete em falha de rede e em 5xx; 4xx volta como resposta, para quem chamou decidir. Conexão que cai no meio do corpo
+    (IncompleteRead, que não é OSError) também é falha de rede."""
     ultimo = None
     for tentativa in range(tentativas):
         pedido = urllib.request.Request(url, method=metodo, headers={"User-Agent": AGENTE, **(cabecalhos or {})})
@@ -49,7 +51,7 @@ def pedir(url: str, metodo: str = "GET", cabecalhos: dict | None = None, tentati
             if e.code < 500:
                 return resposta
             ultimo = f"HTTP {e.code}"
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, http.client.HTTPException) as e:
             ultimo = f"{type(e).__name__}: {getattr(e, 'reason', e)}"
         else:
             # A API de serviços do IBGE responde em gzip mesmo sem pedir.

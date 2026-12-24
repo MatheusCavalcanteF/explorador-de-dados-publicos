@@ -1,9 +1,11 @@
 """PIB dos Municípios (IBGE): coleta, contrato e o arquivo agregado. Fora do site.
 
-    python -m pipeline.pib coletar --municipios build/coleta/ibge.json --saida build/pib [--cache PASTA]
+    python -m pipeline.pib coletar --municipios build/coleta/ibge.json --saida build/pib [--cache PASTA] [--isolar PASTA]
         Baixa de ftp.ibge.gov.br a planilha da edição que catalogo/pib.yaml declara e a tabela de conferência das Contas
         Regionais, confere tudo e grava pib.parquet e pib.json. Se algo não passa, nada é gravado. Com --cache, a cópia
-        guardada só vale se o tamanho e o Last-Modified forem os que a origem diz agora e o SHA-256 bater.
+        guardada só vale se o tamanho e o Last-Modified forem os que a origem diz agora e o SHA-256 bater. Com --isolar, a
+        pasta da coleta do IBGE, falha da fonte não para o Publicar: o motivo vai para reprovadas.json, e o PIB segue como
+        base isolada (isoladas.py). Erro que não é da fonte, como o de regra ou o da lista de municípios, continua parando.
 
     python -m pipeline.pib publicacao
         publicar=true ou publicar=false, por publicacao.site de catalogo/pib.yaml. A saída vai para $GITHUB_OUTPUT, e por
@@ -38,6 +40,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -45,12 +48,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 
-from . import dtb, ibge_ftp, rede, xlsx
+from . import dtb, ibge_ftp, isoladas, rede, xlsx
 from .contrato import ErroDeContrato
 from .inep import _Problemas
 
 CATALOGO = Path(__file__).resolve().parent.parent / "catalogo" / "pib.yaml"
 HOST = "https://ftp.ibge.gov.br/"
+BASE = "ibge_pib_municipios"                                # o id da base, no catálogo, em reprovadas.json e no manifesto
 PARQUET, RESUMO, INDICE = "pib.parquet", "pib.json", "indice.json"
 PIB, PER_CAPITA = "pib_mil_reais", "pib_per_capita_reais"
 # (fim do nome da métrica, unidade, fim do nome da coluna na origem): os três dizem a mesma coisa, ou o catálogo não vale.
@@ -58,6 +62,8 @@ UNIDADES = (("_mil_reais", "R$ mil", "(R$ 1.000)"), ("_reais", "R$", "(R$ 1,00)"
 PASTA_NO_SITE = re.compile(r"dados/[a-z0-9_-]+")
 MAX_XML = 400_000_000        # a folha de 2010 a 2023 tem 134 MB
 ONDE = "PIB dos Municípios"
+# O que um .zip estragado levanta, no conteúdo ou no cabeçalho de um arquivo: é falha da fonte, e vira ErroDeContrato.
+ILEGIVEL = (zipfile.BadZipFile, zlib.error, EOFError, UnicodeDecodeError, NotImplementedError)
 
 
 class ErroDeRegras(ValueError):
@@ -98,6 +104,24 @@ def pasta_no_site(regras: dict) -> str:
     return _exigir_publicacao(regras)["superficie"]["pasta"]
 
 
+def isolada(regras: dict) -> dict[str, dict]:
+    """O PIB como base isolada (isoladas.bases), ou nada, enquanto o catálogo não mandar publicar."""
+    if not publicar_no_site(regras):
+        return {}
+    pasta = pasta_no_site(regras)
+
+    def conferir(copia: Path) -> str | None:
+        """O que impede a página de ser desenhada com a versão que está no site: em geral, o catálogo que mudou desde ela."""
+        from . import site_pib
+        try:
+            site_pib.carregar(copia / pasta)
+        except site_pib.ErroPib as erro:
+            return str(erro)
+        return None
+
+    return {BASE: {"rotulo": ONDE, "arquivos": [f"{pasta}/{RESUMO}", f"{pasta}/{PARQUET}"], "conferir": conferir}}
+
+
 def validar(regras: dict) -> None:
     def exigir(condicao, mensagem: str) -> None:
         if not condicao:
@@ -107,6 +131,7 @@ def validar(regras: dict) -> None:
     _exigir_publicacao(regras)
     base, coleta = regras.get("base") or {}, regras.get("coleta") or {}
     exigir(all(base.get(c) for c in ("id", "nome", "orgao", "licenca")), "base precisa de id, nome, orgao e licenca")
+    exigir(base["id"] == BASE, f"base.id é {BASE}")
     supressao = base.get("supressao") or {}
     exigir(supressao.get("aplica") is False, "base.supressao.aplica é false: o PIB não é contagem de pessoas")
     exigir(str(supressao.get("motivo") or "").strip(), "base.supressao: sem supressão, precisa do motivo")
@@ -253,7 +278,7 @@ def _planilha(zip_: bytes) -> tuple[str, io.BytesIO]:
             dados = z.read(membros[0])
         with zipfile.ZipFile(io.BytesIO(dados)) as interno:
             maior = max((m.file_size for m in interno.infolist()), default=0)
-    except zipfile.BadZipFile as erro:
+    except ILEGIVEL as erro:
         raise ErroDeContrato(f"{ONDE}: o arquivo da origem não abre ({erro})") from None
     if maior > MAX_XML:
         raise ErroDeContrato(f"{ONDE}: folha com {maior} bytes, acima do limite")
@@ -354,7 +379,7 @@ def ler(zip_: bytes, regras: dict, municipios: dict[str, str]) -> tuple[str, lis
             linhas[ano, codigo] = linha
             if certa:
                 _conferir_linha(linha, codigo, regras, onde, problemas)
-    except (xlsx.ErroDePlanilha, zipfile.BadZipFile, ET.ParseError, ValueError, IndexError) as erro:
+    except (xlsx.ErroDePlanilha, *ILEGIVEL, ET.ParseError, ValueError, IndexError) as erro:
         if isinstance(erro, ErroDeContrato):
             raise
         raise ErroDeContrato(f"{ONDE}: {nome} não pôde ser lida ({type(erro).__name__}: {erro})") from None
@@ -390,10 +415,9 @@ def ler_regionais(zip_: bytes, regras: dict) -> dict[int, dict[str, int]]:
     regra, onde = regras["coleta"]["contas_regionais"], "Contas Regionais"
     try:
         with zipfile.ZipFile(io.BytesIO(zip_)) as z:
-            ods = z.read(regra["planilha"])
-    except (zipfile.BadZipFile, KeyError) as erro:
+            linhas = ibge_ftp.folhas_ods(z.read(regra["planilha"]), onde)[0][1]
+    except (*ILEGIVEL, KeyError) as erro:
         raise ErroDeContrato(f"{onde}: {regra['planilha']} não pôde ser lida ({type(erro).__name__}: {erro})") from None
-    linhas = ibge_ftp.folhas_ods(ods, onde)[0][1]
     if not any(regra["unidade"] in celula for linha in linhas[:5] for celula in linha):
         raise ErroDeContrato(f"{onde}: a tabela não diz que está em {regra['unidade']}")
     anos = next((l for l in linhas if len(l) > 2 and all(re.fullmatch(r"\d{4}", c) for c in l[1:])), None)
@@ -523,6 +547,8 @@ def main(argv=None) -> int:
     p.add_argument("--municipios", type=Path, required=True, help="ibge.json de `python -m pipeline coletar`: a lista de municípios da DTB")
     p.add_argument("--saida", type=Path, required=True)
     p.add_argument("--cache", type=Path, metavar="PASTA", help="guarda os arquivos da origem e só baixa de novo o que mudou nela")
+    p.add_argument("--isolar", type=Path, metavar="PASTA",
+                   help="a pasta da coleta do IBGE: falha da fonte vai para reprovadas.json dela, e o comando termina sem erro")
     sub.add_parser("publicacao", help="publicar=true ou false, para $GITHUB_OUTPUT")
     args = parser.parse_args(argv)
     if args.comando == "publicacao":
@@ -533,7 +559,20 @@ def main(argv=None) -> int:
             return 1
         return 0
     try:
-        resumo = coletar(ler_municipios(args.municipios), args.saida, args.cache)
+        # Fora do isolamento: as regras e a lista de municípios são do próprio build, e não da fonte do PIB.
+        regras, municipios = carregar_regras(), ler_municipios(args.municipios)
+        if args.isolar is None:
+            resumo = coletar(municipios, args.saida, args.cache, regras)
+        elif not isolada(regras):
+            raise ErroDeRegras("--isolar só vale com publicacao: {site: true} em catalogo/pib.yaml: sem isso o PIB não vai ao site, e não há o que isolar")
+        else:
+            resumo, reprovacao = isoladas.tentar(lambda: coletar(municipios, args.saida, args.cache, regras))
+            quando = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            isoladas.registrar(args.isolar, "coleta", {BASE: reprovacao}, quando, juntar=True)
+            if reprovacao:
+                print(f"::warning title=Base reprovada: {BASE}::{reprovacao['motivo']} O Publicar segue sem ela; o passo seguinte tenta "
+                      "manter a versão que está no site, e a execução termina vermelha.")
+                return 0
     except (ErroDeContrato, ErroDeRegras, rede.ErroDeRede) as erro:
         print(f"::error title=PIB, {type(erro).__name__}::{erro}")
         return 1

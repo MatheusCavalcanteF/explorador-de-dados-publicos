@@ -1,11 +1,12 @@
 # Regras do PIB dos Municípios (F1c): de onde vem, o que cada coluna é, o contrato e as ressalvas. Fica fora de
-# catalogo.yaml enquanto o PIB não vai ao site: o Publicar só lê daqui a chave publicacao.
+# catalogo.yaml enquanto o PIB não vai ao site: até lá, o Publicar só lê daqui a chave publicacao.
 #
 # Os números deste arquivo saíram da medição de 24/12/2026 na pasta oficial (docs/medicoes/resultados/pib_municipios.json).
 versao: 1
 
 # Enquanto site for false, nada do PIB vai para o site nem é coletado no Publicar: o passo dele em publicar.yml é pulado, e
-# `python -m pipeline construir --pib` para com erro. Ligar é uma decisão à parte.
+# `python -m pipeline construir --pib` para com erro. Ligar é uma decisão à parte. Ligado, o PIB é base isolada
+# (pipeline/isoladas.py): se a coleta reprovar, o resto do site é publicado, e ele fica com a versão que está no ar.
 publicacao: { site: false }
 
 # Onde o site guarda o que publica do PIB: pib.json e pib.parquet, os mesmos das páginas.
@@ -22,7 +23,7 @@ base:
     motivo: "Agregado oficial que o IBGE já publica por município e ano. Nenhum valor sai de registro individual, e o projeto não cruza o PIB com outra dimensão."
 
 coleta:
-  # Uma pasta por edição, com o último ano dela no fim do nome. Pasta mais nova que `edicao` para a coleta: a edição seguinte
+  # Uma pasta por edição, com o último ano dela no fim do nome. Pasta mais nova que `edicao` reprova a coleta: a edição seguinte
   # revisa anos e pode mudar o que falta em cada um, e isso se decide aqui, não em silêncio.
   origem: "https://ftp.ibge.gov.br/Pib_Municipios/"
   edicao: "2022_2023"

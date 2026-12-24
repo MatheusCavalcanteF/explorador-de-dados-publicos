@@ -597,6 +597,33 @@ def conferir_limites(saida: Path, limites: dict) -> dict:
             "maior_pagina_bytes": paginas[0][0] if paginas else 0, "limite_pagina_bytes": pagina_max}
 
 
+def _resolver_pib(pib: Path | None, pib_local: Path | None, reprovadas: dict, mantidos: Path | None) -> tuple:
+    """(dados do PIB para as páginas, situação, pasta dele no site). A situação é "local", "publicado", "mantido" ou None.
+
+    Com --pib, se o PIB reprovou na coleta, a pasta dela não é lida: os dados são os da versão que está no site, que
+    `manter` baixou e conferiu, ou nenhum, e aí as páginas saem sem o PIB. Os arquivos de uma e de outra, quem põe no
+    site é isoladas.aplicar."""
+    from . import pib as pipeline_pib, site_pib
+    reprovou = pipeline_pib.BASE in reprovadas
+    if pib is not None and pib_local is not None:
+        raise ErroDePublicacao("--pib e --pib-local não andam juntas: uma publica, a outra é só para conferir")
+    if pib_local is not None:
+        exigir_build_local("--pib-local")
+        return site_pib.carregar(pib_local), "local", None
+    if pib is None and not reprovou:
+        return None, None, None
+    regras = pipeline_pib.carregar_regras()
+    if not pipeline_pib.publicar_no_site(regras):
+        raise ErroDePublicacao("--pib publica o PIB, e catalogo/pib.yaml tem publicacao: {site: false}. "
+                               "Para conferir no navegador, use --pib-local")
+    pasta = pipeline_pib.pasta_no_site(regras)
+    if not reprovou:
+        return site_pib.carregar(pib), "publicado", pasta
+    if isoladas.foi_mantida(pipeline_pib.BASE, mantidos):
+        return site_pib.carregar(Path(mantidos) / pasta), "mantido", pasta
+    return None, None, None
+
+
 def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = None, execucao: str = "local",
               google: str | None = projeto.GOOGLE_SEARCH_CONSOLE, sih_local: Path | None = None,
               reprovadas: dict | None = None, mantidos: Path | None = None, construtor: bool | None = None,
@@ -609,6 +636,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     `educacao` é a pasta das tabelas da educação para publicar: as páginas ganham a seção, e o site, os arquivos dela, que
     são a versão no ar da execução seguinte. Só com publicacao.site: true em catalogo/educacao.yaml, no CI ou fora dele.
     `pib` é a do PIB para publicar, com a mesma regra em catalogo/pib.yaml: a seção nas páginas e os dois arquivos no site.
+    Ele é base isolada: se está em `reprovadas`, as páginas saem da versão mantida, ou sem ele (_resolver_pib).
 
     `reprovadas` são as bases isoladas que reprovaram nesta execução, e `mantidos`, a pasta com a versão no
     ar delas (isoladas.manter). O resultado traz, em `isoladas`, o que foi ao ar de cada uma.
@@ -618,7 +646,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     a série e as bases isoladas são resolvidas antes das páginas."""
     from . import site_consulta
     construtor = projeto.CONSTRUTOR if construtor is None else construtor
-    sih = dados_educacao = dados_pib = None
+    sih = dados_educacao = None
     if sih_local is not None:
         exigir_build_local()
         from . import site_sih
@@ -635,19 +663,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
                 raise ErroDePublicacao("--educacao publica a educação, e catalogo/educacao.yaml tem publicacao: {site: false}. "
                                        "Para conferir no navegador, use --educacao-local")
         dados_educacao = site_educacao.carregar(educacao_local if educacao is None else educacao)
-    if pib is not None or pib_local is not None:
-        from . import pib as pipeline_pib, site_pib
-        if pib is not None and pib_local is not None:
-            raise ErroDePublicacao("--pib e --pib-local não andam juntas: uma publica, a outra é só para conferir")
-        if pib_local is not None:
-            exigir_build_local("--pib-local")
-        else:
-            regras_pib = pipeline_pib.carregar_regras()
-            if not pipeline_pib.publicar_no_site(regras_pib):
-                raise ErroDePublicacao("--pib publica o PIB, e catalogo/pib.yaml tem publicacao: {site: false}. "
-                                       "Para conferir no navegador, use --pib-local")
-            pasta_pib = pipeline_pib.pasta_no_site(regras_pib)
-        dados_pib = site_pib.carregar(pib_local if pib is None else pib)
+    dados_pib, situacao_pib, pasta_pib = _resolver_pib(pib, pib_local, reprovadas or {}, mantidos)
     if saida.exists():
         shutil.rmtree(saida)
     fora = ([] if sih else ["sih.js"]) + ([] if construtor else list(site_consulta.ARQUIVOS_WEB)) + [site_consulta.ESTILO_DO_LINK]
@@ -666,12 +682,13 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
                                                ensure_ascii=False, separators=(",", ":")))
     parquet(municipios, saida / PARQUET)
     populacao_por_ano(coleta, catalogo, saida)
+    if situacao_pib == "publicado":
+        from . import site_pib
+        site_pib.copiar(pib, saida / pasta_pib, dados_pib)
     # A base que reprovou entra com a versão no ar, conferida, ou fica de fora.
     publicado = isoladas.aplicar(saida, catalogo, coleta["coletado_em"], execucao, reprovadas or {}, mantidos)
     if educacao is not None:
         site_educacao.copiar(educacao, saida / educacao_no_ar.pasta_no_site(regras_educacao), dados_educacao)
-    if pib is not None:
-        site_pib.copiar(pib, saida / pasta_pib, dados_pib)
     series = site_consulta.links_da_serie(saida, catalogo) if construtor else {}
     gravar("index.html", pagina_inicial(coleta, catalogo))
     gravar("404.html", pagina_404(rodape(coleta)))
@@ -685,7 +702,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         # Sem condição sobre o valor atual: uma estimativa retirada também é revisão, e muda o lastmod.
         revisao = revisao_do_municipio(m["codigo"], por_codigo, geral)
         alterado_em = alteracao_municipio(fontes, revisao, dados_educacao if educacao is not None else None,
-                                          dados_pib if pib is not None else None)
+                                          dados_pib if situacao_pib != "local" else None)
         gravar(f"municipio/{m['codigo']}/index.html",
                pagina_municipio(m, coleta, catalogo, links, revisao, alterado_em, sih, series.get(m["codigo"]), dados_educacao,
                                 dados_pib))
@@ -708,10 +725,10 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         versao["educacao"] = "build local, fora do catálogo publicado"
     if educacao is not None:
         versao["educacao"] = f"publicada, com os arquivos em {educacao_no_ar.pasta_no_site(regras_educacao)}"
-    if pib_local is not None:
-        versao["pib"] = "build local, fora do catálogo publicado"
-    if pib is not None:
-        versao["pib"] = f"publicado, com os arquivos em {pasta_pib}"
+    if situacao_pib is not None:
+        versao["pib"] = {"local": "build local, fora do catálogo publicado",
+                         "publicado": f"publicado, com os arquivos em {pasta_pib}",
+                         "mantido": f"mantido como estava no site, com os arquivos em {pasta_pib}"}[situacao_pib]
     gravar("versao.json", json.dumps(versao, ensure_ascii=False))
     # Por último, para que nenhum arquivo escape da conferência. Passou do limite, o build falha.
     return versao | {"tamanho": conferir_limites(saida, catalogo["limites"]), "isoladas": publicado}

@@ -91,15 +91,16 @@ jobs:
 
       # O PIB dos Municípios só é coletado quando catalogo/pib.yaml mandar publicar (publicacao.site); hoje não manda, e o
       # passo seguinte é pulado, inclusive os pedidos ao IBGE. Não tem supressão nem versão anterior, e só usa
-      # requirements.txt. São 21 MB de ftp.ibge.gov.br. Contrato reprovado, ou edição mais nova que a do catálogo na
-      # origem, para o job antes do site, e o site anterior continua no ar.
+      # requirements.txt. São 21 MB de ftp.ibge.gov.br. É base isolada: se a fonte não responder, o contrato reprovar ou
+      # houver edição mais nova que a do catálogo, o motivo vai para build/coleta/reprovadas.json, e o job segue. O passo
+      # que mantém as bases reprovadas busca a versão dele que está no ar, e a execução termina vermelha.
       - name: O catálogo manda publicar o PIB?
         id: pib
         run: python -m pipeline.pib publicacao >> "$GITHUB_OUTPUT"
 
       - name: "PIB: coleta e contrato"
         if: steps.pib.outputs.publicar == 'true'
-        run: python -m pipeline.pib coletar --municipios build/coleta/ibge.json --saida build/pib
+        run: python -m pipeline.pib coletar --municipios build/coleta/ibge.json --saida build/pib --isolar build/coleta
 
       # A educação segue a mesma regra: só roda quando catalogo/educacao.yaml mandar publicar (publicacao.site); hoje
       # não manda, e os passos seguintes são pulados, inclusive os pedidos ao INEP. Quando rodar, a versão anterior é a

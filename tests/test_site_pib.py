@@ -654,7 +654,7 @@ def test_o_publicar_so_coleta_o_pib_quando_o_catalogo_manda(jobs):
     decide, coleta_pib = posicao(passos, "pipeline.pib publicacao"), posicao(passos, "pipeline.pib coletar")
     assert passos[decide]["id"] == "pib" and passos[decide]["run"] == 'python -m pipeline.pib publicacao >> "$GITHUB_OUTPUT"' and "if" not in passos[decide]
     assert passos[coleta_pib]["if"] == "steps.pib.outputs.publicar == 'true'"
-    assert passos[coleta_pib]["run"] == "python -m pipeline.pib coletar --municipios build/coleta/ibge.json --saida build/pib"
+    assert passos[coleta_pib]["run"] == "python -m pipeline.pib coletar --municipios build/coleta/ibge.json --saida build/pib --isolar build/coleta"
     assert not any("continue-on-error" in passos[i] for i in (decide, coleta_pib))
     # A lista de municípios vem antes, e o site, depois.
     assert posicao(passos, "pipeline coletar") < decide < coleta_pib < posicao(passos, "pipeline construir")
@@ -674,7 +674,8 @@ def test_o_site_recebe_o_pib_pela_variavel_e_so_com_a_decisao(jobs):
 
 
 def test_nada_do_pib_vira_artefato_nem_release():
-    for workflow in (RAIZ / ".github" / "workflows").glob("*.yml"):
+    # A medição manual sobe só o pib.json, e tem o próprio teste (test_pib_isolado.py).
+    for workflow in (w for w in (RAIZ / ".github" / "workflows").glob("*.yml") if w.name != "pib-medicao.yml"):
         for job in yaml.safe_load(workflow.read_text(encoding="utf-8"))["jobs"].values():
             for passo in job["steps"]:
                 if "upload-artifact" in passo.get("uses", "") or "gh release" in passo.get("run", ""):

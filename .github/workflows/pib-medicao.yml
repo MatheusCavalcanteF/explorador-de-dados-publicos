@@ -1,0 +1,81 @@
+# PIB dos Municípios no runner, só para medir a coleta: se ftp.ibge.gov.br responde daqui, quanto tempo leva, quanta
+# memória usa e se o contrato passa, antes de o catálogo mandar publicar (catalogo/pib.yaml, publicacao.site). Disparo
+# manual apenas, fora do Publicar. Não publica nada, não escreve no repositório e não depende da chave do catálogo.
+# O artefato é só o pib.json: fonte, SHA-256, cobertura e somas do Brasil por ano, sem valor por município. O Parquet
+# fica no runner. O SHA-256 dele sai no resumo, para comparar com o de uma coleta local.
+name: PIB (medição)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pib-medicao
+  cancel-in-progress: false
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # Só requirements.txt: o PIB não usa as dependências do SIH.
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      # A lista de municípios vem da DTB, como no Publicar.
+      - name: Lista de municípios
+        run: python -m pipeline coletar --saida build/coleta --anterior manifesto/ibge.json
+
+      # Sem --isolar: aqui, a coleta que reprova deixa a execução vermelha na hora, com o motivo.
+      - name: "PIB: coleta e contrato"
+        run: |
+          mkdir -p build/medicao
+          SECONDS=0
+          medir=(); if [ -x /usr/bin/time ]; then medir=(/usr/bin/time -v -o build/medicao/time.txt); fi
+          "${medir[@]}" python -m pipeline.pib coletar --municipios build/coleta/ibge.json --saida build/pib
+          echo "$SECONDS" > build/medicao/segundos.txt
+
+      - name: Resumo
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, platform, re
+          from pathlib import Path
+          def ler(caminho):
+              return Path(caminho).read_text(encoding="utf-8") if Path(caminho).exists() else ""
+          rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", ler("build/medicao/time.txt"))
+          linhas = [("Máquina", f"{platform.platform()}, Python {platform.python_version()}"),
+                    ("Coleta e contrato (s)", ler("build/medicao/segundos.txt").strip() or "não terminou"),
+                    ("Pico de memória (MB)", round(int(rss.group(1)) / 1024) if rss else "não medido")]
+          pib = json.loads(ler("build/pib/pib.json") or "null")
+          if pib is None:
+              linhas.append(("Resultado", "sem pib.json: a coleta não passou"))
+          else:
+              for rotulo, item in (("Planilha do PIB", pib["fonte"]), ("Contas Regionais", pib["conferencia"])):
+                  linhas.append((rotulo, f"{item['bytes']} bytes, {item['last_modified']}, SHA-256 {item['sha256']}"))
+              for nome, item in pib["arquivos"].items():
+                  linhas.append((nome, f"{item['linhas']} linhas, {item['bytes']} bytes, SHA-256 {item['sha256']}"))
+              for ano, item in pib["anos"].items():
+                  linhas.append((ano, f"{item['municipios']} municípios, PIB de R$ {item['brasil']['pib_mil_reais'] / 1e6:.3f} bilhões"))
+          texto = "\n".join(["### PIB (medição)", "", "| Item | Valor |", "|---|---|", *(f"| {a} | {b} |" for a, b in linhas)]) + "\n"
+          print(texto)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as arquivo:
+              arquivo.write(texto)
+          PY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pib-medicao
+          path: build/pib/pib.json
+          if-no-files-found: error
+          retention-days: 30

@@ -11,6 +11,7 @@ import json
 import re
 import sys
 import zipfile
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -191,6 +192,7 @@ def test_catalogo_diz_o_que_a_medicao_da_fonte_real_achou():
         "../fora", "dados/..", "dados/../..", "dados/pib/..", "/dados/pib", "dados/pib/", "dados\\pib", "C:/pib", "pib", "dados/", "dados/PIB",
         "dados/pib\n", "", None, 1)],
     (lambda r: r["base"].pop("licenca"), "licenca"),
+    (lambda r: r["base"].update(id="outra"), "base.id é ibge_pib_municipios"),
     (lambda r: r["base"]["supressao"].update(aplica=True), "supressao.aplica é false"),
     (lambda r: r["base"]["supressao"].update(motivo="  "), "precisa do motivo"),
     (lambda r: r["base"].pop("supressao"), "supressao.aplica é false"),
@@ -474,15 +476,18 @@ def test_edicao_nova_na_origem_para_antes_de_baixar(tmp_path):
     ("sem planilha", "esperava uma planilha .xlsx no .zip, achei 0"),
     ("xlsx falso", "o arquivo da origem não abre|não pôde ser lida"),
     ("cortada", "não pôde ser lida"),
+    ("sem folha", "não pôde ser lida .*falta xl/worksheets/sheet1.xml no pacote"),
 ])
 def test_arquivo_que_nao_e_a_planilha_para(tmp_path, corpo, mensagem):
     if isinstance(corpo, str):
-        dados = {"sem planilha": ("base.txt", b"x"), "xlsx falso": ("base.xlsx", b"nao e xlsx"), "cortada": ("base.xlsx", None)}[corpo]
+        dados = {"sem planilha": ("base.txt", b"x"), "xlsx falso": ("base.xlsx", b"nao e xlsx"), "cortada": ("base.xlsx", None), "sem folha": ("base.xlsx", None)}[corpo]
         if dados[1] is None:
             planilha(tmp_path, linhas_da_origem().values())
             interno = io.BytesIO()
             with zipfile.ZipFile(tmp_path / "base.xlsx") as velho, zipfile.ZipFile(interno, "w") as novo:
                 for m in velho.infolist():
+                    if corpo == "sem folha" and m.filename.endswith("sheet1.xml"):
+                        continue
                     conteudo = velho.read(m)
                     novo.writestr(m.filename, conteudo[:len(conteudo) // 2] if m.filename.endswith("sheet1.xml") else conteudo)
             dados = ("base.xlsx", interno.getvalue())
@@ -492,6 +497,33 @@ def test_arquivo_que_nao_e_a_planilha_para(tmp_path, corpo, mensagem):
         corpo = saida.getvalue()
     with pytest.raises(ErroDeContrato, match=mensagem):
         pib.ler(corpo, REGRAS, MUNICIPIOS)
+
+
+@pytest.mark.parametrize("onde, levanta", [("conteúdo", zlib.error), ("nome", UnicodeDecodeError), ("tipo", NotImplementedError)])
+def test_zip_estragado_por_dentro_e_falha_da_fonte(tmp_path, onde, levanta):
+    """O índice do .zip abre, e um arquivo dele não: o zipfile levanta erros que não são BadZipFile."""
+    def estragar(dados, nome):
+        saida = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(dados)) as velho, zipfile.ZipFile(saida, "w", zipfile.ZIP_DEFLATED) as novo:
+            novo.writestr(nome, velho.read(nome))
+            inicio = novo.getinfo(nome).header_offset
+        fora = bytearray(saida.getvalue())
+        tamanho = int.from_bytes(fora[inicio + 26:inicio + 28], "little")
+        if onde == "conteúdo":
+            fora[inicio + 30 + tamanho:inicio + 90 + tamanho] = b"\xff" * 60
+        elif onde == "nome":
+            fora[inicio + 7] |= 0x08                                  # diz que o nome é UTF-8, e ele não é
+            fora[inicio + 30:inicio + 30 + tamanho] = b"\xff" * tamanho
+        else:
+            indice = fora.rindex(b"PK\x01\x02")
+            fora[indice + 8] |= 0x20                                  # "compressed patched data", que o zipfile não lê
+        with pytest.raises(levanta), zipfile.ZipFile(io.BytesIO(bytes(fora))) as z:
+            z.read(nome)
+        return bytes(fora)
+    with pytest.raises(ErroDeContrato, match="PIB dos Municípios: .* não (abre|pôde ser lida)"):
+        pib.ler(estragar(planilha(tmp_path, linhas_da_origem().values(), nome="base.xlsx"), "base.xlsx"), REGRAS, MUNICIPIOS)
+    with pytest.raises(ErroDeContrato, match="Contas Regionais: tab01.ods não pôde ser lida"):
+        pib.ler_regionais(estragar(regionais_zip(regionais_de(linhas_da_origem())), "tab01.ods"), REGRAS)
 
 
 def test_arquivos_gravados_com_sha256_chave_unica_e_unidade_no_nome(tmp_path):
@@ -600,7 +632,7 @@ def test_linha_de_comando(tmp_path, monkeypatch, capsys):
     ibge = tmp_path / "ibge.json"
     ibge.write_text(json.dumps({"municipios": [{"codigo": c, "uf": u} for c, u in MUNICIPIOS.items()]}), encoding="utf-8")
     origem, original = Origem(tmp_path), pib.coletar
-    monkeypatch.setattr(pib, "coletar", lambda municipios, saida, cache: original(municipios, saida, cache, REGRAS, origem))
+    monkeypatch.setattr(pib, "coletar", lambda municipios, saida, cache, regras: original(municipios, saida, cache, REGRAS, origem))
     comando = ["coletar", "--municipios", str(ibge), "--saida", str(tmp_path / "pib"), "--cache", str(tmp_path / "cache")]
     assert pib.main(comando) == 0
     texto = capsys.readouterr().out

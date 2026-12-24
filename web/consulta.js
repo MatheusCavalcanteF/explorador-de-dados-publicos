@@ -176,8 +176,37 @@ const Consulta = (() => {
     + `${listaDeMunicipios(painel.territorio.municipios, nomes)}, ${textoDoPeriodo(painel.periodo)}`;
   const descrever = (catalogo, painel, nomes) => `${titulo(catalogo, painel, nomes)}, em ${NOME_DO_GRAFICO[painel.grafico]}`;
 
-  // O texto de um estado com o painel `i` trocado: é o link de uma sugestão.
-  const estadoCom = (estado, i, painel) => E.serializar({ v: E.VERSAO, paineis: estado.paineis.map((p, j) => (j === i ? painel : p)) });
+  // O texto de um estado com outros painéis, ou por que ele não vira link: painéis de mais, nenhum, ou endereço
+  // longo demais. Nada é cortado para caber: quem chama mantém o estado como estava e mostra a mensagem.
+  const comPaineis = (paineis, limite = E.LIMITE_ESTADO) => {
+    if (!paineis.length) return { ok: false, motivo: 'sem_paineis', mensagem: 'A consulta precisa de pelo menos um painel.' };
+    if (paineis.length > E.LIMITES.paineis) {
+      return { ok: false, motivo: 'paineis_demais', mensagem: `Um link leva até ${E.LIMITES.paineis} painéis. Tire um deles para acrescentar outro.` };
+    }
+    return E.serializar({ v: E.VERSAO, paineis }, limite);
+  };
+  // O estado com o painel `i` trocado: é o link de uma sugestão, e o de um campo que mudou.
+  const estadoCom = (estado, i, painel, limite) => comPaineis(estado.paineis.map((p, j) => (j === i ? painel : p)), limite);
+  const estadoComMais = (estado, painel, limite) => comPaineis([...estado.paineis, painel], limite);
+  const estadoSem = (estado, i) => comPaineis(estado.paineis.filter((_, j) => j !== i));
+
+  // O painel que entra na consulta. Repete a métrica, o período e o gráfico do último painel com resultado
+  // (`comResultado`, um sim ou não por painel), com o município escolhido ou, sem escolha, com os mesmos. Se
+  // nenhum painel deu resultado, não há o que repetir: é a série inteira do município escolhido.
+  const painelNovo = (catalogo, estado, comResultado, codigo) => {
+    const base = estado.paineis[comResultado.lastIndexOf(true)];
+    if (!base) return codigo ? painelDaSerie(catalogo, [codigo]) : null;
+    return codigo ? { ...base, territorio: { ...base.territorio, municipios: [codigo] } } : base;
+  };
+
+  // O painel que ficou diferente de um estado para outro, para a leitura ir até ele quando o endereço muda (uma
+  // sugestão, o Voltar). Quando só saíram painéis do fim, é o último que ficou.
+  const painelQueMudou = (antes, depois) => {
+    const textos = (estado) => (estado ? estado.paineis.map((p) => comPaineis([p]).texto) : []);
+    const velhos = textos(antes);
+    const i = textos(depois).findIndex((t, k) => t !== velhos[k]);
+    return i === -1 ? depois.paineis.length - 1 : i;
+  };
 
   // Códigos do IBGE que estavam num link que não abre: a tela sugere a série deles.
   // Sem lookbehind na expressão: o Safari só o aceita desde a versão 16.4, e o erro pararia o script inteiro.
@@ -284,7 +313,8 @@ const Consulta = (() => {
   return {
     SITUACOES, NA_CELULA, NOME_DO_GRAFICO, numero, juntar, faixas, dataHora, cruzamento, comFicha, enderecoDaFicha,
     fichaDe, colunaDoValor, abrir, comCobertura, indexar, conferir, executar, situacaoDoAno, trechos, segmentos,
-    nomeDe, listaDeMunicipios, textoDoPeriodo, rotuloDaMetrica, titulo, descrever, estadoCom, codigosNoTexto,
+    nomeDe, listaDeMunicipios, textoDoPeriodo, rotuloDaMetrica, titulo, descrever, estadoCom, estadoComMais, estadoSem,
+    painelNovo, painelQueMudou, codigosNoTexto,
     painelDaSerie, escala, formatoDoEixo, csv, FAIXA_MINIMA, dominioDaLinha, variacoes, porcentagem, textoDasVariacoes,
   };
 })();
@@ -381,26 +411,37 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     base = null;
     dados.series.clear();
     dados.prontas.clear();
+    montados = [];
     atualizar();
   };
 
   // ---------------------------------------------------------------- estado
 
   let atual = null;   // o estado aberto: { v, paineis }
-  const ir = (estado, foco, aviso) => {
-    const r = E.serializar(estado);
-    if (!r.ok) {
-      const texto = r.mensagem || 'Esta mudança não cabe num link.';
-      raiz.querySelectorAll('.nota--aviso').forEach((e) => e.remove());
-      raiz.prepend(h('p', { class: 'nota nota--aviso', role: 'alert' }, texto));
-      return false;
-    }
-    history.replaceState(null, '', `#${r.texto}`);
-    atualizar(foco).then(() => { if (aviso) anunciar(aviso); });
-    return true;
-  };
-  const trocar = (i, painel, foco, aviso) => ir({ v: E.VERSAO, paineis: atual.paineis.map((p, j) => (j === i ? painel : p)) }, foco, aviso);
+  let montados = [];  // os painéis na tela: { chave, secao }
   const href = (texto) => `#${texto}`;
+
+  // Leva a um estado, já em texto. Acrescentar e tirar painel (`nova`) ganham uma entrada no histórico, e o Voltar
+  // desfaz; mudar um campo troca a entrada atual, senão cada ano escolhido seria um Voltar a mais.
+  const ir = (r, { foco, rolar, aviso, nova } = {}) => {
+    if (nova && href(r.texto) !== location.hash) history.pushState(null, '', href(r.texto));
+    else history.replaceState(null, '', href(r.texto));
+    atualizar({ foco, rolar }).then(() => { if (aviso) anunciar(aviso); });
+  };
+  // A mudança que não cabe num link não acontece: o endereço fica como está, os campos voltam ao que ele diz, e o
+  // aviso sai junto de onde a pessoa mexeu (`onde`), não no alto da página.
+  const recusar = (r, onde, foco) => {
+    montados = [];
+    atualizar({ foco }).then(() => {
+      const lugar = document.getElementById(onde);
+      if (lugar) lugar.append(h('p', { class: 'nota nota--aviso', role: 'alert' }, r.mensagem || 'Esta mudança não cabe num link.'));
+    });
+  };
+  const trocar = (i, painel, foco, aviso) => {
+    const r = C.estadoCom(atual, i, painel);
+    if (r.ok) ir(r, { foco, aviso });
+    else recusar(r, `p${i}-entendido`, foco);
+  };
 
   // ---------------------------------------------------------------- o que foi entendido
 
@@ -422,12 +463,12 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   };
 
   // Busca de município por nome, para acrescentar à consulta. Enter escolhe o primeiro; as setas andam na lista.
-  const adicionar = (prefixo, jaTem, aoEscolher, rotulo) => {
+  const adicionar = (prefixo, jaTem, aoEscolher, rotulo, ajuda = '') => {
     const id = `${prefixo}-busca`;
     const cheio = jaTem.length >= E.LIMITES.municipios;
     const semLista = !dados.lista;
     const aviso = h('p', { class: 'adicionar__aviso', id: `${id}-aviso`, 'aria-live': 'polite' },
-      cheio ? `Até ${E.LIMITES.municipios} municípios por painel.` : semLista ? 'A lista de municípios não carregou. Recarregue a página.' : '');
+      cheio ? `Até ${E.LIMITES.municipios} municípios por painel.` : semLista ? 'A lista de municípios não carregou. Recarregue a página.' : ajuda);
     const lista = h('ul', { class: 'adicionar__opcoes', id: `${id}-opcoes` });
     const campo = h('input', { id, type: 'search', autocomplete: 'off', spellcheck: 'false', placeholder: 'Ex.: Santos, ou Santos SP',
       'aria-describedby': `${id}-aviso`, disabled: cheio || semLista });
@@ -435,7 +476,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const mostrar = () => {
       lista.replaceChildren();
       const achados = C && dados.lista ? BuscaMunicipios.procurar(dados.lista, campo.value) : null;
-      if (achados === null) { aviso.textContent = ''; return; }
+      if (achados === null) { aviso.textContent = ajuda; return; }
       const livres = achados.filter((m) => !jaTem.includes(m.codigo));
       for (const m of livres.slice(0, 8)) {
         lista.append(h('li', null, h('button', { type: 'button', 'data-codigo': m.codigo, onclick: () => aoEscolher(m.codigo, id) },
@@ -500,7 +541,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       })),
       h('p', { class: 'entendido__ajuda', id: `${prefixo}-numero-ajuda` }, 'Número em destaque: com um município e um ano.'));
 
-    return h('form', { class: 'entendido', 'aria-label': `O que foi entendido${atual && atual.paineis.length > 1 ? ` no painel ${i + 1}` : ''}`,
+    return h('form', { class: 'entendido', id: `${prefixo}-entendido`, 'aria-label': `O que foi entendido${atual && atual.paineis.length > 1 ? ` no painel ${i + 1}` : ''}`,
       onsubmit: (e) => e.preventDefault() },
     h('div', { class: 'entendido__grupo' }, h('span', { class: 'entendido__rotulo' }, 'Métrica'),
       h('span', { class: 'entendido__valor' }, metrica ? `${metrica.rotulo}${metrica.unidade ? `, em ${metrica.unidade}` : ''}`
@@ -942,7 +983,8 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     anunciar(`${nome} baixado.`);
   };
   const copiar = () => {
-    const feito = () => anunciar('Link copiado. Quem abrir vê esta mesma consulta.');
+    const feito = () => anunciar(atual && atual.paineis.length > 1 ? `Link copiado. Quem abrir vê os ${atual.paineis.length} painéis.`
+      : 'Link copiado. Quem abrir vê esta mesma consulta.');
     if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(feito, () => anunciar('Não foi possível copiar. O link é o endereço desta página.'));
     else anunciar('Não foi possível copiar. O link é o endereço desta página.');
   };
@@ -1056,13 +1098,11 @@ if (typeof module !== 'undefined') module.exports = Consulta;
 
   const secaoDoPainel = (i, painel, r, varios) => {
     const titulo = C.titulo(catalogo, painel, dados.nomes);
-    const secao = h('section', { class: 'resultado', id: `painel-${i + 1}`, 'aria-labelledby': `p${i}-titulo` },
-      h('h2', { id: `p${i}-titulo`, class: 'resultado__titulo', tabindex: '-1' }, varios ? `Painel ${i + 1}: ${titulo}` : titulo));
-    if (varios) {
-      secao.append(entendido(i, painel, r.validacao),
-        h('button', { type: 'button', class: 'acao acao--discreta', onclick: () => ir({ v: E.VERSAO, paineis: atual.paineis.filter((_, j) => j !== i) },
-          null, `Painel ${i + 1} removido.`) }, 'Tirar este painel'));
-    }
+    const cabeca = h('h2', { id: `p${i}-titulo`, class: 'resultado__titulo', tabindex: '-1' }, varios ? `Painel ${i + 1}: ${titulo}` : titulo);
+    const secao = h('section', { class: 'resultado', id: `painel-${i + 1}`, 'aria-labelledby': `p${i}-titulo` }, varios
+      ? [h('div', { class: 'resultado__cabeca' }, cabeca, h('button', { type: 'button', class: 'acao', id: `p${i}-tirar`,
+        'aria-label': `Tirar painel ${i + 1}: ${titulo}`, onclick: () => tirarPainel(i) }, 'Tirar painel')), entendido(i, painel, r.validacao)]
+      : cabeca);
     const v = r.validacao;
     if (!v.ok && v.tipo === 'ambigua') {
       secao.append(blocoRecusa(i, 'Falta escolher uma coisa', v.mensagem,
@@ -1104,6 +1144,58 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     return { secao, depois };
   };
 
+  // Tirar um painel leva a leitura ao que ficou no lugar dele ou, se era o último, ao anterior. Com um painel só não
+  // há botão de tirar: a consulta nunca fica vazia.
+  const tirarPainel = (i) => {
+    const r = C.estadoSem(atual, i);
+    if (!r.ok) return;
+    const restam = atual.paineis.length - 1;
+    ir(r, { nova: true, rolar: true, foco: `p${Math.min(i, restam - 1)}-titulo`,
+      aviso: `Painel ${i + 1} removido. ${restam === 1 ? 'Ficou um painel.' : `Ficaram ${restam} painéis.`} O botão Voltar do navegador desfaz.` });
+  };
+
+  // Acrescentar painel: no fim da página, onde ele entra. Escolher um município na lista já acrescenta; o botão, com
+  // o campo em branco, repete a consulta para mudar o período ou o gráfico. Sem nada publicado, não há o que pôr.
+  const NOVO = 'novo';
+  const TITULO_DO_NOVO = 'Comparar em outro painel';
+  const acrescentar = (comResultado) => {
+    const n = atual.paineis.length;
+    const coberto = C.comCobertura(catalogo, dados.fichas);
+    const painelCom = (codigo) => C.painelNovo(coberto, atual, comResultado, codigo);
+    if (!painelCom(atual.paineis[0].territorio.municipios[0])) return null;
+    const secao = (...filhos) => h('section', { class: 'novo', id: NOVO, 'aria-labelledby': `${NOVO}-titulo` },
+      h('h2', { id: `${NOVO}-titulo`, class: 'resultado__titulo', tabindex: '-1' }, TITULO_DO_NOVO), filhos);
+    if (n >= E.LIMITES.paineis) return secao(h('p', null, `Este link já tem ${n} painéis, o máximo. Tire um deles para acrescentar outro.`));
+
+    const base = painelCom(null);
+    const repetido = base && C.listaDeMunicipios(base.territorio.municipios, dados.nomes);
+    const por = (codigo) => {
+      const r = C.estadoComMais(atual, painelCom(codigo));
+      if (!r.ok) { recusar(r, `${NOVO}-form`, `${NOVO}-busca`); return; }
+      ir(r, { nova: true, rolar: true, foco: `p${n}-titulo`,
+        aviso: `Painel ${n + 1} acrescentado${n + 1 === E.LIMITES.paineis ? ', o último que cabe neste link' : ''}. O botão Voltar do navegador desfaz.` });
+    };
+    const campo = adicionar(NOVO, [], por, 'Município do painel novo',
+      base ? `Em branco, repete ${repetido}.` : 'Escolha um município na lista.');
+    const busca = campo.querySelector('input');
+    return secao(
+      h('p', null, base ? `O painel novo começa com a métrica, o período e o gráfico ${n > 1 ? `do painel ${comResultado.lastIndexOf(true) + 1}` : 'deste painel'}. `
+        + `Depois, mude nele o que quiser: ${n > 1 ? 'os outros ficam como estão' : 'este fica como está'}.` : 'O painel novo traz a série inteira do município que você escolher.'),
+      h('form', { class: 'entendido', id: `${NOVO}-form`, 'aria-labelledby': `${NOVO}-titulo`, onsubmit: (e) => e.preventDefault() }, campo,
+        h('div', { class: 'novo__acao' }, h('button', { type: 'button', class: 'acao acao--forte', id: `${NOVO}-acrescentar`, onclick: () => {
+          // Um nome digitado e não escolhido não vira o painel de outro município sem a pessoa ver.
+          if (!busca.value.trim() && base) { por(null); return; }
+          campo.querySelector('.adicionar__aviso').textContent = base ? `Escolha o município na lista, ou apague o texto para repetir ${repetido}.`
+            : 'Escolha um município na lista.';
+          busca.focus();
+        } }, 'Acrescentar painel'), h('span', { class: 'novo__conta' }, `${n} de ${E.LIMITES.paineis} painéis neste link`))));
+  };
+  // Na placa, o caminho até lá: cada painel é comprido, e o fim da página fica longe.
+  const caminhoParaNovo = () => h('p', { class: 'entendido__novo' }, h('button', { type: 'button', class: 'acao', id: 'ir-para-novo', onclick: () => {
+    document.getElementById(NOVO).scrollIntoView({ block: 'center' });
+    (document.getElementById(`${NOVO}-busca`) || document.getElementById(`${NOVO}-titulo`)).focus({ preventScroll: true });
+  } }, TITULO_DO_NOVO, SETA()));
+
   const painelInicial = (codigo) => C.painelDaSerie(C.comCobertura(catalogo, dados.fichas), [codigo]);
 
   // Sem estado no endereço: a placa pede um município, e a coluna diz o que a série tem antes de mostrar.
@@ -1124,7 +1216,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     placa.replaceChildren(h('form', { class: 'entendido', 'aria-label': 'Começar uma consulta', onsubmit: (e) => e.preventDefault() },
       h('div', { class: 'entendido__grupo' }, adicionar('p0', [], (codigo) => {
         const painel = painelInicial(codigo);
-        if (painel) ir({ v: E.VERSAO, paineis: [painel] }, 'p0-busca', `${C.nomeDe(dados.nomes, codigo)}: série de ${painel.periodo.de} a ${painel.periodo.ate}.`);
+        if (painel) ir(E.serializar({ v: E.VERSAO, paineis: [painel] }), { foco: 'p0-busca', aviso: `${C.nomeDe(dados.nomes, codigo)}: série de ${painel.periodo.de} a ${painel.periodo.ate}.` });
       }, 'Escolha um município'))));
     const anos = coberto.anos.coletados;
     const quebras = (coberto.quebras || []).map((q) => q.a_partir_de);
@@ -1160,14 +1252,24 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const alvo = id && document.getElementById(id);
     if (alvo && document.activeElement !== alvo) alvo.focus({ preventScroll: true });
   };
+  // Troca só o que mudou: uma seção que continua não sai da página nem por um instante, e fica com o foco, a rolagem
+  // da tabela e a "Fonte e método" como estavam.
+  const conciliar = (secoes) => {
+    for (const e of [...raiz.children]) if (!secoes.includes(e)) e.remove();
+    secoes.forEach((e, k) => { if (raiz.children[k] !== e) raiz.insertBefore(e, raiz.children[k] || null); });
+  };
 
-  const atualizar = async (focoPedido, rolar) => {
+  // `foco` é o id do elemento que recebe o foco; com `rolar`, a página vai até ele. Quando o endereço muda por fora
+  // (`desde` é o estado que estava na tela), os dois vão ao painel que ficou diferente.
+  const atualizar = async ({ foco: pedido, rolar, desde } = {}) => {
     const minha = ++geracao;
-    const foco = focoPedido || (document.activeElement && document.activeElement.id);
+    let foco = pedido || (document.activeElement && document.activeElement.id);
     const texto = location.hash.replace(/^#/, '');
     await carregarBase();
     if (minha !== geracao) return;
+    esconderDica();
     if (!texto) {
+      montados = [];
       atual = null;
       inicio();
       restaurarFoco(foco);
@@ -1176,12 +1278,15 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const aberto = C.abrir(catalogo, dados.fichas, texto);
     if (!aberto.ok) {
       atual = null;
+      montados = [];
       linkQuebrado(aberto, texto);
       return;
     }
     atual = aberto.estado;
+    if (desde !== undefined) foco = `p${C.painelQueMudou(desde, atual)}-titulo`;
     const precisa = aberto.paineis.filter((v) => v.ok).map((v) => C.cruzamento(catalogo, v.cruzamento));
     if (precisa.some((c) => !dados.prontas.has(c.id))) {
+      montados = [];
       raiz.replaceChildren(h('p', { class: 'carregando', role: 'status' }, 'Lendo a série do IBGE neste navegador…'));
     }
     const resultados = await Promise.all(aberto.paineis.map(async (v) => {
@@ -1200,24 +1305,40 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     }));
     if (minha !== geracao) return;
     const varios = atual.paineis.length > 1;
+    const altura = window.scrollY;
+    const novo = acrescentar(resultados.map((r) => Boolean(r.modelo)));
     if (varios) {
       tituloDaPagina.textContent = 'Consulta';
       lead.textContent = `${atual.paineis.length} painéis neste link. Cada um tem a própria interpretação, que você pode corrigir.`;
-      placa.replaceChildren();
+      placa.replaceChildren(...(novo ? [caminhoParaNovo()] : []));
     } else {
       tituloDaPagina.textContent = ROTULO;
       lead.textContent = LEAD;
-      placa.replaceChildren(entendido(0, atual.paineis[0], resultados[0].validacao));
+      placa.replaceChildren(entendido(0, atual.paineis[0], resultados[0].validacao), ...(novo ? [caminhoParaNovo()] : []));
     }
-    const montados = atual.paineis.map((p, i) => secaoDoPainel(i, p, resultados[i], varios));
-    raiz.replaceChildren(...montados.map((m) => m.secao));
-    for (const m of montados) for (const d of m.depois) d();
+    // Um painel com resultado que não mudou fica como está. A recusa é sempre refeita: as sugestões dela são links
+    // com o estado inteiro, também dos outros painéis.
+    const antes = montados;
+    const aDesenhar = [];
+    montados = atual.paineis.map((p, i) => {
+      const chave = resultados[i].modelo ? JSON.stringify([i, varios, p]) : null;
+      const igual = chave && antes.find((m) => m.chave === chave);
+      if (igual) return igual;
+      const { secao, depois } = secaoDoPainel(i, p, resultados[i], varios);
+      aDesenhar.push(...depois);
+      return { chave, secao };
+    });
+    document.querySelectorAll('.nota--aviso').forEach((e) => e.remove());
+    conciliar([...montados.map((m) => m.secao), ...(novo ? [novo] : [])]);
+    for (const d of aDesenhar) d();
     document.title = `${varios ? 'Consulta' : C.titulo(catalogo, atual.paineis[0], dados.nomes)} · ${document.title.split(' · ').pop()}`;
-    if (rolar) window.scrollTo(0, 0);
     restaurarFoco(foco);
+    const alvo = rolar && foco !== 'p0-titulo' && document.getElementById(foco);
+    if (alvo) alvo.scrollIntoView();
+    else window.scrollTo(0, rolar ? 0 : altura);
   };
 
-  // Um link seguido dentro da página (uma sugestão, por exemplo): a leitura recomeça do alto, no título do resultado.
-  window.addEventListener('hashchange', () => atualizar('p0-titulo', true));
+  // O endereço mudou por fora: um link seguido dentro da página (uma sugestão, por exemplo), o Voltar ou o Avançar.
+  window.addEventListener('hashchange', () => atualizar({ desde: atual, rolar: true }));
   atualizar();
 })();

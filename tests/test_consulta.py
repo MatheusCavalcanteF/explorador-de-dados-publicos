@@ -17,6 +17,7 @@ from test_site import coleta as coleta_do_site, jsonld
 
 RAIZ = Path(__file__).resolve().parent.parent
 TESTE = Path(__file__).with_name("consulta.test.cjs")
+TESTE_DA_TELA = Path(__file__).with_name("consulta-tela.test.cjs")
 SORRISO = {"codigo": "5107925", "nome": "Sorriso", "uf": "MT", "uf_nome": "Mato Grosso",
            "populacao_estimada": 110635, "populacao_censo": 110635}
 LINK = re.compile(r'<p class="serie-link">.*?</p>')
@@ -208,14 +209,23 @@ def test_subir_so_a_conferencia_e_barrado(tmp_path):
     assert versoes["web/leitor.js"] == atual and len(set(versoes.values())) == 2
 
 
-def test_do_endereco_ate_a_consulta_de_modelo_no_node(sites, tmp_path):
+def rodar_no_node(teste, *argumentos):
     node = shutil.which("node")
     if node is None:
         if os.environ.get("CI"):
             pytest.fail("Node não encontrado: os testes de web/consulta.js não rodaram")
         pytest.skip("Node não instalado nesta máquina")
+    r = subprocess.run([node, str(teste), *map(str, argumentos)], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert r.returncode == 0, r.stderr + r.stdout
+
+
+def test_do_endereco_ate_a_consulta_de_modelo_no_node(sites, tmp_path):
     com, _, _, cat = sites
     inteiro = tmp_path / "catalogo.json"
     inteiro.write_text(json.dumps(cat, ensure_ascii=False), encoding="utf-8")
-    r = subprocess.run([node, str(TESTE), str(com), str(inteiro)], capture_output=True, text=True, encoding="utf-8", timeout=30)
-    assert r.returncode == 0, r.stderr + r.stdout
+    rodar_no_node(TESTE, com, inteiro)
+
+
+def test_acrescentar_e_tirar_paineis_na_tela(sites):
+    """A tela inteira, com um DOM mínimo: endereço, foco, anúncios, histórico, 12 painéis e 1.800 caracteres."""
+    rodar_no_node(TESTE_DA_TELA, sites[0])

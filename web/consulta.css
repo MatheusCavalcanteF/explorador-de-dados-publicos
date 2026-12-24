@@ -38,7 +38,7 @@
   --e-ativo: var(--tinta);
   --e-ativo-tinta: var(--chao);
   --e-realce: var(--selecao);
-  margin-top: 0.5rem;
+  margin: 0.5rem 0 1.5rem;
   border-top-width: 1px;
 }
 .entendido__grupo {
@@ -164,6 +164,10 @@
 .resultado { margin-top: 1rem; }
 .resultado + .resultado { margin-top: 3rem; padding-top: 1rem; border-top: 2px solid var(--tinta); }
 .resultado__titulo { margin: 1.25rem 0 1rem; font-size: clamp(1.3rem, 3.2vw, 1.75rem); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; text-wrap: balance; }
+/* O botão de tirar fica no alto do painel, ao lado do título, e desce para baixo dele quando não cabe. */
+.resultado__cabeca { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1.5rem; }
+.resultado__cabeca .resultado__titulo { flex: 1 1 22rem; min-width: 0; }
+.resultado__cabeca .acao { margin-bottom: 1rem; }
 .resultado__titulo:focus { outline: none; }
 .resultado__titulo:focus-visible { outline: 3px solid var(--foco); }
 .carregando { color: var(--tinta-suave); font-weight: 600; }
@@ -242,7 +246,22 @@
   cursor: pointer;
 }
 .acao:hover { background: var(--selecao); }
-.acao--discreta { margin: 0.5rem 0 0; }
+.acao--forte { padding: 0.6rem 1.2rem 0.5rem; font-size: 1.1rem; background: var(--tinta); color: var(--chao); }
+.acao--forte:hover { border-color: var(--link); background: var(--link); }
+.placa .acao { display: inline-flex; align-items: center; gap: 0.6rem; border-color: var(--placa-tinta); color: var(--placa-tinta); }
+.placa .acao:hover { background: rgb(255 255 255 / 0.14); }
+.placa .acao .seta { width: 1em; height: 1em; transform: rotate(90deg); }
+.entendido__novo { margin: 1.5rem 0 0; }
+
+/* Acrescentar painel: o último bloco da página, no lugar em que o painel novo entra. */
+.novo { margin-top: 3rem; padding-top: 1rem; border-top: 2px solid var(--tinta); }
+.novo .entendido { gap: 1rem; margin: 1rem 0 0; padding-top: 0; border-top: 0; }
+.novo .adicionar { margin-top: 0; }
+.novo__acao { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.novo__conta { font-size: 0.95rem; color: var(--e-suave); font-variant-numeric: tabular-nums lining-nums; }
+
+/* A mudança que não coube no link: o aviso sai junto do campo em que a pessoa mexeu. */
+.nota--aviso { max-width: 60ch; margin: 0; padding: 0.7rem 1rem 0.6rem; border: 2px solid var(--e-tinta, currentColor); border-radius: 8px; }
 .exportar { flex-wrap: wrap; margin: 1rem 0 1.5rem; }
 
 .recusa {

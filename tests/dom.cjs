@@ -1,0 +1,185 @@
+// Um DOM mínimo, só com o que web/consulta.js usa, para os testes da tela rodarem no Node sem navegador nem
+// dependência. Não desenha nem calcula leiaute: toda caixa tem 800 x 40, e scrollIntoView só fica anotado.
+const vm = require('node:vm');
+
+class Texto {
+  constructor(texto) { this.texto = String(texto); this.pai = null; }
+
+  get textContent() { return this.texto; }
+}
+
+class Elemento {
+  constructor(documento, nome) {
+    Object.assign(this, { documento, tagName: nome.toUpperCase(), nos: [], pai: null, atributos: new Map(), ouvintes: {}, dataset: {}, style: {}, digitado: null });
+    this.hidden = false;
+    this.offsetWidth = 100;
+    this.offsetHeight = 20;
+  }
+
+  // Árvore
+  get children() { return this.nos.filter((n) => n instanceof Elemento); }
+
+  get isConnected() { return this === this.documento.body || Boolean(this.pai && this.pai.isConnected); }
+
+  get textContent() { return this.nos.map((n) => n.textContent).join(''); }
+
+  set textContent(texto) { this.replaceChildren(...(texto === '' ? [] : [texto])); }
+
+  por(novos, k) {
+    for (const n of novos) if (n instanceof Elemento) n.remove();
+    const lugar = Math.min(k, this.nos.length);
+    const nos = novos.map((n) => (n instanceof Elemento ? n : new Texto(n)));
+    for (const n of nos) n.pai = this;
+    this.nos.splice(lugar, 0, ...nos);
+  }
+
+  append(...novos) { this.por(novos, this.nos.length); }
+
+  appendChild(novo) { this.por([novo], this.nos.length); return novo; }
+
+  prepend(...novos) { this.por(novos, 0); }
+
+  after(...novos) { this.pai.por(novos, this.pai.nos.indexOf(this) + 1); }
+
+  insertBefore(novo, antes) {
+    novo.remove();
+    this.por([novo], antes ? this.nos.indexOf(antes) : this.nos.length);
+    return novo;
+  }
+
+  replaceChildren(...novos) {
+    for (const n of [...this.nos]) if (n instanceof Elemento) n.remove();
+    this.nos = [];
+    this.por(novos, 0);
+  }
+
+  // Como no navegador, tirar da página o elemento com o foco leva o foco ao body.
+  remove() {
+    const { documento } = this;
+    if (this.isConnected) {
+      for (let e = documento.activeElement; e; e = e.pai) if (e === this) { documento.activeElement = documento.body; break; }
+      documento.retirados.push(this);
+    }
+    if (this.pai) this.pai.nos = this.pai.nos.filter((n) => n !== this);
+    this.pai = null;
+  }
+
+  descendentes() { return this.children.flatMap((e) => [e, ...e.descendentes()]); }
+
+  combina(simples) {
+    return (simples.match(/[#.]?[\w-]+/g) || []).every((p) => (p[0] === '#' ? this.id === p.slice(1)
+      : p[0] === '.' ? (this.getAttribute('class') || '').split(' ').includes(p.slice(1)) : this.tagName === p.toUpperCase()));
+  }
+
+  // Seletores de elemento, #id e .classe, com descendente: é o que a tela e os testes usam.
+  querySelectorAll(seletor) {
+    const partes = seletor.trim().split(/\s+/);
+    return this.descendentes().filter((e) => {
+      if (!e.combina(partes[partes.length - 1])) return false;
+      let k = partes.length - 2;
+      for (let p = e.pai; p && k >= 0; p = p.pai) if (p.combina(partes[k])) k -= 1;
+      return k < 0;
+    });
+  }
+
+  querySelector(seletor) { return this.querySelectorAll(seletor)[0] || null; }
+
+  // Atributos
+  setAttribute(nome, valor) {
+    this.atributos.set(nome, String(valor));
+    if (nome.startsWith('data-')) this.dataset[nome.slice(5)] = String(valor);
+  }
+
+  getAttribute(nome) { return this.atributos.has(nome) ? this.atributos.get(nome) : null; }
+
+  get id() { return this.getAttribute('id') || ''; }
+
+  get disabled() { return this.atributos.has('disabled'); }
+
+  get value() {
+    if (this.digitado !== null) return this.digitado;
+    if (this.tagName !== 'SELECT') return this.getAttribute('value') || '';
+    const escolhida = this.children.find((o) => o.atributos.has('selected')) || this.children[0];
+    return escolhida ? escolhida.getAttribute('value') : '';
+  }
+
+  set value(valor) { this.digitado = valor; }
+
+  get viewBox() {
+    const [x, y, width, height] = this.getAttribute('viewBox').split(' ').map(Number);
+    return { baseVal: { x, y, width, height } };
+  }
+
+  // Eventos e foco
+  addEventListener(tipo, ouvinte) { (this.ouvintes[tipo] ||= []).push(ouvinte); }
+
+  disparar(tipo, dados = {}) {
+    const evento = { target: this, type: tipo, preventDefault() {}, ...dados };
+    for (let e = this; e; e = e.pai) for (const f of e.ouvintes[tipo] || []) f(evento);
+  }
+
+  click() { if (!this.disabled) { this.focus(); this.disparar('click'); } }
+
+  focus() { if (this.isConnected && !this.disabled) this.documento.activeElement = this; }
+
+  scrollIntoView() { this.documento.rolagens.push(this.id); }
+
+  getBoundingClientRect() { return { left: 0, top: 0, x: 0, y: 0, width: 800, height: 40, bottom: 40, right: 800 }; }
+}
+
+// Abre a página: os elementos fixos do HTML, o endereço com o histórico, e os arquivos do site por `buscar`, que
+// devolve os bytes ou null. `scripts` são os textos na ordem da página.
+const abrir = ({ fixos, scripts, buscar, estado }) => {
+  const documento = { activeElement: null, retirados: [], rolagens: [], title: 'Consulta · Site', documentElement: null };
+  documento.createElement = (nome) => new Elemento(documento, nome);
+  documento.createElementNS = (_, nome) => new Elemento(documento, nome);
+  documento.body = documento.createElement('body');
+  documento.activeElement = documento.body;
+  documento.getElementById = (id) => documento.body.descendentes().find((e) => e.id === id) || null;
+  documento.querySelector = (s) => documento.body.querySelector(s);
+  documento.querySelectorAll = (s) => documento.body.querySelectorAll(s);
+  documento.addEventListener = () => {};
+  for (const [nome, id, texto] of fixos) {
+    const e = documento.createElement(nome);
+    e.setAttribute('id', id);
+    if (texto) e.textContent = texto;
+    documento.body.append(e);
+  }
+
+  const janela = { ouvintes: {}, scrollY: 0, innerWidth: 1280, innerHeight: 900 };
+  janela.addEventListener = (tipo, f) => { (janela.ouvintes[tipo] ||= []).push(f); };
+  janela.scrollTo = (_, y) => { janela.scrollY = y; documento.rolagens.push(y); };
+  const lugar = { get href() { return `https://exemplo.org/site/consulta/${entradas[aqui]}`; }, get hash() { return entradas[aqui]; }, reload() {} };
+  const entradas = [estado ? `#${estado}` : ''];
+  let aqui = 0;
+  // O endereço muda por fora da tela: pelo histórico ou por um link. O hashchange só sai se o texto for outro.
+  const ir = (n) => {
+    if (n < 0 || n >= entradas.length) return;
+    const antes = entradas[aqui];
+    aqui = n;
+    if (entradas[aqui] !== antes) for (const f of janela.ouvintes.hashchange || []) f({});
+  };
+  const historico = {
+    get length() { return entradas.length; },
+    pushState(_, __, url) { entradas.splice(aqui + 1, Infinity, url); aqui += 1; },
+    replaceState(_, __, url) { entradas[aqui] = url; },
+    back() { ir(aqui - 1); },
+    forward() { ir(aqui + 1); },
+  };
+  const seguir = (url) => { entradas.splice(aqui + 1, Infinity, url); ir(aqui + 1); };
+
+  const pedidos = [];
+  const fetch = async (url) => {
+    const caminho = new URL(url, 'https://exemplo.org/site/consulta/').pathname.replace('/site/', '');
+    pedidos.push(caminho);
+    const bytes = buscar(caminho);
+    return { ok: Boolean(bytes), status: bytes ? 200 : 404, json: async () => JSON.parse(bytes.toString('utf-8')),
+      arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
+  };
+  const contexto = vm.createContext({ document: documento, window: janela, location: lugar, history: historico, navigator: {}, fetch, setTimeout, clearTimeout,
+    URL, Blob, console, ArrayBuffer, DataView, Uint8Array, TextDecoder, TextEncoder, encodeURIComponent, decodeURIComponent });
+  for (const texto of scripts) vm.runInContext(texto, contexto);
+  return { documento, janela, historico, lugar, seguir, pedidos };
+};
+
+module.exports = { abrir };

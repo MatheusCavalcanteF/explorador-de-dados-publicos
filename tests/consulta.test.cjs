@@ -146,6 +146,52 @@ const principal = async () => {
   assert.equal(consultar(trocado.texto).paineis.every((p) => p.v.ok), true);
   assert.ok(trocado.texto.startsWith(link(SANTOS)));
 
+  // ------------------------------------------------ acrescentar e tirar painéis, sem a tela
+
+  const coberto = C.comCobertura(catalogo, [ficha]);
+  const [pSantos, pBarras] = [santos.v.painel, doisNumAno.v.painel];
+  const estadoDe = (...paineis) => ({ v: 1, paineis });
+  const congelado = Object.freeze({ v: 1, paineis: Object.freeze([pSantos, pBarras]) });
+  // O novo entra no fim, e o estado de partida não muda.
+  assert.equal(C.estadoComMais(congelado, pSantos).texto, E.serializar(estadoDe(pSantos, pBarras, pSantos)).texto);
+  assert.equal(C.estadoSem(congelado, 0).texto, E.serializar(estadoDe(pBarras)).texto);
+  assert.equal(C.estadoSem(congelado, 1).texto, link(SANTOS));
+  assert.equal(C.estadoSem(estadoDe(pSantos), 0).motivo, 'sem_paineis', 'a consulta nunca fica sem painel');
+  // Doze painéis, e nem um a mais; o endereço, até o limite exato, e nem um caractere a mais.
+  const onze = estadoDe(...Array(E.LIMITES.paineis - 1).fill(pSantos));
+  assert.equal(C.estadoComMais(onze, pSantos).ok, true);
+  const demais = C.estadoComMais(estadoDe(...Array(E.LIMITES.paineis).fill(pSantos)), pSantos);
+  assert.deepEqual([demais.ok, demais.motivo, demais.texto], [false, 'paineis_demais', undefined]);
+  assert.equal(demais.mensagem, 'Um link leva até 12 painéis. Tire um deles para acrescentar outro.');
+  const { tamanho } = C.estadoComMais(congelado, pSantos);
+  assert.equal(C.estadoComMais(congelado, pSantos, tamanho).ok, true);
+  const longo = C.estadoComMais(congelado, pSantos, tamanho - 1);
+  assert.deepEqual([longo.ok, longo.motivo, longo.texto], [false, 'grande_demais', undefined]);
+  assert.match(longo.mensagem, new RegExp(`o endereço teria ${tamanho} caracteres, e o limite é ${tamanho - 1}`));
+  assert.equal(C.estadoCom(congelado, 0, pBarras, 100).motivo, 'grande_demais', 'editar respeita o mesmo limite');
+  // Os doze painéis mais longos que a tela monta hoje, com 10 municípios em cada um, cabem no link.
+  const dez = { ...pSantos, territorio: { municipios: Array.from({ length: E.LIMITES.municipios }, (_, k) => `35000${String(k).padStart(2, '0')}`) }, grafico: 'tabela' };
+  const doze = E.serializar(estadoDe(...Array(E.LIMITES.paineis).fill(dez)));
+  assert.ok(doze.ok && doze.tamanho < E.LIMITE_ESTADO, String(doze.tamanho));
+
+  // O painel novo repete o último que deu resultado; o município escolhido entra no lugar dos dele.
+  assert.deepEqual(C.painelNovo(coberto, congelado, [true, true], null), pBarras);
+  assert.deepEqual(C.painelNovo(coberto, congelado, [true, true], BOA), { ...pBarras, territorio: { municipios: [BOA] } });
+  assert.deepEqual(C.painelNovo(coberto, congelado, [true, false], BOA), { ...pSantos, territorio: { municipios: [BOA] } });
+  assert.deepEqual(pBarras.territorio.municipios, [SANTOS, HERVAL]);
+  // Sem nenhum resultado para repetir, a série inteira do município escolhido, ou nada; sem a ficha, nada.
+  assert.deepEqual(C.painelNovo(coberto, congelado, [false, false], SANTOS), inicial);
+  assert.equal(C.painelNovo(coberto, congelado, [false, false], null), null);
+  assert.equal(C.painelNovo(catalogo, congelado, [false, false], SANTOS), null);
+  for (const p of [C.painelNovo(coberto, congelado, [true, true], BOA), C.painelNovo(coberto, congelado, [false, false], BOA)]) assert.equal(E.validar(coberto, p).ok, true);
+
+  // Para onde a leitura vai quando o endereço muda por fora.
+  const [a, b, c] = [pSantos, pBarras, inicial].map((p, k) => ({ ...p, grafico: ['linha', 'barras', 'tabela'][k] }));
+  for (const [antes, depois, i] of [[null, [a, b], 0], [[a], [b], 0], [[a, b], [a, c], 1], [[a, b, c], [a, b], 1], [[a, b], [a, b, c], 2],
+    [[b, c], [a, b, c], 0], [[a, c], [a, b, c], 1], [[a, b, c], [a], 0]]) {
+    assert.equal(C.painelQueMudou(antes && estadoDe(...antes), estadoDe(...depois)), i, JSON.stringify([antes && antes.length, depois.length, i]));
+  }
+
   // ------------------------------------------------ CSV
 
   const contexto = { catalogo, painel: santos.v.painel, nomes, ficha, ressalvas: santos.v.ressalvas, enderecoFicha: 'https://exemplo/ficha.json' };

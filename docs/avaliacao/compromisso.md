@@ -34,3 +34,5 @@ sha256sum perguntas_busca.csv
 ```
 
 Se o hash não bater, a bateria mudou depois deste registro, e a avaliação publicada precisa dizer isso.
+
+Em 24/12/2026 o arquivo entrou no repositório, em [`perguntas_busca.csv`](perguntas_busca.csv), com esse mesmo hash e antes do motor da busca. Como ele é usado está em [Avaliação da busca em português](README.md).

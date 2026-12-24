@@ -311,10 +311,11 @@ def _dados_municipio(m: dict, coleta: dict, catalogo: dict, alterado_em: str) ->
 
 def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
                      revisao: dict | None = None, alterado_em: str | None = None, sih: dict | None = None,
-                     serie: dict | None = None) -> str:
+                     serie: dict | None = None, educacao=None) -> str:
     """`links` é o resultado de conferencias(), já comparado com o que a página mostra. `sih` são os dados do
     build local com --sih-local (site_sih.carregar); sem eles, a página não tem SIH. `serie` é o link para a
-    consulta da série do município (site_consulta.links_da_serie); sem ele, a página fica como era."""
+    consulta da série do município (site_consulta.links_da_serie); sem ele, a página fica como era. `educacao`
+    são os dados do build local com --educacao-local (site_educacao.carregar); sem eles, a página não tem educação."""
     fontes, metricas = coleta["fontes"], catalogo["metricas"]
     est, censo = fontes["estimativa"], fontes["censo"]
     linhas = [_linha(f"Estimativa {est['periodo']}", m["populacao_estimada"], " placa__linha--principal"),
@@ -329,13 +330,16 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
         avisos += (f'<p class="nota">{escape(texto_revisao(revisao, est["periodo"], m["codigo"]))} '
                    f'<a href="{MANIFESTO_IBGE}">Ver no manifesto</a>.</p>')
         extras.append(f"Revisado pelo IBGE: a mudança foi detectada na coleta de {dia(revisao['detectada_em'])}.")
-    secao_sih = fonte_sih = ""
+    secao_sih = fonte_sih = secao_educacao = fonte_educacao = ""
     if serie is not None:
         from . import site_consulta
         avisos += site_consulta.link_do_municipio(serie)
     if sih is not None:
         from . import site_sih
         secao_sih, fonte_sih = "\n" + site_sih.secao(m, sih, coleta), "\n" + site_sih.fonte(sih, coleta)
+    if educacao is not None:
+        from . import site_educacao
+        secao_educacao, fonte_educacao = "\n" + site_educacao.secao(m, educacao), "\n" + site_educacao.fonte(educacao)
     corpo = f"""<header class="placa" id="conteudo">
 <div class="placa__face">
 <nav class="trilha" aria-label="Trilha"><a href="../../">Brasil</a> <span aria-hidden="true">/</span> <a href="../../uf/{m['uf'].lower()}/">{escape(m['uf_nome'])}</a></nav>
@@ -348,11 +352,11 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
 </div>
 </header>
 <main class="coluna">
-{avisos}{secao_sih}
+{avisos}{secao_sih}{secao_educacao}
 <details class="fonte">
 <summary>Fonte e método{SETA}</summary>
 {_fonte(metricas['populacao_estimada'], 'populacao_estimada', est, m, links, extras)}
-{_fonte(metricas['populacao_censo'], 'populacao_censo', censo, m, links)}{fonte_sih}
+{_fonte(metricas['populacao_censo'], 'populacao_censo', censo, m, links)}{fonte_sih}{fonte_educacao}
 {_fonte_dtb(catalogo['bases']['ibge_dtb'], fontes['dtb'])}
 </details>
 </main>"""
@@ -530,14 +534,19 @@ class ErroBuildLocal(RuntimeError):
     """Uma opção só para build local foi usada no CI."""
 
 
+_REGRAS_BUILD_LOCAL = {
+    "--sih-local": "o SIH segue publicacao.site do catálogo",
+    "--construtor": "a página de consulta segue a chave construtor de projeto.yaml",
+    "--educacao-local": "a educação só entra no site quando passar a constar no catálogo",
+}
+
+
 def exigir_build_local(opcao: str = "--sih-local") -> None:
-    """O SIH não vai para o site enquanto o catálogo disser publicacao.site: false. A opção --sih-local serve para
-    conferir no navegador, na máquina de quem desenvolve; no GitHub Actions, ou em qualquer CI, ela para. O mesmo
-    vale para --construtor, que no CI só segue a chave de projeto.yaml."""
+    """Opções só para conferir no navegador, na máquina de quem desenvolve; no GitHub Actions, ou em qualquer CI,
+    elas param para que o site publicado siga apenas o catálogo e projeto.yaml."""
     import os
     if os.environ.get("GITHUB_ACTIONS") or os.environ.get("CI"):
-        regra = ("o SIH segue publicacao.site do catálogo" if opcao == "--sih-local"
-                 else "a página de consulta segue a chave construtor de projeto.yaml")
+        regra = _REGRAS_BUILD_LOCAL.get(opcao, "o site publicado segue apenas o catálogo")
         raise ErroBuildLocal(f"{opcao} é só para build local: no CI, {regra}")
 
 
@@ -572,9 +581,10 @@ def conferir_limites(saida: Path, limites: dict) -> dict:
 
 def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = None, execucao: str = "local",
               google: str | None = projeto.GOOGLE_SEARCH_CONSOLE, sih_local: Path | None = None,
-              reprovadas: dict | None = None, mantidos: Path | None = None, construtor: bool | None = None) -> dict:
-    """O site inteiro. `sih_local` é a pasta de partições de uma execução local do SIH, só para conferir no
-    navegador enquanto o catálogo não manda publicar: não muda o catálogo e para com erro no CI.
+              reprovadas: dict | None = None, mantidos: Path | None = None, construtor: bool | None = None,
+              educacao_local: Path | None = None) -> dict:
+    """O site inteiro. `sih_local` e `educacao_local` são pastas de execuções locais do SIH e da educação, só para
+    conferir no navegador enquanto ficam fora da publicação pelo catálogo: não mudam o catálogo e param com erro no CI.
 
     `reprovadas` são as bases isoladas que reprovaram nesta execução, e `mantidos`, a pasta com a versão no
     ar delas (isoladas.manter). O resultado traz, em `isoladas`, o que foi ao ar de cada uma.
@@ -584,11 +594,15 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     a série e as bases isoladas são resolvidas antes das páginas."""
     from . import site_consulta
     construtor = projeto.CONSTRUTOR if construtor is None else construtor
-    sih = None
+    sih = educacao = None
     if sih_local is not None:
         exigir_build_local()
         from . import site_sih
         sih = site_sih.carregar(sih_local, catalogo)
+    if educacao_local is not None:
+        exigir_build_local("--educacao-local")
+        from . import site_educacao
+        educacao = site_educacao.carregar(educacao_local)
     if saida.exists():
         shutil.rmtree(saida)
     fora = ([] if sih else ["sih.js"]) + ([] if construtor else list(site_consulta.ARQUIVOS_WEB)) + [site_consulta.ESTILO_DO_LINK]
@@ -623,7 +637,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         revisao = revisao_do_municipio(m["codigo"], por_codigo, geral)
         alterado_em = alteracao_municipio(fontes, revisao)
         gravar(f"municipio/{m['codigo']}/index.html",
-               pagina_municipio(m, coleta, catalogo, links, revisao, alterado_em, sih, series.get(m["codigo"])))
+               pagina_municipio(m, coleta, catalogo, links, revisao, alterado_em, sih, series.get(m["codigo"]), educacao))
         paginas_municipio.append((f"municipio/{m['codigo']}/", alterado_em))
     for uf, lista in sorted(por_uf.items()):
         gravar(f"uf/{uf.lower()}/index.html", pagina_uf(uf, lista[0]["uf_nome"], lista, coleta, catalogo))
@@ -639,6 +653,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     versao = {"execucao": execucao, "coletado_em": coleta["coletado_em"], "municipios": len(municipios)}
     if sih is not None:
         versao["sih"] = "build local, fora do catálogo publicado"
+    if educacao is not None:
+        versao["educacao"] = "build local, fora do catálogo publicado"
     gravar("versao.json", json.dumps(versao, ensure_ascii=False))
     # Por último, para que nenhum arquivo escape da conferência. Passou do limite, o build falha.
     return versao | {"tamanho": conferir_limites(saida, catalogo["limites"]), "isoladas": publicado}

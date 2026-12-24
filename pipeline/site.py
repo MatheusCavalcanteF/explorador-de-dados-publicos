@@ -280,13 +280,17 @@ def texto_revisao(evento: dict, periodo: str, codigo: str) -> str:
             f"do que o IBGE informava antes. O valor anterior está no manifesto das coletas.")
 
 
-def alteracao_municipio(fontes: dict, evento: dict | None) -> str:
+def alteracao_municipio(fontes: dict, evento: dict | None, educacao=None) -> str:
     """Data da última mudança nos valores que a página do município mostra."""
     est = fontes["estimativa"]
     datas = [buscadores.desde(fontes["dtb"]), buscadores.desde(fontes["censo"]),
              est.get("periodo_desde") or buscadores.desde(est)]
     if evento:
         datas.append(evento["detectada_em"])
+    if educacao is not None:
+        from . import site_educacao
+        if alt_edu := site_educacao.ultima_alteracao(educacao):
+            datas.append(alt_edu)
     return max(datas)
 
 
@@ -339,7 +343,7 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
         secao_sih, fonte_sih = "\n" + site_sih.secao(m, sih, coleta), "\n" + site_sih.fonte(sih, coleta)
     if educacao is not None:
         from . import site_educacao
-        secao_educacao, fonte_educacao = "\n" + site_educacao.secao(m, educacao), "\n" + site_educacao.fonte(educacao)
+        secao_educacao, fonte_educacao = "\n" + site_educacao.secao(m, educacao), "\n" + site_educacao.fonte(educacao, coleta)
     corpo = f"""<header class="placa" id="conteudo">
 <div class="placa__face">
 <nav class="trilha" aria-label="Trilha"><a href="../../">Brasil</a> <span aria-hidden="true">/</span> <a href="../../uf/{m['uf'].lower()}/">{escape(m['uf_nome'])}</a></nav>
@@ -361,7 +365,7 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
 </details>
 </main>"""
     descricao = f"{m['nome']} ({m['uf']}): população estimada pelo IBGE e Censo 2022, com fonte e método."
-    alterado_em = alterado_em or alteracao_municipio(fontes, revisao)
+    alterado_em = alterado_em or alteracao_municipio(fontes, revisao, educacao)
     return pagina(f"{m['nome']} ({m['uf']}) · {NOME}", descricao, "../../", corpo, rodape(coleta),
                   endereco=f"municipio/{m['codigo']}/", dados=_dados_municipio(m, coleta, catalogo, alterado_em),
                   outro_script="sih.js" if sih is not None else None)
@@ -652,7 +656,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         por_uf.setdefault(m["uf"], []).append(m)
         # Sem condição sobre o valor atual: uma estimativa retirada também é revisão, e muda o lastmod.
         revisao = revisao_do_municipio(m["codigo"], por_codigo, geral)
-        alterado_em = alteracao_municipio(fontes, revisao)
+        alterado_em = alteracao_municipio(fontes, revisao, dados_educacao if educacao is not None else None)
         gravar(f"municipio/{m['codigo']}/index.html",
                pagina_municipio(m, coleta, catalogo, links, revisao, alterado_em, sih, series.get(m["codigo"]), dados_educacao))
         paginas_municipio.append((f"municipio/{m['codigo']}/", alterado_em))

@@ -269,9 +269,12 @@ def test_build_com_educacao_renderiza_censo_ideb_e_fonte_sem_svg_nem_js_extra(co
     i_ai_pub = ideb_html.index('<tr><th scope="row">Anos iniciais</th><td class="situacao">Pública</td><td>6,3</td><td>—</td><td>6,5</td><td>6,7</td></tr>')
     i_em_est = ideb_html.index('<tr><th scope="row">Ensino médio</th><td class="situacao">Estadual</td><td>4,9</td><td>—</td><td>5,1</td><td>5,4</td></tr>')
     assert i_ai_mun < i_ai_pub < i_em_est
-    # Painel Fonte e método com Censo Escolar, Ideb, marcas oficiais e SHA-256.
+    # Painel Fonte e método com Censo Escolar, Ideb, data da coleta, marcas oficiais e SHA-256.
     assert 'id="f-censo-escolar">Censo Escolar (INEP)</h3>' in html
     assert 'id="f-ideb">Ideb (INEP)</h3>' in html
+    quando = site.dia(coleta()["coletado_em"])
+    assert f"<dt>Coleta</dt><dd>Arquivos do INEP modificados na origem até 08/07/2026, coletados em {quando}.</dd>" in html
+    assert f"<dt>Coleta</dt><dd>Planilhas do INEP modificadas na origem até 05/08/2026, coletadas em {quando}.</dd>" in html
     for marca in ("-", "ND", "ND*", "ND***"):
         assert f"<code>{marca}</code>" in html
     assert f'<code class="hash">2024{HASH_FONTE[4:]}</code>' in html
@@ -491,3 +494,31 @@ def test_cli_repassa_educacao_local_e_nao_altera_sitemap(tmp_path, monkeypatch):
     assert (com / "sitemap.xml").read_bytes() == (sem / "sitemap.xml").read_bytes()
     assert '<h2 id="educacao">Educação</h2>' in ler(com, "municipio/3548500/index.html")
     assert "Educação" not in ler(sem, "municipio/3548500/index.html")
+
+
+def test_educacao_publicada_atualiza_sitemap_quando_mais_recente_que_ibge(tmp_path, monkeypatch):
+    from pipeline import educacao_no_ar
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    monkeypatch.delenv("CI", raising=False)
+    edu = educacao_sintetica(tmp_path / "edu", anos=(2024,))
+    resumo_path = edu / "educacao.json"
+    resumo = json.loads(resumo_path.read_text(encoding="utf-8"))
+    resumo["fontes"]["microdados_censo_escolar_2024.zip"]["last_modified"] = "Fri, 15 Jan 2027 12:00:00 GMT"
+    resumo_path.write_text(json.dumps(resumo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+
+    regras_orig = educacao_no_ar.carregar_regras()
+    regras_ligadas = copy.deepcopy(regras_orig)
+    regras_ligadas["publicacao"]["site"] = True
+    monkeypatch.setattr(educacao_no_ar, "carregar_regras", lambda caminho=None: regras_ligadas)
+
+    sem, local, pub = tmp_path / "sem", tmp_path / "local", tmp_path / "pub"
+    cat = catalogo.carregar()
+    site.construir(coleta(), cat, sem, execucao="1")
+    site.construir(coleta(), cat, local, execucao="1", educacao_local=edu)
+    site.construir(coleta(), cat, pub, execucao="1", educacao=edu)
+
+    # Local mantém sitemap intacto; publicação atualiza lastmod e dateModified quando a educação é mais recente.
+    assert (local / "sitemap.xml").read_bytes() == (sem / "sitemap.xml").read_bytes()
+    assert "2027-01-15T12:00:00Z" not in ler(sem, "sitemap.xml")
+    assert "<lastmod>2027-01-15T12:00:00Z</lastmod>" in ler(pub, "sitemap.xml")
+    assert '"dateModified":"2027-01-15T12:00:00Z"' in ler(pub, "municipio/3548500/index.html").replace(" ", "")

@@ -21,6 +21,8 @@ import json
 import math
 import re
 from dataclasses import dataclass
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 from html import escape
 from pathlib import Path
 
@@ -563,6 +565,52 @@ def secao(municipio: dict, dados: DadosEducacao) -> str:
             f"</section>")
 
 
+def _dia_iso(iso: str) -> str:
+    return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"
+
+
+def _data_http_iso(valor: object) -> str | None:
+    if not isinstance(valor, str) or not valor.strip():
+        return None
+    texto = valor.strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?", texto):
+        return texto if "T" in texto else f"{texto}T00:00:00Z"
+    try:
+        dt = parsedate_to_datetime(texto)
+    except (TypeError, ValueError):
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def ultima_alteracao(dados: DadosEducacao, base: str | None = None) -> str | None:
+    """Data ISO (UTC) da modificação mais recente na origem entre as fontes da educação."""
+    datas = []
+    for info in dados.fontes.values():
+        if not isinstance(info, dict):
+            continue
+        if base is not None and info.get("base") != base:
+            continue
+        iso = _data_http_iso(info.get("last_modified"))
+        if iso:
+            datas.append(iso)
+    return max(datas) if datas else None
+
+
+def _linha_coleta(sujeito: str, feminino: bool, ultima: str | None, coletado_em: str | None) -> str:
+    mod = "modificadas" if feminino else "modificados"
+    col = "coletadas" if feminino else "coletados"
+    coleta_iso = _data_http_iso(coletado_em)
+    if ultima and coleta_iso:
+        return f"<dt>Coleta</dt><dd>{sujeito} {mod} na origem até {_dia_iso(ultima)}, {col} em {_dia_iso(coleta_iso)}.</dd>\n"
+    if ultima:
+        return f"<dt>Coleta</dt><dd>{sujeito} {mod} na origem até {_dia_iso(ultima)}.</dd>\n"
+    if coleta_iso:
+        return f"<dt>Coleta</dt><dd>Coletado em {_dia_iso(coleta_iso)}.</dd>\n"
+    return ""
+
+
 def _item_fonte(prefixo: str, nome: str, info: dict) -> str:
     url = info.get("url")
     nome_esc = escape(nome, quote=True)
@@ -573,7 +621,7 @@ def _item_fonte(prefixo: str, nome: str, info: dict) -> str:
     return f"<li>{escape(prefixo, quote=True)}: {link}{tamanho}{hash_html}</li>"
 
 
-def fonte(dados: DadosEducacao) -> str:
+def fonte(dados: DadosEducacao, coleta: dict | None = None) -> str:
     """Blocos do Censo Escolar e do Ideb no painel Fonte e método."""
     bases = dados.regras_inep["bases"]
     base_censo, base_ideb = bases["inep_censo_escolar"], bases["inep_ideb"]
@@ -632,12 +680,15 @@ def fonte(dados: DadosEducacao) -> str:
 
     ressalvas_ideb = "".join(f"<li>{escape(r, quote=True)}</li>" for r in tabelas[IDEB]["ressalvas"])
     edicao = base_ideb["edicao"]
+    coletado_em = coleta.get("coletado_em") if isinstance(coleta, dict) else None
+    coleta_censo = _linha_coleta("Arquivos do INEP", False, ultima_alteracao(dados, "inep_censo_escolar"), coletado_em)
+    coleta_ideb = _linha_coleta("Planilhas do INEP", True, ultima_alteracao(dados, "inep_ideb"), coletado_em)
     bloco_censo = f"""<section class="fonte__bloco" aria-labelledby="f-censo-escolar">
 <h3 id="f-censo-escolar">Censo Escolar (INEP)</h3>
 <dl class="ficha">
 <dt>Órgão e pesquisa</dt><dd>{escape(base_censo['orgao'], quote=True)}, {escape(base_censo['nome'], quote=True)}.</dd>
 <dt>Período de referência</dt><dd>{escape(_faixa_anos(dados.anos_censo), quote=True)}</dd>
-<dt>Privacidade</dt><dd>Contagens de 1 a {dados.k - 1} de matrículas e docentes não são publicadas, e outras células são ocultadas junto para que nenhuma possa ser descoberta por subtração, numa tabela, entre tabelas ou entre versões. Toda célula oculta aparece do mesmo jeito, como {OCULTO}, sem dizer por que foi ocultada nem quanto pode valer. Zero aparece como zero. Escolas e turmas contam estabelecimentos e turmas, não pessoas.</dd>
+{coleta_censo}<dt>Privacidade</dt><dd>Contagens de 1 a {dados.k - 1} de matrículas e docentes não são publicadas, e outras células são ocultadas junto para que nenhuma possa ser descoberta por subtração, numa tabela, entre tabelas ou entre versões. Toda célula oculta aparece do mesmo jeito, como {OCULTO}, sem dizer por que foi ocultada nem quanto pode valer. Zero aparece como zero. Escolas e turmas contam estabelecimentos e turmas, não pessoas.</dd>
 <dt>Não publicado</dt><dd>{fora_html}{escape(criterio_txt, quote=True)}</dd>
 <dt>Arquivos de origem</dt><dd>{f"<ul>{lista_fontes_censo}</ul>" if lista_fontes_censo else "Não informados."}</dd>
 <dt>Ressalvas</dt><dd><ul>{ressalvas_censo}</ul></dd>
@@ -648,7 +699,7 @@ def fonte(dados: DadosEducacao) -> str:
 <dl class="ficha">
 <dt>Órgão e pesquisa</dt><dd>{escape(base_ideb['orgao'], quote=True)}, {escape(base_ideb['nome'], quote=True)} (edição {edicao}).</dd>
 <dt>Período de referência</dt><dd>{escape(', '.join(str(a) for a in dados.anos_ideb), quote=True)}</dd>
-<dt>Supressão</dt><dd>{escape(tabelas[IDEB]['metricas']['ideb']['supressao']['motivo'], quote=True)}</dd>
+{coleta_ideb}<dt>Supressão</dt><dd>{escape(tabelas[IDEB]['metricas']['ideb']['supressao']['motivo'], quote=True)}</dd>
 <dt>Marcas de ausência</dt><dd>Todas as marcas oficiais de ausência das planilhas do INEP aparecem como {AUSENTE}, nunca como zero:<ul>{"".join(lista_marcas)}</ul></dd>
 <dt>Arquivos de origem</dt><dd>{f"<ul>{lista_fontes_ideb}</ul>" if lista_fontes_ideb else "Não informados."}</dd>
 <dt>Ressalvas</dt><dd><ul>{ressalvas_ideb}</ul></dd>

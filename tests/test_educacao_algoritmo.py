@@ -19,7 +19,7 @@ MODULOS = ("educacao", "educacao_versoes")
 # Só escrevem, leem a linha de comando ou tratam do Ideb, que não tem supressão: não decidem célula do Censo.
 FORA = {"main", "_linha_do_ano", "_conferir_saida", "ler_ideb", "_tabela_do_ideb", "ALGORITMO_DA_EDUCACAO"}
 IMPRESSOES = {1: "99b9fe614438f19fc1df967813c910161cb30db7bdd9f31dab2602e8d82613f5",
-              2: "f25ca9f1fa4acb18ad7a62242525c254bf07888077f1f68df6e1244e52243ddf"}   # esquema v2 do Censo Escolar
+              2: "80cc0fff9c77944477dda33c4849fe4a14738acac81b35c9705d558fecb5c02d"}   # esquema v2 do Censo Escolar
 
 
 def impressao(pasta: Path = PIPELINE) -> str:

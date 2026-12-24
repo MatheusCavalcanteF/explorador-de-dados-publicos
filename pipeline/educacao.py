@@ -53,7 +53,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 
-from . import deducao, deducao_lp, inep, inep_cliente, supressao, xlsx
+from . import deducao, deducao_lp, educacao_no_ar, inep, inep_cliente, supressao, xlsx
 from .contrato import ErroDeContrato
 
 CATALOGO = Path(__file__).resolve().parent.parent / "catalogo" / "educacao.yaml"
@@ -102,6 +102,8 @@ def validar(regras: dict, regras_inep: dict) -> None:
             raise ErroDeRegras(f"catalogo/educacao.yaml: {mensagem}")
 
     exigir(isinstance(regras, dict) and regras.get("versao") == 1, "versão 1")
+    problema = educacao_no_ar.problema_nas_regras(regras)
+    exigir(problema is None, problema)
     sup, censo = regras.get("supressao") or {}, regras.get("censo") or {}
     coleta, ideb = regras_inep["bases"]["inep_censo_escolar"], regras_inep["bases"]["inep_ideb"]
     exigir(type(sup.get("k")) is int and sup["k"] >= 2, "supressao.k é um inteiro de 2 para cima")
@@ -886,11 +888,21 @@ def main(argv=None) -> int:
     p.add_argument("--exigir-programacao-linear", action="store_true",
                    help="parar se o scipy não estiver instalado; com EXIGIR_SIH=1, já é assim")
     p.add_argument("--no-ar", type=Path, metavar="PASTA",
-                   help="a versão já publicada, uma saída deste comando: nenhuma diferença de 1 a k-1 pode sair das duas juntas")
+                   help="a versão já publicada, de `pipeline.educacao_no_ar consultar` ou uma saída deste comando: nenhuma "
+                        "diferença de 1 a k-1 pode sair das duas juntas. Se a consulta não achou versão, é a primeira publicação")
     args = parser.parse_args(argv)
     exigir_lp = args.exigir_programacao_linear or os.environ.get("EXIGIR_SIH") == "1"
     try:
-        resumo = construir(args.cache, ler_municipios(args.municipios), args.saida, exigir_lp=exigir_lp, registrar=print, no_ar=args.no_ar)
+        no_ar = None
+        if args.no_ar is not None:
+            from . import educacao_versoes as versoes
+            try:
+                no_ar = educacao_no_ar.pasta_no_ar(args.no_ar)
+            except educacao_no_ar.ErroNoAr as erro:
+                raise versoes.ErroDeVersoes(str(erro)) from None
+            if no_ar is None:
+                print("Sem versão no ar da educação: primeira publicação")
+        resumo = construir(args.cache, ler_municipios(args.municipios), args.saida, exigir_lp=exigir_lp, registrar=print, no_ar=no_ar)
     except (ErroDeContrato, ErroDeRegras, inep.ErroDeRegras, ErroDeDeducao, ErroDeSaida) as e:
         print(f"::error title=Educação, {type(e).__name__}::{e}")
         return 1

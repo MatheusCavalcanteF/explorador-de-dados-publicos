@@ -127,6 +127,9 @@ def zero_nos_dois(situacao):
     (lambda r: r["tabelas"]["censo_mun_rede"]["metricas"]["turmas"]["supressao"].pop("motivo"), "turmas.*motivo"),
     (lambda r: r["tabelas"]["censo_mun_rede"]["metricas"]["docentes"].update(supressao={"aplica": False, "motivo": "x"}), "docentes"),
     (lambda r: r["ideb"]["redes"].pop("Federal"), "ideb.redes"),
+    (lambda r: r.pop("publicacao"), "publicacao só aceita site"),
+    (lambda r: r["publicacao"].update(site="false"), "publicacao só aceita site"),
+    (lambda r: r["superficie"].update(pasta="../fora"), "superficie só aceita pasta"),
 ])
 def test_regras_que_enfraquecem_a_privacidade_ou_se_contradizem_param(estragar, mensagem):
     regras = copy.deepcopy(REGRAS)
@@ -509,10 +512,9 @@ def test_marcas_do_ideb_viram_nulo_e_sao_contadas(tmp_path):
 # --- Linha de comando e partições -----------------------------------------------------------------------------
 
 
-@pytest.fixture(scope="module")
-def cache(tmp_path_factory):
+def montar_cache(pasta):
     """O cache como a coleta o deixa: os 10 arquivos, com 2025 no esquema v2, e o índice com tamanho, Last-Modified e SHA-256."""
-    pasta, indice = tmp_path_factory.mktemp("inep"), {}
+    indice = {}
     for item in inep.esperados(INEP):
         destino = pasta / item["nome"]
         if item["base"] == "inep_censo_escolar":
@@ -525,6 +527,11 @@ def cache(tmp_path_factory):
                                 "last_modified": "Wed, 08 Jul 2026 12:22:27 GMT"}
     (pasta / inep.INDICE).write_text(json.dumps(indice), encoding="utf-8")
     return pasta
+
+
+@pytest.fixture(scope="module")
+def cache(tmp_path_factory):
+    return montar_cache(tmp_path_factory.mktemp("inep"))
 
 
 @pytest.fixture(scope="module")

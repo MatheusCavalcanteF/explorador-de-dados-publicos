@@ -1,0 +1,229 @@
+"""A educação no site publicado: se o catálogo manda publicar, e a versão que está no ar.
+
+    python -m pipeline.educacao_no_ar publicacao
+        publicar=true ou publicar=false, por publicacao.site de catalogo/educacao.yaml. A saída vai para $GITHUB_OUTPUT, e
+        por isso os erros saem em stderr.
+
+    python -m pipeline.educacao_no_ar consultar --destino build/educacao-no-ar
+        Baixa do site o educacao.json e os Parquets que ele lista, confere o tamanho e o SHA-256 de cada um e grava tudo em
+        PASTA, com estado.json. É a pasta que `python -m pipeline.educacao construir --no-ar` recebe.
+
+"Não existe" e "não consegui consultar" são diferentes. Só um 404 em educacao.json com o site respondendo é a primeira
+publicação; qualquer outra falha para com erro, porque seguir sem a versão no ar trocaria o que está publicado sem o ataque
+conjunto (educacao_versoes). Uma consulta que falha não deixa pasta nenhuma, nem a de antes: o que há em PASTA é sempre de
+uma consulta que terminou.
+
+Só precisa de requirements.txt: o Publicar roda os dois comandos antes de instalar as dependências da educação.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import yaml
+
+from . import projeto, rede
+
+CATALOGO = Path(__file__).resolve().parent.parent / "catalogo" / "educacao.yaml"
+RESUMO = "educacao.json"
+ESTADO = "estado.json"
+PASTA = re.compile(r"dados/[a-z0-9_-]+")
+# Os únicos nomes que viram caminho no disco: nada de "..", barra invertida, letra de unidade ou outra pasta.
+PARQUET = re.compile(r"ideb\.parquet|ano=([0-9]{4})/[a-z0-9_]+\.parquet")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+class ErroNoAr(RuntimeError):
+    """A versão no ar não pôde ser consultada ou conferida, ou as regras de publicação estão erradas."""
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Regras
+
+
+def problema_nas_regras(regras) -> str | None:
+    """O que há de errado em `publicacao` e `superficie`, ou None. educacao.validar usa a mesma conferência."""
+    publicacao, superficie = (regras.get(c) if isinstance(regras, dict) else None for c in ("publicacao", "superficie"))
+    if not isinstance(publicacao, dict) or set(publicacao) != {"site"} or type(publicacao["site"]) is not bool:
+        return "publicacao só aceita site, como true ou false"
+    if not isinstance(superficie, dict) or set(superficie) != {"pasta"} or not PASTA.fullmatch(str(superficie["pasta"])):
+        return "superficie só aceita pasta, como dados/educacao"
+    return None
+
+
+def _exigir_regras(regras) -> dict:
+    if problema := problema_nas_regras(regras):
+        raise ErroNoAr(f"catalogo/educacao.yaml: {problema}")
+    return regras
+
+
+def carregar_regras(caminho: Path | None = None) -> dict:
+    """catalogo/educacao.yaml, com só estas duas chaves conferidas: o resto é de educacao.validar, que precisa do numpy."""
+    caminho = Path(caminho or CATALOGO)
+    try:
+        regras = yaml.safe_load(caminho.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as erro:
+        raise ErroNoAr(f"{caminho}: não foi possível ler as regras ({erro})") from None
+    return _exigir_regras(regras)
+
+
+def publicar_no_site(regras: dict) -> bool:
+    return _exigir_regras(regras)["publicacao"]["site"]
+
+
+def pasta_no_site(regras: dict) -> str:
+    return _exigir_regras(regras)["superficie"]["pasta"]
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Consulta ao site
+
+
+def _declarados(bruto: bytes, onde: str) -> tuple[list[int], dict[str, dict]]:
+    """(anos, {Parquet: {bytes, sha256}}) de um educacao.json publicado. O resto dele, educacao_versoes.ler_no_ar confere."""
+    def exigir(condicao, mensagem: str) -> None:
+        if not condicao:
+            raise ErroNoAr(f"{onde}: {mensagem}")
+
+    try:
+        resumo = json.loads(bruto.decode("utf-8"))
+    except ValueError as erro:
+        raise ErroNoAr(f"{onde}: não é um JSON válido ({erro})") from None
+    exigir(isinstance(resumo, dict) and resumo.get("publicavel") is True, "não é o resumo de uma versão publicável")
+    anos, arquivos = resumo.get("anos"), resumo.get("arquivos")
+    exigir(isinstance(anos, dict) and anos and all(re.fullmatch("[0-9]{4}", a) for a in anos), "sem a lista de anos")
+    exigir(isinstance(arquivos, dict) and arquivos, "sem a lista de arquivos")
+    for nome, item in arquivos.items():
+        partes = PARQUET.fullmatch(nome)
+        exigir(partes, f"arquivo fora de ano=AAAA/*.parquet e de ideb.parquet: {nome!r}")
+        exigir(partes[1] is None or partes[1] in anos, f"{nome} é de um ano que não está na lista de anos")
+        exigir(isinstance(item, dict) and type(item.get("bytes")) is int and item["bytes"] > 0
+               and isinstance(item.get("sha256"), str) and SHA256.fullmatch(item["sha256"]), f"{nome} sem o tamanho ou o SHA-256")
+    return sorted(map(int, anos)), {nome: {c: item[c] for c in ("bytes", "sha256")} for nome, item in arquivos.items()}
+
+
+def _descartar(destino: Path, novo: Path) -> None:
+    """Apaga a consulta anterior, antes de qualquer pedido. Pasta que não é de uma consulta não é apagada."""
+    if destino.exists():
+        if not destino.is_dir() or (any(destino.iterdir()) and not (destino / ESTADO).is_file()):
+            raise ErroNoAr(f"{destino} já existe e não é de uma consulta (falta {ESTADO}): escolha outra pasta")
+        shutil.rmtree(destino)
+    if novo.exists():
+        shutil.rmtree(novo)
+
+
+def consultar(destino: Path, regras: dict, pedir=rede.pedir, site: str | None = None, agora: datetime | None = None) -> dict:
+    """Baixa a versão no ar para `destino` e devolve o que gravou em estado.json. ErroNoAr se não der para saber qual é."""
+    destino, instante = Path(destino).resolve(), agora or datetime.now(timezone.utc)
+    site = (site or projeto.SITE).rstrip("/") + "/"
+    base = f"{site}{pasta_no_site(regras)}/"
+    # A marca evita uma cópia velha do cache do host, que misturaria duas versões.
+    marca = f"?consulta={instante:%Y%m%dT%H%M%S}"
+    novo = destino.with_name(f".{destino.name}.novo")
+    _descartar(destino, novo)
+
+    def baixar(url: str, **opcoes) -> rede.Resposta:
+        try:
+            return pedir(url + marca, **opcoes)
+        except rede.ErroDeRede as erro:
+            raise ErroNoAr(f"Não consegui consultar a versão no ar da educação: {erro}") from None
+
+    def gravar(nome: str, dados: bytes) -> None:
+        (novo / nome).parent.mkdir(parents=True, exist_ok=True)
+        (novo / nome).write_bytes(dados)
+
+    estado = {"existe": False, "consultado_em": instante.strftime("%Y-%m-%dT%H:%M:%SZ")}
+    try:
+        resumo = baixar(base + RESUMO, descomprimir=False)
+        if resumo.status == 404:
+            raiz = baixar(site)
+            if raiz.status != 200:
+                raise ErroNoAr(f"Não consegui consultar a versão no ar da educação: HTTP 404 em {base + RESUMO}, e o site respondeu "
+                               f"HTTP {raiz.status}")
+            estado["motivo"] = "primeira publicação"
+        elif resumo.status != 200:
+            raise ErroNoAr(f"Não consegui consultar a versão no ar da educação: HTTP {resumo.status} em {base + RESUMO}")
+        else:
+            anos, arquivos = _declarados(resumo.corpo, base + RESUMO)
+            gravar(RESUMO, resumo.corpo)
+            for nome, item in arquivos.items():
+                resposta = baixar(base + nome, descomprimir=False)
+                if resposta.status != 200:
+                    raise ErroNoAr(f"Não consegui consultar a versão no ar da educação: HTTP {resposta.status} em {base + nome}")
+                if len(resposta.corpo) != item["bytes"]:
+                    raise ErroNoAr(f"{base + nome}: tem {len(resposta.corpo)} bytes, e {RESUMO} declara {item['bytes']}")
+                if rede.sha256(resposta.corpo) != item["sha256"]:
+                    raise ErroNoAr(f"{base + nome}: não confere com o SHA-256 de {RESUMO}")
+                gravar(nome, resposta.corpo)
+            do_resumo = {"bytes": len(resumo.corpo), "sha256": rede.sha256(resumo.corpo)}
+            estado |= {"existe": True, "anos": anos, "arquivos": {RESUMO: do_resumo, **arquivos}}
+        gravar(ESTADO, (json.dumps(estado, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+        novo.rename(destino)
+    finally:
+        if novo.exists():
+            shutil.rmtree(novo)
+    return estado
+
+
+def pasta_no_ar(pasta: Path) -> Path | None:
+    """A pasta com a versão no ar, ou None na primeira publicação.
+
+    Aceita a pasta de `consultar`, conferida de novo com o estado.json dela, e uma saída de `pipeline.educacao construir`
+    escolhida à mão, que não tem estado.json. Sem nenhum dos dois, para: não dá para saber se há versão no ar."""
+    pasta = Path(pasta)
+    caminho, resumo = pasta / ESTADO, pasta / RESUMO
+    if not caminho.exists():
+        if resumo.is_file():
+            return pasta
+        raise ErroNoAr(f"{pasta}: sem {ESTADO} nem {RESUMO}, não dá para saber se há versão no ar da educação. Rode antes "
+                       "`python -m pipeline.educacao_no_ar consultar`")
+    try:
+        estado = json.loads(caminho.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as erro:
+        raise ErroNoAr(f"{caminho}: não é um JSON válido ({erro})") from None
+    if not isinstance(estado, dict) or type(estado.get("existe")) is not bool or not isinstance(estado.get("arquivos", {}), dict):
+        raise ErroNoAr(f"{caminho}: não é o estado de uma consulta")
+    if not estado["existe"]:
+        if resumo.exists():
+            raise ErroNoAr(f"{pasta}: {ESTADO} diz que não há versão no ar, mas {RESUMO} está na pasta")
+        return None
+    if not resumo.is_file():
+        raise ErroNoAr(f"{pasta}: {ESTADO} diz que há versão no ar, mas falta {RESUMO}")
+    for nome, item in estado.get("arquivos", {}).items():
+        arquivo = pasta / nome
+        if not arquivo.is_file() or rede.sha256(arquivo.read_bytes()) != (item or {}).get("sha256"):
+            raise ErroNoAr(f"{arquivo}: ausente ou diferente do que a consulta baixou")
+    return pasta
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Linha de comando
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m pipeline.educacao_no_ar")
+    sub = parser.add_subparsers(dest="comando", required=True)
+    sub.add_parser("publicacao")
+    sub.add_parser("consultar").add_argument("--destino", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        regras = carregar_regras()
+        if args.comando == "publicacao":
+            print(f"publicar={'true' if publicar_no_site(regras) else 'false'}")
+        else:
+            estado = consultar(args.destino, regras)
+            print("Educação no ar: " + (f"{len(estado['arquivos'])} arquivos, anos {', '.join(map(str, estado['anos']))}"
+                                        if estado["existe"] else f"nenhuma versão; {estado['motivo']}"))
+    except ErroNoAr as erro:
+        print(f"::error title=Educação no ar::{erro}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

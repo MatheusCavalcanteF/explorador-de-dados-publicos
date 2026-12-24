@@ -739,6 +739,10 @@ def test_impressao_das_regras_muda_com_o_que_decide_as_celulas():
     for bloco in (regras_inep["bases"]["inep_censo_escolar"], regras_inep["bases"]["inep_censo_escolar"]["v2"]):
         bloco["anos"].append(2026)
     assert educacao_versoes.calculo(REGRAS, regras_inep) == base
+    # Ligar a publicação também não: as células são as mesmas.
+    regras = copy.deepcopy(REGRAS)
+    regras["publicacao"]["site"] = True
+    assert educacao_versoes.calculo(regras, INEP) == base
     # O Ideb não passa por supressão, e a regra dele não obriga a refazer o Censo.
     regras = copy.deepcopy(REGRAS)
     regras["tabelas"]["ideb"]["ressalvas"].append("outra")

@@ -1,8 +1,9 @@
-"""Educação (Censo Escolar e Ideb) na página de município. Só entra com `construir --educacao-local`, num build local.
+"""Educação (Censo Escolar e Ideb) na página de município, com os Parquets já suprimidos e validados de
+`python -m pipeline.educacao construir`. Entra no site por uma de duas opções de `python -m pipeline construir`:
 
-Enquanto a educação ficar fora de catalogo/catalogo.yaml, nada daqui vai para o site publicado: a opção de linha de
-comando lê os Parquets já suprimidos e validados de uma execução local (`python -m pipeline.educacao construir`), não
-muda o catálogo e recusa rodar no CI.
+- `--educacao-local`, num build local: não muda o catálogo, não publica os Parquets e recusa rodar no CI;
+- `--educacao`, para publicar: só com `publicacao: {site: true}` em catalogo/educacao.yaml. Também copia para o site o
+  educacao.json e os Parquets (`copiar`), que são a versão no ar para a execução seguinte (educacao_no_ar.py).
 
 O HTML usa só tabelas puras e semânticas, sem SVG inline e sem JavaScript:
 - nunca soma redes nem etapas para inventar um total do município: mostra estritamente o que está nos Parquets;
@@ -413,6 +414,26 @@ def carregar(pasta: Path) -> DadosEducacao:
         regras=regras,
         regras_inep=regras_inep,
     )
+
+
+def copiar(pasta: Path, destino: Path, dados: DadosEducacao) -> list[str]:
+    """Copia para `destino` o educacao.json e os Parquets que ele lista, e nenhum outro arquivo de `pasta`. `dados` é o que
+    `carregar` leu dela: cada arquivo copiado precisa ser o mesmo que foi conferido e desenhado."""
+    pasta, destino = Path(pasta), Path(destino)
+    resumo = (pasta / RESUMO).read_bytes()
+    if json.loads(resumo)["arquivos"] != dados.arquivos:
+        raise ErroEducacao(f"{pasta / RESUMO}: mudou depois de conferido")
+    if destino.exists():
+        raise ErroEducacao(f"{destino}: já existe no site e misturaria duas versões")
+    lidos = {RESUMO: resumo}
+    for nome, meta in dados.arquivos.items():
+        lidos[nome] = (pasta / nome).read_bytes()
+        if len(lidos[nome]) != meta["bytes"] or hashlib.sha256(lidos[nome]).hexdigest() != meta["sha256"]:
+            raise ErroEducacao(f"{pasta / nome}: mudou depois de conferido")
+    for nome, bruto in lidos.items():
+        (destino / nome).parent.mkdir(parents=True, exist_ok=True)
+        (destino / nome).write_bytes(bruto)
+    return sorted(lidos)
 
 
 def _td_censo(valor: int | None) -> str:

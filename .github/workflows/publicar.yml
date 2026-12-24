@@ -89,6 +89,64 @@ jobs:
           python -m pipeline sih --coleta build/coleta --trabalho build/sih --saida build/sih-medicao
           --no-ar build/no-ar
 
+      # A educação segue a mesma regra: só roda quando catalogo/educacao.yaml mandar publicar (publicacao.site); hoje
+      # não manda, e os passos seguintes são pulados, inclusive os pedidos ao INEP. Quando rodar, a versão anterior é a
+      # que está no ar, em dados/educacao, baixada e conferida arquivo por arquivo (404 com o site respondendo é a
+      # primeira publicação; qualquer outra falha para). Ano que mudou passa pelo ataque conjunto com ela, e os outros
+      # são reaproveitados. Falha em qualquer passo para o job antes do site, e o site anterior continua no ar.
+      - name: O catálogo manda publicar a educação?
+        id: educacao
+        run: python -m pipeline.educacao_no_ar publicacao >> "$GITHUB_OUTPUT"
+
+      # O cache é o mesmo do INEP (medição): a chave sai do tamanho e do Last-Modified que a consulta traz de cada
+      # arquivo, e a coleta confere o SHA-256 de cada cópia. Com a origem igual, nada é baixado.
+      - name: "Educação: consulta ao INEP"
+        if: steps.educacao.outputs.publicar == 'true'
+        run: python -m pipeline.inep consultar --saida build/inep
+
+      - name: "Educação: chave do cache do INEP"
+        id: inep-chave
+        if: steps.educacao.outputs.publicar == 'true'
+        run: echo "chave=inep-v1-$(sha256sum build/inep/remoto.json | cut -c1-64)" >> "$GITHUB_OUTPUT"
+
+      - name: "Educação: cache do INEP"
+        id: inep-cache
+        if: steps.educacao.outputs.publicar == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/inep-cache
+          key: ${{ steps.inep-chave.outputs.chave }}
+          restore-keys: inep-v1-
+
+      - name: "Educação: coleta do INEP e contrato"
+        if: steps.educacao.outputs.publicar == 'true'
+        run: >
+          python -m pipeline.inep coletar --remoto build/inep/remoto.json --cache "$HOME/inep-cache"
+          --municipios build/coleta/ibge.json --saida build/inep --anterior manifesto/inep.json
+
+      # Só quando a chave não estava no cache: com a origem igual, a entrada que existe já tem estes arquivos.
+      - name: "Educação: guardar o cache do INEP"
+        if: steps.educacao.outputs.publicar == 'true' && steps.inep-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/inep-cache
+          key: ${{ steps.inep-chave.outputs.chave }}
+
+      - name: "Educação: versão no ar (dados/educacao no site)"
+        if: steps.educacao.outputs.publicar == 'true'
+        run: python -m pipeline.educacao_no_ar consultar --destino build/educacao-no-ar
+
+      # As mesmas do SIH: se ele rodou, já estão instaladas.
+      - name: "Educação: dependências"
+        if: steps.educacao.outputs.publicar == 'true' && steps.sih.outputs.publicar != 'true'
+        run: pip install -r requirements-sih.txt
+
+      - name: "Educação: tabelas, com a versão no ar"
+        if: steps.educacao.outputs.publicar == 'true'
+        run: >
+          python -m pipeline.educacao construir --cache "$HOME/inep-cache" --municipios build/coleta/ibge.json
+          --saida build/educacao --no-ar build/educacao-no-ar --exigir-programacao-linear
+
       # Base isolada que reprovou: os arquivos dela que estão no site, baixados de lá e conferidos pelo SHA-256
       # de manifesto/publicado.json. Sem versão anterior no manifesto, com cópia que não confere, ou com o site
       # sem responder, ela sai do site. Sem reprovação, nada é pedido. Fica logo antes do site, depois de toda
@@ -98,9 +156,14 @@ jobs:
 
       # Grava build/coleta/publicado.json: o que foi ao ar de cada base isolada, com o SHA-256 de cada arquivo.
       # O manifesto o guarda, e a execução seguinte confere com ele a cópia do site.
+      # A educação só entra quando o catálogo dela manda, e o próprio comando recusa --educacao sem isso.
       - name: Site
+        env:
+          PUBLICAR_EDUCACAO: ${{ steps.educacao.outputs.publicar }}
         run: |
-          python -m pipeline construir --coleta build/coleta --saida build/site --links manifesto/links.json --execucao "$EXECUCAO" --mantidos build/mantidos
+          educacao=()
+          if [ "$PUBLICAR_EDUCACAO" = "true" ]; then educacao=(--educacao build/educacao); fi
+          python -m pipeline construir --coleta build/coleta --saida build/site --links manifesto/links.json --execucao "$EXECUCAO" --mantidos build/mantidos "${educacao[@]}"
           # Os arquivos que a conferência compara byte a byte com o que o site servir
           mkdir -p build/coleta/site/dados/ibge build/coleta/site/municipio/3548500
           cp build/site/dados/ibge/populacao.parquet build/coleta/site/dados/ibge/

@@ -1,0 +1,1808 @@
+{
+ "medido_em": "2026-12-24T04:34:40Z",
+ "origem": "https://ftp.ibge.gov.br/Pib_Municipios/",
+ "pastas": [
+  "2002/",
+  "2003/",
+  "2003_2007/",
+  "2004/",
+  "2004_2008/",
+  "2005/",
+  "2005_2009/",
+  "2006/",
+  "2010/",
+  "2010_2013/",
+  "2011/",
+  "2012/",
+  "2014/",
+  "2015/",
+  "2016/",
+  "2017/",
+  "2018/",
+  "2019/",
+  "2020/",
+  "2021/",
+  "2022_2023/",
+  "Notas_Metodologicas_2010/",
+  "Notas_Metodologicas_Referencia_2002/"
+ ],
+ "edicao_mais_recente": "2022_2023/",
+ "arquivos_da_edicao": {
+  "base/": {
+   "base_de_dados_2002_2009_ods.zip": "2025-12-23 09:56 13M",
+   "base_de_dados_2002_2009_txt.zip": "2025-12-23 09:56 4.0M",
+   "base_de_dados_2002_2009_xlsx.zip": "2025-12-23 09:56 10M",
+   "base_de_dados_2010_2023_ods.zip": "2025-12-23 09:57 24M",
+   "base_de_dados_2010_2023_txt.zip": "2025-12-23 09:56 7.4M",
+   "base_de_dados_2010_2023_xlsx.zip": "2025-12-23 09:57 20M"
+  },
+  "ods/": {
+   "tabelas_completas_2022.ods": "2025-12-23 09:57 63K",
+   "tabelas_completas_2022_indice.txt": "2025-12-23 09:57 1.1K",
+   "tabelas_completas_2023.ods": "2025-12-23 09:57 64K",
+   "tabelas_completas_2023_indice.txt": "2025-12-23 09:57 1.1K"
+  },
+  "xlsx/": {
+   "tabelas_completas_2022.xlsx": "2025-12-23 09:57 93K",
+   "tabelas_completas_2022_indice.txt": "2025-12-23 09:57 1.1K",
+   "tabelas_completas_2023.xlsx": "2025-12-23 09:57 93K",
+   "tabelas_completas_2023_indice.txt": "2025-12-23 09:57 1.1K"
+  }
+ },
+ "arquivos_lidos": {
+  "xlsx": {
+   "url": "https://ftp.ibge.gov.br/Pib_Municipios/2022_2023/base/base_de_dados_2010_2023_xlsx.zip",
+   "bytes": 20696280,
+   "last_modified": "Tue, 23 Dec 2025 12:57:00 GMT",
+   "sha256": "8d75f54a02a99f3bb1147fcc89d0a3017b5f836b20ca8cc431773df5f0b94950"
+  },
+  "txt": {
+   "url": "https://ftp.ibge.gov.br/Pib_Municipios/2022_2023/base/base_de_dados_2010_2023_txt.zip",
+   "bytes": 7750036,
+   "last_modified": "Tue, 23 Dec 2025 12:56:58 GMT",
+   "sha256": "1179047b0bcc527a776f5479a534a4b2d99d362491331b0f6b465871f9164090"
+  },
+  "edicao_anterior_txt": {
+   "url": "https://ftp.ibge.gov.br/Pib_Municipios/2021/base/base_de_dados_2010_2021_txt.zip",
+   "bytes": 7050962,
+   "last_modified": "Tue, 19 Dec 2023 13:00:01 GMT",
+   "sha256": "d83d0d2c2600f61f70ce0ff6d0584f5c2986e1102c43efcf5fa22698281e9df6"
+  },
+  "contas_regionais": {
+   "url": "https://ftp.ibge.gov.br/Contas_Regionais/2023/ods/Especiais_2010_2023_ods.zip",
+   "bytes": 470338,
+   "last_modified": "Mon, 17 Nov 2025 13:00:01 GMT",
+   "sha256": "8cf36207c435cf2d22d7fed7bf27694dc0bfe3255b561eae327cafc2c9f71c65"
+  }
+ },
+ "planilha": {
+  "bytes": 21057431,
+  "folhas": [
+   "PIB dos Municípios",
+   "Notas"
+  ],
+  "linha_do_cabecalho": 1,
+  "colunas": 43,
+  "cabecalho": [
+   "Ano",
+   "Código da Grande Região",
+   "Nome da Grande Região",
+   "Código da Unidade da Federação",
+   "Sigla da Unidade da Federação",
+   "Nome da Unidade da Federação",
+   "Código do Município",
+   "Nome do Município",
+   "Região Metropolitana",
+   "Código da Mesorregião",
+   "Nome da Mesorregião",
+   "Código da Microrregião",
+   "Nome da Microrregião",
+   "Código da Região Geográfica Imediata",
+   "Nome da Região Geográfica Imediata",
+   "Município da Região Geográfica Imediata",
+   "Código da Região Geográfica Intermediária",
+   "Nome da Região Geográfica Intermediária",
+   "Município da Região Geográfica Intermediária",
+   "Código Concentração Urbana",
+   "Nome Concentração Urbana",
+   "Tipo Concentração Urbana",
+   "Código Arranjo Populacional",
+   "Nome Arranjo Populacional",
+   "Hierarquia Urbana",
+   "Hierarquia Urbana (principais categorias)",
+   "Código da Região Rural",
+   "Nome da Região Rural",
+   "Região rural (segundo classificação do núcleo)",
+   "Amazônia Legal",
+   "Semiárido",
+   "Cidade-Região de São Paulo",
+   "Valor adicionado bruto da Agropecuária, a preços correntes (R$ 1.000)",
+   "Valor adicionado bruto da Indústria, a preços correntes (R$ 1.000)",
+   "Valor adicionado bruto dos Serviços, a preços correntes - exceto Administração, defesa, educação e saúde públicas e seguridade social (R$ 1.000)",
+   "Valor adicionado bruto da Administração, defesa, educação e saúde públicas e seguridade social, a preços correntes (R$ 1.000)",
+   "Valor adicionado bruto total, a preços correntes (R$ 1.000)",
+   "Impostos, líquidos de subsídios, sobre produtos, a preços correntes (R$ 1.000)",
+   "Produto Interno Bruto, a preços correntes (R$ 1.000)",
+   "Produto Interno Bruto per capita, a preços correntes (R$ 1,00)",
+   "Atividade com maior valor adicionado bruto",
+   "Atividade com segundo maior valor adicionado bruto",
+   "Atividade com terceiro maior valor adicionado bruto"
+  ],
+  "colunas_repetidas": 0,
+  "linhas_de_dados": 77965,
+  "leitura_s": 17.7,
+  "notas": [
+   "Notas",
+   "1 - Os dados de 2022 e 2023 estarão sujeitos a revisão na próxima publicação.",
+   "2 - Para os anos de 2022 e 2023 foram divulgados apenas o Produto Interno Bruto e o Produto Interno Bruto per capita, conforme a nota técnica 02/2024 do Sistema de Contas Nacionais, que pode ser acessada em https://biblioteca.ibge.gov.br/visualizacao/livros/liv102094.pdf.",
+   "3 - O cálculo do Produto Interno Bruto per capita dos anos de 2010 a 2021 considerou a população residente da Estatística Estimativa da População, estimativa por município, com data de referência em 1º de julho de cada ano, enviada ao Tribunal de Contas da União - TCU. Em virtude da indisponibilidade da Estatística Estimativa da População para os anos de 2022 e 2023, foi utilizada a população do Censo Demográfico 2022. Para o ano de 2022, foi utilizada a primeira apuração do Censo Demográfico 2022; e para 2023, a Relação da População dos Municípios enviada ao TCU em 2023 com atualizações de limites territoriais que tenham sido comunicadas ao IBGE entre 1 de agosto de 2022 e 30 de abril de 2023, no âmbito dos acordos de cooperação técnica mantidos com órgãos estaduais, visando à consolidação dos limites.",
+   "4 - Para a seleção das atividades econômicas com maior valor adicionado bruto foram consideradas as atividades: Agricultura, inclusive apoio à agricultura e a pós colheita; Pecuária, inclusive apoio à pecuária; Produção florestal, pesca e aquicultura; Indústrias extrativas; Indústrias de transformação; Eletricidade e gás, água, esgoto, atividades de gestão de resíduos e descontaminação; Construção; Comércio e reparação de veículos automotores e motocicletas; Administração, defesa, educação e saúde públicas e seguridade social; e Demais serviços. A classe Demais serviços compreende a agregação dos setores: Transporte, armazenagem e correio; Alojamento e alimentação; Informação e comunicação; Atividades financeiras, de seguros e serviços relacionados; Atividades imobiliárias; Atividades profissionais, científicas e técnicas, administrativas e serviços complementares; Educação e saúde privadas; Artes, cultura, esporte e recreação e outras atividades de serviços e serviços domésticos."
+  ]
+ },
+ "municipios_da_dtb": 5571,
+ "anos": [
+  2010,
+  2023
+ ],
+ "casas_decimais": {
+  "vab_agropecuaria": 3,
+  "vab_industria": 3,
+  "vab_servicos": 3,
+  "vab_administracao": 3,
+  "vab_total": 3,
+  "impostos": 3,
+  "pib": 3,
+  "pib_per_capita": 2
+ },
+ "diferencas_das_somas_mil_reais": {
+  "vab_total - parcelas": {
+   "0.000": 39888,
+   "0.001": 26595,
+   "0.002": 342
+  },
+  "pib - (vab_total + impostos)": {
+   "0.000": 50063,
+   "0.001": 16762
+  }
+ },
+ "por_ano": {
+  "2010": {
+   "municipios": 5565,
+   "da_dtb_sem_linha": [
+    "1504752",
+    "4212650",
+    "4220000",
+    "4314548",
+    "5006275",
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 2,
+     "soma_mil_reais": "159932000.003"
+    },
+    "vab_industria": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "904158000.021"
+    },
+    "vab_servicos": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1700905000.023"
+    },
+    "vab_administracao": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "537844999.954"
+    },
+    "vab_total": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "3302839999.988"
+    },
+    "impostos": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 24,
+     "zeros": 0,
+     "soma_mil_reais": "583007000.017"
+    },
+    "pib": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "3885846999.973"
+    },
+    "pib_per_capita": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 190747854,
+    "menor_municipio": 805,
+    "maior_municipio": 11244368,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": null
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 3885847,
+    "soma_dos_municipios": "3885847.000",
+    "maior_diferenca_por_uf": "0.497632",
+    "ufs": 27
+   }
+  },
+  "2011": {
+   "municipios": 5565,
+   "da_dtb_sem_linha": [
+    "1504752",
+    "4212650",
+    "4220000",
+    "4314548",
+    "5006275",
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 2,
+     "soma_mil_reais": "190023999.999"
+    },
+    "vab_industria": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 2,
+     "zeros": 0,
+     "soma_mil_reais": "1011034000.004"
+    },
+    "vab_servicos": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1921343999.999"
+    },
+    "vab_administracao": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "598059000.017"
+    },
+    "vab_total": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "3720460999.970"
+    },
+    "impostos": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 10,
+     "zeros": 0,
+     "soma_mil_reais": "655921000.011"
+    },
+    "pib": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "4376381999.975"
+    },
+    "pib_per_capita": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 192379290,
+    "menor_municipio": 806,
+    "maior_municipio": 11316120,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": 192379287
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 4376382,
+    "soma_dos_municipios": "4376382.000",
+    "maior_diferenca_por_uf": "0.464674",
+    "ufs": 27
+   }
+  },
+  "2012": {
+   "municipios": 5565,
+   "da_dtb_sem_linha": [
+    "1504752",
+    "4212650",
+    "4220000",
+    "4314548",
+    "5006275",
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [
+    "2404507"
+   ],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 2,
+     "soma_mil_reais": "200694999.998"
+    },
+    "vab_industria": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 31,
+     "zeros": 0,
+     "soma_mil_reais": "1065682000.000"
+    },
+    "vab_servicos": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "2175781000.015"
+    },
+    "vab_administracao": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "652101000.005"
+    },
+    "vab_total": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 2,
+     "zeros": 0,
+     "soma_mil_reais": "4094259000.014"
+    },
+    "impostos": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 9,
+     "zeros": 0,
+     "soma_mil_reais": "720500999.972"
+    },
+    "pib": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 1,
+     "zeros": 0,
+     "soma_mil_reais": "4814760000.022"
+    },
+    "pib_per_capita": {
+     "com_numero": 5565,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 1,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 193976528,
+    "menor_municipio": 807,
+    "maior_municipio": 11376684,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": 193946886
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 4814760,
+    "soma_dos_municipios": "4814760.000",
+    "maior_diferenca_por_uf": "0.469947",
+    "ufs": 27
+   }
+  },
+  "2013": {
+   "municipios": 5570,
+   "da_dtb_sem_linha": [
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 2,
+     "soma_mil_reais": "240289999.980"
+    },
+    "vab_industria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 6,
+     "zeros": 0,
+     "soma_mil_reais": "1131626000.012"
+    },
+    "vab_servicos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "2435656999.995"
+    },
+    "vab_administracao": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "746187000.027"
+    },
+    "vab_total": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 2,
+     "zeros": 0,
+     "soma_mil_reais": "4553760000.020"
+    },
+    "impostos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 8,
+     "zeros": 0,
+     "soma_mil_reais": "777858956.637"
+    },
+    "pib": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "5331618956.621"
+    },
+    "pib_per_capita": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 201062790,
+    "menor_municipio": 825,
+    "maior_municipio": 11821873,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": 201032714
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 5331619,
+    "soma_dos_municipios": "5331618.957",
+    "maior_diferenca_por_uf": "0.486218",
+    "ufs": 27
+   }
+  },
+  "2014": {
+   "municipios": 5570,
+   "da_dtb_sem_linha": [
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 2,
+     "soma_mil_reais": "249975000.006"
+    },
+    "vab_industria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 2,
+     "zeros": 0,
+     "soma_mil_reais": "1183093999.992"
+    },
+    "vab_servicos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "2722856999.957"
+    },
+    "vab_administracao": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "816808000.006"
+    },
+    "vab_total": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "4972734000.025"
+    },
+    "impostos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 7,
+     "zeros": 0,
+     "soma_mil_reais": "806218780.036"
+    },
+    "pib": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "5778952779.987"
+    },
+    "pib_per_capita": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 202799518,
+    "menor_municipio": 822,
+    "maior_municipio": 11895892,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": 202768562
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 5778953,
+    "soma_dos_municipios": "5778952.780",
+    "maior_diferenca_por_uf": "0.496640",
+    "ufs": 27
+   }
+  },
+  "2015": {
+   "municipios": 5570,
+   "da_dtb_sem_linha": [
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 1,
+     "zeros": 2,
+     "soma_mil_reais": "258966999.940"
+    },
+    "vab_industria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1160787000.023"
+    },
+    "vab_servicos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "2850259999.964"
+    },
+    "vab_administracao": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "885586999.951"
+    },
+    "vab_total": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "5155601000.043"
+    },
+    "impostos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 3,
+     "zeros": 0,
+     "soma_mil_reais": "840186000.000"
+    },
+    "pib": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "5995786999.978"
+    },
+    "pib_per_capita": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 204450048,
+    "menor_municipio": 818,
+    "maior_municipio": 11967826,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": 204450049
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 5995787,
+    "soma_dos_municipios": "5995787.000",
+    "maior_diferenca_por_uf": "0.494885",
+    "ufs": 27
+   }
+  },
+  "2016": {
+   "municipios": 5570,
+   "da_dtb_sem_linha": [
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 2,
+     "soma_mil_reais": "306655000.002"
+    },
+    "vab_industria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1150720000.012"
+    },
+    "vab_servicos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "3017325999.991"
+    },
+    "vab_administracao": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "945120999.987"
+    },
+    "vab_total": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "5419821999.979"
+    },
+    "impostos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 2,
+     "zeros": 0,
+     "soma_mil_reais": "849505999.981"
+    },
+    "pib": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "6269327999.976"
+    },
+    "pib_per_capita": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 206081431,
+    "menor_municipio": 815,
+    "maior_municipio": 12038174,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": 206081432
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 6269328,
+    "soma_dos_municipios": "6269328.000",
+    "maior_diferenca_por_uf": "0.485743",
+    "ufs": 27
+   }
+  },
+  "2017": {
+   "municipios": 5570,
+   "da_dtb_sem_linha": [
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 2,
+     "soma_mil_reais": "302970999.989"
+    },
+    "vab_industria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1197799999.983"
+    },
+    "vab_servicos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "3170179999.973"
+    },
+    "vab_administracao": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1000974999.971"
+    },
+    "vab_total": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "5671925999.997"
+    },
+    "impostos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "913553000.005"
+    },
+    "pib": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "6585479000.005"
+    },
+    "pib_per_capita": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 207660930,
+    "menor_municipio": 812,
+    "maior_municipio": 12106919,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": 207660929
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 6585479,
+    "soma_dos_municipios": "6585479.000",
+    "maior_diferenca_por_uf": "0.499158",
+    "ufs": 27
+   }
+  },
+  "2018": {
+   "municipios": 5570,
+   "da_dtb_sem_linha": [
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 2,
+     "soma_mil_reais": "309611000.025"
+    },
+    "vab_industria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1313209999.998"
+    },
+    "vab_servicos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "3342943999.981"
+    },
+    "vab_administracao": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1045384999.980"
+    },
+    "vab_total": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "6011150000.005"
+    },
+    "impostos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "992990999.990"
+    },
+    "pib": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "7004140999.988"
+    },
+    "pib_per_capita": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 208494900,
+    "menor_municipio": 786,
+    "maior_municipio": 12176867,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": 208494900
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 7004141,
+    "soma_dos_municipios": "7004141.000",
+    "maior_diferenca_por_uf": "0.495640",
+    "ufs": 27
+   }
+  },
+  "2019": {
+   "municipios": 5570,
+   "da_dtb_sem_linha": [
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 2,
+     "soma_mil_reais": "310714000.014"
+    },
+    "vab_industria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1385804000.016"
+    },
+    "vab_servicos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "3554075000.007"
+    },
+    "vab_administracao": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1106090999.986"
+    },
+    "vab_total": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "6356683999.994"
+    },
+    "impostos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1032446999.962"
+    },
+    "pib": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "7389130999.996"
+    },
+    "pib_per_capita": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 210147127,
+    "menor_municipio": 781,
+    "maior_municipio": 12252023,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": 210147125
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 7389131,
+    "soma_dos_municipios": "7389131.000",
+    "maior_diferenca_por_uf": "0.496414",
+    "ufs": 27
+   }
+  },
+  "2020": {
+   "municipios": 5570,
+   "da_dtb_sem_linha": [
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 2,
+     "soma_mil_reais": "434620999.960"
+    },
+    "vab_industria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1484336999.986"
+    },
+    "vab_servicos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "3529079000.000"
+    },
+    "vab_administracao": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1146900000.017"
+    },
+    "vab_total": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "6594936999.995"
+    },
+    "impostos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1014660000.021"
+    },
+    "pib": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "7609596999.977"
+    },
+    "pib_per_capita": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 211755693,
+    "menor_municipio": 776,
+    "maior_municipio": 12325232,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": 211755692
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 7609597,
+    "soma_dos_municipios": "7609597.000",
+    "maior_diferenca_por_uf": "0.464352",
+    "ufs": 27
+   }
+  },
+  "2021": {
+   "municipios": 5570,
+   "da_dtb_sem_linha": [
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 2,
+     "soma_mil_reais": "591084999.994"
+    },
+    "vab_industria": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 1,
+     "zeros": 0,
+     "soma_mil_reais": "1993799000.025"
+    },
+    "vab_servicos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "3910159000.015"
+    },
+    "vab_administracao": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1218956000.004"
+    },
+    "vab_total": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 1,
+     "zeros": 0,
+     "soma_mil_reais": "7713998999.984"
+    },
+    "impostos": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "1298143000.047"
+    },
+    "pib": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "9012141999.995"
+    },
+    "pib_per_capita": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 213317639,
+    "menor_municipio": 771,
+    "maior_municipio": 12396372,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": 213317639
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 9012142,
+    "soma_dos_municipios": "9012142.000",
+    "maior_diferenca_por_uf": "0.495228",
+    "ufs": 27
+   }
+  },
+  "2022": {
+   "municipios": 5570,
+   "da_dtb_sem_linha": [
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "vab_industria": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "vab_servicos": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "vab_administracao": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "vab_total": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "impostos": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "pib": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "10079676378.201"
+    },
+    "pib_per_capita": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 203062512,
+    "menor_municipio": 833,
+    "maior_municipio": 11451245,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": null
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 10079676,
+    "soma_dos_municipios": "10079676.378",
+    "maior_diferenca_por_uf": "0.496437",
+    "ufs": 27
+   }
+  },
+  "2023": {
+   "municipios": 5570,
+   "da_dtb_sem_linha": [
+    "5101837"
+   ],
+   "fora_da_dtb": [],
+   "uf_diferente_da_dtb": 0,
+   "pib_negativo": [],
+   "colunas": {
+    "vab_agropecuaria": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "vab_industria": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "vab_servicos": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "vab_administracao": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "vab_total": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "impostos": {
+     "com_numero": 0,
+     "vazias": 5570,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    },
+    "pib": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0,
+     "soma_mil_reais": "10943345438.880"
+    },
+    "pib_per_capita": {
+     "com_numero": 5570,
+     "vazias": 0,
+     "outra_coisa": 0,
+     "negativos": 0,
+     "zeros": 0
+    }
+   },
+   "populacao_implicita": {
+    "soma": 203080757,
+    "menor_municipio": 833,
+    "maior_municipio": 11452000,
+    "fora_de_um_inteiro_alem_do_arredondamento": 0,
+    "soma_das_estimativas_do_ibge": null
+   },
+   "contas_regionais_milhoes": {
+    "brasil": 10943345,
+    "soma_dos_municipios": "10943345.439",
+    "maior_diferenca_por_uf": "0.488802",
+    "ufs": 27
+   }
+  }
+ },
+ "sidra_5938": {
+  "url": "https://apisidra.ibge.gov.br/values/t/5938/n6/all/v/37,498,513,517,525,543,6575/p/{ano}",
+  "criterio": "a SIDRA arredonda para R$ 1.000 inteiros; iguais são os que diferem até 0,5",
+  "por_ano": {
+   "2010": {
+    "impostos": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "pib": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_administracao": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_agropecuaria": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_industria": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_servicos": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_total": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    }
+   },
+   "2011": {
+    "impostos": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "pib": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_administracao": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_agropecuaria": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_industria": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_servicos": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_total": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    }
+   },
+   "2012": {
+    "impostos": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "pib": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_administracao": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_agropecuaria": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_industria": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_servicos": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    },
+    "vab_total": {
+     "iguais": 5565,
+     "sem_dado_nos_dois": 5
+    }
+   },
+   "2013": {
+    "impostos": {
+     "iguais": 5570
+    },
+    "pib": {
+     "iguais": 5570
+    },
+    "vab_administracao": {
+     "iguais": 5570
+    },
+    "vab_agropecuaria": {
+     "iguais": 5570
+    },
+    "vab_industria": {
+     "iguais": 5570
+    },
+    "vab_servicos": {
+     "iguais": 5570
+    },
+    "vab_total": {
+     "iguais": 5570
+    }
+   },
+   "2014": {
+    "impostos": {
+     "iguais": 5570
+    },
+    "pib": {
+     "iguais": 5570
+    },
+    "vab_administracao": {
+     "iguais": 5570
+    },
+    "vab_agropecuaria": {
+     "iguais": 5570
+    },
+    "vab_industria": {
+     "iguais": 5570
+    },
+    "vab_servicos": {
+     "iguais": 5570
+    },
+    "vab_total": {
+     "iguais": 5570
+    }
+   },
+   "2015": {
+    "impostos": {
+     "iguais": 5570
+    },
+    "pib": {
+     "iguais": 5570
+    },
+    "vab_administracao": {
+     "iguais": 5570
+    },
+    "vab_agropecuaria": {
+     "iguais": 5570
+    },
+    "vab_industria": {
+     "iguais": 5570
+    },
+    "vab_servicos": {
+     "iguais": 5570
+    },
+    "vab_total": {
+     "iguais": 5570
+    }
+   },
+   "2016": {
+    "impostos": {
+     "iguais": 5570
+    },
+    "pib": {
+     "iguais": 5570
+    },
+    "vab_administracao": {
+     "iguais": 5570
+    },
+    "vab_agropecuaria": {
+     "iguais": 5570
+    },
+    "vab_industria": {
+     "iguais": 5570
+    },
+    "vab_servicos": {
+     "iguais": 5570
+    },
+    "vab_total": {
+     "iguais": 5570
+    }
+   },
+   "2017": {
+    "impostos": {
+     "iguais": 5570
+    },
+    "pib": {
+     "iguais": 5570
+    },
+    "vab_administracao": {
+     "iguais": 5570
+    },
+    "vab_agropecuaria": {
+     "iguais": 5570
+    },
+    "vab_industria": {
+     "iguais": 5570
+    },
+    "vab_servicos": {
+     "iguais": 5570
+    },
+    "vab_total": {
+     "iguais": 5570
+    }
+   },
+   "2018": {
+    "impostos": {
+     "iguais": 5570
+    },
+    "pib": {
+     "iguais": 5570
+    },
+    "vab_administracao": {
+     "iguais": 5570
+    },
+    "vab_agropecuaria": {
+     "iguais": 5570
+    },
+    "vab_industria": {
+     "iguais": 5570
+    },
+    "vab_servicos": {
+     "iguais": 5570
+    },
+    "vab_total": {
+     "iguais": 5570
+    }
+   },
+   "2019": {
+    "impostos": {
+     "iguais": 5570
+    },
+    "pib": {
+     "iguais": 5570
+    },
+    "vab_administracao": {
+     "iguais": 5570
+    },
+    "vab_agropecuaria": {
+     "iguais": 5570
+    },
+    "vab_industria": {
+     "iguais": 5570
+    },
+    "vab_servicos": {
+     "iguais": 5570
+    },
+    "vab_total": {
+     "iguais": 5570
+    }
+   },
+   "2020": {
+    "impostos": {
+     "iguais": 5570
+    },
+    "pib": {
+     "iguais": 5570
+    },
+    "vab_administracao": {
+     "iguais": 5570
+    },
+    "vab_agropecuaria": {
+     "iguais": 5570
+    },
+    "vab_industria": {
+     "iguais": 5570
+    },
+    "vab_servicos": {
+     "iguais": 5570
+    },
+    "vab_total": {
+     "iguais": 5570
+    }
+   },
+   "2021": {
+    "impostos": {
+     "iguais": 5570
+    },
+    "pib": {
+     "iguais": 5570
+    },
+    "vab_administracao": {
+     "iguais": 5570
+    },
+    "vab_agropecuaria": {
+     "iguais": 5570
+    },
+    "vab_industria": {
+     "iguais": 5570
+    },
+    "vab_servicos": {
+     "iguais": 5570
+    },
+    "vab_total": {
+     "iguais": 5570
+    }
+   },
+   "2022": {
+    "impostos": {
+     "sem_dado_nos_dois": 5570
+    },
+    "pib": {
+     "iguais": 5570
+    },
+    "vab_administracao": {
+     "sem_dado_nos_dois": 5570
+    },
+    "vab_agropecuaria": {
+     "sem_dado_nos_dois": 5570
+    },
+    "vab_industria": {
+     "sem_dado_nos_dois": 5570
+    },
+    "vab_servicos": {
+     "sem_dado_nos_dois": 5570
+    },
+    "vab_total": {
+     "sem_dado_nos_dois": 5570
+    }
+   },
+   "2023": {
+    "impostos": {
+     "sem_dado_nos_dois": 5570
+    },
+    "pib": {
+     "iguais": 5570
+    },
+    "vab_administracao": {
+     "sem_dado_nos_dois": 5570
+    },
+    "vab_agropecuaria": {
+     "sem_dado_nos_dois": 5570
+    },
+    "vab_industria": {
+     "sem_dado_nos_dois": 5570
+    },
+    "vab_servicos": {
+     "sem_dado_nos_dois": 5570
+    },
+    "vab_total": {
+     "sem_dado_nos_dois": 5570
+    }
+   }
+  }
+ },
+ "txt_da_mesma_edicao": {
+  "linhas": 77965,
+  "linhas_iguais_as_da_planilha": 77965
+ },
+ "edicao_anterior_2021": {
+  "2010": {
+   "municipios": 5565,
+   "pib_diferente": 0,
+   "per_capita_diferente": 0
+  },
+  "2011": {
+   "municipios": 5565,
+   "pib_diferente": 0,
+   "per_capita_diferente": 0
+  },
+  "2012": {
+   "municipios": 5565,
+   "pib_diferente": 0,
+   "per_capita_diferente": 0
+  },
+  "2013": {
+   "municipios": 5570,
+   "pib_diferente": 0,
+   "per_capita_diferente": 0
+  },
+  "2014": {
+   "municipios": 5570,
+   "pib_diferente": 0,
+   "per_capita_diferente": 0
+  },
+  "2015": {
+   "municipios": 5570,
+   "pib_diferente": 0,
+   "per_capita_diferente": 0
+  },
+  "2016": {
+   "municipios": 5570,
+   "pib_diferente": 0,
+   "per_capita_diferente": 0
+  },
+  "2017": {
+   "municipios": 5570,
+   "pib_diferente": 0,
+   "per_capita_diferente": 0
+  },
+  "2018": {
+   "municipios": 5570,
+   "pib_diferente": 0,
+   "per_capita_diferente": 0
+  },
+  "2019": {
+   "municipios": 5570,
+   "pib_diferente": 0,
+   "per_capita_diferente": 0
+  },
+  "2020": {
+   "municipios": 5570,
+   "pib_diferente": 0,
+   "per_capita_diferente": 0
+  },
+  "2021": {
+   "municipios": 5570,
+   "pib_diferente": 4223,
+   "per_capita_diferente": 4202
+  }
+ }
+}

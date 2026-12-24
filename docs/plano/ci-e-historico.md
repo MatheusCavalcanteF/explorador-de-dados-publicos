@@ -247,9 +247,21 @@ Os do microdados e do Ideb são os mesmos da coleta de 07/11/2026 em `fontes.jso
 - **Contrato de 2025:** 6,61 s para os quatro CSVs e os MD5.
 - **Consulta e coleta:** a consulta levou 7,7 s, com pico de 31 MB; a coleta, 532,2 s, com pico de 156 MB. O pico da máquina inteira foi de 1,37 GB.
 
-**Construção das tabelas no runner: a medir.** O `INEP (medição)` tem a opção `construir_tabelas`, desligada por padrão. Com ela, instala `requirements-sih.txt`, constrói as tabelas de todos os anos com os dois motores, como na primeira publicação, e registra o tempo e o pico de memória. Do que a construção grava, só o `educacao.json` vai para o artefato, sem nenhum Parquet.
+**Tabelas da educação no runner, em 24/12/2026** (`INEP (medição)` [51594527907](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51594527907), com `construir_tabelas`, no commit `6bca8dc`; runner do Azure, Python 3.14.11). A opção instala `requirements-sih.txt` e constrói as tabelas dos sete anos do Censo Escolar e do Ideb com os dois motores, como na primeira publicação. Do primeiro passo ao resumo, 411 s, sem nenhum aviso:
 
-**Educação no `Publicar`, desligada.** Os passos estão em `publicar.yml`, no mesmo desenho dos do SIH: consulta ao INEP, cache, coleta, versão no ar (`pipeline/educacao_no_ar.py`), tabelas com `--no-ar` e site com `--educacao`. Enquanto `catalogo/educacao.yaml` tiver `publicacao: {site: false}`, todos são pulados, e `construir --educacao` é recusado. Quando ligada, o site também publica `dados/educacao/`, com o `educacao.json` e os Parquets, que a execução seguinte baixa e confere pelo SHA-256 antes do ataque conjunto. **Não medido:** esses passos nunca rodaram no runner, e o job tem limite de 30 minutos. Numa máquina local, as tabelas levam 5 minutos nas duas primeiras execuções, porque a primeira publicação não registra as regras e a segunda refaz os anos para conferir, e menos de 1 quando todos são reaproveitados.
+| Etapa | Tempo | Pico de memória do processo |
+|---|---:|---:|
+| Consulta (10 HEAD) | 10,3 s | 31 MB |
+| Coleta, com os 10 arquivos no cache (765.951.931 bytes, nada baixado): só o SHA-256 e o contrato | 44,4 s | 155 MB |
+| Tabelas, supressão e teste de dedução | 220,3 s | 421 MB |
+
+- **Resultado publicável:** os sete anos passaram nos dois motores, sem tabela reprovada no critério. São 15 arquivos, 3.652.374 bytes.
+- **Memória:** o pico da máquina inteira foi de 1.710 MB.
+- **O limite de 30 minutos do `Publicar` basta para a primeira publicação.** Com os arquivos no cache, a educação acrescenta cerca de 5 minutos (consulta, coleta, dependências e tabelas) a um job que hoje leva de 1 a 2. Com só o arquivo de 2025 por baixar, como na execução 51499781295, a coleta leva 532 s, e a educação, cerca de 13 minutos.
+- **O pior caso é uma conta, não uma medição.** Com o cache vazio, os 228,7 MB dos outros nove arquivos somam uns 5 minutos na menor velocidade já vista (0,8 MB/s). A coleta iria a 14 minutos, a educação a 18, e o job inteiro a cerca de 22, contando 4 para o resto.
+- **O que essa conta não cobre:** ano republicado passa pelo ataque conjunto com a versão no ar, de 48 a 95 s por ano numa máquina local. Um ou dois anos cabem. Os sete de uma vez, que é o caso de uma mudança de regra, levariam até 11 minutos, e só cabem com o cache.
+
+**Educação no `Publicar`, desligada.** Os passos estão em `publicar.yml`, no mesmo desenho dos do SIH: consulta ao INEP, cache, coleta, versão no ar (`pipeline/educacao_no_ar.py`), tabelas com `--no-ar` e site com `--educacao`. Enquanto `catalogo/educacao.yaml` tiver `publicacao: {site: false}`, todos são pulados, e `construir --educacao` é recusado. Quando ligada, o site também publica `dados/educacao/`, com o `educacao.json` e os Parquets, que a execução seguinte baixa e confere pelo SHA-256 antes do ataque conjunto. **Não medido:** a sequência inteira dentro do `Publicar`, com a versão no ar; a consulta, a coleta e as tabelas foram medidas à parte, acima. Numa máquina local, as tabelas levam 5 minutos nas duas primeiras execuções, porque a primeira publicação não registra as regras e a segunda refaz os anos para conferir, e menos de 1 quando todos são reaproveitados.
 
 ### PIB no runner
 

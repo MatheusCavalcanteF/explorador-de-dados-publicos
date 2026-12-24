@@ -403,6 +403,23 @@ def test_conjunto_confere_uf_populacao_e_quebras(tmp_path):
         pib.conferir_conjunto(linhas, regionais, limites, MUNICIPIOS)
 
 
+def test_folga_da_soma_por_uf_e_o_arredondamento_dela_mais_o_dos_municipios(tmp_path):
+    # SP tem dois municípios aqui: meio milhão de reais do total oficial, mais R$ 0,50 de cada um.
+    origem = linhas_da_origem()
+    linhas, regionais = ler(tmp_path, origem), regionais_de(origem)
+    alvo = next(l for l in linhas if (l["ano"], l["codigo"]) == (2023, SANTOS))
+    outro = next(l for l in linhas if (l["ano"], l["codigo"]) == (2023, SP))
+    for reais, passa in ((500_000, True), (500_001, True), (500_002, False), (-500_001, True), (-500_002, False)):
+        alvo[PIB] = round((regionais[2023]["SP"] * 1_000_000 + reais) / 1000 - outro[PIB], 3)
+        # O Brasil acompanha a UF, para que só ela esteja em jogo.
+        no_brasil = {**regionais, 2023: regionais[2023] | {"BR": round(sum(l[PIB] for l in linhas if l["ano"] == 2023) / 1000)}}
+        if passa:
+            pib.conferir_conjunto(linhas, no_brasil, REGRAS, MUNICIPIOS)
+        else:
+            with pytest.raises(ErroDeContrato, match="soma dos municípios diferente do PIB das Contas Regionais: 1 .*SP em 2023: 0.500002"):
+                pib.conferir_conjunto(linhas, no_brasil, REGRAS, MUNICIPIOS)
+
+
 def test_tabela_das_contas_regionais_pelo_nome_da_uf_e_na_unidade_do_catalogo():
     valores = regionais_de(linhas_da_origem())
     assert pib.ler_regionais(regionais_zip(valores), REGRAS) == valores

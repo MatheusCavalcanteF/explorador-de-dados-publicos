@@ -26,6 +26,7 @@ coleta:
   # Os dois têm os mesmos valores nas 77.965 linhas.
   arquivo: "base/base_de_dados_2010_2023_xlsx.zip"
   # O PIB de cada UF nas Contas Regionais da mesma edição, em R$ milhão inteiros: a soma dos municípios precisa dar o mesmo.
+  # A tolerância é o arredondamento dessa tabela; a coleta soma a ela o dos municípios, de até R$ 0,50 em cada um.
   contas_regionais:
     url: "https://ftp.ibge.gov.br/Contas_Regionais/2023/ods/Especiais_2010_2023_ods.zip"
     planilha: tab01.ods

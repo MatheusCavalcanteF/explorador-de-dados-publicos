@@ -384,11 +384,13 @@ def conferir_conjunto(linhas: list[dict], regionais: dict[int, dict[str, int]], 
     """Por ano, a soma do PIB de cada UF contra as Contas Regionais e a população implícita. Devolve o que foi conferido."""
     regra, limites = regras["coleta"]["contas_regionais"], regras["populacao_implicita"]
     somas: dict[int, dict[str, int]] = {}
+    quantos: dict[tuple[int, str], int] = {}
     pessoas: dict[int, int] = {}
     for linha in linhas:
         do_ano = somas.setdefault(linha["ano"], dict.fromkeys([*(s for s, _ in dtb.UFS.values()), "BR"], 0))
         for lugar in (municipios[linha["codigo"]], "BR"):
             do_ano[lugar] += _milesimos(linha[PIB])
+            quantos[linha["ano"], lugar] = quantos.get((linha["ano"], lugar), 0) + 1
         pessoas[linha["ano"]] = pessoas.get(linha["ano"], 0) + linha["pessoas"]
     problemas, saida = _Problemas(), {}
     minimo, maximo = limites["brasil"]
@@ -397,17 +399,18 @@ def conferir_conjunto(linhas: list[dict], regionais: dict[int, dict[str, int]], 
         oficial = regionais.get(ano) or {}
         if set(oficial) != set(do_ano):
             raise ErroDeContrato(f"Contas Regionais: {ano} sem {sorted(set(do_ano) - set(oficial))}")
-        diferencas = {lugar: abs(soma / 1e6 - oficial[lugar]) for lugar, soma in do_ano.items()}
+        # Em R$ inteiros. O total oficial é arredondado, e cada município também, em até R$ 0,50: as duas folgas se somam.
+        diferencas = {lugar: abs(soma - oficial[lugar] * 1_000_000) for lugar, soma in do_ano.items()}
         for lugar, diferenca in diferencas.items():
-            if diferenca > regra["tolerancia_milhoes"]:
-                problemas("soma dos municípios diferente do PIB das Contas Regionais", f"{lugar} em {ano}: {diferenca:.3f} R$ milhões")
+            if diferenca > regra["tolerancia_milhoes"] * 1_000_000 + 0.5 * quantos.get((ano, lugar), 0):
+                problemas("soma dos municípios diferente do PIB das Contas Regionais", f"{lugar} em {ano}: {diferenca / 1e6:.6f} R$ milhões")
         if not minimo <= pessoas[ano] <= maximo:
             problemas(f"população implícita no Brasil fora de {minimo} a {maximo}", f"{pessoas[ano]} em {ano}")
         variacao = (pessoas[ano] / pessoas[ano - 1] - 1) * 100 if pessoas.get(ano - 1) else None
         if variacao is not None and abs(variacao) > limites["variacao_anual_pct"] and ano not in quebras:
             problemas(f"população implícita que varia mais de {limites['variacao_anual_pct']}% sem estar em quebras", f"{variacao:.2f}% em {ano}")
         saida[ano] = {"populacao_implicita": pessoas[ano], "variacao_da_populacao_pct": None if variacao is None else round(variacao, 2),
-                      "contas_regionais": {"brasil_milhoes": oficial["BR"], "maior_diferenca_milhoes": round(max(diferencas.values()), 3)}}
+                      "contas_regionais": {"brasil_milhoes": oficial["BR"], "maior_diferenca_milhoes": round(max(diferencas.values()) / 1e6, 3)}}
     problemas.levantar(f"{ONDE}: o conjunto")
     return saida
 

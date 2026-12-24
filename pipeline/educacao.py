@@ -162,17 +162,39 @@ def _visivel_ou_nulo(valor: int, k: int) -> int | None:
     return None if 1 <= valor < k else valor
 
 
+def _escolas(caminho: Path, ano: int, regra: dict, contagens: list[str], total: str) -> tuple[pd.DataFrame, str]:
+    """(uma linha por escola do cadastro, com município, dependência e `contagens` como estão no arquivo; o nome do CSV
+    de onde sai `total`). A coluna `linha` é a linha da escola nesse CSV.
+
+    No esquema v2, as contagens dos outros CSVs entram pelo código da escola, e ficam vazias na que não está neles, como
+    a paralisada no esquema v1. O código só serve para juntar e não sai daqui; o nome da escola nem é lido."""
+    chave, df, origem = regra["chave"], None, ""
+    with zipfile.ZipFile(caminho) as z:
+        for item in inep.csvs_do_censo(regra, ano).values():
+            colunas = [c for c in contagens if c in item["contagens"]]
+            lugar = [regra["municipio"], regra["dependencia"]["coluna"]] if df is None else []
+            with z.open(next(m for m in z.infolist() if inep._nome_interno(m.filename) == item["csv"])) as bruto:
+                lido = pd.read_csv(bruto, sep=regra["separador"], encoding=regra["codificacao"], dtype=str, keep_default_na=False,
+                                   usecols=[chave, *lugar, *colunas])
+            if total in colunas:
+                origem, lido["linha"] = item["csv"], np.arange(2, len(lido) + 2)
+            if df is None:
+                df = lido
+                continue
+            df = df.merge(lido, how="left", on=chave, validate="one_to_one", indicator="achada")
+            if int((df.pop("achada") == "both").sum()) != len(lido):
+                raise ErroDeContrato(f"{caminho.name}: {item['csv']} tem escola que não está no cadastro")
+            df[colunas] = df[colunas].fillna("")
+    return df.drop(columns=chave), origem
+
+
 def ler_censo(caminho: Path, ano: int, regra: dict, municipios: dict[str, str], regras: dict) -> Censo:
-    """Confere o contrato do arquivo e soma as escolas por município e rede. Nome e código de escola nem são lidos."""
+    """Confere o contrato do arquivo e soma as escolas por município e rede."""
     contrato = inep.conferir_censo(caminho, ano, regra, municipios)
     censo, k = regras["censo"], regras["supressao"]["k"]
     dependencia = regra["dependencia"]["coluna"]
     contagens = [*censo["etapas"].values(), censo["total"], censo["docentes"], censo["turmas"]]
-    with zipfile.ZipFile(caminho) as z:
-        alvo = regra["csv"].format(ano=ano).lower()
-        with z.open(next(m for m in z.infolist() if inep._nome_interno(m.filename) == alvo)) as bruto:
-            df = pd.read_csv(bruto, sep=regra["separador"], encoding=regra["codificacao"], dtype=str, keep_default_na=False,
-                             usecols=[regra["municipio"], dependencia, *contagens])
+    df, origem = _escolas(caminho, ano, regra, contagens, censo["total"])
     sem_docente = df[censo["docentes"]].isin(["", "0"])
     df[contagens] = df[contagens].replace("", "0").astype(np.int64)
     if len(df) != contrato["linhas"] or int(df[censo["total"]].sum()) != contrato[f"total_{regra['total'].lower()}"]:
@@ -180,9 +202,9 @@ def ler_censo(caminho: Path, ano: int, regra: dict, municipios: dict[str, str], 
     total = df[censo["total"]]
     fora = total - df[list(censo["etapas"].values())].sum(axis=1)
     if (fora < 0).any():
-        linhas = ", ".join(f"linha {i + 2}" for i in np.flatnonzero(fora < 0)[:inep.EXEMPLOS])
-        raise ErroDeContrato(f"{caminho.name}: a soma das etapas passa de {censo['total']} em {int((fora < 0).sum())} escola(s) "
-                             f"(por exemplo, {linhas})")
+        linhas = ", ".join(f"linha {int(i)}" for i in df.loc[fora < 0, "linha"][:inep.EXEMPLOS])
+        raise ErroDeContrato(f"{caminho.name}: em {origem}, a soma das etapas passa de {censo['total']} em {int((fora < 0).sum())} "
+                             f"escola(s) (por exemplo, {linhas})")
     ordem = list(censo["redes"].values())
     escolas = pd.DataFrame({"codigo": df[regra["municipio"]], "rede": df[dependencia].map(censo["redes"]).map(ordem.index),
                             "escolas": (total > 0).astype(np.int64), "matriculas": total, "docentes": df[censo["docentes"]],

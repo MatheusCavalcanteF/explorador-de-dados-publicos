@@ -21,7 +21,7 @@ pytest.importorskip("scipy")
 import pyarrow as pa  # noqa: E402
 import pyarrow.parquet as pq  # noqa: E402
 from test_educacao import (A, B, C, CENSO, D, E, ESCOLAS, EST, ETAPAS, F, FED, GRANDES, INEP, MUN, MUNICIPIOS, PRIV, REGRAS,  # noqa: E402
-                           aleatorias, arquivos, cache, esc, ibge, ler, linhas_do_censo, saida)
+                           aleatorias, arquivos, cache, esc, gravar_censo, ibge, ler, linhas_do_censo, saida)
 from test_inep import NOME_DA_ESCOLA, censo_zip  # noqa: E402
 
 from pipeline import deducao_lp, educacao, educacao_versoes, inep  # noqa: E402
@@ -587,8 +587,8 @@ def outro_cache(cache, pasta, escolas, ano=2024):
     pasta.mkdir()
     for p in cache.iterdir():
         (pasta / p.name).write_bytes(p.read_bytes())
-    nome = f"microdados_censo_escolar_{ano}.zip"
-    censo_zip(pasta / nome, ano, linhas_do_censo(ano, escolas))
+    nome = next(i["nome"] for i in inep.esperados(INEP) if i.get("ano") == ano)
+    gravar_censo(pasta / nome, ano, escolas)
     dados, indice = (pasta / nome).read_bytes(), json.loads((pasta / inep.INDICE).read_text(encoding="utf-8"))
     indice[nome] |= {"bytes": len(dados), "sha256": hashlib.sha256(dados).hexdigest()}
     (pasta / inep.INDICE).write_text(json.dumps(indice), encoding="utf-8")
@@ -631,7 +631,7 @@ def test_comando_com_a_versao_no_ar_de_ponta_a_ponta(saida, segunda):
     assert set(antes) == set(depois) and resumo["publicavel"] is True
     mudaram = {n for n in antes if antes[n] != depois[n]}
     assert mudaram == {"educacao.json", "ano=2024/censo_mun_rede.parquet", "ano=2024/censo_mun_rede_etapa.parquet"}
-    for ano in range(2019, 2024):
+    for ano in (*range(2019, 2024), 2025):
         assert resumo["anos"][str(ano)]["versoes"]["situacao"] == "identico"
         assert {k: v for k, v in resumo["anos"][str(ano)].items() if k != "versoes"} == resumo_de(saida)["anos"][str(ano)]
     versoes = resumo["anos"]["2024"]["versoes"]
@@ -668,6 +668,30 @@ def test_segunda_versao_e_deterministica_e_a_terceira_reaproveita_todos_os_anos(
     assert "2024: igual à versão no ar" in capsys.readouterr().out
 
 
+def test_2025_republicado_no_esquema_v2_passa_pelo_ataque(segunda, republicado, ibge, tmp_path):
+    escolas = revisar(escolas_de(2025), (C, EST, {"medio": 3}), (F, PRIV, {"fora": 2, "infantil": 6}), (D, MUN, {"doc": -2}))
+    terceira = tmp_path / "terceira"
+    assert rodar(outro_cache(republicado, tmp_path / "inep", escolas, 2025), ibge, terceira, "--no-ar", str(segunda)) == 0
+    antes, depois, anos = arquivos(segunda), arquivos(terceira), resumo_de(terceira)["anos"]
+    assert {n for n in antes if antes[n] != depois[n]} == {"educacao.json", "ano=2025/censo_mun_rede.parquet", "ano=2025/censo_mun_rede_etapa.parquet"}
+    assert {a: s["versoes"]["situacao"] for a, s in anos.items()} == {**{str(a): "reaproveitado" for a in range(2019, 2025)}, "2025": "recalculado"}
+    zero_nos_dois(anos["2025"])
+
+
+def test_ano_v2_que_a_versao_no_ar_nao_tem_entra_como_novo_sem_mexer_nos_outros(cache, ibge, segunda, republicado, tmp_path):
+    # A versão no ar é de antes de 2025, e registra as regras: os anos do v1 ficam como estão.
+    no_ar = copiar(segunda, tmp_path / "no-ar")
+    editar(no_ar, lambda r: (r["anos"].pop("2025"), r["fontes"].pop("microdados_censo_escolar_2025_.zip"),
+                             [r["arquivos"].pop(n) for n in list(r["arquivos"]) if "2025" in n]))
+    for p in (no_ar / "ano=2025").iterdir():
+        p.unlink()
+    assert rodar(republicado, ibge, tmp_path / "nova", "--no-ar", str(no_ar)) == 0
+    anos = resumo_de(tmp_path / "nova")["anos"]
+    assert {a: s["versoes"]["situacao"] for a, s in anos.items()} == {**{str(a): "reaproveitado" for a in range(2019, 2025)}, "2025": "novo"}
+    depois = arquivos(tmp_path / "nova")
+    assert {n for n, d in arquivos(segunda).items() if d != depois[n]} == {"educacao.json"}
+
+
 def test_versao_no_ar_pode_ser_a_propria_pasta_de_saida(segunda, saida, republicado, ibge, tmp_path):
     pasta = tmp_path / "educacao"
     for nome, dados in arquivos(saida).items():
@@ -695,7 +719,7 @@ def test_ano_que_a_versao_no_ar_nao_tem_entra_como_novo(cache, ibge, saida, tmp_
     for p in (pasta / "ano=2019").iterdir():
         p.unlink()
     no_ar = educacao_versoes.ler_no_ar(pasta, REGRAS, INEP)
-    assert set(no_ar.anos) == set(range(2020, 2025))
+    assert set(no_ar.anos) == set(range(2020, 2026))
     plano = educacao_versoes.planejar(no_ar, 2019, "a" * 64, educacao_versoes.calculo(REGRAS, INEP))
     assert plano.situacao == "novo"
 
@@ -705,10 +729,16 @@ def test_impressao_das_regras_muda_com_o_que_decide_as_celulas():
     assert base == educacao_versoes.calculo(copy.deepcopy(REGRAS), copy.deepcopy(INEP))
     for mudar in (lambda r, i: r["supressao"].update(k=6), lambda r, i: r["censo"].update(docentes="QT_DOC_INF"),
                   lambda r, i: r["supressao"]["criterio_publicacao"].update(valor_oculto_pct_max=6),
-                  lambda r, i: i["bases"]["inep_censo_escolar"].update(separador=",")):
+                  lambda r, i: i["bases"]["inep_censo_escolar"].update(separador=","),
+                  lambda r, i: i["bases"]["inep_censo_escolar"]["v2"]["csvs"]["turma"].update(csv="outra_{ano}.csv")):
         regras, regras_inep = copy.deepcopy(REGRAS), copy.deepcopy(INEP)
         mudar(regras, regras_inep)
         assert educacao_versoes.calculo(regras, regras_inep) != base
+    # Um ano novo, nas duas listas, não obriga a refazer os que já existem.
+    regras_inep = copy.deepcopy(INEP)
+    for bloco in (regras_inep["bases"]["inep_censo_escolar"], regras_inep["bases"]["inep_censo_escolar"]["v2"]):
+        bloco["anos"].append(2026)
+    assert educacao_versoes.calculo(REGRAS, regras_inep) == base
     # O Ideb não passa por supressão, e a regra dele não obriga a refazer o Censo.
     regras = copy.deepcopy(REGRAS)
     regras["tabelas"]["ideb"]["ressalvas"].append("outra")

@@ -226,6 +226,16 @@ def test_sem_opcao_local_nao_ha_vestigio_de_educacao(tmp_path):
     assert "educacao" not in versao
 
 
+def test_2025_aberto_e_os_anos_de_2019_a_2024_recolhidos(tmp_path):
+    dados = site_educacao.carregar(educacao_sintetica(tmp_path / "edu", anos=tuple(range(2019, 2026))))
+    aberto, recolhido = site_educacao.secao({"codigo": "3548500", "nome": "Santos"}, dados).split("<details", 1)
+    assert "<h3>Censo Escolar (2025)</h3>" in aberto and "25.060" in aberto
+    assert "Anos anteriores do Censo Escolar (2019–2024)" in recolhido and "<h4>2024</h4>" in recolhido and "<h4>2025</h4>" not in recolhido
+    # Herval só tem linhas em 2024: a falta em 2025 é dita, e o ano anterior continua recolhido.
+    aberto, recolhido = site_educacao.secao({"codigo": "4206504", "nome": "Herval d'Oeste"}, dados).split("<details", 1)
+    assert "Sem escolas registradas no Censo Escolar em 2025." in aberto and '<td class="oculto">oculto</td>' in recolhido
+
+
 def test_build_com_educacao_renderiza_censo_ideb_e_fonte_sem_svg_nem_js_extra(com_educacao):
     saida, versao, _ = com_educacao
     assert versao["educacao"] == "build local, fora do catálogo publicado"

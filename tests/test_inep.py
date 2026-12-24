@@ -20,7 +20,10 @@ REGRAS = inep.carregar_regras()
 CENSO, IDEB = REGRAS["bases"]["inep_censo_escolar"], REGRAS["bases"]["inep_ideb"]
 MUNICIPIOS = {"1100015": "RO", "1200013": "AC", "5101837": "MT"}
 NOME_DA_ESCOLA = "ESCOLA ESTADUAL SÃO JOÃO"
-COLUNAS = ["NU_ANO_CENSO", "NO_ENTIDADE", "CO_ENTIDADE", "CO_MUNICIPIO", "TP_DEPENDENCIA", *CENSO["contagens"]]
+COMUNS = ["NU_ANO_CENSO", "NO_ENTIDADE", "CO_ENTIDADE", "CO_MUNICIPIO", "TP_DEPENDENCIA"]
+COLUNAS = [*COMUNS, *CENSO["contagens"]]
+V2 = {papel: item["contagens"] for papel, item in CENSO["v2"]["csvs"].items()}
+COM_CONTAGENS = [papel for papel in V2 if papel != inep.CADASTRO]
 LM = "Wed, 08 Jul 2026 12:22:27 GMT"
 
 
@@ -42,6 +45,43 @@ def censo_zip(caminho, ano, linhas=None, cabecalho=COLUNAS, md5=None, pasta=None
         z.writestr(f"microdados_censo_escolar_{ano}/leia-me/Leia-me.pdf", b"%PDF-1.4")
         z.writestr(pasta + (nome_csv or f"microdados_ed_basica_{ano}.csv"), dados)
         z.writestr(pasta + f"md5_microdados_ed_basica_{ano}.txt", f"{declarado} *microdados_ed_basica_{ano}.csv\r\n")
+    return caminho
+
+
+# Três escolas em todos os CSVs, e a paralisada, que só está no cadastro.
+LINHAS_V2 = [escola(2025, "11000001", "1100015"), escola(2025, "11000002", "1100015", "2"), escola(2025, "12000001", "1200013", "4"),
+             escola(2025, "12000002", "1200013", "3", **{c: "" for c in CENSO["contagens"]})]
+SO_NO_CADASTRO = [(papel, "12000002") for papel in COM_CONTAGENS]
+
+
+def tabelas_v2(linhas, fora=()):
+    """As mesmas escolas de um CSV do v1 nos quatro do v2, cada um com as colunas dele. `fora` são os pares (papel,
+    código) que não entram. O cadastro fica na ordem dada e os outros na contrária: a junção é pelo código, não pela linha."""
+    escolas = [dict(zip(COLUNAS, linha)) for linha in linhas]
+    tabelas = {papel: [{c: e[c] for c in [*COMUNS, *contagens]} for e in escolas if (papel, e["CO_ENTIDADE"]) not in fora]
+               for papel, contagens in V2.items()}
+    return {papel: t if papel == inep.CADASTRO else t[::-1] for papel, t in tabelas.items()}
+
+
+def censo_v2_zip(caminho, ano=2025, linhas=None, fora=None, mudar=lambda tabelas: None, md5=None, nomes=None, armazenar=False):
+    """O .zip de 2025: os CSVs como Tabela_*_V2.csv, um MD5 só, que escreve _v2.csv, e as duas tabelas que não são usadas.
+    `mudar` altera as tabelas antes do MD5; `md5` e `nomes` trocam, por papel, o MD5 declarado e o nome no .zip."""
+    if linhas is None:
+        linhas, fora = LINHAS_V2, SO_NO_CADASTRO if fora is None else fora
+    tabelas = tabelas_v2(linhas, fora or ())
+    mudar(tabelas)
+    pasta, declarados = f"microdados_censo_escolar_{ano}_v2/", []
+    with zipfile.ZipFile(caminho, "w", zipfile.ZIP_STORED if armazenar else zipfile.ZIP_DEFLATED) as z:
+        z.writestr(pasta + "leia-me/Leia-me_v2.pdf", b"%PDF-1.4")
+        for papel, tabela in tabelas.items():
+            cabecalho = list(tabela[0]) if tabela else [*COMUNS, *V2[papel]]
+            dados = ("\r\n".join(";".join(l) for l in [cabecalho, *(e.values() for e in tabela)]) + "\r\n").encode("latin-1")
+            z.writestr(pasta + "dados/" + (nomes or {}).get(papel, f"Tabela_{papel.title()}_{ano}_V2.csv"), dados)
+            declarados.append(f"{(md5 or {}).get(papel, hashlib.md5(dados).hexdigest().upper())} *Tabela_{papel.title()}_{ano}_v2.csv")
+        for outra in ("Gestor_Escolar", "Curso_Tecnico"):
+            z.writestr(f"{pasta}dados/Tabela_{outra}_{ano}_v2.csv", b"nao e lida")
+            declarados.append(f"{'F' * 32} *Tabela_{outra}_{ano}_v2.csv")
+        z.writestr(f"{pasta}dados/md5_microdados_ed_basica_{ano}.txt", "\r\n".join(declarados) + "\r\n\r\n")
     return caminho
 
 
@@ -86,8 +126,11 @@ def ideb_zip(caminho, etapa, edicao=2025, dados=None, cabecalho=CAB_IDEB, linha_
 
 def test_regras_do_catalogo_seguem_o_plano():
     nomes = [i["nome"] for i in inep.esperados(REGRAS)]
-    assert nomes == [f"microdados_censo_escolar_{a}.zip" for a in range(2019, 2025)] + [
+    assert nomes == [f"microdados_censo_escolar_{a}.zip" for a in range(2019, 2025)] + ["microdados_censo_escolar_2025_.zip"] + [
         f"divulgacao_{e}_municipios_2025.zip" for e in ("anos_iniciais", "anos_finais", "ensino_medio")]
+    assert inep.csvs_do_censo(CENSO, 2024) == {"escola": {"csv": "microdados_ed_basica_2024.csv", "contagens": CENSO["contagens"]}}
+    assert {p: i["csv"] for p, i in inep.csvs_do_censo(CENSO, 2025).items()} == {
+        p: f"tabela_{p}_2025_v2.csv" for p in ("escola", "matricula", "docente", "turma")}
     assert IDEB["anos"] == [2019, 2021, 2023, 2025]
     assert set(IDEB["marcas"]) == {"-", "ND", "ND*", "ND***"}
     assert all(isinstance(v, str) and v.strip() for v in IDEB["marcas"].values())
@@ -104,6 +147,19 @@ def test_regras_do_catalogo_seguem_o_plano():
     (lambda r: r["bases"]["inep_ideb"].update(marcas=["-"]), "marcas documentadas"),
     (lambda r: r["bases"]["inep_ideb"].update(marcas={"ND": "   "}), "marcas documentadas"),
     (lambda r: r.update(host="inep.gov.br"), "host"),
+    (lambda r: r["bases"]["inep_censo_escolar"].pop("v2"), "v2 vazio"),
+    (lambda r: r["bases"]["inep_censo_escolar"]["v2"].update(anos=[]), "v2.anos"),
+    (lambda r: r["bases"]["inep_censo_escolar"]["v2"].update(anos=[2024]), "v2.anos são os últimos"),
+    (lambda r: r["bases"]["inep_censo_escolar"]["anos"].append(2026), "v2.anos são os últimos"),
+    (lambda r: r["bases"]["inep_censo_escolar"]["v2"].update(arquivo="dados_abertos/fixo.zip"), "v2.arquivo precisa de {ano}"),
+    (lambda r: r["bases"]["inep_censo_escolar"]["v2"].update(md5="fixo.txt"), "v2.md5 precisa de {ano}"),
+    (lambda r: r["bases"]["inep_censo_escolar"]["v2"]["csvs"].pop("turma"), "v2.csvs são"),
+    (lambda r: r["bases"]["inep_censo_escolar"]["v2"]["csvs"]["turma"].update(csv="turma.csv"), "v2.csvs.turma precisa de csv com {ano}"),
+    (lambda r: r["bases"]["inep_censo_escolar"]["v2"]["csvs"]["turma"].update(csv="Tabela_Docente_{ano}_V2.csv"), "dois com o mesmo nome"),
+    (lambda r: r["bases"]["inep_censo_escolar"]["v2"]["csvs"]["turma"].update(contagens=[]), "em um CSV só"),
+    (lambda r: r["bases"]["inep_censo_escolar"]["v2"]["csvs"]["turma"]["contagens"].append("QT_DOC_BAS"), "em um CSV só"),
+    (lambda r: (r["bases"]["inep_censo_escolar"]["v2"]["csvs"]["turma"].update(contagens=[]),
+                r["bases"]["inep_censo_escolar"]["v2"]["csvs"]["escola"].update(contagens=["QT_TUR_BAS"])), "nenhuma em escola"),
 ])
 def test_regras_que_se_contradizem_param(estragar, mensagem):
     regras = copy.deepcopy(REGRAS)
@@ -181,6 +237,115 @@ def test_cada_desvio_das_linhas_entra_num_erro_so_sem_valor_da_escola(tmp_path):
                    "CO_ENTIDADE repetido: 1 (por exemplo, linha 8)", "linha com outro número de campos: 1 (por exemplo, linha 9: 13 de 15)"):
         assert trecho in texto, trecho
     assert "-37" not in texto and "12,5" not in texto and NOME_DA_ESCOLA not in texto
+
+
+# --- Contrato dos microdados, esquema v2 (2025) ---------------------------------------------------------------
+
+
+def conferir_v2(tmp_path, **opcoes):
+    return inep.conferir_censo(censo_v2_zip(tmp_path / "a_.zip", **opcoes), 2025, CENSO, MUNICIPIOS)
+
+
+def linha_de(tabelas, papel, codigo):
+    return next(e for e in tabelas[papel] if e["CO_ENTIDADE"] == codigo)
+
+
+def test_microdados_v2_que_seguem_o_contrato(tmp_path):
+    arquivo = censo_v2_zip(tmp_path / "a_.zip")
+    resumo = inep.conferir_censo(arquivo, 2025, CENSO, MUNICIPIOS)
+    with zipfile.ZipFile(arquivo) as z:
+        dados = {papel: z.read(f"microdados_censo_escolar_2025_v2/dados/Tabela_{papel.title()}_2025_V2.csv") for papel in V2}
+    csvs = {papel: {"csv": f"tabela_{papel}_2025_v2.csv", "bytes_csv": len(d), "md5": hashlib.md5(d).hexdigest(),
+                    "colunas": len(COMUNS) + len(V2[papel]), "linhas": 4 if papel == "escola" else 3} for papel, d in dados.items()}
+    # Os campos do v1, com as linhas do cadastro, e os quatro CSVs.
+    assert resumo == {**csvs["escola"], "md5": "confere com o declarado", "municipios": 2,
+                      "municipios_da_dtb_sem_linha": {"total": 1, "codigos": ["5101837"]}, "total_qt_mat_bas": 30, "csvs": csvs}
+    do_v1 = inep.conferir_censo(censo_zip(tmp_path / "v1.zip", 2024), 2024, CENSO, MUNICIPIOS)
+    assert list(resumo) == [*do_v1, "csvs"]
+
+
+def test_cada_ano_so_aceita_o_proprio_esquema(tmp_path):
+    with pytest.raises(ErroDeContrato, match="esperado um tabela_escola_2025_v2.csv .* achados 0 e 0 e 0 e 0 e 1"):
+        inep.conferir_censo(censo_zip(tmp_path / "v1.zip", 2025), 2025, CENSO, MUNICIPIOS)
+    with pytest.raises(ErroDeContrato, match="esperado um microdados_ed_basica_2024.csv .* achados 0 e 1"):
+        inep.conferir_censo(censo_v2_zip(tmp_path / "v2.zip", 2024), 2024, CENSO, MUNICIPIOS)
+
+
+@pytest.mark.parametrize("papel", V2)
+def test_md5_errado_em_qualquer_csv_do_v2_para(tmp_path, papel):
+    with pytest.raises(ErroDeContrato, match=f"MD5 de tabela_{papel}_2025_v2.csv é .* e o .zip declara 0000"):
+        conferir_v2(tmp_path, md5={papel: "0" * 32})
+
+
+@pytest.mark.parametrize("papel", V2)
+def test_csv_do_v2_que_falta_ou_que_o_md5_nao_declara_para(tmp_path, papel):
+    achados = " e ".join("0" if p == papel else "1" for p in [*V2, "md5"])
+    with pytest.raises(ErroDeContrato, match=f"esperado um tabela_escola_2025_v2.csv .* achados {achados}$"):
+        conferir_v2(tmp_path, nomes={papel: "Tabela_Outra_2025_V2.csv"})
+    with pytest.raises(ErroDeContrato, match=f"o arquivo de MD5 não declara tabela_{papel}_2025_v2.csv"):
+        conferir_v2(tmp_path, md5={papel: "sem MD5"})
+
+
+@pytest.mark.parametrize("papel", COM_CONTAGENS)
+def test_escola_fora_do_cadastro_para_sem_dizer_o_codigo(tmp_path, papel):
+    with pytest.raises(ErroDeContrato) as erro:
+        conferir_v2(tmp_path, mudar=lambda t: linha_de(t, papel, "11000002").update(CO_ENTIDADE="99999999"))
+    assert str(erro.value) == (f"a_.zip, tabela_{papel}_2025_v2.csv não passa no contrato. CO_ENTIDADE que não está em "
+                               "tabela_escola_2025_v2.csv: 1 (por exemplo, linha 3)")
+
+
+@pytest.mark.parametrize("coluna, valor", [("CO_MUNICIPIO", "1200013"), ("TP_DEPENDENCIA", "4")])
+@pytest.mark.parametrize("papel", COM_CONTAGENS)
+def test_municipio_ou_dependencia_diferente_do_cadastro_para(tmp_path, papel, coluna, valor):
+    # Os dois valores são válidos sozinhos: só a comparação com o cadastro acha a diferença.
+    with pytest.raises(ErroDeContrato) as erro:
+        conferir_v2(tmp_path, mudar=lambda t: linha_de(t, papel, "11000001").update({coluna: valor}))
+    assert str(erro.value) == (f"a_.zip, tabela_{papel}_2025_v2.csv não passa no contrato. CO_MUNICIPIO ou TP_DEPENDENCIA diferente "
+                               "do que está em tabela_escola_2025_v2.csv: 1 (por exemplo, linha 4)")
+
+
+@pytest.mark.parametrize("papel", V2)
+def test_escola_repetida_ou_sem_codigo_em_qualquer_csv_do_v2_para(tmp_path, papel):
+    with pytest.raises(ErroDeContrato, match=rf"tabela_{papel}_2025_v2.csv não passa .*CO_ENTIDADE repetido: 1 \(por exemplo, linha \d\)$"):
+        conferir_v2(tmp_path, mudar=lambda t: t[papel].append(dict(t[papel][0])))
+    with pytest.raises(ErroDeContrato, match=rf"tabela_{papel}_2025_v2.csv não passa .*CO_ENTIDADE vazio: 1 \(por exemplo, linha"):
+        conferir_v2(tmp_path, mudar=lambda t: t[papel][0].update(CO_ENTIDADE=""))
+
+
+@pytest.mark.parametrize("papel, coluna", [(papel, coluna) for papel, contagens in V2.items() for coluna in contagens])
+def test_contagem_invalida_no_v2_para_sem_mostrar_o_valor(tmp_path, papel, coluna):
+    for valor in ("-37", "12,5", "4.0", "x"):
+        with pytest.raises(ErroDeContrato) as erro:
+            conferir_v2(tmp_path, mudar=lambda t: linha_de(t, papel, "11000002").update({coluna: valor}))
+        assert str(erro.value) == (f"a_.zip, tabela_{papel}_2025_v2.csv não passa no contrato. {coluna} que não é inteiro de 0 para "
+                                   "cima: 1 (por exemplo, linha 3)")
+    assert conferir_v2(tmp_path, mudar=lambda t: linha_de(t, papel, "11000002").update({coluna: ""}))["linhas"] == 4
+
+
+@pytest.mark.parametrize("papel", V2)
+def test_demais_regras_valem_em_cada_csv_do_v2(tmp_path, papel):
+    def mudar(tabelas):
+        for escola_, (coluna, valor) in zip(tabelas[papel], (("NU_ANO_CENSO", "2024"), ("CO_MUNICIPIO", "9999999"), ("TP_DEPENDENCIA", "5"))):
+            escola_[coluna] = valor
+    with pytest.raises(ErroDeContrato) as erro:
+        conferir_v2(tmp_path, mudar=mudar)
+    for trecho in (f"tabela_{papel}_2025_v2.csv não passa", "NU_ANO_CENSO diferente de 2025: 1 (por exemplo, linha 2: '2024')",
+                   "CO_MUNICIPIO fora da DTB: 1 (por exemplo, 9999999)", "TP_DEPENDENCIA fora de ['1', '2', '3', '4']: 1 (por exemplo, linha 4: '5')"):
+        assert trecho in str(erro.value), trecho
+    with pytest.raises(ErroDeContrato, match=f"tabela_{papel}_2025_v2.csv não passa no contrato. CSV sem linhas de dados"):
+        conferir_v2(tmp_path, mudar=lambda t: t.update({papel: []}))
+    for coluna in ["CO_ENTIDADE", *V2[papel]]:
+        with pytest.raises(ErroDeContrato, match=rf"tabela_{papel}_2025_v2.csv: no cabeçalho, faltam \['{coluna}'\]"):
+            conferir_v2(tmp_path, mudar=lambda t: [e.pop(coluna) for e in t[papel]])
+
+
+def test_csv_do_v2_corrompido_dentro_do_zip(tmp_path):
+    arquivo = censo_v2_zip(tmp_path / "a_.zip", armazenar=True)
+    dados = bytearray(arquivo.read_bytes())
+    dados[dados.index(b"11000002", dados.index(b"QT_DOC_BAS"))] = ord("9")
+    arquivo.write_bytes(bytes(dados))
+    with pytest.raises(ErroDeContrato, match="tabela_docente_2025_v2.csv corrompido dentro do .zip"):
+        inep.conferir_censo(arquivo, 2025, CENSO, MUNICIPIOS)
 
 
 # --- Contrato do Ideb -----------------------------------------------------------------------------------------
@@ -278,7 +443,7 @@ class Inep:
         for item in inep.esperados(REGRAS):
             destino = pasta / item["nome"]
             if item["base"] == "inep_censo_escolar":
-                censo_zip(destino, item["ano"])
+                censo_v2_zip(destino, item["ano"]) if item["ano"] in CENSO["v2"]["anos"] else censo_zip(destino, item["ano"])
             elif item["caminho"].endswith(".zip"):
                 ideb_zip(destino, item["etapa"], item["edicao"])
             else:
@@ -327,7 +492,7 @@ def rodada(origem, intermediario, cache, anterior=None):
 def test_consulta_grava_so_o_que_identifica_cada_arquivo(origem, intermediario):
     remoto, medicao = inep.consultar(REGRAS, None, intermediario, pedir=origem)
     assert remoto == inep.consultar(REGRAS, None, intermediario, pedir=origem)[0]
-    assert set(remoto) == {"host", "arquivos"} and len(remoto["arquivos"]) == 9
+    assert set(remoto) == {"host", "arquivos"} and len(remoto["arquivos"]) == 10
     item = remoto["arquivos"]["microdados_censo_escolar_2019.zip"]
     assert item == {"caminho": "dados_abertos/microdados_censo_escolar_2019.zip",
                     "bytes": len(origem.conteudo[item["caminho"]]), "last_modified": LM}
@@ -343,18 +508,21 @@ def test_arquivo_esperado_que_some_da_origem_para_a_consulta_com_todos_os_que_fa
 def test_primeira_coleta_baixa_tudo_e_a_segunda_nao_baixa_nada(origem, intermediario, tmp_path):
     cache = tmp_path / "cache"
     manifesto, medicao = rodada(origem, intermediario, cache)
-    assert len(origem.gets()) == 9 and medicao["cache"]["baixados"] == 9 and medicao["cache"]["do_cache"] == 0
+    assert len(origem.gets()) == 10 and medicao["cache"]["baixados"] == 10 and medicao["cache"]["do_cache"] == 0
     assert {a["em_relacao_a_coleta_anterior"] for a in manifesto["arquivos"].values()} == {"primeira_coleta"}
     item = manifesto["arquivos"]["microdados_censo_escolar_2024.zip"]
     caminho = "dados_abertos/microdados_censo_escolar_2024.zip"
     assert item["sha256"] == hashlib.sha256(origem.conteudo[caminho]).hexdigest() and item["bytes"] == len(origem.conteudo[caminho])
     assert item["last_modified"] == LM and item["modificado_na_origem"] == "2026-07-08T12:22:27Z" and item["ano"] == 2024
     assert item["url"] == f"https://download.inep.gov.br/{caminho}" and item["contrato"]["linhas"] == 3
+    item = manifesto["arquivos"]["microdados_censo_escolar_2025_.zip"]
+    assert item["url"] == "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2025_.zip" and item["ano"] == 2025
+    assert item["contrato"]["linhas"] == 4 and list(item["contrato"]["csvs"]) == ["escola", "matricula", "docente", "turma"]
     assert manifesto["tls"]["intermediario_versionado_na_cadeia"] and manifesto["tls"]["raizes"] == ["GlobalSign Root R46"]
     assert sorted(p.name for p in cache.iterdir()) == sorted([*manifesto["arquivos"], "indice.json"])
 
     manifesto2, medicao2 = rodada(origem, intermediario, cache, anterior=manifesto)
-    assert origem.gets() == [] and medicao2["cache"] == {"do_cache": 9, "baixados": 0, "bytes_baixados": 0,
+    assert origem.gets() == [] and medicao2["cache"] == {"do_cache": 10, "baixados": 0, "bytes_baixados": 0,
                                                          "bytes_no_cache": medicao["cache"]["bytes_no_cache"], "removidos": []}
     assert {a["em_relacao_a_coleta_anterior"] for a in manifesto2["arquivos"].values()} == {"igual"}
     assert {n: a["sha256"] for n, a in manifesto2["arquivos"].items()} == {n: a["sha256"] for n, a in manifesto["arquivos"].items()}
@@ -392,7 +560,7 @@ def test_indice_estragado_baixa_tudo_de_novo(origem, intermediario, tmp_path):
     for estragado in ("{nao e json", "[1, 2]", '{"microdados_censo_escolar_2019.zip": "texto"}'):
         (cache / "indice.json").write_text(estragado)
         rodada(origem, intermediario, cache)
-        assert len(origem.gets()) == 9, estragado
+        assert len(origem.gets()) == 10, estragado
 
 
 def test_copia_que_nao_bate_com_o_manifesto_anterior_nao_e_usada(origem, intermediario, tmp_path):
@@ -457,9 +625,9 @@ def test_linha_de_comando_consulta_coleta_e_coleta_de_novo_sem_baixar(origem, in
     (tmp_path / "inep.json").write_bytes((saida / "inep.json").read_bytes())
     assert inep.main(coletar) == 0
     medicao = json.loads((tmp_path / "medicao" / "coleta.json").read_text(encoding="utf-8"))
-    assert medicao["cache"]["do_cache"] == 9 and "maquina" in medicao
+    assert medicao["cache"]["do_cache"] == 10 and "maquina" in medicao
     saida_texto = capsys.readouterr().out
-    assert "Cache: 0 do cache, 9 baixados" in saida_texto and "Cache: 9 do cache, 0 baixados" in saida_texto
+    assert "Cache: 0 do cache, 10 baixados" in saida_texto and "Cache: 10 do cache, 0 baixados" in saida_texto
     assert "em relação à coleta anterior: igual" in saida_texto
     # Nada dos arquivos aparece no log nem nos JSON: nem o nome da escola, nem os nomes de município da planilha.
     publicados = saida_texto + "".join(p.read_text(encoding="utf-8") for p in [*saida.iterdir(), *(tmp_path / "medicao").iterdir()])

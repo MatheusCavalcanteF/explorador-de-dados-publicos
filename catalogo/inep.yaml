@@ -3,10 +3,9 @@
 # `python -m pipeline.inep` e `pipeline.educacao` leem este arquivo, e nada do Publicar nem do site depende dele.
 #
 # Os anos seguem o plano (Limites de tamanho: "2019 em diante"). Em 23/12/2026, conferido nas páginas oficiais:
-# os microdados de 2025 foram publicados em 31/07/2026 como microdados_censo_escolar_2025_.zip (537 MB, esquema v2
-# com 6 CSVs separados) e o Ideb 2025 em 05/08/2026 em arquivos .zip (com .xlsx, .ods e MD5). Esta coleta já usa
-# o Ideb 2025 em .zip (conferindo MD5 e planilha .xlsx) e mantém o Censo Escolar 2019-2024 até a definição do
-# esquema v2 de 2025 na F1c (as edições 2019 e 2021 do Ideb respondem 404).
+# os microdados de 2025 foram publicados em 31/07/2026 como microdados_censo_escolar_2025_.zip (537 MB, esquema v2,
+# com 6 CSVs separados) e o Ideb 2025 em 05/08/2026 em arquivos .zip (com .xlsx, .ods e MD5). As edições 2019 e 2021
+# do Ideb respondem 404.
 versao: 1
 host: download.inep.gov.br
 
@@ -14,13 +13,15 @@ bases:
   inep_censo_escolar:
     nome: Censo Escolar da Educação Básica (microdados)
     orgao: INEP
-    # Uma linha por escola, inclusive paralisadas e extintas. Os arquivos de 2019 a 2021 foram republicados nesse
-    # formato em 08/03/2023, e o de 2024, em 08/07/2026, numa pasta chamada ..._defeso.
-    anos: [2019, 2020, 2021, 2022, 2023, 2024]
+    anos: [2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    # Esquema v1, o dos anos que não estão em v2.anos: um CSV com uma linha por escola, inclusive paralisadas e
+    # extintas. Os arquivos de 2019 a 2021 foram republicados nesse formato em 08/03/2023, e o de 2024, em 08/07/2026,
+    # numa pasta chamada ..._defeso.
     arquivo: "dados_abertos/microdados_censo_escolar_{ano}.zip"
     # Achados pelo nome do arquivo, sem diferenciar maiúsculas: a pasta muda a cada ano, e o de 2020 é .CSV.
     csv: "microdados_ed_basica_{ano}.csv"
     md5: "md5_microdados_ed_basica_{ano}.txt"
+    # Daqui até total, vale para os dois esquemas.
     separador: ";"
     codificacao: latin-1
     ano: NU_ANO_CENSO
@@ -31,6 +32,22 @@ bases:
     contagens: [QT_MAT_BAS, QT_MAT_INF, QT_MAT_FUND_AI, QT_MAT_FUND_AF, QT_MAT_MED, QT_MAT_EJA, QT_MAT_ESP, QT_MAT_PROF,
                 QT_DOC_BAS, QT_TUR_BAS]
     total: QT_MAT_BAS   # o total nacional vai para o manifesto, para conferir com o que o INEP divulga
+    # Esquema v2: as mesmas colunas, repartidas em CSVs com até uma linha por escola, ligados por CO_ENTIDADE. O .zip
+    # tem um "_" antes da extensão. O arquivo de MD5 é um só, e escreve _v2.csv onde o .zip tem _V2.csv.
+    v2:
+      anos: [2025]
+      arquivo: "dados_abertos/microdados_censo_escolar_{ano}_.zip"
+      md5: "md5_microdados_ed_basica_{ano}.txt"
+      # Escola é o cadastro: todas as escolas, inclusive paralisadas e extintas, sem contagem nenhuma. Os outros só
+      # trazem as que têm o que contar, e toda escola deles está no cadastro, com o mesmo município e dependência.
+      # Tabela_Gestor_Escolar e Tabela_Curso_Tecnico também vêm no .zip e não são usadas.
+      csvs:
+        escola: { csv: "tabela_escola_{ano}_v2.csv", contagens: [] }
+        matricula:
+          csv: "tabela_matricula_{ano}_v2.csv"
+          contagens: [QT_MAT_BAS, QT_MAT_INF, QT_MAT_FUND_AI, QT_MAT_FUND_AF, QT_MAT_MED, QT_MAT_EJA, QT_MAT_ESP, QT_MAT_PROF]
+        docente: { csv: "tabela_docente_{ano}_v2.csv", contagens: [QT_DOC_BAS] }
+        turma: { csv: "tabela_turma_{ano}_v2.csv", contagens: [QT_TUR_BAS] }
 
   inep_ideb:
     nome: Índice de Desenvolvimento da Educação Básica (Ideb) por município

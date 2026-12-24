@@ -51,7 +51,7 @@ from .educacao import ETAPAS, FORA, MUN_REDE, MUN_REDE_ETAPA, REDE, REDE_ETAPA, 
 
 # Versão do código que decide as células da educação. Um ano só é reaproveitado de uma versão no ar com o mesmo número.
 # Suba quando uma mudança puder mudar uma célula publicada ou o veredito de um teste: test_educacao_algoritmo.py confere.
-ALGORITMO_DA_EDUCACAO = 1
+ALGORITMO_DA_EDUCACAO = 2
 OCULTA = -1                       # célula nula na versão no ar, dentro das tabelas lidas
 CATEGORIAS = [*ETAPAS, FORA]
 ARQUIVO = re.compile(r"ideb\.parquet|ano=(\d{4})/(censo_mun_rede|censo_mun_rede_etapa)\.parquet")
@@ -94,7 +94,9 @@ class Plano:
 def calculo(regras: dict, regras_inep: dict) -> dict:
     """As regras que decidem as células do Censo Escolar, para registrar na versão e comparar com a seguinte. Qualquer
     mudança conta, inclusive de texto: recalcular é sempre seguro. O Ideb fica de fora, porque não tem supressão."""
-    coleta = {c: v for c, v in regras_inep["bases"]["inep_censo_escolar"].items() if c != "anos"}     # um ano novo não muda os outros
+    # Um ano novo não muda os outros: as listas de anos ficam de fora, a da base e a do esquema v2.
+    coleta = {c: v for c, v in regras_inep["bases"]["inep_censo_escolar"].items() if c != "anos"}
+    coleta["v2"] = {c: v for c, v in coleta["v2"].items() if c != "anos"}
     partes = {"supressao": regras["supressao"], "versoes": regras["versoes"], "censo": regras["censo"], "tabelas": {t: regras["tabelas"][t] for t in (REDE, REDE_ETAPA)},
               "coleta": coleta, "margens": educacao.MARGENS}
     texto = json.dumps(partes, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)

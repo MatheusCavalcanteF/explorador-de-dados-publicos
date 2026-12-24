@@ -45,6 +45,8 @@ CATALOGO = Path(__file__).resolve().parent.parent / "catalogo" / "inep.yaml"
 INDICE = "indice.json"
 EXEMPLOS = 10
 BLOCO = 1 << 20
+CADASTRO = "escola"                                            # o CSV com todas as escolas, a que os outros se ligam
+CSVS_V2 = [CADASTRO, "matricula", "docente", "turma"]
 
 
 class ErroDeRegras(ValueError):
@@ -80,6 +82,7 @@ def validar(regras: dict) -> None:
         raise ErroDeRegras("inep_censo_escolar.contagens precisa listar o total")
     if not (censo.get("dependencia") or {}).get("coluna") or not censo["dependencia"].get("valores"):
         raise ErroDeRegras("inep_censo_escolar.dependencia precisa de coluna e valores")
+    _validar_v2(censo)
     anos = _anos(ideb.get("anos"), "inep_ideb.anos")
     if not isinstance(ideb.get("edicao"), int) or ideb["edicao"] != anos[-1]:
         raise ErroDeRegras("inep_ideb.edicao é o último ano de inep_ideb.anos")
@@ -101,16 +104,54 @@ def validar(regras: dict) -> None:
         raise ErroDeRegras("inep_ideb: uf, municipio, rede e cabecalho_ate_a_linha")
 
 
+def _validar_v2(censo: dict) -> None:
+    v2, onde = censo.get("v2"), "inep_censo_escolar.v2"
+    if not isinstance(v2, dict):
+        raise ErroDeRegras(f"{onde} vazio")
+    # Os últimos anos, e não quaisquer: um ano novo posto só em inep_censo_escolar.anos seria procurado no esquema v1.
+    anos = _anos(v2.get("anos"), f"{onde}.anos")
+    if censo["anos"][-len(anos):] != anos:
+        raise ErroDeRegras(f"{onde}.anos são os últimos de inep_censo_escolar.anos")
+    for chave in ("arquivo", "md5"):
+        if "{ano}" not in str(v2.get(chave, "")):
+            raise ErroDeRegras(f"{onde}.{chave} precisa de {{ano}}")
+    csvs = v2.get("csvs")
+    if not isinstance(csvs, dict) or list(csvs) != CSVS_V2:
+        raise ErroDeRegras(f"{onde}.csvs são {CSVS_V2}, nesta ordem")
+    for papel, item in csvs.items():
+        if not isinstance(item, dict) or "{ano}" not in str(item.get("csv", "")) or not isinstance(item.get("contagens"), list):
+            raise ErroDeRegras(f"{onde}.csvs.{papel} precisa de csv com {{ano}} e da lista de contagens")
+    if len({item["csv"].lower() for item in csvs.values()}) != len(csvs):
+        raise ErroDeRegras(f"{onde}.csvs: dois com o mesmo nome")
+    # Cada contagem sai de um CSV só, e nenhuma falta. O cadastro não tem nenhuma: ele diz que escolas existem.
+    contagens = [c for item in csvs.values() for c in item["contagens"]]
+    if csvs[CADASTRO]["contagens"] or sorted(contagens) != sorted(censo["contagens"]):
+        raise ErroDeRegras(f"{onde}.csvs: cada uma de inep_censo_escolar.contagens em um CSV só, e nenhuma em {CADASTRO}")
+
+
 def carregar_regras(caminho: Path = CATALOGO) -> dict:
     regras = yaml.safe_load(Path(caminho).read_text(encoding="utf-8"))
     validar(regras)
     return regras
 
 
+def _esquema(censo: dict, ano: int) -> dict:
+    """O bloco das regras com o nome do .zip e o do arquivo de MD5 do ano: o v2 ou, no v1, o próprio censo."""
+    return censo["v2"] if ano in censo["v2"]["anos"] else censo
+
+
+def csvs_do_censo(censo: dict, ano: int) -> dict[str, dict]:
+    """Os CSVs do ano, o cadastro primeiro: {papel: {csv, o nome em minúsculas; contagens}}. No esquema v1 há um só, que
+    é o cadastro e já traz todas as contagens."""
+    csvs = _esquema(censo, ano).get("csvs") or {CADASTRO: {"csv": censo["csv"], "contagens": censo["contagens"]}}
+    return {papel: {"csv": item["csv"].format(ano=ano).lower(), "contagens": item["contagens"]} for papel, item in csvs.items()}
+
+
 def esperados(regras: dict) -> list[dict]:
     """Cada arquivo que a F1c usa, na ordem da coleta."""
     censo, ideb = regras["bases"]["inep_censo_escolar"], regras["bases"]["inep_ideb"]
-    saida = [{"base": "inep_censo_escolar", "ano": ano, "caminho": censo["arquivo"].format(ano=ano)} for ano in censo["anos"]]
+    saida = [{"base": "inep_censo_escolar", "ano": ano, "caminho": _esquema(censo, ano)["arquivo"].format(ano=ano)}
+             for ano in censo["anos"]]
     saida += [{"base": "inep_ideb", "etapa": etapa, "edicao": ideb["edicao"], "caminho": modelo.format(edicao=ideb["edicao"])}
               for etapa, modelo in ideb["arquivos"].items()]
     for item in saida:
@@ -246,35 +287,54 @@ def _md5_declarado(conteudo: bytes, alvo: str, nome: str) -> str:
 
 
 def conferir_censo(caminho: Path, ano: int, regra: dict, municipios: dict[str, str]) -> dict:
-    """Microdados de um ano: o CSV e o MD5 dentro do .zip, as colunas pelo nome no cabeçalho, uma linha por escola,
-    o ano em todas as linhas, municípios da DTB, dependência e contagens válidas."""
-    nome = caminho.name
+    """Microdados de um ano: os CSVs e o MD5 dentro do .zip, as colunas pelo nome no cabeçalho, uma linha por escola em
+    cada CSV, o ano em todas as linhas, municípios da DTB, dependência e contagens válidas. No esquema v2, toda escola
+    dos outros CSVs está no cadastro, com o mesmo município e a mesma dependência.
+
+    O resumo tem os mesmos campos nos dois esquemas. No v2, os do CSV e das linhas são os do cadastro, e `csvs` diz o
+    nome, o tamanho, o MD5 conferido, as colunas e as linhas de cada um dos quatro."""
+    nome, csvs = caminho.name, csvs_do_censo(regra, ano)
     try:
         z = zipfile.ZipFile(caminho)
     except zipfile.BadZipFile as e:
         raise ErroDeContrato(f"{nome}: não é um .zip ({e})") from e
     with z:
-        alvo_csv, alvo_md5 = regra["csv"].format(ano=ano).lower(), regra["md5"].format(ano=ano).lower()
-        csvs = [m for m in z.infolist() if _nome_interno(m.filename) == alvo_csv]
-        md5s = [m for m in z.infolist() if _nome_interno(m.filename) == alvo_md5]
-        if len(csvs) != 1 or len(md5s) != 1:
-            raise ErroDeContrato(f"{nome}: esperado um {alvo_csv} e um {alvo_md5} no .zip; achados {len(csvs)} e {len(md5s)}")
-        declarado = _md5_declarado(z.read(md5s[0]), alvo_csv, nome)
-        try:
-            calculado = hashlib.md5()
-            with z.open(csvs[0]) as bruto:
-                while bloco := bruto.read(BLOCO):
-                    calculado.update(bloco)
-            resumo = _linhas_do_censo(z, csvs[0], ano, regra, municipios, nome)
-        except (zipfile.BadZipFile, EOFError, zlib.error) as e:
-            raise ErroDeContrato(f"{nome}: {alvo_csv} corrompido dentro do .zip ({e})") from e
-    if calculado.hexdigest() != declarado:
-        raise ErroDeContrato(f"{nome}: MD5 de {alvo_csv} é {calculado.hexdigest()}, e o .zip declara {declarado}")
-    return {"csv": _nome_interno(csvs[0].filename), "bytes_csv": csvs[0].file_size, "md5": "confere com o declarado"} | resumo
+        alvo_md5 = _esquema(regra, ano)["md5"].format(ano=ano).lower()
+        alvos = [*(item["csv"] for item in csvs.values()), alvo_md5]
+        membros = [[m for m in z.infolist() if _nome_interno(m.filename) == alvo] for alvo in alvos]
+        if any(len(achados) != 1 for achados in membros):
+            raise ErroDeContrato(f"{nome}: esperado um {' e um '.join(alvos)} no .zip; achados "
+                                 f"{' e '.join(str(len(achados)) for achados in membros)}")
+        declarados = z.read(membros[-1][0])
+        cadastro, conferidos, total = None, {}, 0
+        for (papel, item), (membro,) in zip(csvs.items(), membros):
+            alvo, declarado = item["csv"], _md5_declarado(declarados, item["csv"], nome)
+            try:
+                calculado = hashlib.md5()
+                with z.open(membro) as bruto:
+                    while bloco := bruto.read(BLOCO):
+                        calculado.update(bloco)
+                if calculado.hexdigest() != declarado:
+                    raise ErroDeContrato(f"{nome}: MD5 de {alvo} é {calculado.hexdigest()}, e o .zip declara {declarado}")
+                linhas, lugares, soma = _linhas_do_censo(z, membro, ano, regra, item["contagens"], municipios,
+                                                         nome if len(csvs) == 1 else f"{nome}, {alvo}", cadastro)
+            except (zipfile.BadZipFile, EOFError, zlib.error) as e:
+                raise ErroDeContrato(f"{nome}: {alvo} corrompido dentro do .zip ({e})") from e
+            conferidos[papel] = {"csv": alvo, "bytes_csv": membro.file_size, "md5": declarado} | linhas
+            total += soma
+            if cadastro is None:
+                cadastro = (alvo, lugares)
+    resumo = conferidos[CADASTRO] | {"md5": "confere com o declarado", f"total_{regra['total'].lower()}": total}
+    if len(csvs) > 1:
+        resumo["csvs"] = {papel: {c: r[c] for c in ("csv", "bytes_csv", "md5", "colunas", "linhas")} for papel, r in conferidos.items()}
+    return resumo
 
 
-def _linhas_do_censo(z: zipfile.ZipFile, membro: zipfile.ZipInfo, ano: int, regra: dict, municipios: dict[str, str],
-                     nome: str) -> dict:
+def _linhas_do_censo(z: zipfile.ZipFile, membro: zipfile.ZipInfo, ano: int, regra: dict, contagens: list[str],
+                     municipios: dict[str, str], nome: str, cadastro: tuple[str, dict] | None) -> tuple[dict, dict, int]:
+    """(resumo das linhas, {escola: (município, dependência)}, soma da coluna do total, zero no CSV que não a tem).
+
+    `cadastro` é o nome do CSV que tem todas as escolas e as que esta função achou nele; None quando o conferido é ele."""
     problemas = _Problemas()
     with z.open(membro) as bruto:
         leitor = csv.reader(io.TextIOWrapper(bruto, encoding=regra["codificacao"], newline=""), delimiter=regra["separador"])
@@ -282,16 +342,15 @@ def _linhas_do_censo(z: zipfile.ZipFile, membro: zipfile.ZipInfo, ano: int, regr
         if not cabecalho:
             raise ErroDeContrato(f"{nome}: CSV vazio")
         dependencia = regra["dependencia"]
-        exigidas = [regra["ano"], regra["municipio"], regra["chave"], dependencia["coluna"], *regra["contagens"]]
+        exigidas = [regra["ano"], regra["municipio"], regra["chave"], dependencia["coluna"], *contagens]
         repetidas = sorted({c for c in cabecalho if cabecalho.count(c) > 1})
         faltam = [c for c in exigidas if c not in cabecalho]
         if faltam or repetidas:
             raise ErroDeContrato(f"{nome}: no cabeçalho, faltam {faltam} e se repetem {repetidas}")
         i_ano, i_mun, i_chave, i_dep = (cabecalho.index(c) for c in exigidas[:4])
-        contagens = [(c, cabecalho.index(c)) for c in regra["contagens"]]
-        i_total = cabecalho.index(regra["total"])
+        indices = [(c, cabecalho.index(c)) for c in contagens]
         colunas, texto_ano, aceitas = len(cabecalho), str(ano), set(dependencia["valores"])
-        linhas, total, vistos, chaves = 0, 0, set(), set()
+        linhas, total, vistos, lugares = 0, 0, set(), {}
         for numero, linha in enumerate(leitor, start=2):
             linhas += 1
             if len(linha) != colunas:
@@ -299,29 +358,33 @@ def _linhas_do_censo(z: zipfile.ZipFile, membro: zipfile.ZipInfo, ano: int, regr
                 continue
             if linha[i_ano] != texto_ano:
                 problemas(f"{regra['ano']} diferente de {ano}", f"linha {numero}: {linha[i_ano][:8]!r}")
-            municipio = linha[i_mun]
+            municipio, escola = linha[i_mun], linha[i_chave]
             if municipio in municipios:
                 vistos.add(municipio)
             else:
                 problemas(f"{regra['municipio']} fora da DTB", municipio[:12])
             if linha[i_dep] not in aceitas:
                 problemas(f"{dependencia['coluna']} fora de {sorted(aceitas)}", f"linha {numero}: {linha[i_dep][:8]!r}")
-            if linha[i_chave] in chaves:
+            if not escola:
+                problemas(f"{regra['chave']} vazio", f"linha {numero}")
+            elif escola in lugares:
                 problemas(f"{regra['chave']} repetido", f"linha {numero}")
-            chaves.add(linha[i_chave])
-            for coluna, i in contagens:
+            lugares[escola] = lugar = (municipio, linha[i_dep])
+            if cadastro is not None and cadastro[1].get(escola) != lugar:
+                problemas(f"{regra['municipio']} ou {dependencia['coluna']} diferente do que está em {cadastro[0]}" if escola in cadastro[1]
+                          else f"{regra['chave']} que não está em {cadastro[0]}", f"linha {numero}")
+            for coluna, i in indices:
                 valor = linha[i]
                 if valor and not (valor.isascii() and valor.isdigit()):
                     problemas(f"{coluna} que não é inteiro de 0 para cima", f"linha {numero}")
-            if linha[i_total].isdigit():
-                total += int(linha[i_total])
+                elif valor and coluna == regra["total"]:
+                    total += int(valor)
     if linhas == 0:
         problemas("CSV sem linhas de dados", "nenhuma")
     problemas.levantar(nome)
     sem_escola = sorted(set(municipios) - vistos)
     return {"colunas": colunas, "linhas": linhas, "municipios": len(vistos),
-            "municipios_da_dtb_sem_linha": {"total": len(sem_escola), "codigos": sem_escola[:20]},
-            f"total_{regra['total'].lower()}": total}
+            "municipios_da_dtb_sem_linha": {"total": len(sem_escola), "codigos": sem_escola[:20]}}, lugares, total
 
 
 def _abrir_ideb(caminho: Path, etapa: str, regra: dict, nome: str) -> tuple[Path | io.BytesIO, str | None, dict]:

@@ -17,9 +17,9 @@ pd = pytest.importorskip("pandas")
 pytest.importorskip("scipy")
 
 import pyarrow.parquet as pq  # noqa: E402
-from test_inep import NOME_DA_ESCOLA, censo_zip, escola, ideb_zip  # noqa: E402
+from test_inep import COLUNAS, NOME_DA_ESCOLA, censo_v2_zip, censo_zip, escola, ideb_zip  # noqa: E402
 
-from pipeline import deducao_lp, educacao, inep  # noqa: E402
+from pipeline import deducao_lp, educacao, inep, site_educacao  # noqa: E402
 from pipeline.contrato import ErroDeContrato  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -71,6 +71,26 @@ def linhas_do_censo(ano, escolas):
             valores = {c: "" for c in valores}
         saida.append(escola(ano, f"9100{n:04d}", e["municipio"], e["dependencia"], **valores))
     return saida
+
+
+def fora_dos_csvs(linhas):
+    """Os pares (papel, código) que o INEP deixa fora dos CSVs do v2: a escola sem matrícula não está em Matrícula e, se
+    também não tem docente nem turma, só está no cadastro."""
+    fora = set()
+    for linha in linhas:
+        e = dict(zip(COLUNAS, linha))
+        vazia = lambda coluna: e[coluna] in ("", "0")
+        if vazia("QT_MAT_BAS"):
+            fora.add(("matricula", e["CO_ENTIDADE"]))
+            if vazia("QT_DOC_BAS") and vazia("QT_TUR_BAS"):
+                fora |= {("docente", e["CO_ENTIDADE"]), ("turma", e["CO_ENTIDADE"])}
+    return fora
+
+
+def gravar_censo(caminho, ano, escolas):
+    """O .zip do ano no esquema dele."""
+    linhas = linhas_do_censo(ano, escolas)
+    return censo_v2_zip(caminho, ano, linhas, fora_dos_csvs(linhas)) if ano in CENSO["v2"]["anos"] else censo_zip(caminho, ano, linhas)
 
 
 def ler(tmp_path, escolas, ano=2024, regras=REGRAS):
@@ -148,6 +168,80 @@ def test_diferenca_nacional_de_1_a_4_nao_vai_para_o_resumo(tmp_path):
     dados = ler(tmp_path, [esc(A, MUN, ai=50, af=40), esc(A, FED, med=90, fora=3), esc(B, MUN, ai=70, af=30)])
     assert dados.relacao["diferenca"] is None and dados.relacao["soma_etapas"] is None
     assert dados.relacao["qt_mat_bas"] == 283
+
+
+# --- Agregação do Censo no esquema v2 (2025) ------------------------------------------------------------------
+
+# Uma escola de cada caso que só os quatro CSVs separam. A ordem dá o código: 91000000, 91000001...
+CASOS_V2 = [
+    esc(A, MUN, ai=100, doc=8, tur=4),
+    {**esc(A, PRIV), "parada": True},                      # paralisada: só no cadastro, e é a única da rede no município
+    esc(B, FED, doc=7, tur=2),                             # com docentes e turmas, e sem matrícula
+    esc(B, FED, med=90, fora=10, doc=9, tur=3),
+    esc(C, EST, med=60, doc="", tur=2),                    # sem linha em Docente
+    esc(C, EST, med=70, doc="", tur=3),                    # com a linha, e a contagem vazia
+    esc(C, EST, med=50, doc=0, tur=1),
+]
+
+
+def ler_v2(pasta, linhas, fora, regra=CENSO):
+    return educacao.ler_censo(censo_v2_zip(pasta / "microdados_censo_escolar_2025_.zip", 2025, linhas, fora), 2025, regra, MUNICIPIOS, REGRAS)
+
+
+def test_escolas_do_v2_juntadas_pelo_cadastro(tmp_path):
+    linhas = linhas_do_censo(2025, CASOS_V2)
+    fora = fora_dos_csvs(linhas) | {("docente", "91000004")}
+    assert fora == {("matricula", "91000001"), ("docente", "91000001"), ("turma", "91000001"), ("matricula", "91000002"), ("docente", "91000004")}
+    dados = ler_v2(tmp_path, linhas, fora)
+    redes = dados.redes.set_index(["codigo", "rede"])
+    colunas = ["uf", "escolas", "matriculas", "docentes", "turmas", educacao.FORA]
+    assert redes[colunas].to_dict("index") == {
+        (A, "municipal"): dict(zip(colunas, ("RO", 1, 100, 8, 4, 0))),
+        (A, "privada"): dict(zip(colunas, ("RO", 0, 0, 0, 0, 0))),             # a rede continua no município
+        (B, "federal"): dict(zip(colunas, ("RO", 1, 100, 16, 5, 10))),         # 7 + 9 docentes e 2 + 3 turmas, uma escola com matrícula
+        (C, "estadual"): dict(zip(colunas, ("RO", 3, 180, 0, 6, 0)))}
+    assert (redes[ETAPAS].loc[(A, "privada")] == 0).all() and redes.loc[(B, "federal"), "medio"] == 90
+    assert dados.sem_docente == 3
+    assert (dados.contrato["linhas"], dados.contrato["municipios"], dados.contrato["total_qt_mat_bas"]) == (7, 3, 380)
+    assert dados.relacao["qt_mat_bas"] == 380 and dados.relacao["diferenca"] == 10
+
+
+@pytest.mark.parametrize("escolas", [ESCOLAS + CASOS_V2, "aleatorias"], ids=["casos", "aleatorias"])
+def test_os_mesmos_dados_nos_dois_esquemas_dao_o_mesmo_resultado(escolas, tmp_path):
+    """O mesmo ano, 2025, lido de um CSV só e dos quatro. A escola fora de um CSV do v2 está no v1 com a contagem vazia."""
+    escolas = aleatorias(7) + CASOS_V2 if escolas == "aleatorias" else escolas
+    linhas = linhas_do_censo(2025, escolas)
+    como_v1 = copy.deepcopy(CENSO)
+    como_v1["v2"]["anos"] = []
+    v1 = educacao.ler_censo(censo_zip(tmp_path / "v1.zip", 2025, linhas), 2025, como_v1, MUNICIPIOS, REGRAS)
+    v2 = ler_v2(tmp_path, linhas, fora_dos_csvs(linhas))
+    pd.testing.assert_frame_equal(v1.redes, v2.redes)
+    assert (v1.relacao, v1.sem_docente) == (v2.relacao, v2.sem_docente) and v1.sem_docente >= 3
+    comuns = ("md5", "linhas", "municipios", "municipios_da_dtb_sem_linha", "total_qt_mat_bas")
+    assert {c: v1.contrato[c] for c in comuns} == {c: v2.contrato[c] for c in comuns}
+    a, b = (educacao.construir_ano(d, REGRAS, aplicar_criterio=False) for d in (v1, v2))
+    assert a.situacao == b.situacao and a.tabelas.keys() == b.tabelas.keys() == {"censo_mun_rede", "censo_mun_rede_etapa"}
+    assert all(a.tabelas[t].equals(b.tabelas[t]) for t in a.tabelas)
+    zero_nos_dois(b.situacao)
+
+
+def test_soma_das_etapas_maior_que_o_total_no_v2_diz_a_linha_de_matricula(tmp_path):
+    # No cadastro a escola está na linha 3. Em Matrícula, que vem na ordem contrária e sem a paralisada, está na 4.
+    escolas = [CASOS_V2[0], {**esc(A, MUN, ai=50), "QT_MAT_BAS": 47}, CASOS_V2[1], CASOS_V2[3], CASOS_V2[4]]
+    linhas = linhas_do_censo(2025, escolas)
+    with pytest.raises(ErroDeContrato, match=r"_2025_.zip: em tabela_matricula_2025_v2.csv, a soma das etapas passa de QT_MAT_BAS em "
+                                             r"1 escola\(s\) \(por exemplo, linha 4\)"):
+        ler_v2(tmp_path, linhas, fora_dos_csvs(linhas))
+
+
+def test_v2_fora_do_contrato_nao_chega_a_soma(tmp_path):
+    linhas = linhas_do_censo(2025, CASOS_V2)
+    arquivo = censo_v2_zip(tmp_path / "x_.zip", 2025, linhas, mudar=lambda t: t["docente"][0].update(CO_ENTIDADE="99999999"))
+    with pytest.raises(ErroDeContrato, match="tabela_docente_2025_v2.csv não passa no contrato. CO_ENTIDADE que não está em"):
+        educacao.ler_censo(arquivo, 2025, CENSO, MUNICIPIOS, REGRAS)
+    # A junção também confere: escola sem cadastro nunca some em silêncio.
+    with pytest.raises(ErroDeContrato, match="tabela_docente_2025_v2.csv tem escola que não está no cadastro"):
+        educacao._escolas(arquivo, 2025, CENSO, CENSO["contagens"], "QT_MAT_BAS")
 
 
 # --- Supressão ------------------------------------------------------------------------------------------------
@@ -417,13 +511,13 @@ def test_marcas_do_ideb_viram_nulo_e_sao_contadas(tmp_path):
 
 @pytest.fixture(scope="module")
 def cache(tmp_path_factory):
-    """O cache como a coleta o deixa: os 9 arquivos e o índice com tamanho, Last-Modified e SHA-256."""
+    """O cache como a coleta o deixa: os 10 arquivos, com 2025 no esquema v2, e o índice com tamanho, Last-Modified e SHA-256."""
     pasta, indice = tmp_path_factory.mktemp("inep"), {}
     for item in inep.esperados(INEP):
         destino = pasta / item["nome"]
         if item["base"] == "inep_censo_escolar":
             # Cada ano com um número diferente numa célula grande, para as partições não saírem iguais.
-            censo_zip(destino, item["ano"], linhas_do_censo(item["ano"], ESCOLAS + GRANDES + [esc(E, MUN, ai=item["ano"] - 2000)]))
+            gravar_censo(destino, item["ano"], ESCOLAS + GRANDES + [esc(E, MUN, ai=item["ano"] - 2000)])
         else:
             ideb_zip(destino, item["etapa"], dados=DADOS_IDEB)
         dados = destino.read_bytes()
@@ -458,7 +552,7 @@ def arquivos(pasta):
 def test_particoes_sem_compressao_com_sha256_e_so_o_que_o_resumo_lista(saida):
     gravados = arquivos(saida)
     resumo = json.loads(gravados.pop("educacao.json"))
-    esperados = {f"ano={a}/{t}.parquet" for a in range(2019, 2025) for t in ("censo_mun_rede", "censo_mun_rede_etapa")}
+    esperados = {f"ano={a}/{t}.parquet" for a in range(2019, 2026) for t in ("censo_mun_rede", "censo_mun_rede_etapa")}
     assert set(gravados) == esperados | {"ideb.parquet"} == set(resumo["arquivos"])
     for nome, dados in gravados.items():
         item = resumo["arquivos"][nome]
@@ -466,7 +560,7 @@ def test_particoes_sem_compressao_com_sha256_e_so_o_que_o_resumo_lista(saida):
         meta = pq.read_metadata(saida / nome)
         assert item["linhas"] == meta.num_rows > 0
         assert {meta.row_group(g).column(c).compression for g in range(meta.num_row_groups) for c in range(meta.num_columns)} == {"UNCOMPRESSED"}
-    assert resumo["publicavel"] is True and set(resumo["anos"]) == {str(a) for a in range(2019, 2025)}
+    assert resumo["publicavel"] is True and set(resumo["anos"]) == {str(a) for a in range(2019, 2026)}
     for situacao in resumo["anos"].values():
         zero_nos_dois(situacao)
         assert situacao["relacao_etapas_total"]["escolas_com_soma_maior"] == 0 and situacao["nao_publicados"] == {}
@@ -497,6 +591,15 @@ def test_metadados_dizem_por_que_escolas_turmas_e_ideb_nao_tem_supressao(saida):
     assert resumo["ideb"]["marcas"]["ensino_medio"]["2019"] == {"com_valor": 1, "-": 1, "ND***": 1}
     ideb = pq.read_table(saida / "ideb.parquet").to_pylist()
     assert len(ideb) == 36 and sum(l["ideb"] is None for l in ideb) == 3 * 5
+
+
+def test_o_site_abre_2025_e_recolhe_os_anos_do_v1(saida):
+    dados = site_educacao.carregar(saida)
+    assert dados.anos_censo == list(range(2019, 2026))
+    aberto, recolhido = site_educacao.secao({"codigo": A, "nome": "Município A"}, dados).split("<details", 1)
+    assert "<h3>Censo Escolar (2025)</h3>" in aberto and "Escolas, matrículas, docentes e turmas por rede" in aberto
+    assert "(2019–2024)" in recolhido and [f"<h4>{a}</h4>" in recolhido for a in range(2019, 2026)] == [True] * 6 + [False]
+    assert "/dados_abertos/microdados_censo_escolar_2025_.zip" in site_educacao.fonte(dados)
 
 
 def test_mesma_entrada_da_os_mesmos_bytes_e_troca_a_versao_anterior(cache, ibge, saida, tmp_path, capsys):

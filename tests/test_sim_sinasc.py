@@ -359,6 +359,7 @@ def ano_medido(medir, residencias, datas=None):
     ({"350000": 50, "": 0, "999999": 2}, True), ({"350000": 50, "": 3, "999999": 0}, True),
     # Só a ignorada, e pequena: o total menos os municípios já a diria.
     ({"350000": 2, "": 0, "999999": 0}, True),
+    ({"350000": 0, "": 0, "999999": 2}, True),
 ])
 @precisa_dos_motores
 def test_medicao_nao_entrega_residencia_pequena_por_subtracao(fora_da_dtb, escondidas):
@@ -368,11 +369,37 @@ def test_medicao_nao_entrega_residencia_pequena_por_subtracao(fora_da_dtb, escon
     # Cada registro está numa parte só: o vazio não conta também como outro código.
     esperadas = [900, fora_da_dtb["350000"], fora_da_dtb[""], fora_da_dtb["999999"]]
     assert ficha["registros"] == sum(esperadas) and partes == ([None] * 4 if escondidas else esperadas)
-    # Os blocos do TabNet e do FTP têm os mesmos dois números, e não podem desfazer isso.
+    # Com todos os municípios iguais, os números do TabNet são os nossos: também somem, senão o total os entregaria.
     nossos, ignorada = {SANTOS[:6]: 900}, fora_da_dtb["350000"]
     comparado = medir.comparar(nossos, nossos, ignorada, ficha["residencia"]["em_municipio_da_dtb"])
     assert comparado["municipios_iguais"] == comparado["municipios"] == 1 and (comparado["arquivo_em_municipio"] is None) == escondidas
-    assert (comparado["tabnet_em_municipio"], comparado["tabnet_ignorada"]) == ((None, None) if ignorada < 5 else (900, ignorada))
+    assert (comparado["tabnet_em_municipio"], comparado["tabnet_ignorada"]) == ((None, None) if escondidas else (900, ignorada))
+
+
+@precisa_dos_motores
+def test_medicao_esconde_o_tabnet_pequeno_e_o_que_o_ftp_igual_a_ele_esconde():
+    medir = script_de_medicao()
+    totais = lambda c: (c["tabnet_em_municipio"], c["tabnet_ignorada"], c["arquivo_em_municipio"])
+    # A ignorada pequena é só do TabNet: o nosso total continua.
+    assert totais(medir.comparar({"a": 890}, {"a": 900}, 2, 890)) == (None, None, 890)
+    comparado = medir.comparar({"a": 890}, {"a": 900}, 50, 890)
+    assert totais(comparado) == (900, 50, 890) and comparado["municipios_iguais"] == 0
+    # O arquivo do FTP tem 900 em município e 2 fora: 902 menos o total do TabNet diria os 2.
+    escondido = medir.com_o_ftp(comparado, {"registros": 902, "em_municipio_da_dtb": None}, 1)
+    assert totais(escondido) == (None, None, 890) and escondido["arquivo_do_ftp"] == {"registros": 902, "em_municipio_da_dtb": None, "municipios_iguais": 1}
+    assert totais(medir.com_o_ftp(comparado, {"registros": 950, "em_municipio_da_dtb": 900}, 1)) == (900, 50, 890)
+
+
+@pytest.mark.parametrize("quantos, sai", [(0, True), (3, False), (5, True), (95, True), (98, False), (100, True)])
+@precisa_dos_motores
+def test_medicao_esconde_o_numero_cujo_resto_do_total_e_pequeno(quantos, sai):
+    medir = script_de_medicao()
+    n, resto = quantos, 100 - quantos
+    valores = {"CODMUNRES": ["355030"] * 100, "CODMUNOCOR": ["999999"] * n + ["355030"] * resto, "DTOBITO": ["5012025"] * n + ["15012025"] * resto,
+               "TIPOBITO": ["2"] * 100, "SEXO": ["9"] * n + ["1"] * resto}
+    ficha = medir.medir_ano(pa.table({c: pa.array(v, pa.string()) for c, v in valores.items()}), medir.SISTEMAS["sim"], 2025, {"355030": "3550308"})[0]
+    medidos = {c: ficha[c] for c in ("fora_do_municipio_de_residencia", "ocorrencia_fora_da_dtb", "sexo_ignorado")} | {"zero": ficha["datas"]["sem_o_zero_da_esquerda"]}
+    assert ficha["registros"] == 100 and medidos == dict.fromkeys(medidos, quantos if sai else None)
 
 
 @pytest.mark.parametrize("ignorada", [2, 6])

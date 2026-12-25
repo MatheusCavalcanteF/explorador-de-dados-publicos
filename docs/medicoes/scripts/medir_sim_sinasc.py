@@ -72,6 +72,11 @@ def publicaveis(contagem: dict[str, int]) -> dict[str, int | None]:
     return dict(sorted(contagem.items())) if all(publicavel(n) is not None for n in contagem.values()) else dict.fromkeys(sorted(contagem))
 
 
+def publicavel_de(n: int, total: int) -> int | None:
+    """`n` de um total que está à vista: também não sai quando o resto é de 1 a k-1."""
+    return publicaveis({"n": n, "resto": total - n})["n"]
+
+
 def sha256(caminho: Path) -> str:
     with open(caminho, "rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
@@ -197,10 +202,10 @@ def medir_ano(tabela: pa.Table, sistema: dict, ano: int, de6: dict[str, str]) ->
         "residencia": {"larguras": sorted({len(c) for c in residencia}), "municipios": len(na_dtb), "em_municipio_da_dtb": partes["em_municipio_da_dtb"],
                        "ignorada": partes["ignorada"], "ufs_com_ignorada": len(ignorada), "vazia": partes["vazia"], "outro_codigo": partes["outro_codigo"],
                        "municipios_sem_registro": sorted(de6[c] for c in de6 if c not in residencia)},
-        "fora_do_municipio_de_residencia": publicavel(int(pa.compute.sum(outro).as_py())),
-        "ocorrencia_fora_da_dtb": publicavel(sum(n for c, n in ocorrencia.items() if c not in de6)),
-        "datas": {"sem_o_zero_da_esquerda": publicavel(sem_zero), "invalidas_ou_de_outro_ano": por_data.pop("fora_do_ano"), "por_mes": list(por_data.values())},
-        "sexo_ignorado": publicavel(sum(n for v, n in contar(tabela, "SEXO").items() if v not in ("1", "2")))}
+        "fora_do_municipio_de_residencia": publicavel_de(int(pa.compute.sum(outro).as_py()), tabela.num_rows),
+        "ocorrencia_fora_da_dtb": publicavel_de(sum(n for c, n in ocorrencia.items() if c not in de6), tabela.num_rows),
+        "datas": {"sem_o_zero_da_esquerda": publicavel_de(sem_zero, tabela.num_rows), "invalidas_ou_de_outro_ano": por_data.pop("fora_do_ano"), "por_mes": list(por_data.values())},
+        "sexo_ignorado": publicavel_de(sum(n for v, n in contar(tabela, "SEXO").items() if v not in ("1", "2")), tabela.num_rows)}
     if "tipo" in sistema:
         ficha["tipo_de_obito"] = publicaveis(contar(tabela, sistema["tipo"]))
     if "pais" in sistema:
@@ -257,12 +262,22 @@ def tabnet(sistema: dict, ano: int) -> tuple[dict[str, int], int]:
 
 
 def comparar(nossos: dict[str, int], deles: dict[str, int], ignorada: int, em_municipio: int | None = None) -> dict:
-    """`em_municipio` é o nosso total em municípios como já saiu no bloco do ano: se lá ele é null, aqui também."""
+    """`em_municipio` é o nosso total em municípios como já saiu no bloco do ano. Se lá ele é null, os do TabNet também somem:
+    com todos os municípios iguais, eles são o nosso."""
     dele = publicaveis({"em_municipio": sum(deles.values()), "ignorada": ignorada})
+    if em_municipio is None:
+        dele = dict.fromkeys(dele)
     lugares = {c for c in {*nossos, *deles} if nossos.get(c) or deles.get(c)}
     diferencas = [abs(nossos.get(c, 0) - deles.get(c, 0)) for c in lugares]
     return {"tabnet_em_municipio": dele["em_municipio"], "tabnet_ignorada": dele["ignorada"], "arquivo_em_municipio": em_municipio,
             "municipios": len(lugares), "municipios_iguais": sum(d == 0 for d in diferencas)}
+
+
+def com_o_ftp(comparado: dict, do_dbc: dict, iguais: int) -> dict:
+    """Junta o arquivo do FTP à comparação. Se o total dele é null, os do TabNet somem, porque podem ser iguais a ele."""
+    if do_dbc["em_municipio_da_dtb"] is None:
+        comparado = comparado | dict.fromkeys(("tabnet_em_municipio", "tabnet_ignorada"))
+    return comparado | {"arquivo_do_ftp": do_dbc | {"municipios_iguais": iguais}}
 
 
 # --- Supressão ----------------------------------------------------------------------------------------------------
@@ -366,7 +381,7 @@ def medir(chave: str, sistema: dict, trabalho: Path, municipios: dict[str, str])
         if diverge:
             # O OpenDataSUS diverge: o arquivo do FTP é o que o TabNet usa? Se for, o total da série sai dele.
             do_dbc, nossos = do_ftp(trabalho, sistema, ano, de6)
-            saida["tabnet"][str(ano)]["arquivo_do_ftp"] = do_dbc | {"municipios_iguais": comparar(nossos, deles, ignorada)["municipios_iguais"]}
+            saida["tabnet"][str(ano)] = com_o_ftp(saida["tabnet"][str(ano)], do_dbc, comparar(nossos, deles, ignorada)["municipios_iguais"])
         print(chave, ano, saida["tabnet"][str(ano)]["municipios_iguais"], "de", saida["tabnet"][str(ano)]["municipios"], "iguais ao TabNet", flush=True)
         if ano not in FECHADOS:
             continue

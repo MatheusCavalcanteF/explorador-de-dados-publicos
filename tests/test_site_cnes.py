@@ -273,6 +273,17 @@ def test_grupo_que_o_municipio_nao_tem_vira_frase(dados):
     assert "Nenhum ativo deste tipo: centros de atenção psicossocial (CAPS)." in secao(SANTOS, so_um)
 
 
+def test_municipio_so_com_estabelecimentos_de_fora_dos_grupos(dados):
+    # Só farmácias e consultórios, por exemplo: a tabela tem o total, e a frase não fala de um grupo que não está nela.
+    so_total = copy.deepcopy(dados)
+    so_total.estabelecimentos[BOA] = dict.fromkeys(so_total.estabelecimentos[BOA], 0) | {"estabelecimentos": 3}
+    html = bloco(secao(BOA, so_total), "Estabelecimentos")
+    assert linhas(html)[1:] == [["Total de ativos", "3"]]
+    assert paragrafos(html) == [
+        "O total inclui consultórios, clínicas, farmácias, laboratórios e serviços de gestão, públicos e privados. Não é o número de lugares que atendem pelo SUS.",
+        "Nenhum ativo destes tipos: postos e centros de saúde; hospitais, unidades mistas e prontos-socorros; unidades de pronto atendimento; centros de atenção psicossocial (CAPS)."]
+
+
 def test_municipio_sem_nenhum_ativo_tem_so_o_texto(dados):
     html = secao(SEM_ATIVO, dados, "Conceição das Pedras")
     assert bloco(html, "Estabelecimentos").strip() == ('<h3>Estabelecimentos de saúde</h3>\n<p class="nota">Em 23/12/2026, o cadastro não tinha nenhum estabelecimento ativo em '
@@ -377,6 +388,9 @@ def test_coluna_a_mais_para_o_build(tmp_path, coluna, valores):
     (lambda r: r["fontes"]["leitos_2025"].update(url="https://exemplo.org/x.zip"), "fontes.leitos_2025: o endereço diverge"),
     (lambda r: r["fontes"]["leitos_2025"].update(sha256="abc"), "fontes.leitos_2025 sem bytes ou SHA-256"),
     (lambda r: r["fontes"]["leitos_2025"].update(bytes="1"), "fontes.leitos_2025 sem bytes ou SHA-256"),
+    (lambda r: r["fontes"]["leitos_2025"].update(bytes=0), "fontes.leitos_2025 sem bytes ou SHA-256"),
+    # Passaria na conferência se virasse texto nela, e só quebraria ao desenhar a página.
+    (lambda r: r["fontes"]["leitos_2025"].update(sha256=int("1" * 64)), "fontes.leitos_2025 sem bytes ou SHA-256"),
     (lambda r: r["fontes"]["leitos_2025"].update(last_modified="ontem"), "fontes.leitos_2025 sem a data de modificação"),
     (lambda r: r.pop("leitos"), "leitos sem as competências"),
     (lambda r: r["leitos"].update(competencias={"202613": {}}), "leitos sem as competências"),
@@ -436,6 +450,7 @@ LEITOS, CADASTRO = "leitos.parquet", "estabelecimentos.parquet"
     (trocar(CADASTRO, "caps", em_santos("caps", 9)), "caps maior que estabelecimentos"),
     (trocar(CADASTRO, "caps", em_santos("caps", 5)), f"os grupos somam mais que o total \\({SANTOS}\\)"),
     (trocar(LEITOS, "unidades_com_leito", em_santos("unidades_com_leito", 0)), f"unidade sem leito, ou leito sem unidade \\({SANTOS} em 202611\\)"),
+    (trocar(LEITOS, "unidades_com_leito", em_santos("unidades_com_leito", 131)), f"mais unidades que leitos \({SANTOS} em 202611\)"),
     (trocar(LEITOS, "leitos_sus", em_santos("leitos_sus", 79)), "a soma dos municípios em 202611 não é o total"),
     (trocar(LEITOS, "leitos_sus", em_santos("leitos_sus", None)), "leitos_sus com valor vazio"),
     (trocar(LEITOS, "leitos_sus", lambda l: l["leitos_sus"], pa.float64()), "a coluna leitos_sus precisa ser inteira"),

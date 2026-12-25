@@ -160,7 +160,8 @@ def _conferir_resumo(resumo: object, regras: dict, onde: Path) -> None:
     for nome, url in enderecos.items():
         item = fontes[nome]
         exigir(isinstance(item, dict) and item.get("url") == url, f"fontes.{nome}: o endereço diverge de catalogo/cnes.yaml")
-        exigir(type(item.get("bytes")) is int and re.fullmatch(r"[0-9a-f]{64}", str(item.get("sha256"))), f"fontes.{nome} sem bytes ou SHA-256")
+        exigir(type(item.get("bytes")) is int and item["bytes"] > 0 and isinstance(item.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", item["sha256"]),
+               f"fontes.{nome} sem bytes ou SHA-256")
         exigir(_dia_http(item.get("last_modified")), f"fontes.{nome} sem a data de modificação na origem")
 
     # Dos anos fechados, dezembro; do aberto, uma só, que não é anterior à do catálogo. Mais de uma do mesmo ano viraria soma.
@@ -229,6 +230,8 @@ def _indexar_leitos(linhas: list[dict], resumo: dict, metricas: dict, onde: str)
         codigo, competencia = l.pop("codigo"), l.pop("competencia")
         exigir(str(competencia) in resumo["leitos"]["competencias"], f"competência que {RESUMO} não declara ({competencia})")
         exigir(bool(l[UNIDADES]) == bool(l[LEITOS]), f"unidade sem leito, ou leito sem unidade ({codigo} em {competencia})")
+        # Cada unidade da lista tem ao menos um leito.
+        exigir(l[UNIDADES] <= l[LEITOS], f"mais unidades que leitos ({codigo} em {competencia})")
         leitos.setdefault(codigo, {})[competencia] = l
     faltam = sorted(c for c, do_municipio in leitos.items() if len(do_municipio) != len(resumo["leitos"]["competencias"]))
     exigir(not faltam, f"{len(faltam)} municípios sem alguma das competências, como {faltam[:3]}")
@@ -325,9 +328,12 @@ def _estabelecimentos(ativos: dict[str, int], ultima: dict[str, int], dados: Dad
                 "<p>O cadastro desativa e reativa registros de um dia para o outro: o zero pode ser passageiro.</p>")
     tem = [g for g in GRUPOS if ativos[g]]
     linhas = [_tr("Total de ativos", [ativos[TOTAL]])] + [_tr(GRUPOS[g][0], [ativos[g]]) for g in tem]
-    partes = [f"<h3>Estabelecimentos de saúde ativos em {dia}</h3>", _tabela(["Estabelecimentos", dia], linhas),
-              f"<p>{'Os grupos são partes' if len(tem) > 1 else 'O grupo é parte'} do total, que inclui também consultórios, clínicas, farmácias, laboratórios e serviços de "
-              "gestão, públicos e privados. O total não é o número de lugares que atendem pelo SUS.</p>"]
+    outros = "consultórios, clínicas, farmácias, laboratórios e serviços de gestão, públicos e privados."
+    if tem:
+        texto = f"{'Os grupos são partes' if len(tem) > 1 else 'O grupo é parte'} do total, que inclui também {outros} O total não é"
+    else:
+        texto = f"O total inclui {outros} Não é"
+    partes = [f"<h3>Estabelecimentos de saúde ativos em {dia}</h3>", _tabela(["Estabelecimentos", dia], linhas), f"<p>{texto} o número de lugares que atendem pelo SUS.</p>"]
     if falta := [GRUPOS[g][1] for g in GRUPOS if g not in tem]:
         partes.append(f"<p>Nenhum ativo {'deste tipo' if len(falta) == 1 else 'destes tipos'}: {'; '.join(falta)}.</p>")
     # Os leitos e o cadastro são de datas diferentes: sem isto, as duas tabelas pareceriam se contradizer.

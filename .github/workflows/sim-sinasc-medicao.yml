@@ -1,0 +1,108 @@
+# Óbitos (SIM) e nascidos vivos (SINASC) no runner, só para medir: que rotas oficiais respondem daqui, quanto tempo e quanta memória
+# usam a coleta, a supressão e os dois motores de dedução, quanto pesam os Parquets e se o contrato passa, antes de o catálogo mandar
+# publicar (catalogo/sim_sinasc.yaml, publicacao.site). Disparo manual apenas, fora do Publicar. Não publica nada, nem no site nem em
+# Release, não escreve no repositório e não depende da chave do catálogo.
+# Os arquivos da origem têm um registro por pessoa. Eles só existem na memória do comando, que roda sem a opção de guardar cópia: não vão
+# para o disco, nem para cache, nem para artefato. O log diz contagens do país por ano, e nenhuma linha da origem.
+# O artefato é só o alcance e o sim_sinasc.json: endereços, SHA-256 dos arquivos da origem, totais do Brasil, quantas células ficaram
+# ocultas e o resultado dos motores. Os Parquets ficam no runner, e o SHA-256 deles sai no resumo, para comparar com o de uma coleta
+# local feita com o mesmo pyarrow, que grava a própria versão no arquivo.
+name: SIM e SINASC (medição)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sim-sinasc-medicao
+  cancel-in-progress: false
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-sih.txt
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      # Só com requirements.txt. Sai no resumo mesmo quando a coleta não passa.
+      - name: Alcance das rotas oficiais
+        run: python -m pipeline.sim_sinasc alcance --saida build/medicao/alcance.json
+
+      # A lista de municípios vem da DTB, como no Publicar.
+      - name: Lista de municípios
+        run: python -m pipeline coletar --saida build/coleta --anterior manifesto/ibge.json
+
+      # A supressão usa numpy e pandas, a programação linear usa scipy, e o .dbc do FTP, datasus-dbc.
+      - name: Instalar as dependências dos motores
+        run: pip install -r requirements-sih.txt
+
+      # Contrato, supressão ou dedução que reprova deixa a execução vermelha na hora, com o motivo.
+      - name: "SIM e SINASC: coleta, supressão e os dois motores"
+        run: |
+          mkdir -p build/medicao
+          SECONDS=0
+          medir=(); if [ -x /usr/bin/time ]; then medir=(/usr/bin/time -v -o build/medicao/time.txt); fi
+          "${medir[@]}" python -m pipeline.sim_sinasc coletar --municipios build/coleta/ibge.json --saida build/sim_sinasc
+          echo "$SECONDS" > build/medicao/segundos.txt
+
+      - name: Resumo
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, platform, re
+          from pathlib import Path
+          def ler(caminho):
+              return Path(caminho).read_text(encoding="utf-8") if Path(caminho).exists() else ""
+          rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", ler("build/medicao/time.txt"))
+          linhas = [("Máquina", f"{platform.platform()}, Python {platform.python_version()}")]
+          for nome, r in json.loads(ler("build/medicao/alcance.json") or "{}").items():
+              respondeu = f"HTTP {r['status']}" if "status" in r else f"{r.get('bytes')} bytes"
+              linhas.append((f"Rota {nome}", r["erro"] if "erro" in r else f"{respondeu} em {r['segundos']} s"))
+          linhas += [("Coleta, supressão e motores (s)", ler("build/medicao/segundos.txt").strip() or "não terminou"),
+                     ("Pico de memória (MB)", round(int(rss.group(1)) / 1024) if rss else "não medido")]
+          resumo = json.loads(ler("build/sim_sinasc/sim_sinasc.json") or "null")
+          if resumo is None:
+              linhas.append(("Resultado", "sem sim_sinasc.json: a coleta não passou"))
+          else:
+              for tabela, anos in resumo["anos"].items():
+                  for ano, item in anos.items():
+                      s, a = item["supressao"], item["ataque_ao_arquivo_pronto"]
+                      linhas.append((f"{tabela}, {ano}", f"{item['brasil']} no país, {s['celulas_ocultas']} de {item['municipios']} municípios ocultos, "
+                                                         f"{s['pct_valor_oculto']}% do total; deduzidas: {a['intervalos']} e {a['programacao_linear']}"))
+              for tabela, anos in resumo["preliminares"].items():
+                  for ano, item in anos.items():
+                      linhas.append((f"{tabela}, {ano} (preliminar)", f"{item['brasil']} no país, até o mês {item['ultimo_mes_com_registro']}, fora da tabela"))
+              for tabela, anos in resumo["fontes"].items():
+                  for ano, f in anos.items():
+                      linhas.append((f"Origem de {tabela}, {ano}", f"{f['bytes']} bytes, {f['last_modified']}, SHA-256 {f['sha256']}"))
+              for nome, item in resumo["arquivos"].items():
+                  linhas.append((nome, f"{item['linhas']} linhas, {item['bytes']} bytes, SHA-256 {item['sha256']}"))
+          texto = "\n".join(["### SIM e SINASC (medição)", "", "| Item | Valor |", "|---|---|", *(f"| {a} | {b} |" for a, b in linhas)]) + "\n"
+          print(texto)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as arquivo:
+              arquivo.write(texto)
+          PY
+
+      # Mesmo com a coleta reprovada, o alcance é o que se veio medir.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sim-sinasc-medicao
+          path: |
+            build/medicao/alcance.json
+            build/sim_sinasc/sim_sinasc.json
+          if-no-files-found: error
+          retention-days: 30

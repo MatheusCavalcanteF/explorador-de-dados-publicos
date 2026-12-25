@@ -1,0 +1,3559 @@
+{
+ "medido_em": "2026-12-25",
+ "k": 5,
+ "municipios_da_dtb": 5571,
+ "origem": {
+  "url": "ftp://ftp.mtps.gov.br/pdet/microdados/NOVO CAGED",
+  "competencias": [
+   202001,
+   202610
+  ],
+  "colunas": {
+   "MOV": [
+    "competênciamov",
+    "região",
+    "uf",
+    "município",
+    "seção",
+    "subclasse",
+    "saldomovimentação",
+    "cbo2002ocupação",
+    "categoria",
+    "graudeinstrução",
+    "idade",
+    "horascontratuais",
+    "raçacor",
+    "sexo",
+    "tipoempregador",
+    "tipoestabelecimento",
+    "tipomovimentação",
+    "tipodedeficiência",
+    "indtrabintermitente",
+    "indtrabparcial",
+    "salário",
+    "tamestabjan",
+    "indicadoraprendiz",
+    "origemdainformação",
+    "competênciadec",
+    "indicadordeforadoprazo",
+    "unidadesaláriocódigo",
+    "valorsaláriofixo"
+   ],
+   "FOR": [
+    "competênciamov",
+    "região",
+    "uf",
+    "município",
+    "seção",
+    "subclasse",
+    "saldomovimentação",
+    "cbo2002ocupação",
+    "categoria",
+    "graudeinstrução",
+    "idade",
+    "horascontratuais",
+    "raçacor",
+    "sexo",
+    "tipoempregador",
+    "tipoestabelecimento",
+    "tipomovimentação",
+    "tipodedeficiência",
+    "indtrabintermitente",
+    "indtrabparcial",
+    "salário",
+    "tamestabjan",
+    "indicadoraprendiz",
+    "origemdainformação",
+    "competênciadec",
+    "indicadordeforadoprazo",
+    "unidadesaláriocódigo",
+    "valorsaláriofixo"
+   ],
+   "EXC": [
+    "competênciamov",
+    "região",
+    "uf",
+    "município",
+    "seção",
+    "subclasse",
+    "saldomovimentação",
+    "cbo2002ocupação",
+    "categoria",
+    "graudeinstrução",
+    "idade",
+    "horascontratuais",
+    "raçacor",
+    "sexo",
+    "tipoempregador",
+    "tipoestabelecimento",
+    "tipomovimentação",
+    "tipodedeficiência",
+    "indtrabintermitente",
+    "indtrabparcial",
+    "salário",
+    "tamestabjan",
+    "indicadoraprendiz",
+    "origemdainformação",
+    "competênciadec",
+    "competênciaexc",
+    "indicadordeexclusão",
+    "indicadordeforadoprazo",
+    "unidadesaláriocódigo",
+    "valorsaláriofixo"
+   ]
+  },
+  "por_tipo": {
+   "MOV": {
+    "arquivos": 82,
+    "primeira_competencia": 202001,
+    "bytes": 3733617837,
+    "bytes_abertos": 30896751195,
+    "maior_bytes": 60011810,
+    "registros": 296996863
+   },
+   "FOR": {
+    "arquivos": 81,
+    "primeira_competencia": 202002,
+    "bytes": 103667251,
+    "bytes_abertos": 940006280,
+    "maior_bytes": 6371014,
+    "registros": 9079322
+   },
+   "EXC": {
+    "arquivos": 79,
+    "primeira_competencia": 202004,
+    "bytes": 8369355,
+    "bytes_abertos": 71993904,
+    "maior_bytes": 382728,
+    "registros": 645164
+   }
+  },
+  "arquivos": {
+   "MOV202001": {
+    "bytes": 34261878,
+    "bytes_abertos": 276082686,
+    "modificado_em": "2022-06-21",
+    "registros": 2677294,
+    "sha256": "93e7d514e9a1e7c05b0af6a209080a2a0ca3f5d54d939f248e8838a838cb1d7a"
+   },
+   "FOR202002": {
+    "bytes": 1005938,
+    "bytes_abertos": 8900083,
+    "modificado_em": "2026-06-08",
+    "registros": 87829,
+    "sha256": "8a1d18a701deacf6fdd10c797faafa91207775bdb5dc01c3df55e4a3aa32c04c"
+   },
+   "MOV202002": {
+    "bytes": 35517199,
+    "bytes_abertos": 285645084,
+    "modificado_em": "2026-06-08",
+    "registros": 2769296,
+    "sha256": "ac412d2da09eab2ab38171fb33617b4ba783b820336362e60a6eabce9b20495f"
+   },
+   "FOR202003": {
+    "bytes": 1516452,
+    "bytes_abertos": 13576258,
+    "modificado_em": "2025-11-12",
+    "registros": 132678,
+    "sha256": "bb3e8351b02a7d7ef1565a3db33ca85affbe8089f4a1ec230a61c827792db0f7"
+   },
+   "MOV202003": {
+    "bytes": 37219967,
+    "bytes_abertos": 302614992,
+    "modificado_em": "2022-06-21",
+    "registros": 2927646,
+    "sha256": "512517420d37f56827b1340d2990a84fcec65d300b9091243b9998119385d11d"
+   },
+   "EXC202004": {
+    "bytes": 11493,
+    "bytes_abertos": 84898,
+    "modificado_em": "2026-06-08",
+    "registros": 780,
+    "sha256": "358878d40f680a4cf079e50551ceab8798ebd79e6c98315031780d2edf17de7f"
+   },
+   "FOR202004": {
+    "bytes": 2682906,
+    "bytes_abertos": 24590953,
+    "modificado_em": "2026-06-08",
+    "registros": 239832,
+    "sha256": "781b4410332aed55eb265e508a091bbff79a77197a352768dc4390f8a6975502"
+   },
+   "MOV202004": {
+    "bytes": 26887889,
+    "bytes_abertos": 221605803,
+    "modificado_em": "2026-06-08",
+    "registros": 2137605,
+    "sha256": "9d39744bdaab6bd72046d6ab576b974b9043fb84bacd57bee2d9ebd14d7703fb"
+   },
+   "EXC202005": {
+    "bytes": 48500,
+    "bytes_abertos": 428415,
+    "modificado_em": "2026-06-08",
+    "registros": 3871,
+    "sha256": "9b584e3d90ff58bd66830814925cefff387ec4b67d4e509ec7ca43fdbcb19656"
+   },
+   "FOR202005": {
+    "bytes": 1753812,
+    "bytes_abertos": 16106534,
+    "modificado_em": "2026-06-08",
+    "registros": 158679,
+    "sha256": "24e6d8a64893fb6c4ad0c80fde8ea74ae91d16fdf5f84c0011c1090b25d21342"
+   },
+   "MOV202005": {
+    "bytes": 22429826,
+    "bytes_abertos": 185096430,
+    "modificado_em": "2026-06-08",
+    "registros": 1785450,
+    "sha256": "7d8eaa2a82acbe1dbbc6b269085497bfe4b24050bf2e346ce3936bca3e45a623"
+   },
+   "EXC202006": {
+    "bytes": 38601,
+    "bytes_abertos": 303571,
+    "modificado_em": "2026-06-08",
+    "registros": 2768,
+    "sha256": "5af2aef05c66621ed1fc4e6bccba6987249dd5b5d8569574f0587fc8b400901d"
+   },
+   "FOR202006": {
+    "bytes": 1492462,
+    "bytes_abertos": 13652685,
+    "modificado_em": "2026-06-08",
+    "registros": 133774,
+    "sha256": "74a8e9286813ba7d6f3c735e51da365f6b4d0504e87a3318bb9a750a6ded4922"
+   },
+   "MOV202006": {
+    "bytes": 23084159,
+    "bytes_abertos": 190972199,
+    "modificado_em": "2026-06-08",
+    "registros": 1843463,
+    "sha256": "3239a9e2ce5a7efacea6edd6f0141b3de9013dc3ea3cafbaef10bdca3bc6126e"
+   },
+   "EXC202007": {
+    "bytes": 42406,
+    "bytes_abertos": 341555,
+    "modificado_em": "2026-06-08",
+    "registros": 3136,
+    "sha256": "76c792aa69c9249a0fec7446c7015eabf30f17be01214bb11b53235a9504ccf8"
+   },
+   "FOR202007": {
+    "bytes": 2305878,
+    "bytes_abertos": 23525268,
+    "modificado_em": "2026-06-08",
+    "registros": 227940,
+    "sha256": "39c4e76ac4a306e4a55a80fb8c482f4a7613c6ad7db400e76efb5a749be4d207"
+   },
+   "MOV202007": {
+    "bytes": 25363835,
+    "bytes_abertos": 207142414,
+    "modificado_em": "2026-06-08",
+    "registros": 2000499,
+    "sha256": "03534f44f4927d422800631768eb25928cc82e36ae49456fade6037d612691e3"
+   },
+   "EXC202008": {
+    "bytes": 48769,
+    "bytes_abertos": 417223,
+    "modificado_em": "2026-06-08",
+    "registros": 3823,
+    "sha256": "74e46405f3adae5552862651e4f1d0f0fc30d794ffac50ee26c10fbd309b73a5"
+   },
+   "FOR202008": {
+    "bytes": 1410527,
+    "bytes_abertos": 13035745,
+    "modificado_em": "2026-06-08",
+    "registros": 127503,
+    "sha256": "80c040ab9b4f4b38d4f99a50300078cdcb8c3273c3ce07196115cbc55c95bad7"
+   },
+   "MOV202008": {
+    "bytes": 28769169,
+    "bytes_abertos": 235875927,
+    "modificado_em": "2026-06-08",
+    "registros": 2276599,
+    "sha256": "82ae539bc9576fc5e76488ed42a1dcd566829e52149bfb1fae27bb4eed4e66ce"
+   },
+   "EXC202009": {
+    "bytes": 46462,
+    "bytes_abertos": 372967,
+    "modificado_em": "2026-06-08",
+    "registros": 3424,
+    "sha256": "0deb7ac62815c2e2d0c2a3f420d90d272a6243bb02aa920619ce21952106dffa"
+   },
+   "FOR202009": {
+    "bytes": 1305742,
+    "bytes_abertos": 11857707,
+    "modificado_em": "2026-06-08",
+    "registros": 116028,
+    "sha256": "936d0511ac0a672caa1d4c6a882cc64760220dc8b480c3d1fd69eea3c0c3266a"
+   },
+   "MOV202009": {
+    "bytes": 31561459,
+    "bytes_abertos": 258984827,
+    "modificado_em": "2026-06-08",
+    "registros": 2499928,
+    "sha256": "00d7ad16166decce93f79c57612d78546ea74d42c1f53754a3f07aba2a114e41"
+   },
+   "EXC202010": {
+    "bytes": 40317,
+    "bytes_abertos": 313874,
+    "modificado_em": "2026-06-08",
+    "registros": 2882,
+    "sha256": "807ea38f8423f4a1e2afc9e09f0ec9bb23d02070223089e25c4a4d9e44968eb8"
+   },
+   "FOR202010": {
+    "bytes": 1375661,
+    "bytes_abertos": 12629900,
+    "modificado_em": "2026-06-08",
+    "registros": 123246,
+    "sha256": "283f981c84d5792005609914db98875027f61e9492be6a781648ce50da6996b0"
+   },
+   "MOV202010": {
+    "bytes": 34833979,
+    "bytes_abertos": 285395636,
+    "modificado_em": "2026-06-08",
+    "registros": 2753866,
+    "sha256": "52f47a88e0179de853b227a43cb56686052158b38386dc9342a36e2aa32fb2b8"
+   },
+   "EXC202011": {
+    "bytes": 42344,
+    "bytes_abertos": 336447,
+    "modificado_em": "2026-06-08",
+    "registros": 3090,
+    "sha256": "f69d665779cdddce5f899fa3ff042548c457b5090ed8de7e90b98a5b544bc28d"
+   },
+   "FOR202011": {
+    "bytes": 1472181,
+    "bytes_abertos": 13541899,
+    "modificado_em": "2026-06-08",
+    "registros": 131832,
+    "sha256": "ce3131f4999d4142ccf8df174772d487c70d6790994ebceee468eb91fca742ce"
+   },
+   "MOV202011": {
+    "bytes": 33900067,
+    "bytes_abertos": 279514421,
+    "modificado_em": "2026-06-08",
+    "registros": 2696726,
+    "sha256": "6f56f1928f1011b3bfa5841b39d458ac1252e66bc004cb7056a85ef2b4f1a561"
+   },
+   "EXC202012": {
+    "bytes": 44591,
+    "bytes_abertos": 342781,
+    "modificado_em": "2026-06-08",
+    "registros": 3154,
+    "sha256": "7e178f2b6c8fec7c12a944fc0d347c0de14190037da5b95217b7a1ca55176203"
+   },
+   "FOR202012": {
+    "bytes": 1766419,
+    "bytes_abertos": 16125846,
+    "modificado_em": "2026-06-08",
+    "registros": 156722,
+    "sha256": "0fb268bec34f6a12c32b83fb60fc9794af69b42041ca42744f68d178ec1df71d"
+   },
+   "MOV202012": {
+    "bytes": 32633265,
+    "bytes_abertos": 268738033,
+    "modificado_em": "2026-06-08",
+    "registros": 2594612,
+    "sha256": "6c0bf7801dd678d5b0d3828224e25778698ddce2c1c9fee6bde876000a35dd84"
+   },
+   "EXC202101": {
+    "bytes": 58957,
+    "bytes_abertos": 491751,
+    "modificado_em": "2026-06-08",
+    "registros": 4553,
+    "sha256": "18b3fc8a4a29582f33d7da2049e89e4bd97e063961b96beb7a36d78257cf7563"
+   },
+   "FOR202101": {
+    "bytes": 2038877,
+    "bytes_abertos": 18794714,
+    "modificado_em": "2026-06-08",
+    "registros": 182458,
+    "sha256": "34d88e0a6d8419922ce9478557b40dc91b017e1ebe75cdf6b6364142a5e1a44d"
+   },
+   "MOV202101": {
+    "bytes": 36186193,
+    "bytes_abertos": 294803776,
+    "modificado_em": "2026-06-08",
+    "registros": 2843091,
+    "sha256": "32b71497fccd328e88983290d93bb7c82d8d979b5430f43b09ba3f8de29933e3"
+   },
+   "EXC202102": {
+    "bytes": 49538,
+    "bytes_abertos": 390025,
+    "modificado_em": "2026-06-08",
+    "registros": 3592,
+    "sha256": "3c3b070c668656848593aa63754ded45baff9309e2d32d465b182b007357aa66"
+   },
+   "FOR202102": {
+    "bytes": 2225259,
+    "bytes_abertos": 20172576,
+    "modificado_em": "2026-06-08",
+    "registros": 195641,
+    "sha256": "463ef5bf9f1c11d19e60c3b0d8c521704b71bbf8e9bda88f69639d66894c546b"
+   },
+   "MOV202102": {
+    "bytes": 38710316,
+    "bytes_abertos": 314449267,
+    "modificado_em": "2026-06-08",
+    "registros": 3032935,
+    "sha256": "662b6ede1c0890d35804e78e3151100ee80466e3ce1ed3cca8e11bea1535ead9"
+   },
+   "EXC202103": {
+    "bytes": 76550,
+    "bytes_abertos": 647784,
+    "modificado_em": "2026-06-08",
+    "registros": 5983,
+    "sha256": "344ccf2fb368b79068e14f0f39e65105a377b35041561520935ba6e86c6c11d3"
+   },
+   "FOR202103": {
+    "bytes": 2455750,
+    "bytes_abertos": 22559292,
+    "modificado_em": "2026-06-08",
+    "registros": 218746,
+    "sha256": "19996f8674fd8477477e23b62a1e484590ba3f49212d8d11958531374d176605"
+   },
+   "MOV202103": {
+    "bytes": 39256619,
+    "bytes_abertos": 319366542,
+    "modificado_em": "2026-06-08",
+    "registros": 3077440,
+    "sha256": "7ff2ec16af699ce4d67539cf5a8d5ca735951e8dfdeb443ab439142398a298f1"
+   },
+   "EXC202104": {
+    "bytes": 97937,
+    "bytes_abertos": 844145,
+    "modificado_em": "2026-06-08",
+    "registros": 7688,
+    "sha256": "d77c99468db452fceb0d0726362af45ba5ac9fa52236e257338fb4614f991b10"
+   },
+   "FOR202104": {
+    "bytes": 2712244,
+    "bytes_abertos": 24645267,
+    "modificado_em": "2026-06-08",
+    "registros": 238378,
+    "sha256": "75b7afbc473750a86fada3c1b8912ee1b1eee94e1d133ff30da48edfe1172afa"
+   },
+   "MOV202104": {
+    "bytes": 34216378,
+    "bytes_abertos": 278084855,
+    "modificado_em": "2026-06-08",
+    "registros": 2678700,
+    "sha256": "d40de72b22bc736726b20bf752dccd6db552810d901c26888814bf722a6cf43c"
+   },
+   "EXC202105": {
+    "bytes": 382728,
+    "bytes_abertos": 3361494,
+    "modificado_em": "2026-06-08",
+    "registros": 31276,
+    "sha256": "13f0bfc2f41c422309dca7b74f5baae7c6dfe9d28b90ad0665e3710fbfa61a37"
+   },
+   "FOR202105": {
+    "bytes": 6371014,
+    "bytes_abertos": 55910640,
+    "modificado_em": "2026-06-08",
+    "registros": 537224,
+    "sha256": "76197a782719980a1b90992c8ad6e8ebf472719ff2d669e8aa9f79ad52604ae5"
+   },
+   "MOV202105": {
+    "bytes": 36157691,
+    "bytes_abertos": 294843170,
+    "modificado_em": "2026-06-08",
+    "registros": 2837927,
+    "sha256": "7f679fb9bcae786b355b6adae79751fad0dba466e4cf949563a72739188e2dc2"
+   },
+   "EXC202106": {
+    "bytes": 294813,
+    "bytes_abertos": 2620696,
+    "modificado_em": "2026-06-08",
+    "registros": 24404,
+    "sha256": "be00e84e24de945818d1f265919e2b3380a78f03fe55794ef5cf0d4eaf184d15"
+   },
+   "FOR202106": {
+    "bytes": 3658901,
+    "bytes_abertos": 32831808,
+    "modificado_em": "2026-06-08",
+    "registros": 316226,
+    "sha256": "53d090c3b555ee94ea0cbf148d4945e6ab4fffdd44d105920dde77915e82df2c"
+   },
+   "MOV202106": {
+    "bytes": 37140243,
+    "bytes_abertos": 302364768,
+    "modificado_em": "2026-06-08",
+    "registros": 2909460,
+    "sha256": "0ad30d2b17fc05c039c2a047ea037b3952bebc14001aa23d8892be9a5693250e"
+   },
+   "EXC202107": {
+    "bytes": 126169,
+    "bytes_abertos": 1077279,
+    "modificado_em": "2026-06-08",
+    "registros": 10007,
+    "sha256": "94bf729ffe7d79fd5b2cb6c2d3b62b3375c0d9869d515b1d8c02d52c42c290da"
+   },
+   "FOR202107": {
+    "bytes": 1946824,
+    "bytes_abertos": 17823083,
+    "modificado_em": "2026-06-08",
+    "registros": 171865,
+    "sha256": "28f123ab53b769b0fe43bc719f8eadcf5053d82fc38986f342979a4a13c4eead"
+   },
+   "MOV202107": {
+    "bytes": 38493488,
+    "bytes_abertos": 313397008,
+    "modificado_em": "2026-06-08",
+    "registros": 3015377,
+    "sha256": "0f9b196b0ee86bb975c78a97a6211140c0b455f21d9f87757bbaeeec95974eeb"
+   },
+   "EXC202108": {
+    "bytes": 144842,
+    "bytes_abertos": 1254351,
+    "modificado_em": "2026-06-08",
+    "registros": 11625,
+    "sha256": "743c2f31ad63f0c3dc8b130ab395b374b24b624cdd88c9267a69a3a342962f14"
+   },
+   "FOR202108": {
+    "bytes": 2774727,
+    "bytes_abertos": 25308184,
+    "modificado_em": "2026-06-08",
+    "registros": 243829,
+    "sha256": "fd335e24d2418548ef34362622323899011d2dc4fa08d595e170d0b33d2df6aa"
+   },
+   "MOV202108": {
+    "bytes": 41689836,
+    "bytes_abertos": 339413038,
+    "modificado_em": "2026-06-08",
+    "registros": 3265478,
+    "sha256": "a4a6d5e9da1187a5235b8b3488e007afdd2fef1e79b583ae0b5bd4b4f02a6512"
+   },
+   "EXC202109": {
+    "bytes": 101268,
+    "bytes_abertos": 877527,
+    "modificado_em": "2026-06-08",
+    "registros": 8087,
+    "sha256": "84bfd94f1c4794697f590796d9b396791ba3813b9734ab6a3366df82c75016d5"
+   },
+   "FOR202109": {
+    "bytes": 1797951,
+    "bytes_abertos": 16378656,
+    "modificado_em": "2026-06-08",
+    "registros": 157879,
+    "sha256": "55ee109894ebbece008afef2bb38d276387fe62888a04141089e404d82f4bea9"
+   },
+   "MOV202109": {
+    "bytes": 41632850,
+    "bytes_abertos": 339275991,
+    "modificado_em": "2026-06-08",
+    "registros": 3262941,
+    "sha256": "4e791c2bfc75d9a1aa7d675bd3b2b377541731c161e3a07858e560e7dd409ceb"
+   },
+   "EXC202110": {
+    "bytes": 290899,
+    "bytes_abertos": 2643947,
+    "modificado_em": "2026-06-08",
+    "registros": 23806,
+    "sha256": "c27dec80b01f2d24642f3004ded221da21fad41b7b57538654d8b859d949ef60"
+   },
+   "FOR202110": {
+    "bytes": 3485821,
+    "bytes_abertos": 32026881,
+    "modificado_em": "2026-06-08",
+    "registros": 308298,
+    "sha256": "13a305b7f226efedd3dd326178af31795d440a6dde75a7d8744ebd2b6dfed69d"
+   },
+   "MOV202110": {
+    "bytes": 41620849,
+    "bytes_abertos": 340046891,
+    "modificado_em": "2026-06-08",
+    "registros": 3268395,
+    "sha256": "1ed18d92fd5e24d4fbb001553a71524e0e8e7b568d85f60e85ddd0d611d61bf0"
+   },
+   "EXC202111": {
+    "bytes": 166944,
+    "bytes_abertos": 1496355,
+    "modificado_em": "2026-06-08",
+    "registros": 13631,
+    "sha256": "207abb539285e43e1a0be4cf9ea19eb67cc95528e883506220fa9a4b370e7627"
+   },
+   "FOR202111": {
+    "bytes": 3566464,
+    "bytes_abertos": 32943307,
+    "modificado_em": "2026-06-08",
+    "registros": 316853,
+    "sha256": "0ec9c9749559cd372af3c80382644e8d4ab9636c9de3cb37db2a9dc05080d8a1"
+   },
+   "MOV202111": {
+    "bytes": 40730397,
+    "bytes_abertos": 335173911,
+    "modificado_em": "2026-06-08",
+    "registros": 3221420,
+    "sha256": "f483d2067a02f59e937d320123e65266f376e33863bc9e476dd04391bc05ae21"
+   },
+   "EXC202112": {
+    "bytes": 124948,
+    "bytes_abertos": 1110826,
+    "modificado_em": "2026-06-08",
+    "registros": 10175,
+    "sha256": "dbd254b892f7f4bfd927268deb1d3aab203252fc8205e174430e6c3b35fdafed"
+   },
+   "FOR202112": {
+    "bytes": 2925872,
+    "bytes_abertos": 27181585,
+    "modificado_em": "2026-06-08",
+    "registros": 261276,
+    "sha256": "0289a3c3c84838ce2381c9a10d03b522b81abfdf5aea206f37c89cf3b55e3f69"
+   },
+   "MOV202112": {
+    "bytes": 39725730,
+    "bytes_abertos": 327086757,
+    "modificado_em": "2026-06-08",
+    "registros": 3141631,
+    "sha256": "4ab8b994466e87ec6cc4723f4dd4e5127081c25c18b6a9871370861d42ed6776"
+   },
+   "EXC202201": {
+    "bytes": 109749,
+    "bytes_abertos": 928370,
+    "modificado_em": "2026-06-08",
+    "registros": 8509,
+    "sha256": "aeb9679bd1c4896d772175f37c8c06ae94fbc167430c9f870d9711a28cc76e98"
+   },
+   "FOR202201": {
+    "bytes": 2015280,
+    "bytes_abertos": 18997695,
+    "modificado_em": "2026-06-08",
+    "registros": 182821,
+    "sha256": "cf1dd0d1f9b02e80e7ca6382f77c931b79f4ced9b3d68995e5991ee2d72a64e8"
+   },
+   "MOV202201": {
+    "bytes": 43217451,
+    "bytes_abertos": 353987488,
+    "modificado_em": "2026-06-08",
+    "registros": 3400114,
+    "sha256": "975193a381f2a35bf0ffe51988dc612cefedbfd67c7fa5505a5bc0a8152edf0a"
+   },
+   "EXC202202": {
+    "bytes": 115755,
+    "bytes_abertos": 1082048,
+    "modificado_em": "2026-06-08",
+    "registros": 9886,
+    "sha256": "c4a9995e0e42ea6f0f6587f6edfa6e15a25ba9fa172e11ca0f26b492d63e7d86"
+   },
+   "FOR202202": {
+    "bytes": 1777602,
+    "bytes_abertos": 16865296,
+    "modificado_em": "2026-06-08",
+    "registros": 162107,
+    "sha256": "535f8475fe2b1b2ca3bb8f393dc400d4c65a0a01850035dde275086b5e0e8b28"
+   },
+   "MOV202202": {
+    "bytes": 47209395,
+    "bytes_abertos": 384688754,
+    "modificado_em": "2026-06-08",
+    "registros": 3697779,
+    "sha256": "9d453b60fa46d968331b743f1dd5e1c00088da676a28bcde777bb8c7c9bd390c"
+   },
+   "EXC202203": {
+    "bytes": 110010,
+    "bytes_abertos": 901696,
+    "modificado_em": "2026-06-08",
+    "registros": 8138,
+    "sha256": "3707020dcc5f410df1aa728d09fc30e23edc0a8d0bb5a49741dc622afaf3da3b"
+   },
+   "FOR202203": {
+    "bytes": 1890410,
+    "bytes_abertos": 18353463,
+    "modificado_em": "2026-06-08",
+    "registros": 176605,
+    "sha256": "1d68a386bc2c45e5138b44fd13f783e80898796522b379eceb64c69e0cb6b310"
+   },
+   "MOV202203": {
+    "bytes": 48101588,
+    "bytes_abertos": 392702963,
+    "modificado_em": "2026-06-08",
+    "registros": 3769953,
+    "sha256": "81f9a32933e12cf8a040b3ff886ab7ff8d9164f18613408561e5c80e56ddff97"
+   },
+   "EXC202204": {
+    "bytes": 93514,
+    "bytes_abertos": 792048,
+    "modificado_em": "2026-06-08",
+    "registros": 6998,
+    "sha256": "c4c307026e477529eb573c57e60d8eb26fdc2724f34b10881ef9f344f121a9ca"
+   },
+   "FOR202204": {
+    "bytes": 1897736,
+    "bytes_abertos": 17286513,
+    "modificado_em": "2026-06-08",
+    "registros": 166718,
+    "sha256": "6546dda38d1f3f3df6eab26937be0e6e99375649b5bd1c6652b1bd0306adaf4f"
+   },
+   "MOV202204": {
+    "bytes": 44867258,
+    "bytes_abertos": 365727005,
+    "modificado_em": "2026-06-08",
+    "registros": 3512148,
+    "sha256": "593dc51e2b23048a3b5e98da21073ef465a343bbb0f4815a03f3ba535e2ec33b"
+   },
+   "EXC202205": {
+    "bytes": 87117,
+    "bytes_abertos": 741561,
+    "modificado_em": "2026-06-08",
+    "registros": 6550,
+    "sha256": "fd5b9fbdc0f9634a899cbe61525472a6db168b0524994cc28f7a50a3c6935fb1"
+   },
+   "FOR202205": {
+    "bytes": 513923,
+    "bytes_abertos": 4834497,
+    "modificado_em": "2026-06-08",
+    "registros": 46872,
+    "sha256": "b006f548a343de8d22de010ea94ee846ab778fca2f299c6042c83716bea055db"
+   },
+   "MOV202205": {
+    "bytes": 46524124,
+    "bytes_abertos": 379562364,
+    "modificado_em": "2026-06-08",
+    "registros": 3644902,
+    "sha256": "9748036fe87f1e70025406b5f218ca796776c5a624aae8a540b0649fab72000d"
+   },
+   "EXC202206": {
+    "bytes": 83126,
+    "bytes_abertos": 710571,
+    "modificado_em": "2026-06-08",
+    "registros": 6300,
+    "sha256": "26d78079841982f78bcbee4adf6adcccc86198611167f195303a7c977addb33d"
+   },
+   "FOR202206": {
+    "bytes": 1167215,
+    "bytes_abertos": 11006502,
+    "modificado_em": "2026-06-08",
+    "registros": 106087,
+    "sha256": "db8cdec05ca7dd61cdccb6382e0e44c8e5425212595d228053c3eb37a13217e2"
+   },
+   "MOV202206": {
+    "bytes": 44999866,
+    "bytes_abertos": 366578252,
+    "modificado_em": "2026-06-08",
+    "registros": 3519808,
+    "sha256": "b900ce6222ac76866f1383882123fc5b439ee5010ff410376cebf61fdfd37b53"
+   },
+   "EXC202207": {
+    "bytes": 83399,
+    "bytes_abertos": 697570,
+    "modificado_em": "2026-06-09",
+    "registros": 6164,
+    "sha256": "f8ec9a108c3544b7c72828dfcf78dddb0c1952acf38b566795185088b7fe25e5"
+   },
+   "FOR202207": {
+    "bytes": 878601,
+    "bytes_abertos": 8212133,
+    "modificado_em": "2026-06-09",
+    "registros": 79615,
+    "sha256": "f03a4d1e309b11dd56a809379d571ddecd057c776d2269684bc68c4263a5ecd0"
+   },
+   "MOV202207": {
+    "bytes": 45429180,
+    "bytes_abertos": 370223246,
+    "modificado_em": "2026-06-09",
+    "registros": 3554172,
+    "sha256": "ee13b21131c763ffae118c8f6031e178da98f973e7224775ea1f2f93efef6d7e"
+   },
+   "EXC202208": {
+    "bytes": 74406,
+    "bytes_abertos": 615971,
+    "modificado_em": "2026-06-11",
+    "registros": 5453,
+    "sha256": "0968ac7bf36075b34ef510805140efd50dcc605011b0fa99fa1bb1298eb5dcf4"
+   },
+   "FOR202208": {
+    "bytes": 1082886,
+    "bytes_abertos": 10188031,
+    "modificado_em": "2026-06-11",
+    "registros": 99905,
+    "sha256": "ec9e0c7693f2f776930fd1575c73b4204ba442b579cd4c6309675d632b64e32d"
+   },
+   "MOV202208": {
+    "bytes": 48975744,
+    "bytes_abertos": 398326418,
+    "modificado_em": "2026-06-11",
+    "registros": 3824961,
+    "sha256": "c98e25cae78132c147ea4a030689579f493f503d001cd016f6db299131847b4b"
+   },
+   "EXC202209": {
+    "bytes": 79439,
+    "bytes_abertos": 702871,
+    "modificado_em": "2026-06-11",
+    "registros": 6261,
+    "sha256": "58a1ee9891cefb2ffb2e11a12383f090daeade4da91c4400ba438d0142d03dcf"
+   },
+   "FOR202209": {
+    "bytes": 694910,
+    "bytes_abertos": 6438738,
+    "modificado_em": "2026-06-11",
+    "registros": 63121,
+    "sha256": "707e0e8d9534a439726214f4da183cc6586afde9c6a393ad02b3995914fdc119"
+   },
+   "MOV202209": {
+    "bytes": 45611759,
+    "bytes_abertos": 372382589,
+    "modificado_em": "2026-06-11",
+    "registros": 3575059,
+    "sha256": "7278903357397c7ba5eda2872460c7298468b16cdb2fc168ef7fc2ae4247bd91"
+   },
+   "EXC202210": {
+    "bytes": 81823,
+    "bytes_abertos": 696612,
+    "modificado_em": "2026-06-11",
+    "registros": 6236,
+    "sha256": "2e52eb7eb867cbaedebba3618bd1a2b861d6e78b5a09b81ced822c4fb14c144c"
+   },
+   "FOR202210": {
+    "bytes": 883978,
+    "bytes_abertos": 8438097,
+    "modificado_em": "2026-06-11",
+    "registros": 82276,
+    "sha256": "7040b530712e486863682cf227d7c79ab03e0cfe01079c3e78faf37264126af7"
+   },
+   "MOV202210": {
+    "bytes": 43580858,
+    "bytes_abertos": 356215153,
+    "modificado_em": "2026-06-11",
+    "registros": 3419470,
+    "sha256": "1f0016ce351b308a4ea684e973174574904f4144273aadca0d4d6cd48ae1a033"
+   },
+   "EXC202211": {
+    "bytes": 84279,
+    "bytes_abertos": 713149,
+    "modificado_em": "2026-06-11",
+    "registros": 6376,
+    "sha256": "fbe3d92f154efa99f2faedc2290a48071106f2c3243ec6c93934664a12d31fd5"
+   },
+   "FOR202211": {
+    "bytes": 840717,
+    "bytes_abertos": 7591580,
+    "modificado_em": "2026-06-11",
+    "registros": 73325,
+    "sha256": "4c8befdc176435091fbe4ba62843e204855447171b20fda283a34b57ad2d63ba"
+   },
+   "MOV202211": {
+    "bytes": 42601431,
+    "bytes_abertos": 350093488,
+    "modificado_em": "2026-06-11",
+    "registros": 3360293,
+    "sha256": "28ee410c51216e5ca3b63815051ad054bbc39c9f5589171bc1b2b2053006bab9"
+   },
+   "EXC202212": {
+    "bytes": 90099,
+    "bytes_abertos": 960881,
+    "modificado_em": "2026-06-11",
+    "registros": 8584,
+    "sha256": "5f66a92708a2af002a64ac76dc88d2f52d5055a38d95e28e9183e081714ad256"
+   },
+   "FOR202212": {
+    "bytes": 849822,
+    "bytes_abertos": 7750037,
+    "modificado_em": "2026-06-11",
+    "registros": 74645,
+    "sha256": "a0186a08de9a81c15cbc981c62571ad73b98819105b93814c941370fe06a5486"
+   },
+   "MOV202212": {
+    "bytes": 40425035,
+    "bytes_abertos": 333106129,
+    "modificado_em": "2026-06-11",
+    "registros": 3196857,
+    "sha256": "21700270a01b682a1877c822bbb88d5eed6ed71522c4dbafdb08620815fcd036"
+   },
+   "EXC202301": {
+    "bytes": 102254,
+    "bytes_abertos": 890696,
+    "modificado_em": "2026-06-11",
+    "registros": 7900,
+    "sha256": "4933a13fcd925251f2989db6addf8e669087b1a38dd83d13590dd1d9e1bf662a"
+   },
+   "FOR202301": {
+    "bytes": 1016110,
+    "bytes_abertos": 9413480,
+    "modificado_em": "2026-06-11",
+    "registros": 91098,
+    "sha256": "635930e2b9b12b3bac174137fd02ee407f63860161abd2b5929c048bf65c680f"
+   },
+   "MOV202301": {
+    "bytes": 46719858,
+    "bytes_abertos": 381819080,
+    "modificado_em": "2026-06-11",
+    "registros": 3665155,
+    "sha256": "6844b41f985e80252338c0586d769350ec4bbbcee33616fd1168a09c051edb91"
+   },
+   "EXC202302": {
+    "bytes": 82080,
+    "bytes_abertos": 686878,
+    "modificado_em": "2026-06-11",
+    "registros": 6074,
+    "sha256": "fbc21b3844405a0255f0c31ca5dd7da5ae7f0a1d15b37504c565e96c7a599fee"
+   },
+   "FOR202302": {
+    "bytes": 900906,
+    "bytes_abertos": 8130050,
+    "modificado_em": "2026-06-11",
+    "registros": 78447,
+    "sha256": "d1ad9814e27aaf99101e8afeda883c47a21cba1c8debc80dee6fa9357b5616cc"
+   },
+   "MOV202302": {
+    "bytes": 46755851,
+    "bytes_abertos": 380846147,
+    "modificado_em": "2026-06-11",
+    "registros": 3657903,
+    "sha256": "9cc51ccffff8cf06ed58766a0c743f57e24461d92f38c3d9faca3c0ff69c07ac"
+   },
+   "EXC202303": {
+    "bytes": 107254,
+    "bytes_abertos": 935913,
+    "modificado_em": "2026-06-11",
+    "registros": 8257,
+    "sha256": "d2d02a69341d11b053fef56d948f6514daf4f1950e579be2cdabe75e3d986536"
+   },
+   "FOR202303": {
+    "bytes": 787292,
+    "bytes_abertos": 6973948,
+    "modificado_em": "2026-06-11",
+    "registros": 67160,
+    "sha256": "20112f3f1c910dcf57668ba2809425cbc2b394640cdc04ae812ea79e75a357ee"
+   },
+   "MOV202303": {
+    "bytes": 52898207,
+    "bytes_abertos": 431419069,
+    "modificado_em": "2026-06-11",
+    "registros": 4141665,
+    "sha256": "075b51cae1b676e9e2ed25abf48f83d900daa7b3df56495656a935e5fb5fb500"
+   },
+   "EXC202304": {
+    "bytes": 90599,
+    "bytes_abertos": 772138,
+    "modificado_em": "2026-06-11",
+    "registros": 6812,
+    "sha256": "dcc0344e139da2acd969786a2c2f6f9e03cf9e40c5fc811f169325925effb9e4"
+   },
+   "FOR202304": {
+    "bytes": 895379,
+    "bytes_abertos": 8246044,
+    "modificado_em": "2026-06-11",
+    "registros": 79533,
+    "sha256": "2825206f1ada519e547a7c247097e915e5f5b8d510db415ac5d35c931eee5e79"
+   },
+   "MOV202304": {
+    "bytes": 45282290,
+    "bytes_abertos": 369917261,
+    "modificado_em": "2026-06-11",
+    "registros": 3550553,
+    "sha256": "9d1328dd90301577d2af48d7bfebdc7a43738cce9419d6ad71595ec8200780cc"
+   },
+   "EXC202305": {
+    "bytes": 109689,
+    "bytes_abertos": 981872,
+    "modificado_em": "2026-06-11",
+    "registros": 8721,
+    "sha256": "7835bf4765aea0ba05bd014a8da9bfb0757d75e97bbf95ef197b6e7185f1cf4d"
+   },
+   "FOR202305": {
+    "bytes": 960433,
+    "bytes_abertos": 8709296,
+    "modificado_em": "2026-06-11",
+    "registros": 83856,
+    "sha256": "b45f5dcf59df5afda58c87dd365fe36b2b2db732b43911a9e14a49bf7d9d1383"
+   },
+   "MOV202305": {
+    "bytes": 49004467,
+    "bytes_abertos": 400546124,
+    "modificado_em": "2026-06-11",
+    "registros": 3845134,
+    "sha256": "29014bf30485be64e2c5a0def9e77aa2f3b0b8628b20f0869351ebcbb584f823"
+   },
+   "EXC202306": {
+    "bytes": 109477,
+    "bytes_abertos": 983560,
+    "modificado_em": "2026-06-12",
+    "registros": 8754,
+    "sha256": "30a7fcae9ad5cc4f0313da5096c669e9acad2939c6af2e52a0469d53bde568eb"
+   },
+   "FOR202306": {
+    "bytes": 783722,
+    "bytes_abertos": 7251257,
+    "modificado_em": "2026-06-12",
+    "registros": 69802,
+    "sha256": "7494c2a572d4513a77d07c2969c7790094485af7f7c47bf412f4730afa91a6ca"
+   },
+   "MOV202306": {
+    "bytes": 46886297,
+    "bytes_abertos": 382462135,
+    "modificado_em": "2026-06-12",
+    "registros": 3671062,
+    "sha256": "8d4a0f0224f89edf51f0407e7cd3917533ab026a8d68bbe046f34dbbafa77039"
+   },
+   "EXC202307": {
+    "bytes": 101733,
+    "bytes_abertos": 861086,
+    "modificado_em": "2026-06-12",
+    "registros": 7652,
+    "sha256": "b8d8f632713d0ee2bf2c2df8e25004ed14175f74f1d09bd9edc238376e3904c1"
+   },
+   "FOR202307": {
+    "bytes": 764043,
+    "bytes_abertos": 6734202,
+    "modificado_em": "2026-06-12",
+    "registros": 64957,
+    "sha256": "3684d62265ddb44e1b23f8978fd473b31be5cbf74c7fc09d7ecd212f3994b3be"
+   },
+   "MOV202307": {
+    "bytes": 46260497,
+    "bytes_abertos": 377554537,
+    "modificado_em": "2026-06-12",
+    "registros": 3623694,
+    "sha256": "700de18d369360bea97088bb6b7a8902a7618086296a8385ba666c491fbf170e"
+   },
+   "EXC202308": {
+    "bytes": 98717,
+    "bytes_abertos": 751927,
+    "modificado_em": "2026-06-12",
+    "registros": 6991,
+    "sha256": "9154d9b2dc42675a7d98a5c91094c935afd32647bd053352d034db01e1da2873"
+   },
+   "FOR202308": {
+    "bytes": 621330,
+    "bytes_abertos": 5160617,
+    "modificado_em": "2026-06-12",
+    "registros": 52576,
+    "sha256": "6c9be0e2e04f582a11f72992c1c7b7f0a8ca5d465438fac474f64ad867a42119"
+   },
+   "MOV202308": {
+    "bytes": 50031370,
+    "bytes_abertos": 393749149,
+    "modificado_em": "2026-06-12",
+    "registros": 3977578,
+    "sha256": "e742b845d268bdde65b1787c7b7bb708a8b90e6a2f4387b6a4c26d2188bcd99b"
+   },
+   "EXC202309": {
+    "bytes": 95591,
+    "bytes_abertos": 753668,
+    "modificado_em": "2026-06-12",
+    "registros": 7012,
+    "sha256": "250ef34d942ced34ba2277308dcacd43972f932320d3ccd573999cd302e300c3"
+   },
+   "FOR202309": {
+    "bytes": 509217,
+    "bytes_abertos": 4261778,
+    "modificado_em": "2026-06-12",
+    "registros": 43339,
+    "sha256": "648af6150f7d6112814509699fea2e81ad42e90a061f97c656b97a86e4163f0d"
+   },
+   "MOV202309": {
+    "bytes": 45365331,
+    "bytes_abertos": 358439868,
+    "modificado_em": "2026-06-12",
+    "registros": 3622350,
+    "sha256": "601c1c9c6021ffd10dcb8fc6c073f4ca2e529b8083816d3d69565f13975c9a81"
+   },
+   "EXC202310": {
+    "bytes": 111626,
+    "bytes_abertos": 1021438,
+    "modificado_em": "2026-06-12",
+    "registros": 9043,
+    "sha256": "b70af98b15addd276bac4c2574b7fb151e678dfd4f254311efbbb16353387c6a"
+   },
+   "FOR202310": {
+    "bytes": 824791,
+    "bytes_abertos": 7284122,
+    "modificado_em": "2026-06-12",
+    "registros": 69987,
+    "sha256": "b35bfffcbcef3b3f0bf545b1911ddd8c3f68856c74577f50bfe04f0e5c67ed92"
+   },
+   "MOV202310": {
+    "bytes": 46890697,
+    "bytes_abertos": 384814733,
+    "modificado_em": "2026-06-12",
+    "registros": 3692196,
+    "sha256": "e17a209f53afd2f06ba33982457816aa8bc6aee95343519181e1cb487950bafd"
+   },
+   "EXC202311": {
+    "bytes": 100584,
+    "bytes_abertos": 877082,
+    "modificado_em": "2026-06-12",
+    "registros": 7750,
+    "sha256": "256c95416987488280338ae5f1ff5078ca62843f4909f8ce52efe424687139fe"
+   },
+   "FOR202311": {
+    "bytes": 722655,
+    "bytes_abertos": 6383213,
+    "modificado_em": "2026-06-12",
+    "registros": 61277,
+    "sha256": "4354df0c3780b063c4e43815335041cab9a88a9d6d6d337607b24231ebcfc999"
+   },
+   "MOV202311": {
+    "bytes": 45657398,
+    "bytes_abertos": 375619806,
+    "modificado_em": "2026-06-12",
+    "registros": 3603407,
+    "sha256": "153dc15e46e0492b8181f4e94140fd17ece75682d7ee2d0dcb968c3e6ad3b34a"
+   },
+   "EXC202312": {
+    "bytes": 96710,
+    "bytes_abertos": 1065146,
+    "modificado_em": "2026-06-12",
+    "registros": 9422,
+    "sha256": "ebdc98122ccc8eace9d455e7468008ddba4de68f92368be9c7dff971272d9f76"
+   },
+   "FOR202312": {
+    "bytes": 588448,
+    "bytes_abertos": 5128860,
+    "modificado_em": "2026-06-12",
+    "registros": 49205,
+    "sha256": "aa89c9897ae8ebde608e79166f181383792b25fabef831af5c82cb0e9752251e"
+   },
+   "MOV202312": {
+    "bytes": 43449338,
+    "bytes_abertos": 358247428,
+    "modificado_em": "2026-06-12",
+    "registros": 3435285,
+    "sha256": "cf6e351662c9cca5403d80a35871cc694bfe7c444935ecbf441e11493938c2a9"
+   },
+   "EXC202401": {
+    "bytes": 93559,
+    "bytes_abertos": 775187,
+    "modificado_em": "2026-06-12",
+    "registros": 6840,
+    "sha256": "15995cc07195168cea0237f68ca1ed841b62bce949541f5530a64568ce2caf62"
+   },
+   "FOR202401": {
+    "bytes": 574052,
+    "bytes_abertos": 5151873,
+    "modificado_em": "2026-06-12",
+    "registros": 49453,
+    "sha256": "028fa5a224ad3483cab5cb0d749d614262ef0037ab37584b3e6f8b85bad788a6"
+   },
+   "MOV202401": {
+    "bytes": 50252445,
+    "bytes_abertos": 412257162,
+    "modificado_em": "2026-06-12",
+    "registros": 3955239,
+    "sha256": "563d2342a56b682fa81734bb950cd6d0202e2204866ef13d1e2dc1a00c10015a"
+   },
+   "EXC202402": {
+    "bytes": 102846,
+    "bytes_abertos": 825733,
+    "modificado_em": "2026-06-12",
+    "registros": 7295,
+    "sha256": "948f315a0abdeffbbb9a44e0cb64e4f270ff131c1a334881e188bf2034f5931d"
+   },
+   "FOR202402": {
+    "bytes": 1037816,
+    "bytes_abertos": 9334693,
+    "modificado_em": "2026-06-12",
+    "registros": 89430,
+    "sha256": "48971c34e8bcccda53cf0f2601b7d2cf98c915a36c8d073dc2e3e57fe750f9f4"
+   },
+   "MOV202402": {
+    "bytes": 53343727,
+    "bytes_abertos": 436763581,
+    "modificado_em": "2026-06-12",
+    "registros": 4192029,
+    "sha256": "6e2d5e5fd8b7197f164db2c6d5cf7cede1ba96cf91721877e3164e2346197b28"
+   },
+   "EXC202403": {
+    "bytes": 116349,
+    "bytes_abertos": 1037360,
+    "modificado_em": "2026-06-16",
+    "registros": 9208,
+    "sha256": "cf494b1220ee77405d21e90cd6b8fd3d396fcf107859227f0163284911690f3a"
+   },
+   "FOR202403": {
+    "bytes": 665608,
+    "bytes_abertos": 6163043,
+    "modificado_em": "2026-06-16",
+    "registros": 59210,
+    "sha256": "66d0dd1aa6a2fa60b99e00478d921b7d628eb786f7f716548603edc0b905d731"
+   },
+   "MOV202403": {
+    "bytes": 54276556,
+    "bytes_abertos": 446150832,
+    "modificado_em": "2026-06-16",
+    "registros": 4280525,
+    "sha256": "06cf4110777b2105a442d1db0874e73928835c7ff3cd04407dfb482e0da6f1e3"
+   },
+   "EXC202404": {
+    "bytes": 120261,
+    "bytes_abertos": 1064189,
+    "modificado_em": "2026-06-16",
+    "registros": 9410,
+    "sha256": "e45d50d6cc730cf75f106d648cd84337fb08d0d756fa88cd7bec15664dfa96d1"
+   },
+   "FOR202404": {
+    "bytes": 700503,
+    "bytes_abertos": 6224991,
+    "modificado_em": "2026-06-16",
+    "registros": 59833,
+    "sha256": "85f0da55cce13b153eba64504a074e41fb7781903709f95e965dc264ff23955a"
+   },
+   "MOV202404": {
+    "bytes": 54334120,
+    "bytes_abertos": 446240943,
+    "modificado_em": "2026-06-16",
+    "registros": 4280845,
+    "sha256": "704472a19fc24efe1c68a48b593e6d3d3c21f209bf0fb7ad12052e1b360f1fae"
+   },
+   "EXC202405": {
+    "bytes": 122725,
+    "bytes_abertos": 1109503,
+    "modificado_em": "2026-06-16",
+    "registros": 9848,
+    "sha256": "0478393987b83ab7490528c64e25a9c5a1944fa78f9714139a2166be28c005d0"
+   },
+   "FOR202405": {
+    "bytes": 618522,
+    "bytes_abertos": 5382202,
+    "modificado_em": "2026-06-16",
+    "registros": 51719,
+    "sha256": "12d52d49eebce8fca5f7b8e97045f4400d1b2d37d6b4e5e130d8e717462c581e"
+   },
+   "MOV202405": {
+    "bytes": 52013075,
+    "bytes_abertos": 427482856,
+    "modificado_em": "2026-06-16",
+    "registros": 4100841,
+    "sha256": "9861a4f97f7378c9b83ddbe179d7a01bb988f044a0edbb81153e943c00d9aeae"
+   },
+   "EXC202406": {
+    "bytes": 112635,
+    "bytes_abertos": 952001,
+    "modificado_em": "2026-06-16",
+    "registros": 8430,
+    "sha256": "df42a187682fac89db0c993a989784249c44889a1b9f2aa6f40f3e059476dfe0"
+   },
+   "FOR202406": {
+    "bytes": 657045,
+    "bytes_abertos": 5763772,
+    "modificado_em": "2026-06-16",
+    "registros": 55414,
+    "sha256": "aa66411b5ebedaf73b970f4202bc215b7aa1339e4d04ed718f27826e40e132ea"
+   },
+   "MOV202406": {
+    "bytes": 50057151,
+    "bytes_abertos": 410886435,
+    "modificado_em": "2026-06-16",
+    "registros": 3941593,
+    "sha256": "68a91aa91992e3a7a91f3a1a62fce719b8d40513c01f60bcfa66654c7861c024"
+   },
+   "EXC202407": {
+    "bytes": 109634,
+    "bytes_abertos": 901094,
+    "modificado_em": "2026-06-16",
+    "registros": 7945,
+    "sha256": "cc965b793d93d04a53bd7a561a28bd2d91213f69c0b31e655dd04c0f1290f50f"
+   },
+   "FOR202407": {
+    "bytes": 588539,
+    "bytes_abertos": 5062828,
+    "modificado_em": "2026-06-16",
+    "registros": 48670,
+    "sha256": "0f2362fc0bb0711a32ead9b3f7103c472200f3420ab31f50c13631c5521cebf6"
+   },
+   "MOV202407": {
+    "bytes": 53309299,
+    "bytes_abertos": 436517266,
+    "modificado_em": "2026-06-16",
+    "registros": 4187245,
+    "sha256": "02e28930b5ace8f202c623fc5665c3232c8ac478b7f7ef8f65032cbd80c21514"
+   },
+   "EXC202408": {
+    "bytes": 99861,
+    "bytes_abertos": 837266,
+    "modificado_em": "2026-06-16",
+    "registros": 7389,
+    "sha256": "8ad3242b4790bd8419fbc2d5076d6dec701bcd25aecb49145551f760a652d795"
+   },
+   "FOR202408": {
+    "bytes": 523329,
+    "bytes_abertos": 4508621,
+    "modificado_em": "2026-06-16",
+    "registros": 43286,
+    "sha256": "df69ae68b91e26240bd37f31d9fb3f1eddd3585ad898681be48d51ff0047baa7"
+   },
+   "MOV202408": {
+    "bytes": 53870229,
+    "bytes_abertos": 440986140,
+    "modificado_em": "2026-06-16",
+    "registros": 4230307,
+    "sha256": "a1ec638266f4cf9225fbb6b7f8872717ca34d0661fe74647e4f5ba7eae78c8b9"
+   },
+   "EXC202409": {
+    "bytes": 104037,
+    "bytes_abertos": 845171,
+    "modificado_em": "2026-06-16",
+    "registros": 7458,
+    "sha256": "e25e469e299246d123be6f6e407030da8170b60d68ae958aa409298f3175d82c"
+   },
+   "FOR202409": {
+    "bytes": 586593,
+    "bytes_abertos": 5105964,
+    "modificado_em": "2026-06-16",
+    "registros": 49036,
+    "sha256": "03bd7378f46f3312e5d8cd2adc4d94b2ec8d2ce39536be46bf14d061db0cc8da"
+   },
+   "MOV202409": {
+    "bytes": 51790288,
+    "bytes_abertos": 425383052,
+    "modificado_em": "2026-06-16",
+    "registros": 4080040,
+    "sha256": "f7620a6b194ea4fd7788423b8b529739632ceaee344b967784a22e5e917125c1"
+   },
+   "EXC202410": {
+    "bytes": 105951,
+    "bytes_abertos": 880873,
+    "modificado_em": "2026-06-16",
+    "registros": 7775,
+    "sha256": "837c4be96745c226629d3286806637e020aacdff3a87e251237d9c00c954fc58"
+   },
+   "FOR202410": {
+    "bytes": 554962,
+    "bytes_abertos": 4760794,
+    "modificado_em": "2026-06-16",
+    "registros": 45742,
+    "sha256": "39dbd081e2f20872395c88b132ef40552ef5b169acddb060ab0dbe3dc4b729d9"
+   },
+   "MOV202410": {
+    "bytes": 54686311,
+    "bytes_abertos": 449774880,
+    "modificado_em": "2026-06-16",
+    "registros": 4313210,
+    "sha256": "4eed8cb25f1993a44abfeab17bb02715f50c6def9ceaf8197e70ec7b2105e312"
+   },
+   "EXC202411": {
+    "bytes": 88855,
+    "bytes_abertos": 711647,
+    "modificado_em": "2026-06-16",
+    "registros": 6276,
+    "sha256": "d66818368fc3595771d829ad7122111e9df34f63dbdd29f2eae9fa741f47ad0c"
+   },
+   "FOR202411": {
+    "bytes": 455124,
+    "bytes_abertos": 3967234,
+    "modificado_em": "2026-06-16",
+    "registros": 38122,
+    "sha256": "9b48e245bf3d5b477f5fe40d7c995620c7a8b393356266834f96ad291e2479eb"
+   },
+   "MOV202411": {
+    "bytes": 48630492,
+    "bytes_abertos": 401492799,
+    "modificado_em": "2026-06-16",
+    "registros": 3850117,
+    "sha256": "b27ab71f24f67ed59461b77a26ea52ba153ff5960260c480ffc40f5de332b213"
+   },
+   "EXC202412": {
+    "bytes": 71107,
+    "bytes_abertos": 579395,
+    "modificado_em": "2026-06-16",
+    "registros": 5122,
+    "sha256": "0366a08bdd2b99753ab19c8c07b914ac95702f5b7777bf0bde7d0effc2b35ba5"
+   },
+   "FOR202412": {
+    "bytes": 533176,
+    "bytes_abertos": 4599388,
+    "modificado_em": "2026-06-16",
+    "registros": 44193,
+    "sha256": "a82995ec6b4f738b08f7ac79e3abfbcf96a6fecc22fa239e647d66e35ac77fd0"
+   },
+   "MOV202412": {
+    "bytes": 45136741,
+    "bytes_abertos": 374002142,
+    "modificado_em": "2026-06-16",
+    "registros": 3584049,
+    "sha256": "e09378800b1d2719cea67649c5b0a4927263bb740a07c9be233032f243ce2361"
+   },
+   "EXC202501": {
+    "bytes": 104511,
+    "bytes_abertos": 889306,
+    "modificado_em": "2026-06-16",
+    "registros": 7855,
+    "sha256": "95f553bc89553d1c93fae5611a7e7ff739352b2f3a8b78bd571adebe7e0d0ab7"
+   },
+   "FOR202501": {
+    "bytes": 544766,
+    "bytes_abertos": 4838411,
+    "modificado_em": "2026-06-16",
+    "registros": 46482,
+    "sha256": "a0571a4aa51c75f0f2f16080c9a8f988f933cb8de35c41b83f56eba5ee14665c"
+   },
+   "MOV202501": {
+    "bytes": 55719173,
+    "bytes_abertos": 459391282,
+    "modificado_em": "2026-06-16",
+    "registros": 4405919,
+    "sha256": "1a1a8923df13ac4ffd93301d3ee8653719db43de3767a5bd23b11a17c4789094"
+   },
+   "EXC202502": {
+    "bytes": 101816,
+    "bytes_abertos": 827016,
+    "modificado_em": "2026-06-16",
+    "registros": 7309,
+    "sha256": "0a6efa34854dd00d0a7448403101c2ef0f80257ec843ba4ec5439ddfa9d07f85"
+   },
+   "FOR202502": {
+    "bytes": 762643,
+    "bytes_abertos": 6534830,
+    "modificado_em": "2026-06-16",
+    "registros": 62804,
+    "sha256": "58785636c533e1a01a8e35f87a431896eec3066873d21e6f96f2d22f62f3ca02"
+   },
+   "MOV202502": {
+    "bytes": 60011810,
+    "bytes_abertos": 492589964,
+    "modificado_em": "2026-06-16",
+    "registros": 4726389,
+    "sha256": "d49562ef9b0cea8e660e3baf25abe809885db20ed05c957d09bb87b34dac26b7"
+   },
+   "EXC202503": {
+    "bytes": 142490,
+    "bytes_abertos": 1172009,
+    "modificado_em": "2026-06-16",
+    "registros": 10345,
+    "sha256": "4bb28b623c1e54e3b5c91104b936e3a25cab031415b39d74ffa5c04f82db2399"
+   },
+   "FOR202503": {
+    "bytes": 858550,
+    "bytes_abertos": 7594421,
+    "modificado_em": "2026-06-16",
+    "registros": 73032,
+    "sha256": "4dbd07f53d5dea581335c00b9094a1b2ec71cc5156580f4a3f502bc396bbfac6"
+   },
+   "MOV202503": {
+    "bytes": 55662990,
+    "bytes_abertos": 458598143,
+    "modificado_em": "2026-06-16",
+    "registros": 4397748,
+    "sha256": "f9cc175b883ce3e512c0fdf2bf8dcd9b6c51a32878fc46887e6de8c769690a5f"
+   },
+   "EXC202504": {
+    "bytes": 80318,
+    "bytes_abertos": 662868,
+    "modificado_em": "2026-06-16",
+    "registros": 5858,
+    "sha256": "90b3d4c84c64fb8a0900b8090f00aa3098241f3b5eadc184403c382f2f2f7fdc"
+   },
+   "FOR202504": {
+    "bytes": 496301,
+    "bytes_abertos": 4310247,
+    "modificado_em": "2026-06-16",
+    "registros": 41456,
+    "sha256": "f65b4a7c69462b4da3363854c2a5b3ee61aa4d7913b3a96f2f94f741e37ab514"
+   },
+   "MOV202504": {
+    "bytes": 54571341,
+    "bytes_abertos": 449134135,
+    "modificado_em": "2026-06-16",
+    "registros": 4306846,
+    "sha256": "7fb7b1dedaa78e8be1650af8aec61565822a6bdf0f0bd6e513cf9aaa47558a1c"
+   },
+   "EXC202505": {
+    "bytes": 168980,
+    "bytes_abertos": 1396332,
+    "modificado_em": "2026-06-16",
+    "registros": 12331,
+    "sha256": "7614cb86b82c9323944276906050fa795904e85a81ab53eaefc84cb8016f8dca"
+   },
+   "FOR202505": {
+    "bytes": 1445949,
+    "bytes_abertos": 12638409,
+    "modificado_em": "2026-06-16",
+    "registros": 121321,
+    "sha256": "f90184801ef087fab2aa46ec40ec302104dc752f0162b1f31a68e58e41fa829c"
+   },
+   "MOV202505": {
+    "bytes": 53785854,
+    "bytes_abertos": 454997778,
+    "modificado_em": "2026-06-16",
+    "registros": 4363458,
+    "sha256": "e621001898a53abc8ea13343d7753738fbb9a2c92ca43300f6e4b6a089341e67"
+   },
+   "EXC202506": {
+    "bytes": 105966,
+    "bytes_abertos": 852626,
+    "modificado_em": "2026-06-16",
+    "registros": 7534,
+    "sha256": "0752444e96f09af248d37f0b2aacc8dfce1bc6840d0281c00b4b7b1fa2209951"
+   },
+   "FOR202506": {
+    "bytes": 667427,
+    "bytes_abertos": 5828413,
+    "modificado_em": "2026-06-16",
+    "registros": 55993,
+    "sha256": "b0cc3796e54eccca4432bc66a6c404fe5fd569f67e368c89a93741d6cdc6d39a"
+   },
+   "MOV202506": {
+    "bytes": 50842824,
+    "bytes_abertos": 428807789,
+    "modificado_em": "2026-06-16",
+    "registros": 4111743,
+    "sha256": "168f4ae452f95c13727184ed59704c82d0a7e8d6cdb862540aec3e7d4c206ecc"
+   },
+   "EXC202507": {
+    "bytes": 126064,
+    "bytes_abertos": 1043002,
+    "modificado_em": "2026-06-16",
+    "registros": 9197,
+    "sha256": "c10e8b84a7b603027aaef1d102560ace2a23088cad323c39361094abe81f134b"
+   },
+   "FOR202507": {
+    "bytes": 933977,
+    "bytes_abertos": 8084776,
+    "modificado_em": "2026-06-16",
+    "registros": 77575,
+    "sha256": "bda16b7a3934a90f43f2e8c99faa17ec4d059209372880aaed3c3ce22f8ab036"
+   },
+   "MOV202507": {
+    "bytes": 54073599,
+    "bytes_abertos": 456058577,
+    "modificado_em": "2026-06-16",
+    "registros": 4373105,
+    "sha256": "fe73a80b86e958a83f28425d80ec782864d2cc0576b919a3ac1f518b3a45686a"
+   },
+   "EXC202508": {
+    "bytes": 111149,
+    "bytes_abertos": 901896,
+    "modificado_em": "2026-06-16",
+    "registros": 7960,
+    "sha256": "b35dffada3af84ef112d4db332ed5232432cf8b9decf86653d104c1b8593c264"
+   },
+   "FOR202508": {
+    "bytes": 561394,
+    "bytes_abertos": 4864089,
+    "modificado_em": "2026-06-16",
+    "registros": 46733,
+    "sha256": "364090363997d9075080caeb43fc4a1264a26b0c5786900d92400ad775c8637e"
+   },
+   "MOV202508": {
+    "bytes": 53665905,
+    "bytes_abertos": 451790689,
+    "modificado_em": "2026-06-16",
+    "registros": 4332432,
+    "sha256": "cd624378a53c48de4a6eb65079d20169180d58c7170a16aa01e620037bb73de6"
+   },
+   "EXC202509": {
+    "bytes": 119675,
+    "bytes_abertos": 992997,
+    "modificado_em": "2026-06-16",
+    "registros": 8768,
+    "sha256": "4a36295a9627c5dca06527b8c7584ebfa91da6f77b933dbe9aa686ebc27d8334"
+   },
+   "FOR202509": {
+    "bytes": 655984,
+    "bytes_abertos": 5634221,
+    "modificado_em": "2026-06-16",
+    "registros": 54083,
+    "sha256": "10119b008d43af3d5a3c53c744a95fe87815cbc125cb82c87ae98be00e9a12e6"
+   },
+   "MOV202509": {
+    "bytes": 53975596,
+    "bytes_abertos": 455970146,
+    "modificado_em": "2026-06-16",
+    "registros": 4371982,
+    "sha256": "34ae7001305872a95214bb0598dab76bc87596fa13ed6520cd80b063671046c8"
+   },
+   "EXC202510": {
+    "bytes": 125209,
+    "bytes_abertos": 1057621,
+    "modificado_em": "2025-11-27",
+    "registros": 9349,
+    "sha256": "ab83ad490f88fd6d7ddad390ac2ef9018f0cca234e9a68142b535aa40003e59b"
+   },
+   "FOR202510": {
+    "bytes": 490615,
+    "bytes_abertos": 4165373,
+    "modificado_em": "2025-11-27",
+    "registros": 39971,
+    "sha256": "dc34aafe79049510f9719d169b53fd6affaa4376133b360dcd1ca1378008fcb6"
+   },
+   "MOV202510": {
+    "bytes": 54992736,
+    "bytes_abertos": 464978818,
+    "modificado_em": "2025-11-27",
+    "registros": 4457773,
+    "sha256": "0458f5a2073c4ceb41ee4b936ef11f07d3886304af2bc3493e7b0c13f7709ae6"
+   },
+   "EXC202511": {
+    "bytes": 103360,
+    "bytes_abertos": 887010,
+    "modificado_em": "2026-06-16",
+    "registros": 7855,
+    "sha256": "0451679052762f640272b21d414eb2e23f2e9a2ccfa15a570faae79b41d5ba69"
+   },
+   "FOR202511": {
+    "bytes": 595004,
+    "bytes_abertos": 5101288,
+    "modificado_em": "2026-06-16",
+    "registros": 48996,
+    "sha256": "ed89a6a19c366f46615725b83140d5acf0d9858fcc5ac43b0e9d772f610187b7"
+   },
+   "MOV202511": {
+    "bytes": 47598690,
+    "bytes_abertos": 404121121,
+    "modificado_em": "2026-06-16",
+    "registros": 3873940,
+    "sha256": "568331592cdd7a5749ebaf3d63a791ad69fe43b94ad10063f049138d6b7038a5"
+   },
+   "EXC202512": {
+    "bytes": 92412,
+    "bytes_abertos": 777897,
+    "modificado_em": "2026-06-16",
+    "registros": 6874,
+    "sha256": "60c85ce015caf055099c1e5437c5a2027dc4b1c17ffaea1ea74b2712bf130e7e"
+   },
+   "FOR202512": {
+    "bytes": 543024,
+    "bytes_abertos": 4669621,
+    "modificado_em": "2026-06-16",
+    "registros": 44825,
+    "sha256": "6c87583bbe19b7fcae2c936ed35bda6f68c4245d2498eb576cfb89fb58212639"
+   },
+   "MOV202512": {
+    "bytes": 44879645,
+    "bytes_abertos": 382538259,
+    "modificado_em": "2026-06-16",
+    "registros": 3664782,
+    "sha256": "b6222e474ca881664903dc2ee3f6e6151a6a4b680e5dba08820cd9240c2036e2"
+   },
+   "EXC202601": {
+    "bytes": 124303,
+    "bytes_abertos": 1033357,
+    "modificado_em": "2026-06-16",
+    "registros": 9125,
+    "sha256": "0429f9618fa6f0c4910603b85fd4cb8848ca5a20309c60ec947678383801f4b8"
+   },
+   "FOR202601": {
+    "bytes": 633384,
+    "bytes_abertos": 5436028,
+    "modificado_em": "2026-06-16",
+    "registros": 52153,
+    "sha256": "fb642eb5effa24ebc10f465090f6741954cea6a613d0375424206afe2712705f"
+   },
+   "MOV202601": {
+    "bytes": 52965302,
+    "bytes_abertos": 448833720,
+    "modificado_em": "2026-06-16",
+    "registros": 4303726,
+    "sha256": "9f9bf39e7a0e2703632e4bf0f203b626e30963c9a618757840ee4a8eb552bb4a"
+   },
+   "EXC202602": {
+    "bytes": 137469,
+    "bytes_abertos": 1153728,
+    "modificado_em": "2026-06-16",
+    "registros": 10170,
+    "sha256": "3ef2bacf1d24fb4db6ef66d2ae5e9af00b97e8bf23d940c8fafe272ff176b961"
+   },
+   "FOR202602": {
+    "bytes": 945794,
+    "bytes_abertos": 8214045,
+    "modificado_em": "2026-06-16",
+    "registros": 78822,
+    "sha256": "a193ad2b3f689fabd4ba3b8d907694090a23d7ef3bdb5c3f00f0df1939fca1c3"
+   },
+   "MOV202602": {
+    "bytes": 55543328,
+    "bytes_abertos": 469941913,
+    "modificado_em": "2026-06-16",
+    "registros": 4508213,
+    "sha256": "8e6c00142d62162271cd244ad5019482336140a00113635bb93e15a242b6b4f7"
+   },
+   "EXC202603": {
+    "bytes": 156026,
+    "bytes_abertos": 1339884,
+    "modificado_em": "2026-06-16",
+    "registros": 11788,
+    "sha256": "e7ce62d3379d5c32f68c06b4ed968468e3f17bc665eecc809a9c04df3488a2b1"
+   },
+   "FOR202603": {
+    "bytes": 915687,
+    "bytes_abertos": 7930889,
+    "modificado_em": "2026-06-16",
+    "registros": 76185,
+    "sha256": "a55043dda621f9973f5e4b93a95234896bbc02ba22982ce7e5021b011f7e8bb2"
+   },
+   "MOV202603": {
+    "bytes": 59393453,
+    "bytes_abertos": 503221633,
+    "modificado_em": "2026-06-16",
+    "registros": 4825112,
+    "sha256": "9851c1f07b5f7b7c07d24b5146d64c6b7cfea76ba0344d8514119dba001a2d57"
+   },
+   "EXC202604": {
+    "bytes": 140967,
+    "bytes_abertos": 1206119,
+    "modificado_em": "2026-06-16",
+    "registros": 10633,
+    "sha256": "5ccf80f98cda4f8a6f4e607546d94d406434fceb6e67b5fca681a13c0e7c2334"
+   },
+   "FOR202604": {
+    "bytes": 783837,
+    "bytes_abertos": 6785254,
+    "modificado_em": "2026-06-16",
+    "registros": 65105,
+    "sha256": "5e3194f7ebdecfd79e16a64cdb7b194dc6c92b847b211defdc1bd01d2b89e5fa"
+   },
+   "MOV202604": {
+    "bytes": 54955632,
+    "bytes_abertos": 464443026,
+    "modificado_em": "2026-06-16",
+    "registros": 4451422,
+    "sha256": "2fb853d922027390ecbdc46d17063597137c688f21cfa94debad62beba16c4ae"
+   },
+   "EXC202605": {
+    "bytes": 135734,
+    "bytes_abertos": 1125957,
+    "modificado_em": "2026-06-30",
+    "registros": 9952,
+    "sha256": "4cc25292b1beeb1b1c354b56d2e167170e7dc494b1ebd94cf2b844615b5c725f"
+   },
+   "FOR202605": {
+    "bytes": 969575,
+    "bytes_abertos": 8354889,
+    "modificado_em": "2026-06-30",
+    "registros": 80230,
+    "sha256": "ca02436e407e6c54a5dd54a2494e5f377b244fc4473fa2cca7ab05ce6d35929b"
+   },
+   "MOV202605": {
+    "bytes": 53576799,
+    "bytes_abertos": 452839613,
+    "modificado_em": "2026-06-30",
+    "registros": 4341646,
+    "sha256": "e3f5317074d0cf48037e82f41fbec7199c5e9273689403c75f3af1ef3fe06d91"
+   },
+   "EXC202606": {
+    "bytes": 121056,
+    "bytes_abertos": 987341,
+    "modificado_em": "2026-07-29",
+    "registros": 8719,
+    "sha256": "f5e761a370845a67b9db865c6b0019029a10d901512eab0c87831be19cd0f419"
+   },
+   "FOR202606": {
+    "bytes": 801670,
+    "bytes_abertos": 6828973,
+    "modificado_em": "2026-07-29",
+    "registros": 65573,
+    "sha256": "1dfa84365addc09bfd65e89eb49bff48d4a4e2ed2ebe8dfccabe7cd57e195eab"
+   },
+   "MOV202606": {
+    "bytes": 53059747,
+    "bytes_abertos": 448070123,
+    "modificado_em": "2026-07-29",
+    "registros": 4295101,
+    "sha256": "3e2f9294cad913f8398f6a07033f6a6fedd5150f3b2d8beb10243e3d70c2f690"
+   },
+   "EXC202607": {
+    "bytes": 134779,
+    "bytes_abertos": 1102798,
+    "modificado_em": "2026-08-28",
+    "registros": 9733,
+    "sha256": "4f3a44592e191f5ce80fdbbf8361d1351a6af48b4ef04e45282043eec7d2527e"
+   },
+   "FOR202607": {
+    "bytes": 940069,
+    "bytes_abertos": 8147432,
+    "modificado_em": "2026-08-28",
+    "registros": 78129,
+    "sha256": "ae99cbfb956bd1a77e618a86e5d172154c2cfd00938a593d230f6856d43b2d02"
+   },
+   "MOV202607": {
+    "bytes": 55197862,
+    "bytes_abertos": 465982385,
+    "modificado_em": "2026-08-28",
+    "registros": 4467208,
+    "sha256": "ab0d31468bc981d26196c73afc20e5b77b55de534b04b20cc9fb50d85293ad97"
+   },
+   "EXC202608": {
+    "bytes": 137454,
+    "bytes_abertos": 1479759,
+    "modificado_em": "2026-09-29",
+    "registros": 13056,
+    "sha256": "a8b85396bedbd1facfa40490c632aaab778fc2e971eebd45cd41f952557d67fe"
+   },
+   "FOR202608": {
+    "bytes": 658739,
+    "bytes_abertos": 6113322,
+    "modificado_em": "2026-09-29",
+    "registros": 58024,
+    "sha256": "953c103fa2dd46633f0711ea3c114637a6897114df5fac9558b955d36c671951"
+   },
+   "MOV202608": {
+    "bytes": 50894750,
+    "bytes_abertos": 465183202,
+    "modificado_em": "2026-09-29",
+    "registros": 4423299,
+    "sha256": "18b52ae487c840afb392295660d451d27eba644fead114c257adab73e0494dcd"
+   },
+   "EXC202609": {
+    "bytes": 53017,
+    "bytes_abertos": 475129,
+    "modificado_em": "2026-11-04",
+    "registros": 4161,
+    "sha256": "96cd1af3eac03ec65e0dd12693f9fa4669ca3c049bbc21b6fc1d45f862124ba8"
+   },
+   "FOR202609": {
+    "bytes": 1056240,
+    "bytes_abertos": 9666812,
+    "modificado_em": "2026-11-04",
+    "registros": 91861,
+    "sha256": "2646a98e115577be8606fb0f3ba772a2e5dde7e749211a35065f2cce8f13c056"
+   },
+   "MOV202609": {
+    "bytes": 49478375,
+    "bytes_abertos": 453114578,
+    "modificado_em": "2026-11-04",
+    "registros": 4307569,
+    "sha256": "967a29800166b32ba4f9d786e95b53122eed6dbd78ca94da783290d67cd5d50d"
+   },
+   "EXC202610": {
+    "bytes": 20674,
+    "bytes_abertos": 227170,
+    "modificado_em": "2026-11-30",
+    "registros": 1998,
+    "sha256": "61221ca8e2abd2e3506ec16c6826c3535f42855648fa3b341ca7d914d91cc6af"
+   },
+   "FOR202610": {
+    "bytes": 1996265,
+    "bytes_abertos": 18480814,
+    "modificado_em": "2026-11-30",
+    "registros": 175791,
+    "sha256": "5ddd7666dcaa6f57e232ad5c8af25f8c8251adef4f27c57791ec7a1d80b1f37b"
+   },
+   "MOV202610": {
+    "bytes": 48303420,
+    "bytes_abertos": 443202601,
+    "modificado_em": "2026-11-30",
+    "registros": 4212133,
+    "sha256": "e95f172377fa8c92ea477c157cc9dae2a40aba4e5d0852b99ed28efc73cebe95"
+   }
+  }
+ },
+ "registros": {
+  "atraso_em_meses": {
+   "MOV": {
+    "minimo": 0,
+    "maximo": 0,
+    "registros": {
+     "0": 296996863,
+     "1": 0,
+     "2_a_3": 0,
+     "4_a_6": 0,
+     "7_a_12": 0,
+     "13_a_24": 0,
+     "25_a_36": 0,
+     "37_a_60": 0,
+     "61_ou_mais": 0
+    }
+   },
+   "FOR": {
+    "minimo": 0,
+    "maximo": 12,
+    "registros": {
+     "0": 94272,
+     "1": 4110469,
+     "2_a_3": 1981958,
+     "4_a_6": 1414314,
+     "7_a_12": 1478309,
+     "13_a_24": 0,
+     "25_a_36": 0,
+     "37_a_60": 0,
+     "61_ou_mais": 0
+    }
+   },
+   "EXC": {
+    "minimo": 0,
+    "maximo": 79,
+    "registros": {
+     "0": 15,
+     "1": 157077,
+     "2_a_3": 115457,
+     "4_a_6": 97003,
+     "7_a_12": 122650,
+     "13_a_24": 107232,
+     "25_a_36": 25734,
+     "37_a_60": 18073,
+     "61_ou_mais": 1923
+    }
+   }
+  },
+  "contrato": {
+   "saldos": [
+    "-1",
+    "1"
+   ],
+   "largura_do_municipio": [
+    6
+   ],
+   "fora_da_dtb": [
+    "999999"
+   ],
+   "mov_no_proprio_mes": true,
+   "for_declarado_no_mes_do_arquivo": true,
+   "exc_excluido_no_mes_do_arquivo": true,
+   "exc_nunca_antes_da_movimentacao": true,
+   "exc_antes_da_declaracao": null
+  },
+  "sem_municipio": {
+   "2020": {
+    "admissoes": 128243,
+    "desligamentos": 127513
+   },
+   "2021": {
+    "admissoes": 143383,
+    "desligamentos": 131715
+   },
+   "2022": {
+    "admissoes": 126499,
+    "desligamentos": 127967
+   },
+   "2023": {
+    "admissoes": 120893,
+    "desligamentos": 121685
+   },
+   "2024": {
+    "admissoes": 55996,
+    "desligamentos": 22775
+   },
+   "2025": {
+    "admissoes": 3330,
+    "desligamentos": 3022
+   },
+   "2026": {
+    "admissoes": 6885,
+    "desligamentos": 3917
+   }
+  },
+  "boa_esperanca_do_norte": {
+   "codigo": "510183",
+   "primeiro_mes": 202503
+  }
+ },
+ "oficial": {
+  "202412": {
+   "pasta": "https://drive.google.com/drive/folders/1IUpbZ2yY8P_HVjMNoqrb0ngWLbVGdC8k",
+   "municipios_e_meses": 334260,
+   "iguais": 327291,
+   "meses_que_divergem_em_massa": {
+    "202001": 3485,
+    "202003": 3484
+   },
+   "divergentes_nos_outros_meses": 0,
+   "pais_por_ano": {
+    "2020": {
+     "ministerio": {
+      "admissoes": 15622621,
+      "desligamentos": 15812769
+     },
+     "calculado": {
+      "admissoes": 15622621,
+      "desligamentos": 15812769
+     }
+    },
+    "2021": {
+     "ministerio": {
+      "admissoes": 20943991,
+      "desligamentos": 18162059
+     },
+     "calculado": {
+      "admissoes": 20943991,
+      "desligamentos": 18162059
+     }
+    },
+    "2022": {
+     "ministerio": {
+      "admissoes": 22724105,
+      "desligamentos": 20709681
+     },
+     "calculado": {
+      "admissoes": 22724105,
+      "desligamentos": 20709681
+     }
+    },
+    "2023": {
+     "ministerio": {
+      "admissoes": 23301488,
+      "desligamentos": 21847364
+     },
+     "calculado": {
+      "admissoes": 23301488,
+      "desligamentos": 21847364
+     }
+    },
+    "2024": {
+     "ministerio": {
+      "admissoes": 25567248,
+      "desligamentos": 23873575
+     },
+     "calculado": {
+      "admissoes": 25567248,
+      "desligamentos": 23873575
+     }
+    }
+   }
+  },
+  "202512": {
+   "pasta": "https://drive.google.com/drive/folders/1_b-9xO45AYGElQknU143g8l7A1Y203JS",
+   "municipios_e_meses": 401184,
+   "iguais": 394215,
+   "meses_que_divergem_em_massa": {
+    "202001": 3485,
+    "202003": 3484
+   },
+   "divergentes_nos_outros_meses": 0,
+   "pais_por_ano": {
+    "2020": {
+     "ministerio": {
+      "admissoes": 15622019,
+      "desligamentos": 15811412
+     },
+     "calculado": {
+      "admissoes": 15622019,
+      "desligamentos": 15811412
+     }
+    },
+    "2021": {
+     "ministerio": {
+      "admissoes": 20943027,
+      "desligamentos": 18160732
+     },
+     "calculado": {
+      "admissoes": 20943027,
+      "desligamentos": 18160732
+     }
+    },
+    "2022": {
+     "ministerio": {
+      "admissoes": 22721863,
+      "desligamentos": 20706969
+     },
+     "calculado": {
+      "admissoes": 22721863,
+      "desligamentos": 20706969
+     }
+    },
+    "2023": {
+     "ministerio": {
+      "admissoes": 23297422,
+      "desligamentos": 21842143
+     },
+     "calculado": {
+      "admissoes": 23297422,
+      "desligamentos": 21842143
+     }
+    },
+    "2024": {
+     "ministerio": {
+      "admissoes": 25607493,
+      "desligamentos": 23929918
+     },
+     "calculado": {
+      "admissoes": 25607493,
+      "desligamentos": 23929918
+     }
+    },
+    "2025": {
+     "ministerio": {
+      "admissoes": 26599777,
+      "desligamentos": 25320279
+     },
+     "calculado": {
+      "admissoes": 26599777,
+      "desligamentos": 25320279
+     }
+    }
+   }
+  },
+  "202610": {
+   "pasta": "https://drive.google.com/drive/folders/1ieTHVEOEJqB6pxZk-tOyWF60ggUgdveg",
+   "municipios_e_meses": 456904,
+   "iguais": 449920,
+   "meses_que_divergem_em_massa": {
+    "202001": 3485,
+    "202003": 3484
+   },
+   "divergentes_nos_outros_meses": 15,
+   "pais_por_ano": {
+    "2020": {
+     "ministerio": {
+      "admissoes": 15621567,
+      "desligamentos": 15810966
+     },
+     "calculado": {
+      "admissoes": 15621567,
+      "desligamentos": 15810966
+     }
+    },
+    "2021": {
+     "ministerio": {
+      "admissoes": 20942486,
+      "desligamentos": 18160046
+     },
+     "calculado": {
+      "admissoes": 20942486,
+      "desligamentos": 18160046
+     }
+    },
+    "2022": {
+     "ministerio": {
+      "admissoes": 22720507,
+      "desligamentos": 20705600
+     },
+     "calculado": {
+      "admissoes": 22720507,
+      "desligamentos": 20705600
+     }
+    },
+    "2023": {
+     "ministerio": {
+      "admissoes": 23295405,
+      "desligamentos": 21839762
+     },
+     "calculado": {
+      "admissoes": 23295405,
+      "desligamentos": 21839762
+     }
+    },
+    "2024": {
+     "ministerio": {
+      "admissoes": 25603342,
+      "desligamentos": 23924434
+     },
+     "calculado": {
+      "admissoes": 25603342,
+      "desligamentos": 23924434
+     }
+    },
+    "2025": {
+     "ministerio": {
+      "admissoes": 26648473,
+      "desligamentos": 25381518
+     },
+     "calculado": {
+      "admissoes": 26648474,
+      "desligamentos": 25381519
+     }
+    },
+    "2026": {
+     "ministerio": {
+      "admissoes": 23020406,
+      "desligamentos": 21756471
+     },
+     "calculado": {
+      "admissoes": 23020424,
+      "desligamentos": 21756489
+     }
+    }
+   }
+  },
+  "mudanca_depois_de_12_meses": {
+   "edicoes": [
+    202512,
+    202610
+   ],
+   "meses": [
+    202001,
+    202412
+   ],
+   "celulas": 668640,
+   "mudaram": 8271,
+   "mudaram_de_1_a_4": 7618,
+   "para_menos": 8271
+  }
+ },
+ "reconciliacao": {
+  "2020": {
+   "mov_for_exc": {
+    "admissoes": 15621567,
+    "desligamentos": 15810966,
+    "saldo": -189399
+   },
+   "so_mov": {
+    "admissoes": 14567125,
+    "desligamentos": 14395859,
+    "saldo": 171266
+   },
+   "erro_so_mov_pct": {
+    "admissoes": -6.75,
+    "desligamentos": -8.95,
+    "saldo": 190.43
+   },
+   "no_corte": {
+    "arquivos_ate": 202112,
+    "brasil": {
+     "admissoes": 15630149,
+     "desligamentos": 15821604
+    },
+    "municipio_ignorado": {
+     "admissoes": 128303,
+     "desligamentos": 127536
+    },
+    "municipios_sem_movimentacao": [
+     "2105658",
+     "2109056",
+     "2111672",
+     "2210375",
+     "2405900",
+     "2414902",
+     "2514651",
+     "2517407",
+     "5101837"
+    ],
+    "contagens_negativas": 2,
+    "mudaram_depois_do_corte": 5209,
+    "de_1_a_4": 4486
+   }
+  },
+  "2021": {
+   "mov_for_exc": {
+    "admissoes": 20942486,
+    "desligamentos": 18160046,
+    "saldo": 2782440
+   },
+   "so_mov": {
+    "admissoes": 19703604,
+    "desligamentos": 16851191,
+    "saldo": 2852413
+   },
+   "erro_so_mov_pct": {
+    "admissoes": -5.92,
+    "desligamentos": -7.21,
+    "saldo": 2.51
+   },
+   "no_corte": {
+    "arquivos_ate": 202212,
+    "brasil": {
+     "admissoes": 20950053,
+     "desligamentos": 18173320
+    },
+    "municipio_ignorado": {
+     "admissoes": 143422,
+     "desligamentos": 131740
+    },
+    "municipios_sem_movimentacao": [
+     "2209450",
+     "2504108",
+     "2505303",
+     "5101837"
+    ],
+    "contagens_negativas": 0,
+    "mudaram_depois_do_corte": 5421,
+    "de_1_a_4": 4700
+   }
+  },
+  "2022": {
+   "mov_for_exc": {
+    "admissoes": 22720507,
+    "desligamentos": 20705600,
+    "saldo": 2014907
+   },
+   "so_mov": {
+    "admissoes": 22243441,
+    "desligamentos": 20232075,
+    "saldo": 2011366
+   },
+   "erro_so_mov_pct": {
+    "admissoes": -2.1,
+    "desligamentos": -2.29,
+    "saldo": -0.18
+   },
+   "no_corte": {
+    "arquivos_ate": 202312,
+    "brasil": {
+     "admissoes": 22728893,
+     "desligamentos": 20715632
+    },
+    "municipio_ignorado": {
+     "admissoes": 126527,
+     "desligamentos": 127979
+    },
+    "municipios_sem_movimentacao": [
+     "5101837"
+    ],
+    "contagens_negativas": 0,
+    "mudaram_depois_do_corte": 5488,
+    "de_1_a_4": 4819
+   }
+  },
+  "2023": {
+   "mov_for_exc": {
+    "admissoes": 23295405,
+    "desligamentos": 21839762,
+    "saldo": 1455643
+   },
+   "so_mov": {
+    "admissoes": 22982161,
+    "desligamentos": 21503821,
+    "saldo": 1478340
+   },
+   "erro_so_mov_pct": {
+    "admissoes": -1.34,
+    "desligamentos": -1.54,
+    "saldo": 1.56
+   },
+   "no_corte": {
+    "arquivos_ate": 202412,
+    "brasil": {
+     "admissoes": 23301488,
+     "desligamentos": 21847364
+    },
+    "municipio_ignorado": {
+     "admissoes": 120910,
+     "desligamentos": 121699
+    },
+    "municipios_sem_movimentacao": [
+     "2204154",
+     "5101837"
+    ],
+    "contagens_negativas": 0,
+    "mudaram_depois_do_corte": 4805,
+    "de_1_a_4": 4288
+   }
+  },
+  "2024": {
+   "mov_for_exc": {
+    "admissoes": 25603342,
+    "desligamentos": 23924434,
+    "saldo": 1678908
+   },
+   "so_mov": {
+    "admissoes": 25336277,
+    "desligamentos": 23659763,
+    "saldo": 1676514
+   },
+   "erro_so_mov_pct": {
+    "admissoes": -1.04,
+    "desligamentos": -1.11,
+    "saldo": -0.14
+   },
+   "no_corte": {
+    "arquivos_ate": 202512,
+    "brasil": {
+     "admissoes": 25607493,
+     "desligamentos": 23929918
+    },
+    "municipio_ignorado": {
+     "admissoes": 56006,
+     "desligamentos": 22777
+    },
+    "municipios_sem_movimentacao": [
+     "2209450",
+     "2505303",
+     "2513505",
+     "2514651",
+     "5101837"
+    ],
+    "contagens_negativas": 0,
+    "mudaram_depois_do_corte": 3586,
+    "de_1_a_4": 3273
+   }
+  },
+  "2025": {
+   "mov_for_exc": {
+    "admissoes": 26648474,
+    "desligamentos": 25381519,
+    "saldo": 1266955
+   },
+   "so_mov": {
+    "admissoes": 26321557,
+    "desligamentos": 25064560,
+    "saldo": 1256997
+   },
+   "erro_so_mov_pct": {
+    "admissoes": -1.23,
+    "desligamentos": -1.25,
+    "saldo": -0.79
+   }
+  },
+  "2026": {
+   "mov_for_exc": {
+    "admissoes": 23020424,
+    "desligamentos": 21756489,
+    "saldo": 1263935
+   },
+   "so_mov": {
+    "admissoes": 22692136,
+    "desligamentos": 21443293,
+    "saldo": 1248843
+   },
+   "erro_so_mov_pct": {
+    "admissoes": -1.43,
+    "desligamentos": -1.44,
+    "saldo": -1.19
+   }
+  }
+ },
+ "supressao": {
+  "total": {
+   "2020": {
+    "situacao": "fora",
+    "reprovado": "o EXC tira mais do que o MOV e o FOR põem em algum município"
+   },
+   "2021": {
+    "situacao": "fechado",
+    "medidas": {
+     "admissoes": {
+      "municipio": {
+       "celulas": 5565,
+       "ocultas": 75,
+       "pct_celulas_ocultas": 1.35,
+       "pct_valor_oculto": 0.001
+      },
+      "municipio_e_coluna": {
+       "celulas": 63150,
+       "ocultas": 9951,
+       "pct_celulas_ocultas": 15.76,
+       "pct_valor_oculto": 0.119
+      },
+      "reforcos": 2,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "totais_publicos_que_teriam_de_sumir": 0,
+      "segundos": 22.7
+     },
+     "desligamentos": {
+      "municipio": {
+       "celulas": 5557,
+       "ocultas": 118,
+       "pct_celulas_ocultas": 2.12,
+       "pct_valor_oculto": 0.002
+      },
+      "municipio_e_coluna": {
+       "celulas": 62529,
+       "ocultas": 11379,
+       "pct_celulas_ocultas": 18.2,
+       "pct_valor_oculto": 0.152
+      },
+      "reforcos": 2,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "totais_publicos_que_teriam_de_sumir": 0,
+      "segundos": 51.9
+     }
+    },
+    "saldo": {
+     "celulas_mensais": 66852,
+     "pct_com_saldo_oculto": 23.66,
+     "so_com_as_duas_medidas": {
+      "a_vista": 0,
+      "por_subtracao": 0,
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "sempre_a_vista": {
+      "a_vista": 0,
+      "por_subtracao": 10397,
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "a_vista_tambem_com_as_duas_ocultas": {
+      "a_vista": 0,
+      "por_subtracao": 0,
+      "intervalos": 690,
+      "programacao_linear": 1681
+     }
+    },
+    "mascara_unica": {
+     "admissoes": {
+      "celulas": 63150,
+      "ocultas": 14201,
+      "pct_celulas_ocultas": 22.49,
+      "pct_valor_oculto": 0.341
+     },
+     "desligamentos": {
+      "celulas": 62529,
+      "ocultas": 13780,
+      "pct_celulas_ocultas": 22.04,
+      "pct_valor_oculto": 0.302
+     }
+    }
+   },
+   "2022": {
+    "situacao": "fechado",
+    "medidas": {
+     "admissoes": {
+      "municipio": {
+       "celulas": 5569,
+       "ocultas": 73,
+       "pct_celulas_ocultas": 1.31,
+       "pct_valor_oculto": 0.001
+      },
+      "municipio_e_coluna": {
+       "celulas": 63503,
+       "ocultas": 9369,
+       "pct_celulas_ocultas": 14.75,
+       "pct_valor_oculto": 0.105
+      },
+      "reforcos": 1,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "totais_publicos_que_teriam_de_sumir": 0,
+      "segundos": 21.9
+     },
+     "desligamentos": {
+      "municipio": {
+       "celulas": 5566,
+       "ocultas": 79,
+       "pct_celulas_ocultas": 1.42,
+       "pct_valor_oculto": 0.001
+      },
+      "municipio_e_coluna": {
+       "celulas": 63609,
+       "ocultas": 10091,
+       "pct_celulas_ocultas": 15.86,
+       "pct_valor_oculto": 0.12
+      },
+      "reforcos": 1,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "totais_publicos_que_teriam_de_sumir": 0,
+      "segundos": 22.1
+     }
+    },
+    "saldo": {
+     "celulas_mensais": 66852,
+     "pct_com_saldo_oculto": 21.68,
+     "so_com_as_duas_medidas": {
+      "a_vista": 0,
+      "por_subtracao": 0,
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "sempre_a_vista": {
+      "a_vista": 0,
+      "por_subtracao": 9610,
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "a_vista_tambem_com_as_duas_ocultas": {
+      "a_vista": 0,
+      "por_subtracao": 0,
+      "intervalos": 598,
+      "programacao_linear": 1492
+     }
+    },
+    "mascara_unica": {
+     "admissoes": {
+      "celulas": 63503,
+      "ocultas": 12883,
+      "pct_celulas_ocultas": 20.29,
+      "pct_valor_oculto": 0.286
+     },
+     "desligamentos": {
+      "celulas": 63609,
+      "ocultas": 12990,
+      "pct_celulas_ocultas": 20.42,
+      "pct_valor_oculto": 0.3
+     }
+    }
+   },
+   "2023": {
+    "situacao": "fechado",
+    "medidas": {
+     "admissoes": {
+      "municipio": {
+       "celulas": 5563,
+       "ocultas": 81,
+       "pct_celulas_ocultas": 1.46,
+       "pct_valor_oculto": 0.001
+      },
+      "municipio_e_coluna": {
+       "celulas": 63473,
+       "ocultas": 9308,
+       "pct_celulas_ocultas": 14.66,
+       "pct_valor_oculto": 0.102
+      },
+      "reforcos": 1,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "totais_publicos_que_teriam_de_sumir": 0,
+      "segundos": 19.1
+     },
+     "desligamentos": {
+      "municipio": {
+       "celulas": 5563,
+       "ocultas": 85,
+       "pct_celulas_ocultas": 1.53,
+       "pct_valor_oculto": 0.001
+      },
+      "municipio_e_coluna": {
+       "celulas": 63782,
+       "ocultas": 9607,
+       "pct_celulas_ocultas": 15.06,
+       "pct_valor_oculto": 0.11
+      },
+      "reforcos": 2,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "totais_publicos_que_teriam_de_sumir": 0,
+      "segundos": 23.2
+     }
+    },
+    "saldo": {
+     "celulas_mensais": 66852,
+     "pct_com_saldo_oculto": 20.87,
+     "so_com_as_duas_medidas": {
+      "a_vista": 0,
+      "por_subtracao": 0,
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "sempre_a_vista": {
+      "a_vista": 0,
+      "por_subtracao": 9079,
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "a_vista_tambem_com_as_duas_ocultas": {
+      "a_vista": 0,
+      "por_subtracao": 0,
+      "intervalos": 677,
+      "programacao_linear": 1464
+     }
+    },
+    "mascara_unica": {
+     "admissoes": {
+      "celulas": 63473,
+      "ocultas": 12384,
+      "pct_celulas_ocultas": 19.51,
+      "pct_valor_oculto": 0.238
+     },
+     "desligamentos": {
+      "celulas": 63782,
+      "ocultas": 12652,
+      "pct_celulas_ocultas": 19.84,
+      "pct_valor_oculto": 0.276
+     }
+    }
+   },
+   "2024": {
+    "situacao": "fechado",
+    "medidas": {
+     "admissoes": {
+      "municipio": {
+       "celulas": 5565,
+       "ocultas": 47,
+       "pct_celulas_ocultas": 0.84,
+       "pct_valor_oculto": 0.001
+      },
+      "municipio_e_coluna": {
+       "celulas": 63830,
+       "ocultas": 8825,
+       "pct_celulas_ocultas": 13.83,
+       "pct_valor_oculto": 0.088
+      },
+      "reforcos": 1,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "totais_publicos_que_teriam_de_sumir": 0,
+      "segundos": 14.8
+     },
+     "desligamentos": {
+      "municipio": {
+       "celulas": 5564,
+       "ocultas": 62,
+       "pct_celulas_ocultas": 1.11,
+       "pct_valor_oculto": 0.001
+      },
+      "municipio_e_coluna": {
+       "celulas": 64095,
+       "ocultas": 9023,
+       "pct_celulas_ocultas": 14.08,
+       "pct_valor_oculto": 0.095
+      },
+      "reforcos": 2,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "totais_publicos_que_teriam_de_sumir": 0,
+      "segundos": 16.8
+     }
+    },
+    "saldo": {
+     "celulas_mensais": 66852,
+     "pct_com_saldo_oculto": 19.81,
+     "so_com_as_duas_medidas": {
+      "a_vista": 0,
+      "por_subtracao": 0,
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "sempre_a_vista": {
+      "a_vista": 0,
+      "por_subtracao": 8689,
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "a_vista_tambem_com_as_duas_ocultas": {
+      "a_vista": 0,
+      "por_subtracao": 0,
+      "intervalos": 491,
+      "programacao_linear": 1320
+     }
+    },
+    "mascara_unica": {
+     "admissoes": {
+      "celulas": 63830,
+      "ocultas": 11770,
+      "pct_celulas_ocultas": 18.44,
+      "pct_valor_oculto": 0.199
+     },
+     "desligamentos": {
+      "celulas": 64095,
+      "ocultas": 11978,
+      "pct_celulas_ocultas": 18.69,
+      "pct_valor_oculto": 0.228
+     }
+    }
+   },
+   "2025": {
+    "situacao": "preliminar",
+    "medidas": {
+     "admissoes": {
+      "municipio": {
+       "celulas": 5563,
+       "ocultas": 36,
+       "pct_celulas_ocultas": 0.65,
+       "pct_valor_oculto": 0.0
+      },
+      "municipio_e_coluna": {
+       "celulas": 64254,
+       "ocultas": 8283,
+       "pct_celulas_ocultas": 12.89,
+       "pct_valor_oculto": 0.081
+      },
+      "reforcos": 1,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "totais_publicos_que_teriam_de_sumir": 0,
+      "segundos": 11.0
+     },
+     "desligamentos": {
+      "municipio": {
+       "celulas": 5562,
+       "ocultas": 54,
+       "pct_celulas_ocultas": 0.97,
+       "pct_valor_oculto": 0.001
+      },
+      "municipio_e_coluna": {
+       "celulas": 64445,
+       "ocultas": 8695,
+       "pct_celulas_ocultas": 13.49,
+       "pct_valor_oculto": 0.087
+      },
+      "reforcos": 2,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "totais_publicos_que_teriam_de_sumir": 0,
+      "segundos": 14.0
+     }
+    },
+    "saldo": {
+     "celulas_mensais": 66852,
+     "pct_com_saldo_oculto": 18.86,
+     "so_com_as_duas_medidas": {
+      "a_vista": 0,
+      "por_subtracao": 0,
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "sempre_a_vista": {
+      "a_vista": 0,
+      "por_subtracao": 8290,
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "a_vista_tambem_com_as_duas_ocultas": {
+      "a_vista": 0,
+      "por_subtracao": 0,
+      "intervalos": 356,
+      "programacao_linear": 1023
+     }
+    },
+    "mascara_unica": {
+     "admissoes": {
+      "celulas": 64254,
+      "ocultas": 11303,
+      "pct_celulas_ocultas": 17.59,
+      "pct_valor_oculto": 0.201
+     },
+     "desligamentos": {
+      "celulas": 64445,
+      "ocultas": 11486,
+      "pct_celulas_ocultas": 17.82,
+      "pct_valor_oculto": 0.205
+     }
+    }
+   }
+  },
+  "sexo": {
+   "2021": {
+    "nao_identificados": 0,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5565,
+      "ocultas": 59,
+      "pct_celulas_ocultas": 1.06,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 11079,
+      "ocultas": 699,
+      "pct_celulas_ocultas": 6.31,
+      "pct_valor_oculto": 0.029
+     },
+     "reforcos": 0,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 0,
+     "segundos": 0.8
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5557,
+      "ocultas": 104,
+      "pct_celulas_ocultas": 1.87,
+      "pct_valor_oculto": 0.002
+     },
+     "municipio_e_coluna": {
+      "celulas": 11005,
+      "ocultas": 971,
+      "pct_celulas_ocultas": 8.82,
+      "pct_valor_oculto": 0.047
+     },
+     "reforcos": 0,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 0,
+     "segundos": 1.7
+    }
+   },
+   "2022": {
+    "nao_identificados": 0,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5569,
+      "ocultas": 64,
+      "pct_celulas_ocultas": 1.15,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 11081,
+      "ocultas": 688,
+      "pct_celulas_ocultas": 6.21,
+      "pct_valor_oculto": 0.031
+     },
+     "reforcos": 0,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 0,
+     "segundos": 1.0
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5566,
+      "ocultas": 65,
+      "pct_celulas_ocultas": 1.17,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 11069,
+      "ocultas": 798,
+      "pct_celulas_ocultas": 7.21,
+      "pct_valor_oculto": 0.038
+     },
+     "reforcos": 0,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 0,
+     "segundos": 0.9
+    }
+   },
+   "2023": {
+    "nao_identificados": 151,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5563,
+      "ocultas": 80,
+      "pct_celulas_ocultas": 1.44,
+      "pct_valor_oculto": 1.305
+     },
+     "municipio_e_coluna": {
+      "celulas": 11070,
+      "ocultas": 739,
+      "pct_celulas_ocultas": 6.68,
+      "pct_valor_oculto": 8.349
+     },
+     "reforcos": 4,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 16,
+     "segundos": 1.5
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5563,
+      "ocultas": 79,
+      "pct_celulas_ocultas": 1.42,
+      "pct_valor_oculto": 0.87
+     },
+     "municipio_e_coluna": {
+      "celulas": 11058,
+      "ocultas": 852,
+      "pct_celulas_ocultas": 7.7,
+      "pct_valor_oculto": 13.053
+     },
+     "reforcos": 4,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 15,
+     "segundos": 1.9
+    }
+   },
+   "2024": {
+    "nao_identificados": 238,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5565,
+      "ocultas": 61,
+      "pct_celulas_ocultas": 1.1,
+      "pct_valor_oculto": 3.403
+     },
+     "municipio_e_coluna": {
+      "celulas": 11080,
+      "ocultas": 710,
+      "pct_celulas_ocultas": 6.41,
+      "pct_valor_oculto": 10.422
+     },
+     "reforcos": 4,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 14,
+     "segundos": 1.2
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5564,
+      "ocultas": 51,
+      "pct_celulas_ocultas": 0.92,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 11083,
+      "ocultas": 794,
+      "pct_celulas_ocultas": 7.16,
+      "pct_valor_oculto": 12.541
+     },
+     "reforcos": 1,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 11,
+     "segundos": 1.3
+    }
+   }
+  },
+  "escolaridade": {
+   "2021": {
+    "nao_identificados": 32,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5565,
+      "ocultas": 59,
+      "pct_celulas_ocultas": 1.06,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 21434,
+      "ocultas": 3595,
+      "pct_celulas_ocultas": 16.77,
+      "pct_valor_oculto": 0.11
+     },
+     "reforcos": 0,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 0,
+     "segundos": 3.7
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5557,
+      "ocultas": 104,
+      "pct_celulas_ocultas": 1.87,
+      "pct_valor_oculto": 0.002
+     },
+     "municipio_e_coluna": {
+      "celulas": 21295,
+      "ocultas": 4029,
+      "pct_celulas_ocultas": 18.92,
+      "pct_valor_oculto": 0.724
+     },
+     "reforcos": 2,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 6,
+     "segundos": 4.8
+    }
+   },
+   "2022": {
+    "nao_identificados": 12,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5569,
+      "ocultas": 64,
+      "pct_celulas_ocultas": 1.15,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 21499,
+      "ocultas": 3395,
+      "pct_celulas_ocultas": 15.79,
+      "pct_valor_oculto": 0.101
+     },
+     "reforcos": 0,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 0,
+     "segundos": 3.5
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5566,
+      "ocultas": 65,
+      "pct_celulas_ocultas": 1.17,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 21533,
+      "ocultas": 3539,
+      "pct_celulas_ocultas": 16.44,
+      "pct_valor_oculto": 1.297
+     },
+     "reforcos": 3,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 13,
+     "segundos": 7.8
+    }
+   },
+   "2023": {
+    "nao_identificados": 156,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5563,
+      "ocultas": 81,
+      "pct_celulas_ocultas": 1.46,
+      "pct_valor_oculto": 1.305
+     },
+     "municipio_e_coluna": {
+      "celulas": 21413,
+      "ocultas": 3692,
+      "pct_celulas_ocultas": 17.24,
+      "pct_valor_oculto": 2.766
+     },
+     "reforcos": 7,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 24,
+     "segundos": 11.0
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5563,
+      "ocultas": 79,
+      "pct_celulas_ocultas": 1.42,
+      "pct_valor_oculto": 0.87
+     },
+     "municipio_e_coluna": {
+      "celulas": 21534,
+      "ocultas": 3559,
+      "pct_celulas_ocultas": 16.53,
+      "pct_valor_oculto": 2.505
+     },
+     "reforcos": 7,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 15,
+     "segundos": 10.8
+    }
+   },
+   "2024": {
+    "nao_identificados": 239,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5565,
+      "ocultas": 59,
+      "pct_celulas_ocultas": 1.06,
+      "pct_valor_oculto": 3.401
+     },
+     "municipio_e_coluna": {
+      "celulas": 21465,
+      "ocultas": 3617,
+      "pct_celulas_ocultas": 16.85,
+      "pct_valor_oculto": 4.588
+     },
+     "reforcos": 7,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 14,
+     "segundos": 9.6
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5564,
+      "ocultas": 51,
+      "pct_celulas_ocultas": 0.92,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 21573,
+      "ocultas": 3417,
+      "pct_celulas_ocultas": 15.84,
+      "pct_valor_oculto": 1.711
+     },
+     "reforcos": 1,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 11,
+     "segundos": 4.6
+    }
+   }
+  },
+  "setor": {
+   "2021": {
+    "nao_identificados": 0,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5565,
+      "ocultas": 61,
+      "pct_celulas_ocultas": 1.1,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 25034,
+      "ocultas": 4456,
+      "pct_celulas_ocultas": 17.8,
+      "pct_valor_oculto": 0.312
+     },
+     "reforcos": 2,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 0,
+     "segundos": 8.3
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5557,
+      "ocultas": 104,
+      "pct_celulas_ocultas": 1.87,
+      "pct_valor_oculto": 0.002
+     },
+     "municipio_e_coluna": {
+      "celulas": 24848,
+      "ocultas": 5039,
+      "pct_celulas_ocultas": 20.28,
+      "pct_valor_oculto": 0.34
+     },
+     "reforcos": 0,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 0,
+     "segundos": 5.1
+    }
+   },
+   "2022": {
+    "nao_identificados": 81,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5569,
+      "ocultas": 64,
+      "pct_celulas_ocultas": 1.15,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 25427,
+      "ocultas": 4161,
+      "pct_celulas_ocultas": 16.36,
+      "pct_valor_oculto": 0.993
+     },
+     "reforcos": 2,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 12,
+     "segundos": 4.1
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5566,
+      "ocultas": 65,
+      "pct_celulas_ocultas": 1.17,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 25453,
+      "ocultas": 4712,
+      "pct_celulas_ocultas": 18.51,
+      "pct_valor_oculto": 0.443
+     },
+     "reforcos": 3,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 17,
+     "segundos": 4.1
+    }
+   },
+   "2023": {
+    "nao_identificados": 226,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5563,
+      "ocultas": 72,
+      "pct_celulas_ocultas": 1.29,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 25335,
+      "ocultas": 4196,
+      "pct_celulas_ocultas": 16.56,
+      "pct_valor_oculto": 0.547
+     },
+     "reforcos": 2,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 9,
+     "segundos": 5.8
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5563,
+      "ocultas": 71,
+      "pct_celulas_ocultas": 1.28,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 25525,
+      "ocultas": 4510,
+      "pct_celulas_ocultas": 17.67,
+      "pct_valor_oculto": 0.556
+     },
+     "reforcos": 2,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 15,
+     "segundos": 6.8
+    }
+   },
+   "2024": {
+    "nao_identificados": 346,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5565,
+      "ocultas": 43,
+      "pct_celulas_ocultas": 0.77,
+      "pct_valor_oculto": 0.006
+     },
+     "municipio_e_coluna": {
+      "celulas": 25473,
+      "ocultas": 4206,
+      "pct_celulas_ocultas": 16.51,
+      "pct_valor_oculto": 0.409
+     },
+     "reforcos": 8,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 12,
+     "segundos": 12.3
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5564,
+      "ocultas": 53,
+      "pct_celulas_ocultas": 0.95,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 25664,
+      "ocultas": 4421,
+      "pct_celulas_ocultas": 17.23,
+      "pct_valor_oculto": 0.484
+     },
+     "reforcos": 2,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 11,
+     "segundos": 6.1
+    }
+   }
+  },
+  "faixa_etaria": {
+   "2021": {
+    "nao_identificados": 1295,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5565,
+      "ocultas": 66,
+      "pct_celulas_ocultas": 1.19,
+      "pct_valor_oculto": 0.4
+     },
+     "municipio_e_coluna": {
+      "celulas": 34156,
+      "ocultas": 8052,
+      "pct_celulas_ocultas": 23.57,
+      "pct_valor_oculto": 0.779
+     },
+     "reforcos": 9,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 22,
+     "segundos": 42.9
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5557,
+      "ocultas": 113,
+      "pct_celulas_ocultas": 2.03,
+      "pct_valor_oculto": 1.358
+     },
+     "municipio_e_coluna": {
+      "celulas": 33935,
+      "ocultas": 8524,
+      "pct_celulas_ocultas": 25.12,
+      "pct_valor_oculto": 1.794
+     },
+     "reforcos": 10,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 16,
+     "segundos": 86.8
+    }
+   },
+   "2022": {
+    "nao_identificados": 10212,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5569,
+      "ocultas": 64,
+      "pct_celulas_ocultas": 1.15,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 34525,
+      "ocultas": 8258,
+      "pct_celulas_ocultas": 23.92,
+      "pct_valor_oculto": 0.348
+     },
+     "reforcos": 0,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 0,
+     "segundos": 48.0
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5566,
+      "ocultas": 65,
+      "pct_celulas_ocultas": 1.17,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 34580,
+      "ocultas": 8360,
+      "pct_celulas_ocultas": 24.18,
+      "pct_valor_oculto": 0.431
+     },
+     "reforcos": 1,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 2,
+     "segundos": 50.9
+    }
+   },
+   "2023": {
+    "nao_identificados": 916,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5563,
+      "ocultas": 71,
+      "pct_celulas_ocultas": 1.28,
+      "pct_valor_oculto": 0.001
+     },
+     "municipio_e_coluna": {
+      "celulas": 34594,
+      "ocultas": 7514,
+      "pct_celulas_ocultas": 21.72,
+      "pct_valor_oculto": 0.414
+     },
+     "reforcos": 1,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 13,
+     "segundos": 14.5
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5563,
+      "ocultas": 105,
+      "pct_celulas_ocultas": 1.89,
+      "pct_valor_oculto": 1.489
+     },
+     "municipio_e_coluna": {
+      "celulas": 34729,
+      "ocultas": 8222,
+      "pct_celulas_ocultas": 23.67,
+      "pct_valor_oculto": 1.905
+     },
+     "reforcos": 10,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 10,
+     "segundos": 115.6
+    }
+   },
+   "2024": {
+    "nao_identificados": 431,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5565,
+      "ocultas": 41,
+      "pct_celulas_ocultas": 0.74,
+      "pct_valor_oculto": 0.0
+     },
+     "municipio_e_coluna": {
+      "celulas": 34830,
+      "ocultas": 7443,
+      "pct_celulas_ocultas": 21.37,
+      "pct_valor_oculto": 0.359
+     },
+     "reforcos": 1,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 14,
+     "segundos": 15.2
+    },
+    "desligamentos": {
+     "municipio": {
+      "celulas": 5564,
+      "ocultas": 66,
+      "pct_celulas_ocultas": 1.19,
+      "pct_valor_oculto": 0.982
+     },
+     "municipio_e_coluna": {
+      "celulas": 34946,
+      "ocultas": 7713,
+      "pct_celulas_ocultas": 22.07,
+      "pct_valor_oculto": 1.386
+     },
+     "reforcos": 9,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 17,
+     "segundos": 29.1
+    }
+   }
+  },
+  "secao_da_cnae": {
+   "2024": {
+    "nao_identificados": 346,
+    "admissoes": {
+     "municipio": {
+      "celulas": 5565,
+      "ocultas": 43,
+      "pct_celulas_ocultas": 0.77,
+      "pct_valor_oculto": 0.0
+     },
+     "municipio_e_coluna": {
+      "celulas": 65594,
+      "ocultas": 19353,
+      "pct_celulas_ocultas": 29.5,
+      "pct_valor_oculto": 0.211
+     },
+     "reforcos": 2,
+     "reveladas_no_fim": {
+      "intervalos": 0,
+      "programacao_linear": 0
+     },
+     "totais_publicos_que_teriam_de_sumir": 25,
+     "segundos": 182.8
+    }
+   }
+  }
+ }
+}

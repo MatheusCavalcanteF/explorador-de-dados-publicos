@@ -1,7 +1,7 @@
 """Compara o saldo de 2025 calculado dos microdados com a divulgação do Ministério do Trabalho e Emprego.
 
 Lê o comunicado e a apresentação do ministério e procura os números oficiais no texto. Do lado dos microdados,
-soma MOV + FOR - EXC das competências de 2025, usando os arquivos gerados por medir_caged.py.
+soma MOV + FOR - EXC das competências de 2025, usando os arquivos gerados por medir_caged_2025.py.
 
 Uso: python -I conferir_caged_oficial.py <pasta_trabalho_caged> <saida.json>
 """

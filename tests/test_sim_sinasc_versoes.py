@@ -430,7 +430,7 @@ def test_linha_de_comando_com_a_versao_no_ar(tmp_path, publicada, monkeypatch, c
     lista, original = tmp_path / "ibge.json", sim_sinasc.coletar
     lista.write_text(json.dumps({"municipios": [{"codigo": c, "uf": u} for c, u in base.MUNICIPIOS.items()]}), encoding="utf-8")
     origem, r = corrigida()
-    monkeypatch.setattr(sim_sinasc, "coletar", lambda municipios, saida, cache, _, registrar, no_ar: original(municipios, saida, cache, r, origem, Ftp(), base.AGORA, registrar, no_ar))
+    monkeypatch.setattr(sim_sinasc, "coletar", lambda municipios, saida, cache, _, registrar, no_ar, isolar: original(municipios, saida, cache, r, origem, Ftp(), base.AGORA, registrar, no_ar, isolar))
     comando = ["coletar", "--municipios", str(lista), "--saida", str(tmp_path / "nova"), "--no-ar"]
     assert sim_sinasc.main([*comando, str(publicada)]) == 0
     lido = capsys.readouterr().out
@@ -439,7 +439,7 @@ def test_linha_de_comando_com_a_versao_no_ar(tmp_path, publicada, monkeypatch, c
     # Sem saber o que está no ar, para antes de pedir qualquer coisa.
     origem.pedidos.clear()
     assert sim_sinasc.main([*comando, str(tmp_path / "nao-existe")]) == 1
-    assert "ErroDeVersoes::" in (lido := capsys.readouterr().out) and "sem sim_sinasc.json, não dá para saber o que está no ar" in lido and origem.pedidos == []
+    assert "ErroNoAr::" in (lido := capsys.readouterr().out) and "não dá para saber se há versão no ar do SIM e do SINASC" in lido and origem.pedidos == []
 
 
 # --- A leitura da versão no ar ----------------------------------------------------------------------------------
@@ -552,7 +552,7 @@ def test_impressao_das_regras_muda_com_o_que_decide_as_celulas_e_nao_com_um_ano_
 # O que decide uma célula publicada: tudo, menos quem pede, guarda, mede alcance e lê a linha de comando.
 MODULOS, FORA = ("sim_sinasc", "sim_sinasc_versoes"), {"main", "alcance", "_no_ftp", "ROTAS", "ARQUIVO_FTP", "UM_KB", "Datasus", "_do_cache", "_guardar", "do_s3", "do_ftp", "gravar",
                                                       "publicar_no_site", "ALGORITMO_DO_SIM_SINASC"}
-IMPRESSOES = {1: "9eab387903f4e4b507789d6b0b976ea3470c414799ead7583e1a2b3366a364d5"}
+IMPRESSOES = {1: "bae01bcea1986f390d201d5b447f3952f8a2bf21e131bebfce34ee232f06a97f"}
 
 
 def impressao(pasta=RAIZ / "pipeline"):

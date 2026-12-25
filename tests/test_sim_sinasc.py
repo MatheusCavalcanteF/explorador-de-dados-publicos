@@ -201,21 +201,20 @@ def sem_registro(texto):
 # --- Catálogo e medição ---------------------------------------------------------------------------------------
 
 
-def test_catalogo_fica_fora_do_site_do_publicar_e_das_bases_isoladas():
+def test_catalogo_nao_manda_publicar_e_a_base_fica_fora_do_catalogo_geral():
     assert REAIS["publicacao"] == {"site": False} and sim_sinasc.publicar_no_site(REAIS) is False
     geral = (RAIZ / "catalogo" / "catalogo.yaml").read_text(encoding="utf-8")
     assert "sim_sinasc" not in geral and not [b for b in catalogo.carregar()["bases"] if "sinasc" in b]
-    for caminho in ("pipeline/isoladas.py", ".github/workflows/publicar.yml"):
-        assert "sinasc" not in (RAIZ / caminho).read_text(encoding="utf-8").lower(), caminho
-    # No site, só a opção do build local (test_site_sim_sinasc.py).
-    assert set(re.findall(r"--sim-sinasc[a-z-]*", (RAIZ / "pipeline" / "__main__.py").read_text(encoding="utf-8"))) == {"--sim-sinasc-local"}
+    # Ligar é uma decisão, e não falta mais nada para o catálogo a aceitar.
+    ligado = copy.deepcopy(REAIS) | {"publicacao": {"site": True}}
+    sim_sinasc.validar(ligado)
+    assert sim_sinasc.publicar_no_site(ligado) is True and sim_sinasc.pasta_no_site(ligado) == "dados/sim_sinasc"
 
 
 @pytest.mark.parametrize("estragar, mensagem", [
     (lambda r: r.update(versao=2), "versão 1"),
     (lambda r: r.update(publicacao={"site": "não"}), "publicacao só aceita site"),
-    # Ligar exige o que ainda não existe.
-    (lambda r: r.update(publicacao={"site": True}), "quando o Publicar consultar a versão no ar"),
+    (lambda r: r.update(publicacao={"site": 1}), "publicacao só aceita site"), (lambda r: r.update(publicacao={"site": True, "releases": True}), "publicacao só aceita site"),
     (lambda r: r.update(superficie={"pasta": "../x", "maximo_bytes_por_arquivo": 1}), "superficie só aceita"),
     (lambda r: r["base"].update(id="sim"), "do id ms_sim_sinasc"),
     (lambda r: r["supressao"].update(aplica=False), "são contagens de pessoas"),
@@ -948,12 +947,14 @@ def test_cache_so_vale_enquanto_a_origem_e_a_copia_forem_as_mesmas(tmp_path):
 # --- Linha de comando e alcance -------------------------------------------------------------------------------
 
 
-def test_comando_publicacao_diz_false_e_erro_nao_vira_false(tmp_path, monkeypatch, capsys):
+def test_comando_publicacao_diz_o_que_o_catalogo_manda_e_erro_nao_vira_false(tmp_path, monkeypatch, capsys):
     assert sim_sinasc.main(["publicacao"]) == 0 and capsys.readouterr().out == "publicar=false\n"
     caminho = tmp_path / "sim_sinasc.yaml"
     monkeypatch.setattr(sim_sinasc, "CATALOGO", caminho)
     ligado = (RAIZ / "catalogo" / "sim_sinasc.yaml").read_text(encoding="utf-8").replace("publicacao: { site: false }", "publicacao: { site: true }")
-    for texto in ("publicacao: [", "versao: 1", ligado):
+    caminho.write_text(ligado, encoding="utf-8")
+    assert sim_sinasc.main(["publicacao"]) == 0 and capsys.readouterr().out == "publicar=true\n"
+    for texto in ("publicacao: [", "versao: 1", ligado.replace("{ site: true }", "{ site: sim }")):
         caminho.write_text(texto, encoding="utf-8")
         assert sim_sinasc.main(["publicacao"]) == 1
         lido = capsys.readouterr()
@@ -964,8 +965,8 @@ def test_comando_publicacao_diz_false_e_erro_nao_vira_false(tmp_path, monkeypatc
 def test_linha_de_comando(tmp_path, monkeypatch, capsys):
     lista, original = tmp_path / "ibge.json", sim_sinasc.coletar
     lista.write_text(json.dumps({"municipios": [{"codigo": c, "uf": u} for c, u in MUNICIPIOS.items()]}), encoding="utf-8")
-    trocar = lambda origem: monkeypatch.setattr(sim_sinasc, "coletar", lambda municipios, saida, cache, regras, registrar, no_ar: original(
-        municipios, saida, cache, REGRAS, origem, Ftp(), AGORA, registrar, no_ar))
+    trocar = lambda origem: monkeypatch.setattr(sim_sinasc, "coletar", lambda municipios, saida, cache, regras, registrar, no_ar, isolar: original(
+        municipios, saida, cache, REGRAS, origem, Ftp(), AGORA, registrar, no_ar, isolar))
     comando = ["coletar", "--municipios", str(lista), "--saida", str(tmp_path / "saida"), "--cache", str(tmp_path / "cache")]
     trocar(Origem())
     assert sim_sinasc.main(comando) == 0
@@ -1039,7 +1040,7 @@ def test_medicao_e_manual_so_le_e_so_sobe_agregado():
     assert artefato["if"] == "always()" and artefato["with"]["path"].split() == ["build/medicao/alcance.json", "build/sim_sinasc/sim_sinasc.json"]
 
 
-def test_nenhum_outro_workflow_mexe_com_sim_e_sinasc():
+def test_fora_a_medicao_e_o_publicar_nenhum_workflow_mexe_com_sim_e_sinasc():
     for caminho in (RAIZ / ".github" / "workflows").glob("*.yml"):
-        if caminho.name != "sim-sinasc-medicao.yml":
+        if caminho.name not in ("sim-sinasc-medicao.yml", "publicar.yml"):        # o Publicar, em test_sim_sinasc_no_ar.py
             assert "sim_sinasc" not in caminho.read_text(encoding="utf-8"), caminho.name

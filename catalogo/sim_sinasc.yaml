@@ -1,21 +1,24 @@
 # Regras dos óbitos (SIM) e dos nascidos vivos (SINASC) por município de residência (F5, segunda parte): de onde vêm, o que cada
-# coluna é, o contrato, a supressão e as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site, e o Publicar não lê nada
-# daqui.
+# coluna é, o contrato, a supressão e as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site: até lá, o Publicar só lê daqui
+# a chave publicacao.
 #
 # A origem tem um registro por pessoa. Daqui só saem contagens por município e ano, com supressão e teste de dedução.
 #
 # Os números deste arquivo saíram da medição de 25/12/2026 na fonte oficial (docs/medicoes/resultados/sim_sinasc.json).
 versao: 1
 
-# Enquanto site for false, nada daqui vai para o site. Hoje, true nem valida: falta o Publicar consultar a versão no ar e entregá-la ao
-# ataque conjunto, em --no-ar.
+# Enquanto site for false, nada daqui vai para o site nem é pedido ao DATASUS: os passos do SIM e do SINASC em publicar.yml são pulados, e
+# `python -m pipeline construir --sim-sinasc` para com erro. Ligar é uma decisão à parte. Ligados, eles são base isolada
+# (pipeline/isoladas.py) só no que fala com o DATASUS: se ele falhar, o resto do site é publicado, e eles ficam com a versão que está no ar.
+# Falha de supressão, de dedução, do ataque conjunto ou da consulta à versão no ar para tudo.
 publicacao: { site: false }
 
-# O DATASUS regrava anos fechados, e quem guardasse as duas versões subtrairia uma da outra. Com --no-ar, as células que já estavam
-# ocultas continuam ocultas, e nenhuma diferença de 1 a k-1 pode sair das duas juntas (pipeline/sim_sinasc_versoes.py).
+# O DATASUS regrava anos fechados, e quem guardasse as duas versões subtrairia uma da outra. O Publicar baixa a versão no ar
+# (pipeline/sim_sinasc_no_ar.py) e a entrega à coleta em --no-ar: as células que já estavam ocultas continuam ocultas, e nenhuma diferença
+# de 1 a k-1 pode sair das duas juntas (pipeline/sim_sinasc_versoes.py).
 versoes: { ataque_conjunto_obrigatorio: true, herdar_ocultas: true }
 
-# Onde o site guardaria o que publicar: sim_sinasc.json e os dois Parquets. O limite é o do que um celular baixa inteiro
+# Onde o site guarda o que publica: sim_sinasc.json e os dois Parquets, os mesmos das páginas. O limite é o do que um celular baixa inteiro
 # (docs/plano/limites-de-tamanho.md).
 superficie: { pasta: dados/sim_sinasc, maximo_bytes_por_arquivo: 5000000 }
 

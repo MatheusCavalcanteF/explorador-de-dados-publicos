@@ -568,7 +568,7 @@ def test_o_publicar_so_a_coleta_quando_o_catalogo_manda():
 def test_o_site_a_recebe_pela_variavel_e_so_com_a_decisao():
     passos = passos_do("construir")
     passo = passos[posicao(passos, "pipeline construir")]
-    assert passo["env"] == {f"PUBLICAR_{n.upper()}": f"${{{{ steps.{n}.outputs.publicar }}}}" for n in ("educacao", "pib", "agropecuaria", "cnes")}
+    assert passo["env"] == {f"PUBLICAR_{n.upper()}": f"${{{{ steps.{n.replace('_', '-')}.outputs.publicar }}}}" for n in ("educacao", "pib", "agropecuaria", "cnes", "sim_sinasc")}
     assert "${{" not in passo["run"] and "if" not in passo
     linhas = passo["run"].splitlines()
     assert linhas[4:6] == ["agropecuaria=()", 'if [ "$PUBLICAR_AGROPECUARIA" = "true" ]; then agropecuaria=(--agropecuaria build/agropecuaria); fi']

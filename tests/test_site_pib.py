@@ -671,7 +671,7 @@ def test_o_site_recebe_o_pib_pela_variavel_e_so_com_a_decisao(jobs):
     linhas = passo["run"].splitlines()
     assert linhas[2:4] == ["pib=()", 'if [ "$PUBLICAR_PIB" = "true" ]; then pib=(--pib build/pib); fi']
     (comando,) = [l for l in linhas if "pipeline construir" in l]
-    assert comando.endswith('--mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}" "${cnes[@]}"') and passo["run"].count("--pib") == 1
+    assert comando.endswith('--mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}" "${cnes[@]}" "${sim_sinasc[@]}"') and passo["run"].count("--pib") == 1
 
 
 def test_nada_do_pib_vira_artefato_nem_release():

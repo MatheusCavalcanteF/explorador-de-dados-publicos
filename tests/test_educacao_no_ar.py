@@ -432,8 +432,8 @@ def test_passos_da_educacao_na_ordem_e_so_quando_o_catalogo_manda(passos):
     dependencias = next(i for i, p in enumerate(passos) if "requirements-sih" in p.get("run", "") and p["name"].startswith("Educação"))
     ordem += [dependencias, posicao(passos, "pipeline.educacao construir"), posicao(passos, "pipeline manter"), posicao(passos, "pipeline construir")]
     assert ordem == sorted(ordem)
-    # Tudo entre a decisão e a manutenção das bases é da educação, com a condição, e nenhuma falha é engolida.
-    da_educacao = passos[decide + 1:posicao(passos, "pipeline manter")]
+    # Tudo entre a decisão dela e a do SIM e do SINASC é da educação, com a condição, e nenhuma falha é engolida.
+    da_educacao = passos[decide + 1:posicao(passos, "pipeline.sim_sinasc_no_ar publicacao")]
     assert len(da_educacao) == 8
     # A consulta depende da decisão, e cada passo seguinte, de a consulta e a coleta não terem reprovado: a condição de um passo
     # pulado é vazia, então desligar a educação pula todos. O cache só é guardado com a coleta inteira.
@@ -442,10 +442,10 @@ def test_passos_da_educacao_na_ordem_e_so_quando_o_catalogo_manda(passos):
     assert [p["if"] for p in da_educacao] == condicoes
     for passo in da_educacao:
         assert "continue-on-error" not in passo
-    # Fora deles, só a decisão e o site falam de educação ou do INEP.
+    # Fora deles, só a decisão, o site e as dependências do SIM e do SINASC, que são as mesmas, falam de educação ou do INEP.
     for passo in passos:
         if re.search(r"educacao|inep", json.dumps(passo)) and passo not in da_educacao:
-            assert passo is passos[decide] or passo["name"] == "Site", passo.get("name")
+            assert passo is passos[decide] or passo["name"] in ("Site", "SIM e SINASC: dependências"), passo.get("name")
 
 
 def test_comandos_e_cache_da_educacao_no_publicar(passos):

@@ -25,7 +25,8 @@ from test_populacao_por_ano import coleta_com_serie
 from test_site_educacao import _secao_educacao, educacao_sintetica
 
 from pipeline import __main__ as cli
-from pipeline import agropecuaria, catalogo, cnes, educacao_no_ar, inep, inep_cliente, isoladas, pib, rede, site, site_educacao
+from pipeline import (agropecuaria, catalogo, cnes, educacao_no_ar, inep, inep_cliente, isoladas, pib, rede, sim_sinasc, sim_sinasc_no_ar, site,
+                      site_educacao)
 
 RAIZ = Path(__file__).resolve().parent.parent
 WORKFLOWS = RAIZ / ".github" / "workflows"
@@ -38,6 +39,7 @@ DA_EDUCACAO = sorted(f"{PASTA}{n}" for n in ("educacao.json", "ideb.parquet", *(
                                              *(f"ano={a}/censo_mun_rede_etapa.parquet" for a in ANOS if a != 2021)))
 DE_2023 = "dados_abertos/microdados_censo_escolar_2023.zip"
 SEMANA_SEGUINTE = {"coletado_em": "2026-12-20T00:51:00Z"}
+CONSULTAR_SIM_SINASC = sim_sinasc_no_ar.consultar
 
 
 # --- O INEP, as tabelas e o Publicar de mentira ----------------------------------------------------------------
@@ -116,7 +118,8 @@ class Publicar:
         saida = partes[-2:] == [">>", "$GITHUB_OUTPUT"]
         assert partes[:2] == ["python", "-m"], linha
         modulos = {"pipeline": cli.main, "pipeline.inep": inep.main, "pipeline.pib": pib.main, "pipeline.agropecuaria": agropecuaria.main, "pipeline.cnes": cnes.main,
-                   "pipeline.educacao_no_ar": educacao_no_ar.main, "pipeline.educacao": self._construir_tabelas}
+                   "pipeline.educacao_no_ar": educacao_no_ar.main, "pipeline.educacao": self._construir_tabelas,
+                   "pipeline.sim_sinasc": sim_sinasc.main, "pipeline.sim_sinasc_no_ar": sim_sinasc_no_ar.main}
         self.capsys.readouterr()
         codigo = modulos[partes[2]](partes[3:-2] if saida else partes[3:])
         texto = self.capsys.readouterr()
@@ -165,6 +168,7 @@ class Publicar:
         self.site_no_ar = no_ar(self.no_ar_dir, trocas=trocas)
         self.mp.setattr(rede, "pedir", self.site_no_ar)
         self.mp.setattr(educacao_no_ar, "consultar", functools.partial(self.consultar, pedir=self.site_no_ar))
+        self.mp.setattr(sim_sinasc_no_ar, "consultar", functools.partial(CONSULTAR_SIM_SINASC, pedir=self.site_no_ar))
         passos = passos_do("construir")
         primeiro = next(i for i, p in enumerate(passos) if p.get("id") == "pib")
         for passo in passos[primeiro:next(i for i, p in enumerate(passos) if "upload-pages" in p.get("uses", ""))]:
@@ -178,9 +182,9 @@ class Publicar:
                 self.saidas[passo["id"]] = {"chave": f"inep-v1-{rede.sha256(Path('build/inep/remoto.json').read_bytes())}"}
             elif passo["name"] == "Site":
                 linha = next(l for l in run.splitlines() if "pipeline construir" in l).replace('"$EXECUCAO"', str(self.numero))
-                for nome in ("educacao", "pib", "agropecuaria", "cnes"):
+                for nome in ("educacao", "pib", "agropecuaria", "cnes", "sim_sinasc"):
                     ligada = self._expressao(passo["env"][f"PUBLICAR_{nome.upper()}"]) == "true"
-                    linha = linha.replace(f'"${{{nome}[@]}}"', f"--{nome} build/{nome}" if ligada else "")
+                    linha = linha.replace(f'"${{{nome}[@]}}"', f"--{nome.replace('_', '-')} build/{nome}" if ligada else "")
                 self._comando(linha, passo)
             elif not run.startswith("pip install"):
                 for linha in ([" ".join(run.split())] if "\npython" not in run else run.strip().splitlines()):
@@ -273,7 +277,7 @@ DECISOES = ["O catálogo manda publicar o PIB?", "O catálogo manda publicar a a
             "O catálogo manda publicar a educação?"]
 CONSULTA = [*DECISOES, "Educação: consulta ao INEP"]
 COLETA = [*CONSULTA, "Educação: chave do cache do INEP", "Educação: cache do INEP", "Educação: coleta do INEP e contrato"]
-FIM = ["Versão no ar das bases reprovadas", "Site"]
+FIM = ["O catálogo manda publicar o SIM e o SINASC?", "Versão no ar das bases reprovadas", "Site"]
 FALHAS = [
     (sem_resposta, "ErroDeRede", "consulta ao INEP", "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2019.zip não respondeu"),
     (cai_no_download, "ErroDeRede", "coleta do INEP", f"https://download.inep.gov.br/{DE_2023} não respondeu"),
@@ -708,7 +712,8 @@ def test_resumo_da_medicao_traz_as_tabelas_so_com_a_opcao(opcao, com_tabelas, me
 def test_no_publicar_so_a_consulta_e_a_coleta_sao_isoladas():
     passos = [p for p in passos_do("construir") if "--isolar" in p.get("run", "")]
     assert [p["name"] for p in passos] == ["PIB: coleta e contrato", "Agropecuária: coleta e contrato", "CNES: coleta e contrato",
-                                           "Educação: consulta ao INEP", "Educação: coleta do INEP e contrato"]
+                                           "Educação: consulta ao INEP", "Educação: coleta do INEP e contrato",
+                                           "SIM e SINASC: consulta ao DATASUS", "SIM e SINASC: coleta, supressão e ataque conjunto com a versão no ar"]
     assert all("--isolar build/coleta" in p["run"] and "continue-on-error" not in p for p in passos)
     # Nas duas da educação, o que decide os passos seguintes é lido logo depois, no mesmo passo.
-    assert all(p["run"].strip().splitlines()[-1] == 'python -m pipeline.educacao_no_ar segue --coleta build/coleta >> "$GITHUB_OUTPUT"' for p in passos[3:])
+    assert all(p["run"].strip().splitlines()[-1] == 'python -m pipeline.educacao_no_ar segue --coleta build/coleta >> "$GITHUB_OUTPUT"' for p in passos[3:5])

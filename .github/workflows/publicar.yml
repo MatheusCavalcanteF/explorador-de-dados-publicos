@@ -200,6 +200,44 @@ jobs:
           python -m pipeline.educacao construir --cache "$HOME/inep-cache" --municipios build/coleta/ibge.json
           --saida build/educacao --no-ar build/educacao-no-ar --exigir-programacao-linear
 
+      # Os óbitos (SIM) e nascidos vivos (SINASC) seguem a mesma regra: só rodam quando catalogo/sim_sinasc.yaml mandar publicar
+      # (publicacao.site); hoje não manda, e os passos seguintes são pulados, sem nenhum pedido ao S3 nem ao FTP e sem
+      # requirements-sih.txt por causa deles. A versão anterior é a que está no ar, em dados/sim_sinasc, baixada e conferida com o
+      # manifesto. São 2,2 GB: medidas no runner em 25/12/2026, a coleta, a supressão e os motores levaram 268 s, com 3,8 GB de memória.
+      # Cada arquivo da origem tem um registro por pessoa. Eles só existem na memória do comando: não vão para o disco, para artefato
+      # nem para o cache do Actions, que a educação usa e esta base nunca pode usar.
+      # É base isolada só no que fala com o DATASUS: origem que não responde, contrato reprovado ou ano que mudou vão para
+      # build/coleta/reprovadas.json, o passo que mantém as bases reprovadas busca a versão que está no ar, e a execução termina
+      # vermelha. Versão no ar que não se consegue conferir, supressão, dedução e ataque conjunto param o job antes do site, e o site
+      # anterior continua no ar.
+      - name: O catálogo manda publicar o SIM e o SINASC?
+        id: sim-sinasc
+        run: python -m pipeline.sim_sinasc_no_ar publicacao >> "$GITHUB_OUTPUT"
+
+      # Só pergunta que anos existem: com o DATASUS fora do ar, os passos seguintes nem rodam.
+      - name: "SIM e SINASC: consulta ao DATASUS"
+        id: sim-sinasc-consulta
+        if: steps.sim-sinasc.outputs.publicar == 'true'
+        run: |
+          python -m pipeline.sim_sinasc consultar --isolar build/coleta
+          python -m pipeline.sim_sinasc_no_ar segue --coleta build/coleta >> "$GITHUB_OUTPUT"
+
+      # Um 404 com o site respondendo é a primeira publicação só se o manifesto não registrar versão nenhuma, como na educação.
+      - name: "SIM e SINASC: versão no ar (dados/sim_sinasc no site)"
+        if: steps.sim-sinasc-consulta.outputs.segue == 'true'
+        run: python -m pipeline.sim_sinasc_no_ar consultar --destino build/sim-sinasc-no-ar --manifesto manifesto/publicado.json
+
+      # As mesmas do SIH e da educação: se um deles rodou, já estão instaladas.
+      - name: "SIM e SINASC: dependências"
+        if: steps.sim-sinasc-consulta.outputs.segue == 'true' && steps.sih.outputs.publicar != 'true' && steps.inep-coleta.outputs.segue != 'true'
+        run: pip install -r requirements-sih.txt
+
+      - name: "SIM e SINASC: coleta, supressão e ataque conjunto com a versão no ar"
+        if: steps.sim-sinasc-consulta.outputs.segue == 'true'
+        run: >
+          python -m pipeline.sim_sinasc coletar --municipios build/coleta/ibge.json --saida build/sim_sinasc
+          --no-ar build/sim-sinasc-no-ar --isolar build/coleta
+
       # Base isolada que reprovou: os arquivos dela que estão no site, baixados de lá e conferidos pelo SHA-256
       # de manifesto/publicado.json. Sem versão anterior no manifesto, com cópia que não confere, ou com o site
       # sem responder, ela sai do site. Sem reprovação, nada é pedido. Fica logo antes do site, depois de toda
@@ -209,14 +247,15 @@ jobs:
 
       # Grava build/coleta/publicado.json: o que foi ao ar de cada base isolada, com o SHA-256 de cada arquivo.
       # O manifesto o guarda, e a execução seguinte confere com ele a cópia do site.
-      # A educação, o PIB, a agropecuária e o CNES só entram quando o catálogo de cada um manda, e o próprio comando recusa a
-      # opção sem isso. Se um deles reprovou, a pasta que a opção diz não é lida: vale a de build/mantidos, ou nenhuma.
+      # A educação, o PIB, a agropecuária, o CNES e o SIM com o SINASC só entram quando o catálogo de cada um manda, e o próprio
+      # comando recusa a opção sem isso. Se um deles reprovou, a pasta que a opção diz não é lida: vale a de build/mantidos, ou nenhuma.
       - name: Site
         env:
           PUBLICAR_EDUCACAO: ${{ steps.educacao.outputs.publicar }}
           PUBLICAR_PIB: ${{ steps.pib.outputs.publicar }}
           PUBLICAR_AGROPECUARIA: ${{ steps.agropecuaria.outputs.publicar }}
           PUBLICAR_CNES: ${{ steps.cnes.outputs.publicar }}
+          PUBLICAR_SIM_SINASC: ${{ steps.sim-sinasc.outputs.publicar }}
         run: |
           educacao=()
           if [ "$PUBLICAR_EDUCACAO" = "true" ]; then educacao=(--educacao build/educacao); fi
@@ -226,7 +265,9 @@ jobs:
           if [ "$PUBLICAR_AGROPECUARIA" = "true" ]; then agropecuaria=(--agropecuaria build/agropecuaria); fi
           cnes=()
           if [ "$PUBLICAR_CNES" = "true" ]; then cnes=(--cnes build/cnes); fi
-          python -m pipeline construir --coleta build/coleta --saida build/site --links manifesto/links.json --execucao "$EXECUCAO" --mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}" "${cnes[@]}"
+          sim_sinasc=()
+          if [ "$PUBLICAR_SIM_SINASC" = "true" ]; then sim_sinasc=(--sim-sinasc build/sim_sinasc); fi
+          python -m pipeline construir --coleta build/coleta --saida build/site --links manifesto/links.json --execucao "$EXECUCAO" --mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}" "${cnes[@]}" "${sim_sinasc[@]}"
           # Os arquivos que a conferência compara byte a byte com o que o site servir
           mkdir -p build/coleta/site/dados/ibge build/coleta/site/municipio/3548500
           cp build/site/dados/ibge/populacao.parquet build/coleta/site/dados/ibge/

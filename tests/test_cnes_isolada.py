@@ -619,7 +619,8 @@ def test_o_site_o_recebe_pela_variavel_e_so_com_a_decisao():
     assert passo["env"]["PUBLICAR_CNES"] == "${{ steps.cnes.outputs.publicar }}" and "${{" not in passo["run"] and "if" not in passo
     linhas = passo["run"].splitlines()
     assert linhas[6:8] == ["cnes=()", 'if [ "$PUBLICAR_CNES" = "true" ]; then cnes=(--cnes build/cnes); fi']
-    assert linhas[8].startswith("python -m pipeline construir ") and linhas[8].endswith(' "${cnes[@]}"')
+    (comando,) = [l for l in linhas if l.startswith("python -m pipeline construir ")]
+    assert ' "${cnes[@]}"' in comando
     assert passo["run"].count("--cnes") == 1 and "--cnes-local" not in passo["run"]
 
 

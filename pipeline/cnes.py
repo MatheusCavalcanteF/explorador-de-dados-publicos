@@ -158,6 +158,9 @@ def validar(regras: dict) -> None:
     colunas = coleta["leitos"]["colunas"]
     exigir(isinstance(leitos.get("somas"), list) and all({s["total"], *s["parcelas"]} <= set(colunas) and len(s["parcelas"]) > 1 for s in leitos["somas"]),
            "leitos.somas: total e parcelas, colunas do arquivo")
+    pares = leitos.get("nao_passa_de")
+    exigir(isinstance(pares, list) and all(isinstance(p, list) and len(p) == 2 and set(p) <= set(leitos["metricas"]) - {UNIDADES} for p in pares),
+           "leitos.nao_passa_de: lista de pares de métricas de leitos")
     exigir(_positivo(leitos.get("variacao_mensal_maxima_pct")) and leitos["variacao_mensal_maxima_pct"] <= 5, "leitos.variacao_mensal_maxima_pct: até 5")
     grupos = {m: r for m, r in cadastro["metricas"].items() if m != TOTAL}
     exigir(all(r.get("tipos") and r.get("parte_de") == TOTAL for r in grupos.values()), "estabelecimentos: cada grupo tem os tipos e é parte do total")
@@ -279,7 +282,7 @@ def ler_leitos(zip_: bytes, ano: int, regras: dict, municipios: dict[str, str], 
     origem, onde = coleta["leitos"], f"{ONDE}: leitos de {ano}"
     posicao = {c: i for i, c in enumerate(origem["colunas"])}
     metricas = {m: posicao[r["coluna"]] for m, r in tabela["metricas"].items() if m != UNIDADES}
-    partes = [(m, r["parte_de"]) for m, r in tabela["metricas"].items() if r.get("parte_de")]
+    partes = [(m, r["parte_de"]) for m, r in tabela["metricas"].items() if r.get("parte_de")] + tabela["nao_passa_de"]
     somas = [(s["total"], posicao[s["total"]], [posicao[p] for p in s["parcelas"]]) for s in tabela["somas"]]
     numericas = sorted({*metricas.values(), *(i for _, total, parcelas in somas for i in (total, *parcelas))})
     comp, uf, codigo, tipo, cnes, motivo = (posicao[c] for c in ("COMP", "UF", "CO_IBGE", "CO_TIPO_UNIDADE", "CNES", "MOTIVO_DESABILITACAO"))

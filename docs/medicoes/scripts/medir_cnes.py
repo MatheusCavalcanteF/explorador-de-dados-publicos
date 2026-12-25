@@ -174,7 +174,7 @@ def codigos(linhas: list[dict], de6: dict, coluna: str = "CO_IBGE") -> dict:
             "do_distrito_federal": sorted(c for c in achados if c.startswith("53"))}
 
 
-def medir_leitos(linhas: list[dict], de6: dict, nomes: dict) -> dict:
+def medir_leitos(linhas: list[dict], de6: dict, ufs: dict) -> dict:
     competencias = {}
     por_mes = collections.defaultdict(list)
     for l in linhas:
@@ -206,7 +206,7 @@ def medir_leitos(linhas: list[dict], de6: dict, nomes: dict) -> dict:
         "tipos": {t: {"nomes": sorted({l["DS_TIPO_UNIDADE"] for l in linhas if l["CO_TIPO_UNIDADE"] == t}), "linhas": n}
                   for t, n in sorted(collections.Counter(l["CO_TIPO_UNIDADE"] for l in linhas).items())},
         "natureza_de_pessoa_fisica": sum(l["NATUREZA_JURIDICA"].startswith("4") for l in linhas),
-        "codigos": codigos(linhas, de6) | {"uf_diferente_da_sigla": len({(l["UF"], l["CO_IBGE"][:2]) for l in linhas}) - 27},
+        "codigos": codigos(linhas, de6) | {"uf_diferente_da_sigla": sum(l["UF"] != ufs.get(l["CO_IBGE"]) for l in linhas)},
         "ultima": {"competencia": ultima, "municipios_sem_leito": len(set(de6) - da_ultima), "municipios_de_1_a_4_leitos": sum(n < 5 for n in por_municipio.values()),
                    "municipios_com_uma_unidade": sum(n == 1 for n in collections.Counter(l["CO_IBGE"] for l in por_mes[ultima]).values()),
                    "boa_esperanca_do_norte": sum(l["CO_IBGE"] == "510183" for l in linhas)}}
@@ -308,7 +308,7 @@ def conferir_ftp(trabalho: Path, leitos: list[dict], cadastro: list[dict], de6: 
                 c = str(cnes).zfill(7)
                 deles[c][0] += int(existe)
                 deles[c][1] += int(sus)
-                onde[c], tipos[c] = str(mun), str(tipo)
+                onde[c], tipos[c] = str(mun), str(tipo).zfill(2)
         nossos = {l["CNES"]: l for l in leitos if l["COMP"] == comp}
         so_la = [c for c in deles if c not in nossos and deles[c][0]]
         saida[f"leitos_{comp}"] = ficha | {
@@ -394,7 +394,7 @@ def main() -> None:
     resultado = {
         "medido_em": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "municipios_da_dtb": len(municipios),
         "catalogo_opendatasus": metadados(fonte), "api": api(fonte), "leitos_de_2007_a_2024": cabecalhos_antigos(fonte),
-        "arquivos_de_leitos": fichas, "leitos": medir_leitos(leitos, de6, nomes),
+        "arquivos_de_leitos": fichas, "leitos": medir_leitos(leitos, de6, {m["codigo"][:6]: m["uf"] for m in municipios}),
         "arquivo_do_cadastro": fonte.ficha("cnes_estabelecimentos_csv.zip") | ficha_cadastro, "cadastro": medir_cadastro(cadastro, leitos, de6, nomes),
         "pelo_nome": pelo_nome(fonte, municipios), "ftp_datasus": conferir_ftp(args.trabalho, leitos, cadastro, de6), "tabnet": conferir_tabnet(fonte, leitos, cadastro)}
     args.saida.write_text(json.dumps(resultado, ensure_ascii=False, indent=1, allow_nan=False) + "\n", encoding="utf-8", newline="\n")

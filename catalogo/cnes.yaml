@@ -117,6 +117,8 @@ tabelas:
       leitos_sus: { rotulo: Leitos que atendem o SUS, unidade: leitos, coluna: LEITOS_SUS, parte_de: leitos_existentes }
       leitos_uti: { rotulo: Leitos de UTI, unidade: leitos, coluna: UTI_TOTAL_EXIST, parte_de: leitos_existentes }
       leitos_uti_sus: { rotulo: Leitos de UTI que atendem o SUS, unidade: leitos, coluna: UTI_TOTAL_SUS, parte_de: leitos_uti }
+    # A UTI do SUS é parte da UTI e também dos leitos do SUS: parte_de diz um só dos dois.
+    nao_passa_de: [[leitos_uti_sus, leitos_sus]]
     # Em cada unidade, as cinco UTIs somam o total.
     somas:
       - { total: UTI_TOTAL_EXIST, parcelas: [UTI_ADULTO_EXIST, UTI_PEDIATRICO_EXIST, UTI_NEONATAL_EXIST, UTI_QUEIMADO_EXIST, UTI_CORONARIANA_EXIST] }

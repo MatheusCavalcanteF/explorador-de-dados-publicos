@@ -241,6 +241,9 @@ def test_medicao_confere_com_as_fontes_oficiais_e_o_texto_do_catalogo_com_ela():
     (lambda r: r["tabelas"]["leitos"]["metricas"]["leitos_sus"].update(parte_de="leitos"), "leitos_sus: parte_de"),
     (lambda r: r["tabelas"]["leitos"]["metricas"]["leitos_sus"].pop("coluna"), "leitos: a coluna de cada métrica"),
     (lambda r: r["tabelas"]["leitos"]["somas"][0].update(total="UTI"), "leitos.somas"),
+    (lambda r: r["tabelas"]["leitos"].update(nao_passa_de=[["leitos_uti_sus", "LEITOS_SUS"]]), "leitos.nao_passa_de"),
+    (lambda r: r["tabelas"]["leitos"].update(nao_passa_de=[["leitos_uti_sus"]]), "leitos.nao_passa_de"),
+    (lambda r: r["tabelas"]["leitos"].update(nao_passa_de=None), "leitos.nao_passa_de"),
     (lambda r: r["tabelas"]["leitos"]["faixas"].update(leitos_existentes=[600000, 450000]), "faixas, com mínimo e máximo"),
     (lambda r: r["tabelas"]["leitos"]["faixas"].pop("municipios"), "faixas: leitos_existentes e municipios"),
     (lambda r: r["tabelas"]["leitos"].update(variacao_mensal_maxima_pct=50), "variacao_mensal_maxima_pct: até 5"),
@@ -395,6 +398,8 @@ def test_arquivo_do_ano_seguinte_para_antes_de_baixar_qualquer_coisa(tmp_path):
     ({"LEITOS_SUS": "9999"}, "leitos_sus maior que leitos_existentes: 1 .*9999 e 123"),
     ({"UTI_TOTAL_EXIST": "130", "UTI_ADULTO_EXIST": "126"}, "leitos_uti maior que leitos_existentes"),
     ({"UTI_TOTAL_SUS": "13", "UTI_ADULTO_SUS": "13"}, "leitos_uti_sus maior que leitos_uti"),
+    # Cabe na UTI e nos leitos existentes, e mesmo assim passa dos leitos que atendem o SUS.
+    ({"LEITOS_SUS": "4"}, "leitos_uti_sus maior que leitos_sus: 1 .*5 e 4"),
     ({"UTI_ADULTO_EXIST": "9"}, "UTI_TOTAL_EXIST diferente da soma das partes"),
     ({"UTI_ADULTO_SUS": "4"}, "UTI_TOTAL_SUS diferente da soma das partes"),
     ({"LEITOS_EXISTENTES": "0", "LEITOS_SUS": "0", **{f"UTI_{p}_{s}": "0" for p in ("TOTAL", *UTIS) for s in ("EXIST", "SUS")}}, "unidade sem nenhum leito"),

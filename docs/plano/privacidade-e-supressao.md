@@ -224,7 +224,50 @@ O problema é o mesmo, e maior. A regra anterior decidia só pelo total de movim
 | Município x ano x seção x sexo x faixa | 441.455 | 78,4% | 9,13% | 0,85 MB | **Não** |
 | Município x mês x seção x sexo | 932.445 | 78,8% | 11,38% | 1,58 MB | **Não** |
 
-A F6 deve testar máscara por medida, escondendo só as admissões quando elas forem pequenas e mantendo os desligamentos, o que pode recuperar parte disso. O teste de dedução da F1 ainda não cobre o CAGED.
+A F6 mediu de novo, com os três arquivos, máscara por medida e o teste de dedução: é a seção seguinte, e vale no lugar desta tabela. Os cruzamentos por mês, que aqui aparecem como "Publicar", não foram refeitos.
+
+### Novo CAGED, por município
+
+Medido em 25/12/2026 com `MOV` + `FOR` − `EXC` e os dois motores ([`caged.json`](../medicoes/resultados/caged.json), `medir_caged.py`). Regras em `catalogo/caged.yaml`; a supressão e o ataque são os de `pipeline/caged.py`, pela montagem da educação. Quem lê conhece o total de cada UF e o do Brasil, no ano e em cada mês, porque o ministério os divulga.
+
+**O saldo é a armadilha.** `saldo = admissões − desligamentos`: com ele e uma das medidas à vista, a outra sai por subtração. Células de município por ano e por mês, em cada política:
+
+| Ano | Saldo sempre à vista: contagens que saem por subtração | Saldo à vista também onde as duas estão ocultas: deduzidas por intervalos | Saldo só com as duas à vista (a regra) |
+|---|---:|---:|---:|
+| 2021 | 10.397 | 690 | 0 |
+| 2022 | 9.610 | 598 | 0 |
+| 2023 | 9.079 | 677 | 0 |
+| 2024 | 8.689 | 491 | 0 |
+
+A do meio parece inofensiva, porque nenhuma das duas medidas está à vista. Mas o saldo amarra uma à outra, e o que as somas de uma estreitam passa para a outra. Por isso o ataque não supõe a regra: ele lê o arquivo pronto, faz a subtração onde ela cabe e, onde só o saldo aparece, põe a igualdade no sistema dos dois motores, com o ano e os meses, admissões e desligamentos, tudo junto.
+
+**Máscara por medida.** Admissões e desligamentos são ocultados em separado. Uma máscara só, escondendo as duas onde uma é oculta, esconderia de 1,2 a 1,4 vez mais meses. O que fica oculto, sobre as células positivas, e a parte da medida que elas somam:
+
+| Ano | Admissões, por ano | Desligamentos, por ano | Admissões, por mês | Desligamentos, por mês | Meses sem saldo |
+|---|---:|---:|---:|---:|---:|
+| 2021 | 1,35% | 2,12% | 15,76% / 0,119% | 18,20% / 0,152% | 23,66% |
+| 2022 | 1,31% | 1,42% | 14,75% / 0,105% | 15,86% / 0,120% | 21,68% |
+| 2023 | 1,46% | 1,53% | 14,66% / 0,102% | 15,06% / 0,110% | 20,87% |
+| 2024 | 0,84% | 1,11% | 13,83% / 0,088% | 14,08% / 0,095% | 19,81% |
+| 2025, preliminar, fora da tabela | 0,65% | 0,97% | 12,89% / 0,081% | 13,49% / 0,087% | 18,86% |
+
+Os dois motores dão zero em todos, na supressão e de novo contra os arquivos prontos, sem supor desconhecido nenhum total público. Em 2024, 3.680 dos 5.570 municípios têm o saldo dos doze meses à vista, e 156, o de nenhum.
+
+**Recortes: nenhum entra.** No total anual de cada município dividido por uma coluna. "Sem a informação" são os registros do país com município e sem a categoria:
+
+| Recorte | Sem a informação, por ano | Células ocultas | Valor oculto | Totais públicos que teriam de ser supostos desconhecidos | Situação |
+|---|---:|---:|---:|---:|---|
+| Sexo | 0, 0, 151 e 238 | 6,2% a 8,8% | 0,03% a 13,1% | 0 em 2021 e 2022; 11 a 16 depois | **Não**: reprova em 2023 e 2024 |
+| Escolaridade (4) | 32, 12, 156 e 239 | 15,8% a 18,9% | 0,10% a 4,6% | 0 a 24 | **Não**: reprova nos quatro |
+| Setor (5) | 0, 81, 226 e 346 | 16,4% a 20,3% | 0,31% a 1,0% | 0 em 2021; 9 a 17 depois | **Não**: reprova em 2022, 2023 e 2024 |
+| Faixa etária (7) | 1.295, 10.212, 916 e 431 | 21,4% a 25,1% | 0,35% a 1,9% | 0 a 22 | **Não**: reprova nos quatro |
+| Seção da CNAE (21), só admissões de 2024 | 346 | 29,5% | 0,21% | 25 | **Não** |
+
+É o problema do sexo ignorado nos óbitos. O registro sem a informação aparece de um em um, e o total do município menos as categorias conhecidas o entregaria. Quanto mais raro ele é, mais difícil é escondê-lo: em 2021 e 2022, sem nenhum, o sexo passa. O critério de valor e o de células não pegam a maioria desses casos: quem reprova é a exigência de que os totais de UF e do Brasil continuem supostos conhecidos. Juntar o "não identificado" a outra categoria faria a conta fechar, mas publicaria um número que a origem não diz.
+
+**Fechado e preliminar.** O `FOR` acaba em 12 meses, mas o `EXC` não: dos valores de 2020 a 2024 na planilha do ministério, 8.271 mudaram entre dezembro de 2025 e outubro de 2026, 7.618 deles por 1 a 4. Com o ano sempre atualizado, quem guardasse duas versões veria essas diferenças. Com o corte em dezembro do ano seguinte, o ano fechado não tem segunda versão enquanto a origem não regravar os arquivos. Se ela regravar e o total do país mudar, a coleta para.
+
+**Não coberto:** se o ministério regravar arquivos e alguém aceitar os totais novos no catálogo, as duas versões podem ser comparadas, e esse ataque ainda não existe para o CAGED. Uma troca que mude municípios e mantenha o total do país também não seria notada. As planilhas do ministério mostram as contagens pequenas abertamente: a regra protege o que este site expõe.
 
 ### Educação, Brasil, 2024
 

@@ -11,7 +11,7 @@ Os limites valem para o que é publicado. O orçamento total deixa margem no 1 G
 | IBGE | < 1 MB | Última + série de população | ~2 MB | 10 MB |
 | JSON por município | 113,8 MB (estimativa, 36 meses) | 36 meses | ~115 MB | 200 MB |
 | JavaScript do site | Leitor: 18,6 KB com gzip. Página de consulta, em 18/11/2026: 49,0 KB em gzip -9, com o leitor (19,3 KB). Em 24/12/2026, com vários painéis e a busca em português: 71,1 KB, com o leitor (19,6 KB) e a busca (14,7 KB) | | Até 2 MB | 5 MB |
-| Novo CAGED, agregados Parquet | 7,0 MB por ano nas tabelas aprovadas, só `MOV`, nacional com zstd | 2020 em diante (fora da v1) | ~50 MB com zstd; sem compressão, cerca do dobro | 100 MB |
+| Novo CAGED, agregados Parquet | Medido em 25/12/2026: 1,7 MB sem compressão, com o total por município, ano e mês, de 2021 a 2024. O maior arquivo tem 1,42 MB | 2021 em diante (fora da v1) | ~0,4 MB a mais por ano fechado | 100 MB |
 | Siconfi | Não medido em escala | Fora da v1 | Não estimado | 60 MB |
 | **Total** | | | | **595 MB** |
 

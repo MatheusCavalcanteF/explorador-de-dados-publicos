@@ -1,0 +1,329 @@
+{
+ "medido_em": "2026-12-25",
+ "criterio_publicacao": {
+  "valor_oculto_pct_max": 5,
+  "celulas_ocultas_pct_max": 50
+ },
+ "fontes": {
+  "no_ar": {
+   "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2024_csv.zip",
+   "bytes": 95388395,
+   "last_modified": "Mon, 31 Aug 2026 19:32:26 GMT",
+   "sha256": "a68437fc88d7e3be42466aa14d8d766b9855c360f121afc1392ac9f1ff7a795d"
+  },
+  "candidata": {
+   "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/DOBR2024.dbc",
+   "bytes": 137713772,
+   "last_modified": "Tue, 23 Dec 2025 18:47:40 GMT",
+   "sha256": "bd5cbcd32e249a8d2851a479e389b05ec20648fc8d67d0e00c028316fbc4d0e0"
+  }
+ },
+ "real": {
+  "registros_a_mais": 4635,
+  "municipios_que_mudaram": 1317,
+  "de_1_a_4": 1111,
+  "pct_dos_obitos_nos_que_mudaram_de_1_a_4": 35.83,
+  "diferencas_que_sairiam_sem_a_comparacao": 1111,
+  "ocultos_sem_a_comparacao": 2,
+  "ocultos_com_a_comparacao": 1113,
+  "pct_celulas_ocultas": 19.98,
+  "pct_valor_oculto": 35.827,
+  "cabe_no_criterio": false,
+  "rodadas_de_reforco": 0,
+  "ataque_ao_arquivo_pronto": {
+   "intervalos": 0,
+   "programacao_linear": 0
+  },
+  "segundos": 62.4
+ },
+ "simulado": [
+  {
+   "registros_a_mais": 1,
+   "sorteio": 1,
+   "diferencas_que_sairiam_sem_a_comparacao": null,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 4,
+   "pct_celulas_ocultas": 0.07,
+   "pct_valor_oculto": 0.026,
+   "cabe_no_criterio": true,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 0.2
+  },
+  {
+   "registros_a_mais": 1,
+   "sorteio": 2,
+   "diferencas_que_sairiam_sem_a_comparacao": null,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 4,
+   "pct_celulas_ocultas": 0.07,
+   "pct_valor_oculto": 0.845,
+   "cabe_no_criterio": true,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 0.2
+  },
+  {
+   "registros_a_mais": 1,
+   "sorteio": 3,
+   "diferencas_que_sairiam_sem_a_comparacao": null,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 4,
+   "pct_celulas_ocultas": 0.07,
+   "pct_valor_oculto": 0.02,
+   "cabe_no_criterio": true,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 0.2
+  },
+  {
+   "registros_a_mais": 10,
+   "sorteio": 1,
+   "diferencas_que_sairiam_sem_a_comparacao": 10,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 15,
+   "pct_celulas_ocultas": 0.27,
+   "pct_valor_oculto": 10.141,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 0.6
+  },
+  {
+   "registros_a_mais": 10,
+   "sorteio": 2,
+   "diferencas_que_sairiam_sem_a_comparacao": 10,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 16,
+   "pct_celulas_ocultas": 0.29,
+   "pct_valor_oculto": 1.31,
+   "cabe_no_criterio": true,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 0.3
+  },
+  {
+   "registros_a_mais": 10,
+   "sorteio": 3,
+   "diferencas_que_sairiam_sem_a_comparacao": 10,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 16,
+   "pct_celulas_ocultas": 0.29,
+   "pct_valor_oculto": 6.968,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 0.7
+  },
+  {
+   "registros_a_mais": 50,
+   "sorteio": 1,
+   "diferencas_que_sairiam_sem_a_comparacao": 48,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 53,
+   "pct_celulas_ocultas": 0.95,
+   "pct_valor_oculto": 14.497,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 1.3
+  },
+  {
+   "registros_a_mais": 50,
+   "sorteio": 2,
+   "diferencas_que_sairiam_sem_a_comparacao": 47,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 59,
+   "pct_celulas_ocultas": 1.06,
+   "pct_valor_oculto": 14.537,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 1.8
+  },
+  {
+   "registros_a_mais": 50,
+   "sorteio": 3,
+   "diferencas_que_sairiam_sem_a_comparacao": 47,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 58,
+   "pct_celulas_ocultas": 1.04,
+   "pct_valor_oculto": 18.565,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 1.6
+  },
+  {
+   "registros_a_mais": 200,
+   "sorteio": 1,
+   "diferencas_que_sairiam_sem_a_comparacao": 150,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 156,
+   "pct_celulas_ocultas": 2.8,
+   "pct_valor_oculto": 19.795,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 4.9
+  },
+  {
+   "registros_a_mais": 200,
+   "sorteio": 2,
+   "diferencas_que_sairiam_sem_a_comparacao": 153,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 160,
+   "pct_celulas_ocultas": 2.87,
+   "pct_valor_oculto": 23.273,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 5.1
+  },
+  {
+   "registros_a_mais": 200,
+   "sorteio": 3,
+   "diferencas_que_sairiam_sem_a_comparacao": 155,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 161,
+   "pct_celulas_ocultas": 2.89,
+   "pct_valor_oculto": 20.611,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 5.9
+  },
+  {
+   "registros_a_mais": 1000,
+   "sorteio": 1,
+   "diferencas_que_sairiam_sem_a_comparacao": 541,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 544,
+   "pct_celulas_ocultas": 9.77,
+   "pct_valor_oculto": 27.272,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 24.8
+  },
+  {
+   "registros_a_mais": 1000,
+   "sorteio": 2,
+   "diferencas_que_sairiam_sem_a_comparacao": 571,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 574,
+   "pct_celulas_ocultas": 10.31,
+   "pct_valor_oculto": 30.059,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 31.5
+  },
+  {
+   "registros_a_mais": 1000,
+   "sorteio": 3,
+   "diferencas_que_sairiam_sem_a_comparacao": 576,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 581,
+   "pct_celulas_ocultas": 10.43,
+   "pct_valor_oculto": 30.783,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 31.2
+  },
+  {
+   "registros_a_mais": 5000,
+   "sorteio": 1,
+   "diferencas_que_sairiam_sem_a_comparacao": 1661,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 1663,
+   "pct_celulas_ocultas": 29.86,
+   "pct_valor_oculto": 31.975,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 141.0
+  },
+  {
+   "registros_a_mais": 5000,
+   "sorteio": 2,
+   "diferencas_que_sairiam_sem_a_comparacao": 1661,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 1663,
+   "pct_celulas_ocultas": 29.86,
+   "pct_valor_oculto": 31.568,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 147.1
+  },
+  {
+   "registros_a_mais": 5000,
+   "sorteio": 3,
+   "diferencas_que_sairiam_sem_a_comparacao": 1662,
+   "ocultos_sem_a_comparacao": 2,
+   "ocultos_com_a_comparacao": 1664,
+   "pct_celulas_ocultas": 29.87,
+   "pct_valor_oculto": 31.943,
+   "cabe_no_criterio": false,
+   "rodadas_de_reforco": 0,
+   "ataque_ao_arquivo_pronto": {
+    "intervalos": 0,
+    "programacao_linear": 0
+   },
+   "segundos": 118.3
+  }
+ ]
+}

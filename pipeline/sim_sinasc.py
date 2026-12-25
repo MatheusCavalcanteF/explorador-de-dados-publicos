@@ -1,11 +1,12 @@
 """Óbitos (SIM) e nascidos vivos (SINASC) por município de residência e ano. Coleta, contrato, supressão, teste de dedução e os
 arquivos agregados. Fora do site.
 
-    python -m pipeline.sim_sinasc coletar --municipios build/coleta/ibge.json --saida build/sim_sinasc [--cache PASTA]
+    python -m pipeline.sim_sinasc coletar --municipios build/coleta/ibge.json --saida build/sim_sinasc [--cache PASTA] [--no-ar PASTA]
         Baixa do OpenDataSUS (e do FTP do DATASUS, onde o catálogo manda) os anos de catalogo/sim_sinasc.yaml, confere tudo, conta por
         município de residência, oculta as contagens pequenas e ataca o resultado com os dois motores. Grava obitos.parquet,
         nascidos_vivos.parquet e sim_sinasc.json. Se algo não passa, nada é gravado. **Precisa de requirements-sih.txt**: a supressão
-        usa numpy e pandas, a programação linear usa scipy, e o .dbc do FTP usa datasus-dbc. São 2,2 GB de download.
+        usa numpy e pandas, a programação linear usa scipy, e o .dbc do FTP usa datasus-dbc. São 2,2 GB de download. Com --no-ar, uma saída
+        deste comando que já foi publicada, a candidata também passa pelo ataque conjunto com ela (sim_sinasc_versoes.py).
 
     python -m pipeline.sim_sinasc alcance --saida build/medicao/alcance.json
         Um pedido pequeno a cada rota oficial, para saber quais respondem a esta máquina. Nunca termina com erro.
@@ -117,8 +118,11 @@ def validar(regras: dict) -> None:
     exigir(isinstance(regras, dict) and regras.get("versao") == 1, "versão 1")
     publicacao, superficie = regras.get("publicacao"), regras.get("superficie")
     exigir(isinstance(publicacao, dict) and set(publicacao) == {"site"} and type(publicacao["site"]) is bool, "publicacao só aceita site, como true ou false")
-    # Uma versão republicada menos a anterior é uma subtração que os motores daqui não veem: eles atacam uma versão só.
-    exigir(not publicacao["site"], "publicacao.site só pode ser true quando existir o ataque conjunto com a versão no ar, como em educacao_versoes.py")
+    # O ataque conjunto existe (sim_sinasc_versoes.py), mas nada ainda consulta o site e entrega a versão no ar a ele: publicar sem isso
+    # deixaria a segunda versão sair sem comparação com a primeira.
+    exigir(not publicacao["site"], "publicacao.site só pode ser true quando o Publicar consultar a versão no ar e a passar em --no-ar, para o ataque conjunto")
+    exigir(regras.get("versoes") == {"ataque_conjunto_obrigatorio": True, "herdar_ocultas": True},
+           "versoes.ataque_conjunto_obrigatorio e versoes.herdar_ocultas são true: sem eles, duas versões entregam a diferença")
     exigir(isinstance(superficie, dict) and set(superficie) == {"pasta", "maximo_bytes_por_arquivo"}
            and PASTA_NO_SITE.fullmatch(str(superficie["pasta"])) and type(superficie["maximo_bytes_por_arquivo"]) is int,
            "superficie só aceita pasta, como dados/sim_sinasc, e maximo_bytes_por_arquivo")
@@ -450,27 +454,39 @@ def exigir_motores() -> None:
         raise ErroDeDeducao(f"{ONDE}: falta {erro.name}. A supressão e os dois motores de dedução precisam de requirements-sih.txt") from None
 
 
-def suprimir(contagem: dict[str, int], ufs: dict[str, str], regras: dict, onde: str) -> tuple[dict[str, int | None], dict]:
-    """({código: valor, ou None se oculto}, situação). Primária, complementar e reforço, até os dois motores darem zero."""
+def montar_vista(contagem: dict[str, int], ufs: dict[str, str], k: int):
+    """(o que quem lê vê de um ano, com os totais de UF e do Brasil conhecidos; o código de cada célula). Zero é público, e não entra."""
     import numpy as np
 
     from . import educacao
-    sup, codigos = regras["supressao"], sorted(c for c, n in contagem.items() if n)       # zero é público, e não entra nas somas
-    siglas = sorted(set(ufs.values()))
-    valor = np.array([contagem[c] for c in codigos], dtype=np.int64)
-    cubo = educacao.Cubo({"codigo": np.arange(len(codigos)), "uf": np.array([siglas.index(ufs[c]) for c in codigos], dtype=np.int64)}, valor)
-    vista = educacao.Vista(cubo, [("codigo",)], [("uf",), ()], sup["k"])
+    codigos, siglas = sorted(c for c, n in contagem.items() if n), sorted(set(ufs.values()))
+    cubo = educacao.Cubo({"codigo": np.arange(len(codigos)), "uf": np.array([siglas.index(ufs[c]) for c in codigos], dtype=np.int64)},
+                         np.array([contagem[c] for c in codigos], dtype=np.int64))
+    return educacao.Vista(cubo, [("codigo",)], [("uf",), ()], k), codigos
+
+
+def publicado(vista, codigos: list[str], contagem: dict[str, int], regras: dict, onde: str) -> tuple[dict[str, int | None], dict]:
+    """({código: valor, ou None se oculto}, quanto ficou oculto). ErroDeDeducao se passa do critério de publicação."""
+    from . import educacao
+    oculta, criterio = vista.oculta[("codigo",)], regras["supressao"]["criterio_publicacao"]
+    medida = educacao._medir(vista.cubo.valor[("codigo",)], oculta)
+    for pct, limite in (("pct_valor_oculto", "valor_oculto_pct_max"), ("pct_celulas_ocultas", "celulas_ocultas_pct_max")):
+        if medida[pct] > criterio[limite]:
+            raise ErroDeDeducao(f"{onde}: {pct} de {medida[pct]}, acima de {criterio[limite]}: a tabela não sai com tanta coisa oculta")
+    ocultos = {c for c, o in zip(codigos, oculta) if o}
+    return {c: None if c in ocultos else n for c, n in contagem.items()}, medida
+
+
+def suprimir(contagem: dict[str, int], ufs: dict[str, str], regras: dict, onde: str) -> tuple[dict[str, int | None], dict]:
+    """({código: valor, ou None se oculto}, situação). Primária, complementar e reforço, até os dois motores darem zero."""
+    from . import educacao
+    vista, codigos = montar_vista(contagem, ufs, regras["supressao"]["k"])
     try:
-        deducao = educacao.suprimir_ate_passar(vista, sup["reforco_max_rodadas"], True, onde)
+        deducao = educacao.suprimir_ate_passar(vista, regras["supressao"]["reforco_max_rodadas"], True, onde)
     except educacao.ErroDeDeducao as erro:
         raise ErroDeDeducao(str(erro)) from None
-    oculta, medida = vista.oculta[("codigo",)], educacao._medir(valor, vista.oculta[("codigo",)])
-    for pct, limite in (("pct_valor_oculto", "valor_oculto_pct_max"), ("pct_celulas_ocultas", "celulas_ocultas_pct_max")):
-        if medida[pct] > sup["criterio_publicacao"][limite]:
-            raise ErroDeDeducao(f"{onde}: {pct} de {medida[pct]}, acima de {sup['criterio_publicacao'][limite]}: a tabela não sai com tanta coisa oculta")
-    ocultos = {codigos[i] for i in np.flatnonzero(oculta)}
-    return ({c: None if c in ocultos else n for c, n in contagem.items()},
-            medida | {"motores": deducao["motores"], "rodadas_de_reforco": len(deducao["rodadas"]) - 1})
+    pronto, medida = publicado(vista, codigos, contagem, regras, onde)
+    return pronto, medida | {"motores": deducao["motores"], "rodadas_de_reforco": len(deducao["rodadas"]) - 1}
 
 
 def atacar(publicado: dict[str, int | None], contagem: dict[str, int], ufs: dict[str, str], k: int, onde: str) -> dict[str, int]:
@@ -499,9 +515,11 @@ def atacar(publicado: dict[str, int | None], contagem: dict[str, int], ufs: dict
         sistema.aresta(*aresta)
     sistema.propagar()
     sistema.conferir_solidez()
-    # Aqui conta qualquer oculta que fique exata, e não só a pequena: a complementar que aparece deixa de proteger a vizinha.
+    # Aqui conta qualquer oculta que fique exata, e não só a pequena: a complementar que aparece deixa de proteger a vizinha. Fora a grande
+    # sozinha na UF, como Brasília: ela é o próprio total da UF, que se supõe conhecido, e só some por causa de outra versão.
     municipio = sistema.nos["municipio"]
-    exatas = int((oculta & (municipio.lo == municipio.hi)).sum())
+    sozinha = np.bincount(indice, weights=verdade > 0, minlength=len(siglas))[indice] == 1
+    exatas = int((oculta & (municipio.lo == municipio.hi) & ~(sozinha & (verdade >= k))).sum())
     # O motor linear desiste do que passa de LIMITE_INTEIRO células por chamada: as ocultas vão em partes que cabem nele.
     linear, alvos, limite = 0, np.flatnonzero(oculta), deducao_lp.LIMITE_INTEIRO
     for parte in (alvos[i:i + limite] for i in range(0, alvos.size, limite)):
@@ -548,10 +566,15 @@ def gravar(tabelas: dict[str, pa.Table], resumo: dict, saida: Path, regras: dict
 
 
 def coletar(municipios: dict[str, str], saida: Path, cache: Path | None = None, regras: dict | None = None, pedir=rede.pedir, ftp=None,
-            agora: datetime | None = None, registrar=lambda texto: None) -> dict:
+            agora: datetime | None = None, registrar=lambda texto: None, no_ar: Path | None = None) -> dict:
+    """Os dois Parquets e o resumo, numa pasta que só muda quando tudo passou. `no_ar` é a pasta da versão já publicada, uma saída desta
+    função: cada ano dela é mantido ou passa pelo ataque conjunto (sim_sinasc_versoes)."""
     regras, ftp = regras or carregar_regras(), ftp or Datasus()
     coletado_em = (agora or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
     exigir_motores()
+    from . import sim_sinasc_versoes as versoes
+    # Lida inteira antes de tudo: a pasta dela pode ser a própria saída.
+    anterior, calculo = None if no_ar is None else versoes.ler_no_ar(no_ar, regras), versoes.calculo(regras)
     de6, sup, base = correspondencia(municipios), regras["supressao"], regras["base"]
     if cache is not None:
         cache = Path(cache)
@@ -576,13 +599,24 @@ def coletar(municipios: dict[str, str], saida: Path, cache: Path | None = None, 
                                                                "brasil": conferido.registros if conferido.registros >= sup["k"] else None}
                 registrar(f"{nome} de {ano}, preliminar: {_quantos(conferido.registros, sup['k'])} registros até o mês {conferido.ultimo_mes}, fora da tabela")
                 continue
-            prontos[ano], situacao = suprimir(conferido.contagem, municipios, regras, onde)
+            antes, comparacao = None if anterior is None else anterior.anos.get((nome, ano)), {}
+            if anterior is not None:
+                plano, conjunto = versoes.planejar(anterior, nome, ano, fontes[nome][str(ano)]["sha256"], set(conferido.contagem), calculo), None
+            if antes is None:
+                prontos[ano], situacao = suprimir(conferido.contagem, municipios, regras, onde)
+            elif plano.situacao == "reaproveitado":
+                prontos[ano], situacao = versoes.reaproveitar(nome, conferido.contagem, municipios, antes, sup["k"], onde)
+            else:
+                prontos[ano], situacao, conjunto = versoes.suprimir(nome, conferido.contagem, municipios, regras, antes, onde)
+            if anterior is not None:
+                comparacao = {"versoes": versoes.registro(plano, conjunto)}
             ataque = atacar(prontos[ano], conferido.contagem, municipios, sup["k"], onde)
             anos[nome][str(ano)] = {
                 "situacao": "fechado", "brasil": conferido.registros, "residencia_ignorada": conferido.ignorada, "municipios": len(prontos[ano]),
-                "municipios_com_zero": sorted(c for c, n in prontos[ano].items() if n == 0), "supressao": situacao, "ataque_ao_arquivo_pronto": ataque}
+                "municipios_com_zero": sorted(c for c, n in prontos[ano].items() if n == 0), "supressao": situacao, "ataque_ao_arquivo_pronto": ataque} | comparacao
             registrar(f"{nome} de {ano}: {conferido.registros} registros, {situacao['celulas_ocultas']} de {len(prontos[ano])} municípios ocultos, "
-                      f"{situacao['pct_valor_oculto']}% do total; dedução: zero nos dois motores")
+                      f"{situacao['pct_valor_oculto']}% do total; dedução: zero nos dois motores"
+                      + (f"; {plano.situacao} em relação à versão no ar" if comparacao else ""))
         tabelas[t["arquivo"]] = tabela_final(nome, prontos)
     resumo = {
         "coletado_em": coletado_em, "catalogo": "catalogo/sim_sinasc.yaml", "publicacao": regras["publicacao"],
@@ -590,7 +624,8 @@ def coletar(municipios: dict[str, str], saida: Path, cache: Path | None = None, 
         "supressao": {c: sup[c] for c in ("aplica", "k", "regra", "motores", "margens_supostas_conhecidas", "criterio_publicacao")},
         "ressalvas": regras["ressalvas"],
         "tabelas": {nome: {c: t[c] for c in ("sistema", "arquivo", "chave", "rotulo", "unidade", "municipios_novos") if c in t} for nome, t in regras["tabelas"].items()},
-        "anos": anos, "preliminares": preliminares, "fontes": fontes}
+        "anos": anos, "preliminares": preliminares, "fontes": fontes,
+        "versoes": {"calculo": calculo} | ({"no_ar": {"sim_sinasc_json_sha256": anterior.sha256}} if anterior else {})}
     return gravar(tabelas, resumo, Path(saida), regras)
 
 
@@ -635,6 +670,8 @@ def main(argv=None) -> int:
     p.add_argument("--municipios", type=Path, required=True, help="ibge.json de `python -m pipeline coletar`: a lista de municípios da DTB")
     p.add_argument("--saida", type=Path, required=True)
     p.add_argument("--cache", type=Path, metavar="PASTA", help="guarda os arquivos da origem, com registros individuais: nunca no git, e apague no fim")
+    p.add_argument("--no-ar", type=Path, metavar="PASTA",
+                   help="a versão já publicada, uma saída deste comando: nenhuma diferença de 1 a k-1 pode sair das duas juntas")
     p = sub.add_parser("alcance", help="que rotas oficiais respondem a esta máquina")
     p.add_argument("--saida", type=Path, required=True)
     sub.add_parser("publicacao", help="publicar=true ou false, para $GITHUB_OUTPUT")
@@ -654,7 +691,7 @@ def main(argv=None) -> int:
             print(f"{nome}: " + (rota["erro"] if "erro" in rota else (f"HTTP {rota['status']}" if "status" in rota else f"{rota['bytes']} bytes") + f" em {rota['segundos']} s"))
         return 0
     try:
-        resumo = coletar(ler_municipios(args.municipios), args.saida, args.cache, carregar_regras(), registrar=print)
+        resumo = coletar(ler_municipios(args.municipios), args.saida, args.cache, carregar_regras(), registrar=print, no_ar=args.no_ar)
     except (ErroDeContrato, ErroDeRegras, ErroDeDeducao, rede.ErroDeRede) as erro:
         print(f"::error title={ONDE}, {type(erro).__name__}::{erro}")
         return 1
@@ -664,4 +701,6 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # sim_sinasc_versoes importa este módulo pelo nome. Por aqui, os erros que ele levanta são os mesmos que main espera.
+    from pipeline.sim_sinasc import main as principal
+    sys.exit(principal())

@@ -7,10 +7,13 @@
 # Os números deste arquivo saíram da medição de 25/12/2026 na fonte oficial (docs/medicoes/resultados/sim_sinasc.json).
 versao: 1
 
-# Enquanto site for false, nada daqui vai para o site. Hoje, true nem valida: falta o ataque conjunto entre a versão no ar e a nova,
-# como o da educação (pipeline/educacao_versoes.py). O DATASUS republica anos fechados, e quem guardasse as duas versões subtrairia uma
-# da outra.
+# Enquanto site for false, nada daqui vai para o site. Hoje, true nem valida: falta o Publicar consultar a versão no ar e entregá-la ao
+# ataque conjunto, em --no-ar.
 publicacao: { site: false }
+
+# O DATASUS regrava anos fechados, e quem guardasse as duas versões subtrairia uma da outra. Com --no-ar, as células que já estavam
+# ocultas continuam ocultas, e nenhuma diferença de 1 a k-1 pode sair das duas juntas (pipeline/sim_sinasc_versoes.py).
+versoes: { ataque_conjunto_obrigatorio: true, herdar_ocultas: true }
 
 # Onde o site guardaria o que publicar: sim_sinasc.json e os dois Parquets. O limite é o do que um celular baixa inteiro
 # (docs/plano/limites-de-tamanho.md).

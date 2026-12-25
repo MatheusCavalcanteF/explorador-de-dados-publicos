@@ -204,15 +204,17 @@ def test_catalogo_fica_fora_do_site_do_publicar_e_das_bases_isoladas():
     assert REAIS["publicacao"] == {"site": False} and sim_sinasc.publicar_no_site(REAIS) is False
     geral = (RAIZ / "catalogo" / "catalogo.yaml").read_text(encoding="utf-8")
     assert "sim_sinasc" not in geral and not [b for b in catalogo.carregar()["bases"] if "sinasc" in b]
-    for caminho in ("pipeline/isoladas.py", "pipeline/site.py", "pipeline/__main__.py", ".github/workflows/publicar.yml"):
+    for caminho in ("pipeline/isoladas.py", ".github/workflows/publicar.yml"):
         assert "sinasc" not in (RAIZ / caminho).read_text(encoding="utf-8").lower(), caminho
+    # No site, só a opção do build local (test_site_sim_sinasc.py).
+    assert set(re.findall(r"--sim-sinasc[a-z-]*", (RAIZ / "pipeline" / "__main__.py").read_text(encoding="utf-8"))) == {"--sim-sinasc-local"}
 
 
 @pytest.mark.parametrize("estragar, mensagem", [
     (lambda r: r.update(versao=2), "versão 1"),
     (lambda r: r.update(publicacao={"site": "não"}), "publicacao só aceita site"),
     # Ligar exige o que ainda não existe.
-    (lambda r: r.update(publicacao={"site": True}), "ataque conjunto com a versão no ar"),
+    (lambda r: r.update(publicacao={"site": True}), "quando o Publicar consultar a versão no ar"),
     (lambda r: r.update(superficie={"pasta": "../x", "maximo_bytes_por_arquivo": 1}), "superficie só aceita"),
     (lambda r: r["base"].update(id="sim"), "do id ms_sim_sinasc"),
     (lambda r: r["supressao"].update(aplica=False), "são contagens de pessoas"),
@@ -476,9 +478,14 @@ def test_o_ataque_ao_arquivo_pronto_nao_confia_na_supressao(monkeypatch):
     atacar = functools.partial(sim_sinasc.atacar, contagem=VERDADE, ufs=MUNICIPIOS, k=5, onde="x")
     assert atacar(PUBLICADO) == {"intervalos": 0, "programacao_linear": 0} == sim_sinasc.atacar(VERDADE | {BORA: 9}, VERDADE | {BORA: 9}, MUNICIPIOS, 5, "x")
     # Uma oculta só na UF sai por subtração, seja a pequena, seja a que a protegia.
-    for sozinha in (BORA, "3509502", BRASILIA):
+    for sozinha in (BORA, "3509502"):
         with pytest.raises(sim_sinasc.ErroDeDeducao, match="o ataque ao arquivo pronto deduziu célula oculta"):
             sim_sinasc.atacar({c: None if c == sozinha else 9 if n < 5 else n for c, n in VERDADE.items()}, VERDADE | {BORA: 9}, MUNICIPIOS, 5, "x")
+    # A única da UF é o total dela, que o ataque já supõe conhecido: oculta, só conta se for pequena.
+    sem_brasilia = PUBLICADO | {BRASILIA: None}
+    assert atacar(sem_brasilia) == {"intervalos": 0, "programacao_linear": 0}
+    with pytest.raises(sim_sinasc.ErroDeDeducao, match="'intervalos': 1, 'programacao_linear': 1"):
+        sim_sinasc.atacar(sem_brasilia, VERDADE | {BRASILIA: 4}, MUNICIPIOS, 5, "x")
     for errado in (VERDADE, PUBLICADO | {SANTOS: 61}):
         with pytest.raises(sim_sinasc.ErroDeDeducao, match="1 célula.s. à vista com contagem de 1 a 4, ou com valor que não é o contado"):
             atacar(errado)
@@ -867,8 +874,8 @@ def test_comando_publicacao_diz_false_e_erro_nao_vira_false(tmp_path, monkeypatc
 def test_linha_de_comando(tmp_path, monkeypatch, capsys):
     lista, original = tmp_path / "ibge.json", sim_sinasc.coletar
     lista.write_text(json.dumps({"municipios": [{"codigo": c, "uf": u} for c, u in MUNICIPIOS.items()]}), encoding="utf-8")
-    trocar = lambda origem: monkeypatch.setattr(sim_sinasc, "coletar", lambda municipios, saida, cache, regras, registrar: original(
-        municipios, saida, cache, REGRAS, origem, Ftp(), AGORA, registrar))
+    trocar = lambda origem: monkeypatch.setattr(sim_sinasc, "coletar", lambda municipios, saida, cache, regras, registrar, no_ar: original(
+        municipios, saida, cache, REGRAS, origem, Ftp(), AGORA, registrar, no_ar))
     comando = ["coletar", "--municipios", str(lista), "--saida", str(tmp_path / "saida"), "--cache", str(tmp_path / "cache")]
     trocar(Origem())
     assert sim_sinasc.main(comando) == 0

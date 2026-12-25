@@ -181,12 +181,9 @@ def test_opcao_local_para_no_ci_sem_criar_saida_nem_tocar_catalogo(tmp_path, mon
     assert not (tmp_path / "site").exists() and [c.read_bytes() for c in catalogos] == antes and REAIS["publicacao"] == {"site": False}
 
 
-def test_nenhum_workflow_usa_a_opcao_e_nao_ha_opcao_que_publique(capsys):
+def test_nenhum_workflow_usa_a_opcao_local():
     for workflow in (RAIZ / ".github" / "workflows").glob("*.yml"):
-        assert "--cnes" not in workflow.read_text(encoding="utf-8"), workflow.name
-    with pytest.raises(SystemExit):
-        cli.main(["construir", "--help"])
-    assert set(re.findall(r"--cnes[a-z-]*", capsys.readouterr().out)) == {"--cnes-local"}
+        assert "--cnes-local" not in workflow.read_text(encoding="utf-8"), workflow.name
 
 
 # --- Leitos ---------------------------------------------------------------------------------------------------
@@ -450,7 +447,7 @@ LEITOS, CADASTRO = "leitos.parquet", "estabelecimentos.parquet"
     (trocar(CADASTRO, "caps", em_santos("caps", 9)), "caps maior que estabelecimentos"),
     (trocar(CADASTRO, "caps", em_santos("caps", 5)), f"os grupos somam mais que o total \\({SANTOS}\\)"),
     (trocar(LEITOS, "unidades_com_leito", em_santos("unidades_com_leito", 0)), f"unidade sem leito, ou leito sem unidade \\({SANTOS} em 202611\\)"),
-    (trocar(LEITOS, "unidades_com_leito", em_santos("unidades_com_leito", 131)), f"mais unidades que leitos \({SANTOS} em 202611\)"),
+    (trocar(LEITOS, "unidades_com_leito", em_santos("unidades_com_leito", 131)), rf"mais unidades que leitos \({SANTOS} em 202611\)"),
     (trocar(LEITOS, "leitos_sus", em_santos("leitos_sus", 79)), "a soma dos municípios em 202611 não é o total"),
     (trocar(LEITOS, "leitos_sus", em_santos("leitos_sus", None)), "leitos_sus com valor vazio"),
     (trocar(LEITOS, "leitos_sus", lambda l: l["leitos_sus"], pa.float64()), "a coluna leitos_sus precisa ser inteira"),

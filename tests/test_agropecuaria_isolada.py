@@ -233,7 +233,7 @@ def test_arquivo_que_muda_depois_de_carregar_nao_e_copiado(tmp_path, versao, nom
 
 def test_coleta_que_passa_leva_a_secao_e_os_27_arquivos(ligada, publicar, versao, tmp_path):
     e = publicar()
-    assert e.rodaram == [*DECISOES[:2], PASSO, DECISOES[2], *FIM] and (e.codigo, e.erros, e.site_no_ar.pedidos) == (0, [], [])
+    assert e.rodaram == [*DECISOES[:2], PASSO, *DECISOES[2:], *FIM] and (e.codigo, e.erros, e.site_no_ar.pedidos) == (0, [], [])
     assert e.da_agropecuaria() == {PASTA + n: d for n, d in arquivos(versao).items()} and sorted(e.da_agropecuaria()) == OS_27
     item = e.registro[BASE]
     assert (item["rotulo"], item["situacao"], item["execucao"], item["reprovada"]) == ("Agropecuária municipal", "publicada", "1", None)
@@ -306,7 +306,7 @@ def test_falha_da_fonte_mantem_a_versao_que_esta_no_ar(fonte, erro, motivo, liga
     site_antes, registro_antes = antes.site, antes.registro[BASE]
     e = publicar(fonte, coleta=SEMANA_SEGUINTE)
     # O passo não para o job: os seguintes rodam, e a reprovação fica na pasta da coleta.
-    assert e.rodaram == [*DECISOES[:2], PASSO, DECISOES[2], *FIM] and f"::warning title=Base reprovada: {BASE}::{motivo}" in e.log
+    assert e.rodaram == [*DECISOES[:2], PASSO, *DECISOES[2:], *FIM] and f"::warning title=Base reprovada: {BASE}::{motivo}" in e.log
     assert (e.reprovadas()[BASE]["erro"], e.reprovadas()[BASE]["etapa"]) == (erro, "coleta") and e.reprovadas()[BASE]["motivo"].startswith(motivo)
     assert not (e.pasta / "build" / "agropecuaria").exists()
     # Os 27 arquivos vêm do site, um pedido para cada um, conferidos com o manifesto, e vão para o novo iguais byte a byte.
@@ -568,11 +568,12 @@ def test_o_publicar_so_a_coleta_quando_o_catalogo_manda():
 def test_o_site_a_recebe_pela_variavel_e_so_com_a_decisao():
     passos = passos_do("construir")
     passo = passos[posicao(passos, "pipeline construir")]
-    assert passo["env"] == {f"PUBLICAR_{n.upper()}": f"${{{{ steps.{n}.outputs.publicar }}}}" for n in ("educacao", "pib", "agropecuaria")}
+    assert passo["env"] == {f"PUBLICAR_{n.upper()}": f"${{{{ steps.{n}.outputs.publicar }}}}" for n in ("educacao", "pib", "agropecuaria", "cnes")}
     assert "${{" not in passo["run"] and "if" not in passo
     linhas = passo["run"].splitlines()
     assert linhas[4:6] == ["agropecuaria=()", 'if [ "$PUBLICAR_AGROPECUARIA" = "true" ]; then agropecuaria=(--agropecuaria build/agropecuaria); fi']
-    assert linhas[6].startswith("python -m pipeline construir ") and linhas[6].endswith('"${agropecuaria[@]}"') and passo["run"].count("--agropecuaria") == 1
+    (comando,) = [l for l in linhas if l.startswith("python -m pipeline construir ")]
+    assert ' "${agropecuaria[@]}" ' in comando and passo["run"].count("--agropecuaria") == 1
 
 
 def test_nada_dela_vira_artefato_nem_release():

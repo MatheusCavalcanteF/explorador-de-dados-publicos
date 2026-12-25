@@ -1,16 +1,17 @@
 # Regras do Cadastro Nacional de Estabelecimentos de Saúde (F5, primeira parte): de onde vêm os leitos e os estabelecimentos, o
-# que cada coluna é, o contrato e as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site, e o Publicar não lê nada
-# daqui.
+# que cada coluna é, o contrato e as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site: até lá, o Publicar só lê
+# daqui a chave publicacao.
 #
 # Os números deste arquivo saíram da medição de 25/12/2026 na fonte oficial (docs/medicoes/resultados/cnes.json).
 versao: 1
 
-# Enquanto site for false, nada daqui vai para o site. Ligar é uma decisão à parte, e ainda não há nem página nem passo no
-# Publicar.
+# Enquanto site for false, nada daqui vai para o site nem é coletado no Publicar: o passo do CNES em publicar.yml é pulado, e
+# `python -m pipeline construir --cnes` para com erro. Ligar é uma decisão à parte. Ligado, o CNES é base isolada
+# (pipeline/isoladas.py): se a coleta reprovar, o resto do site é publicado, e ele fica com a versão que está no ar.
 publicacao: { site: false }
 
-# Onde o site guardaria o que publicar: cnes.json e os dois Parquets. O limite é o do que um celular baixa inteiro
-# (docs/plano/limites-de-tamanho.md).
+# Onde o site guarda o que publica: cnes.json e os dois Parquets, os mesmos das páginas. O limite é o do que um celular baixa
+# inteiro (docs/plano/limites-de-tamanho.md).
 superficie: { pasta: dados/cnes, maximo_bytes_por_arquivo: 5000000 }
 
 base:

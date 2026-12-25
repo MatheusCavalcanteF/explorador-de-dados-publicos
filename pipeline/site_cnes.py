@@ -1,6 +1,9 @@
 """Leitos e estabelecimentos de saúde na página de município, com os arquivos já conferidos de `python -m pipeline.cnes coletar`.
-Entram no site só com `--cnes-local`, num build local: a opção não muda o catálogo, não publica os arquivos e recusa rodar no
-CI. Publicar ainda não existe.
+Entram no site por uma de duas opções de `python -m pipeline construir`:
+
+- `--cnes-local`, num build local: não muda o catálogo, não publica os arquivos e recusa rodar no CI;
+- `--cnes`, para publicar: só com `publicacao: {site: true}` em catalogo/cnes.yaml. Também copia para o site o cnes.json e os
+  dois Parquets (`copiar`).
 
 O HTML usa só tabelas puras e semânticas, sem SVG inline e sem JavaScript:
 - leito é estoque: cada competência é uma coluna, com o mês por extenso, e nenhum número junta duas;
@@ -72,6 +75,8 @@ class DadosCnes:
     posicao_em: str                                           # o dia da cópia do cadastro, AAAA-MM-DD
     fontes: dict[str, dict]
     coletado_em: str
+    arquivos: dict[str, dict]
+    resumo_sha256: str                                        # do cnes.json que foi conferido
     regras: dict
 
 
@@ -108,13 +113,19 @@ def _data(valor: object, formato: str) -> datetime | None:
         return None
 
 
-def _dia_http(last_modified: object) -> str | None:
-    """O dia de um Last-Modified, no horário de Brasília, como AAAA-MM-DD, ou None se não for uma data."""
+def _instante(last_modified: object) -> datetime | None:
+    """Um Last-Modified em UTC, ou None se não for uma data."""
     try:
         lido = parsedate_to_datetime(last_modified)
-    except (TypeError, ValueError):
+        return (lido if lido.tzinfo else lido.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+    except (TypeError, ValueError, OverflowError):
         return None
-    return (lido if lido.tzinfo else lido.replace(tzinfo=timezone.utc)).astimezone(BRASILIA).strftime("%Y-%m-%d")
+
+
+def _dia_http(last_modified: object) -> str | None:
+    """O dia de um Last-Modified, no horário de Brasília, como AAAA-MM-DD, ou None se não for uma data."""
+    instante = _instante(last_modified)
+    return instante and instante.astimezone(BRASILIA).strftime("%Y-%m-%d")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -262,7 +273,8 @@ def carregar(pasta: Path) -> DadosCnes:
     if not caminho.is_file():
         raise ErroCnes(f"{pasta}: falta {RESUMO}; rode antes `python -m pipeline.cnes coletar`")
     try:
-        resumo = json.loads(caminho.read_text(encoding="utf-8"))
+        lido = caminho.read_bytes()
+        resumo = json.loads(lido.decode("utf-8"))
     except (OSError, ValueError) as erro:
         raise ErroCnes(f"{caminho}: JSON inválido ({erro})") from None
     _conferir_resumo(resumo, regras, caminho)
@@ -283,7 +295,26 @@ def carregar(pasta: Path) -> DadosCnes:
     leitos = _indexar_leitos(lidas["leitos"], resumo, tabelas["leitos"]["metricas"], f"{pasta}: {tabelas['leitos']['arquivo']}")
     ativos = _indexar_estabelecimentos(lidas[TOTAL], resumo, tabelas[TOTAL]["metricas"], set(leitos), f"{pasta}: {tabelas[TOTAL]['arquivo']}")
     return DadosCnes(competencias=[int(c) for c in resumo["leitos"]["competencias"]], leitos=leitos, estabelecimentos=ativos,
-                     posicao_em=resumo[TOTAL]["posicao_em"], fontes=resumo["fontes"], coletado_em=resumo["coletado_em"], regras=regras)
+                     posicao_em=resumo[TOTAL]["posicao_em"], fontes=resumo["fontes"], coletado_em=resumo["coletado_em"], arquivos=resumo["arquivos"],
+                     resumo_sha256=hashlib.sha256(lido).hexdigest(), regras=regras)
+
+
+def copiar(pasta: Path, destino: Path, dados: DadosCnes) -> list[str]:
+    """Copia para `destino` o cnes.json e os dois Parquets, e nenhum outro arquivo de `pasta`. `dados` é o que `carregar` leu
+    dela: os três precisam ser os mesmos que foram conferidos e desenhados."""
+    pasta, destino = Path(pasta), Path(destino)
+    if destino.exists():
+        raise ErroCnes(f"{destino}: já existe no site e misturaria duas versões")
+    lidos = {nome: (pasta / nome).read_bytes() for nome in (RESUMO, *dados.arquivos)}
+    if hashlib.sha256(lidos[RESUMO]).hexdigest() != dados.resumo_sha256:
+        raise ErroCnes(f"{pasta / RESUMO}: mudou depois de conferido")
+    for nome, meta in dados.arquivos.items():
+        if len(lidos[nome]) != meta["bytes"] or hashlib.sha256(lidos[nome]).hexdigest() != meta["sha256"]:
+            raise ErroCnes(f"{pasta / nome}: mudou depois de conferido")
+    destino.mkdir(parents=True)
+    for nome, bruto in lidos.items():
+        (destino / nome).write_bytes(bruto)
+    return sorted(lidos)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -357,6 +388,11 @@ def secao(municipio: dict, dados: DadosCnes) -> str:
 
 # ---------------------------------------------------------------------------------------------------------------
 # Fonte e método
+
+
+def ultima_alteracao(dados: DadosCnes) -> str:
+    """Data ISO (UTC) da modificação mais recente na origem, entre os arquivos de leitos e o cadastro."""
+    return max(_instante(item["last_modified"]).strftime("%Y-%m-%dT%H:%M:%SZ") for item in dados.fontes.values())
 
 
 def _arquivo(rotulo: str, item: dict) -> str:

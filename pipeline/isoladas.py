@@ -1,9 +1,9 @@
 """Falha isolada por base: uma base que reprova não para o site inteiro.
 
-Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). O PIB, a agropecuária e a educação, que têm
-catálogo próprio (catalogo/pib.yaml, agropecuaria.yaml e educacao.yaml), entram na lista só quando ele manda publicar. Os
-arquivos da educação mudam de uma versão para outra, com os anos e as tabelas que passam no critério: a lista dela sai da
-própria versão. Quando uma base reprova no contrato, ou a fonte dela não responde, a execução segue sem ela:
+Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). O PIB, a agropecuária, o CNES e a educação,
+que têm catálogo próprio (catalogo/pib.yaml, agropecuaria.yaml, cnes.yaml e educacao.yaml), entram na lista só quando ele manda
+publicar. Os arquivos da educação mudam de uma versão para outra, com os anos e as tabelas que passam no critério: a lista
+dela sai da própria versão. Quando uma base reprova no contrato, ou a fonte dela não responde, a execução segue sem ela:
 
 1. a etapa que a coleta grava o motivo em `reprovadas.json`, na pasta da coleta (`registrar`);
 2. `manter` baixa do site no ar os arquivos dela e confere o SHA-256 de cada um com o manifesto da última
@@ -57,16 +57,17 @@ def _gravar(caminho: Path, valor) -> None:
 
 
 def bases(catalogo: dict) -> dict[str, dict]:
-    """As bases isoladas: {id: {rotulo, arquivos}}. As do catálogo, e o PIB, a agropecuária e a educação, quando o catálogo de
-    cada um manda publicar. `conferir`, se houver, diz o que há de errado na cópia mantida, numa pasta com os arquivos dela,
-    ou None.
+    """As bases isoladas: {id: {rotulo, arquivos}}. As do catálogo, e o PIB, a agropecuária, o CNES e a educação, quando o
+    catálogo de cada um manda publicar. `conferir`, se houver, diz o que há de errado na cópia mantida, numa pasta com os
+    arquivos dela, ou None.
 
     Com `reconhecer`, que diz se um caminho pode ser da base, os arquivos a manter são os que o manifesto registra, e não os de
     `arquivos`: `conferir` decide se eles ainda servem. A base em que eles mudam de uma versão para outra tem, no lugar de
     `arquivos`, `listar`, que dá os da versão numa pasta com a estrutura do site."""
-    from . import agropecuaria, educacao_no_ar, pib       # aqui, porque as coletas registram a própria reprovação por este módulo
+    from . import agropecuaria, cnes, educacao_no_ar, pib  # aqui, porque as coletas registram a própria reprovação por este módulo
     return ((catalogo.get("isoladas") or {}) | pib.isolada(pib.carregar_regras())
             | agropecuaria.isolada(agropecuaria.carregar_regras())
+            | cnes.isolada(cnes.carregar_regras())
             | educacao_no_ar.isolada(educacao_no_ar.carregar_regras()))
 
 

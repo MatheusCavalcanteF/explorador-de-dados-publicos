@@ -157,9 +157,8 @@ def test_catalogo_fica_fora_do_site_e_sem_supressao_com_o_motivo():
     assert REAIS["publicacao"] == {"site": False} and cnes.publicar_no_site(REAIS) is False
     geral = (RAIZ / "catalogo" / "catalogo.yaml").read_text(encoding="utf-8")
     assert "cnes.yaml" not in geral and cnes.BASE not in geral and not [b for b in catalogo.carregar()["bases"] if "cnes" in b]
-    # Fora do build local (test_site_cnes.py), nada o lê: nem as bases isoladas, nem o Publicar.
-    assert "cnes" not in (RAIZ / "pipeline" / "isoladas.py").read_text(encoding="utf-8").lower()
-    assert "cnes" not in (RAIZ / ".github" / "workflows" / "publicar.yml").read_text(encoding="utf-8").lower()
+    # Desligado, não é base isolada, e o Publicar pula a coleta (test_cnes_isolada.py).
+    assert cnes.isolada(REAIS) == {}
     supressao = REAIS["base"]["supressao"]
     assert supressao["aplica"] is False and "pessoa física" in supressao["motivo"] and "não de pessoas" in supressao["motivo"]
 
@@ -470,9 +469,10 @@ def test_cadastro_pela_metade_para(tmp_path):
     ({"trocar": {"Leitos_SUS/Leitos_csv_2025.zip": (zipar([], ["COMP"], "Leitos_2025.csv", {"b.csv": b""}), "Thu, 24 Dec 2026 02:30:00 GMT")}}, "esperava só Leitos_2025.csv no .zip"),
 ])
 def test_arquivo_com_outra_forma_para(tmp_path, opcoes, mensagem):
-    with pytest.raises(ErroDeContrato, match=mensagem):
+    with pytest.raises(ErroDeContrato, match=mensagem) as erro:
         coletar(tmp_path, Origem(**opcoes))
-    assert not (tmp_path / "cnes").exists()
+    # Só o que não abre diz que não abre: o resto diz o que mudou.
+    assert ("não abre" in str(erro.value)) == ("não abre" in mensagem) and not (tmp_path / "cnes").exists()
 
 
 def crua(texto):
@@ -495,7 +495,29 @@ def test_linha_cortada_arquivo_vazio_e_zip_corrompido_no_meio_param(tmp_path):
     assert not (tmp_path / "cnes").exists()
 
 
-@pytest.mark.parametrize("data", [None, "", "ontem", "2026-12-24"])
+def test_zip_estragado_em_qualquer_ponto_e_falha_da_fonte_e_nao_do_programa():
+    """Um bit trocado muda o método de compressão, marca o arquivo como cifrado ou manda ler antes do começo; e a resposta pode vir
+    sem o começo. Qualquer que seja o erro do leitor, a base reprova, em vez de parar o Publicar."""
+    corpo = io.BytesIO()
+    with zipfile.ZipFile(corpo, "w") as z:
+        z.writestr(zipfile.ZipInfo("x.csv", (2026, 12, 24, 0, 0, 0)), "a;b\r\n" + "1;2\r\n" * 30, zipfile.ZIP_DEFLATED)
+    bom, passaram, reprovaram = corpo.getvalue(), 0, set()
+    trocados = [bom[:i] + bytes([bom[i] ^ (1 << bit)]) + bom[i + 1:] for i in range(len(bom)) for bit in range(8)]
+    # O método fica 10 bytes depois da marca da entrada, no fim do arquivo. Cada leitor (bz2, lzma, zstd) erra de um jeito.
+    metodo = bom.index(b"PK\x01\x02") + 10
+    assert bom[metodo] == zipfile.ZIP_DEFLATED
+    for bruto in [*trocados, *(bom[:metodo] + bytes([m]) + bom[metodo + 1:] for m in (12, 14, 93)), *(bom[i:] for i in range(1, len(bom))), *(bom[:i] for i in range(len(bom)))]:
+        try:
+            linhas = list(cnes._linhas(bruto, {"colunas": ["a", "b"]}, REAIS["coleta"], "x.csv", "aqui"))
+        except ErroDeContrato as erro:
+            reprovaram.add(str(erro).split(" (")[0])
+        else:
+            passaram += 1
+            assert linhas == [(n, ["1", "2"]) for n in range(2, 32)]         # só o que o leitor ignora, como a data
+    assert passaram and "aqui: o arquivo da origem não abre" in reprovaram
+
+
+@pytest.mark.parametrize("data", [None, "", "ontem", "2026-12-24", "Fri, 31 Dec 9999 23:59:59 -1200"])
 @pytest.mark.parametrize("caminho", ["Leitos_SUS/Leitos_csv_2026.zip", "CNES/cnes_estabelecimentos_csv.zip"])
 def test_arquivo_sem_data_de_modificacao_para_ja_na_coleta(tmp_path, data, caminho):
     origem = Origem()

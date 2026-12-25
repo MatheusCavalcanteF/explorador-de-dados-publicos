@@ -116,6 +116,21 @@ jobs:
         if: steps.agropecuaria.outputs.publicar == 'true'
         run: python -m pipeline.agropecuaria coletar --municipios build/coleta/ibge.json --saida build/agropecuaria --isolar build/coleta
 
+      # O CNES (leitos e estabelecimentos de saúde) segue a mesma regra: só é coletado quando catalogo/cnes.yaml mandar
+      # publicar (publicacao.site); hoje não manda, e o passo seguinte é pulado, inclusive os pedidos ao S3 do OpenDataSUS.
+      # Também não tem supressão nem versão anterior, e só usa requirements.txt. São 70 MB em três arquivos: medida em
+      # 25/12/2026, a coleta levou 16 s aqui. O cadastro tem nome e contato de quem atende como pessoa física: sem --cache,
+      # ele só existe na memória do comando. É base isolada: se a origem não responder, o contrato reprovar ou sair o
+      # arquivo de leitos de um ano que o catálogo não tem, o motivo vai para build/coleta/reprovadas.json, o job segue, e
+      # a execução termina vermelha.
+      - name: O catálogo manda publicar o CNES?
+        id: cnes
+        run: python -m pipeline.cnes publicacao >> "$GITHUB_OUTPUT"
+
+      - name: "CNES: coleta e contrato"
+        if: steps.cnes.outputs.publicar == 'true'
+        run: python -m pipeline.cnes coletar --municipios build/coleta/ibge.json --saida build/cnes --isolar build/coleta
+
       # A educação segue a mesma regra: só roda quando catalogo/educacao.yaml mandar publicar (publicacao.site); hoje
       # não manda, e os passos seguintes são pulados, inclusive os pedidos ao INEP. Quando rodar, a versão anterior é a
       # que está no ar, em dados/educacao, baixada e conferida arquivo por arquivo. Ano que mudou passa pelo ataque
@@ -194,13 +209,14 @@ jobs:
 
       # Grava build/coleta/publicado.json: o que foi ao ar de cada base isolada, com o SHA-256 de cada arquivo.
       # O manifesto o guarda, e a execução seguinte confere com ele a cópia do site.
-      # A educação, o PIB e a agropecuária só entram quando o catálogo de cada um manda, e o próprio comando recusa a opção
-      # sem isso. Se um deles reprovou, a pasta que a opção diz não é lida: vale a de build/mantidos, ou nenhuma.
+      # A educação, o PIB, a agropecuária e o CNES só entram quando o catálogo de cada um manda, e o próprio comando recusa a
+      # opção sem isso. Se um deles reprovou, a pasta que a opção diz não é lida: vale a de build/mantidos, ou nenhuma.
       - name: Site
         env:
           PUBLICAR_EDUCACAO: ${{ steps.educacao.outputs.publicar }}
           PUBLICAR_PIB: ${{ steps.pib.outputs.publicar }}
           PUBLICAR_AGROPECUARIA: ${{ steps.agropecuaria.outputs.publicar }}
+          PUBLICAR_CNES: ${{ steps.cnes.outputs.publicar }}
         run: |
           educacao=()
           if [ "$PUBLICAR_EDUCACAO" = "true" ]; then educacao=(--educacao build/educacao); fi
@@ -208,7 +224,9 @@ jobs:
           if [ "$PUBLICAR_PIB" = "true" ]; then pib=(--pib build/pib); fi
           agropecuaria=()
           if [ "$PUBLICAR_AGROPECUARIA" = "true" ]; then agropecuaria=(--agropecuaria build/agropecuaria); fi
-          python -m pipeline construir --coleta build/coleta --saida build/site --links manifesto/links.json --execucao "$EXECUCAO" --mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}"
+          cnes=()
+          if [ "$PUBLICAR_CNES" = "true" ]; then cnes=(--cnes build/cnes); fi
+          python -m pipeline construir --coleta build/coleta --saida build/site --links manifesto/links.json --execucao "$EXECUCAO" --mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}" "${cnes[@]}"
           # Os arquivos que a conferência compara byte a byte com o que o site servir
           mkdir -p build/coleta/site/dados/ibge build/coleta/site/municipio/3548500
           cp build/site/dados/ibge/populacao.parquet build/coleta/site/dados/ibge/

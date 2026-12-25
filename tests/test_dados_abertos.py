@@ -77,7 +77,7 @@ def test_a_lista_de_caminhos_e_a_dos_arquivos_que_estao_no_ar(publicado, secao):
     assert dict(re.findall(r"^\| \[`(dados/[^`]+)`\]\((\S+)\) \|", leiame, re.M)) == {c: projeto.SITE + c for c in no_ar}
     for texto in (secao, leiame):
         assert "publicacao: {site: false}" in texto
-    for desligada in ("dados/sih", "dados/educacao", "dados/pib", "dados/agropecuaria"):
+    for desligada in ("dados/sih", "dados/educacao", "dados/pib", "dados/agropecuaria", "dados/cnes"):
         assert desligada not in secao
     # As colunas do README são as mesmas, na mesma ordem.
     for caminho in CONTRATO:

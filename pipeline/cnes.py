@@ -1,11 +1,13 @@
 """Cadastro Nacional de Estabelecimentos de Saúde (Ministério da Saúde): leitos e estabelecimentos por município. Coleta, contrato e
 os arquivos agregados. Fora do site.
 
-    python -m pipeline.cnes coletar --municipios build/coleta/ibge.json --saida build/cnes [--cache PASTA]
+    python -m pipeline.cnes coletar --municipios build/coleta/ibge.json --saida build/cnes [--cache PASTA] [--isolar PASTA]
         Baixa do OpenDataSUS os arquivos de leitos dos anos de catalogo/cnes.yaml e a cópia do dia do cadastro, confere tudo e
         grava leitos.parquet, estabelecimentos.parquet e cnes.json. Se algo não passa, nada é gravado. Com --cache, a cópia
         guardada só vale se o tamanho, a data e o ETag forem os que a origem diz agora e o SHA-256 bater. A cópia do cadastro
-        tem nome e contato de quem atende como pessoa física: PASTA nunca vai para o git.
+        tem nome e contato de quem atende como pessoa física: PASTA nunca vai para o git. Com --isolar, a pasta da coleta do
+        IBGE, falha da fonte não para o Publicar: o motivo vai para reprovadas.json, e o CNES segue como base isolada
+        (isoladas.py). Erro que não é da fonte, como o de regra ou o da lista de municípios, continua parando.
 
     python -m pipeline.cnes alcance --saida build/medicao/alcance.json
         Um pedido pequeno a cada rota oficial, para saber quais respondem a esta máquina. Nunca termina com erro.
@@ -57,14 +59,14 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 
-from . import dtb, rede
+from . import dtb, isoladas, rede
 from .contrato import ErroDeContrato
 from .inep import ILEGIVEL, _Problemas
 from .pib import PASTA_NO_SITE, _gravar_json, _ler_indice, _positivo, ler_municipios
 
 CATALOGO = Path(__file__).resolve().parent.parent / "catalogo" / "cnes.yaml"
 LEITOR = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-BASE = "ms_cnes"                                            # o id da base, no catálogo
+BASE = "ms_cnes"                                            # o id da base, no catálogo, em reprovadas.json e no manifesto
 ONDE = "CNES"
 S3 = "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/"
 RESUMO, INDICE = "cnes.json", "indice.json"
@@ -97,6 +99,30 @@ class ErroDeRegras(ValueError):
 
 def publicar_no_site(regras: dict) -> bool:
     return regras["publicacao"]["site"]
+
+
+def pasta_no_site(regras: dict) -> str:
+    return regras["superficie"]["pasta"]
+
+
+def isolada(regras: dict) -> dict[str, dict]:
+    """O CNES como base isolada (isoladas.bases), ou nada, enquanto o catálogo não mandar publicar."""
+    if not publicar_no_site(regras):
+        return {}
+    pasta = pasta_no_site(regras)
+    arquivos = [f"{pasta}/{nome}" for nome in (RESUMO, *(t["arquivo"] for t in regras["tabelas"].values()))]
+
+    def conferir(copia: Path) -> str | None:
+        """O que impede a página de ser desenhada com a versão que está no site: em geral, o catálogo que mudou desde ela."""
+        from . import site_cnes
+        try:
+            site_cnes.carregar(copia / pasta)
+        except site_cnes.ErroCnes as erro:
+            return str(erro)
+        return None
+
+    # Só os nomes da lista viram caminho no disco: o que o manifesto trouxer além deles não é pedido nem gravado.
+    return {BASE: {"rotulo": "Leitos e estabelecimentos de saúde", "arquivos": arquivos, "reconhecer": arquivos.__contains__, "conferir": conferir}}
 
 
 def _faixa(valor) -> bool:
@@ -196,11 +222,12 @@ def correspondencia(municipios: dict[str, str]) -> dict[str, str]:
 
 
 def _instante(last_modified: object) -> datetime | None:
+    """Um Last-Modified em UTC, ou None se não for uma data."""
     try:
         lido = parsedate_to_datetime(last_modified)
-    except (TypeError, ValueError):
+        return (lido if lido.tzinfo else lido.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+    except (TypeError, ValueError, OverflowError):
         return None
-    return lido if lido.tzinfo else lido.replace(tzinfo=timezone.utc)
 
 
 def conferir_ano_novo(regras: dict, pedir) -> None:
@@ -261,6 +288,8 @@ def _linhas(zip_: bytes, origem: dict, coleta: dict, membro: str, onde: str):
             nomes = [m.filename for m in z.infolist()]
             if nomes != [membro]:
                 raise ErroDeContrato(f"{onde}: esperava só {membro} no .zip, achei {nomes[:5]}")
+            if (metodo := z.getinfo(membro).compress_type) not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                raise ErroDeContrato(f"{onde}: {membro} está no .zip com o método de compressão {metodo}, que não é o da origem")
             with z.open(membro) as aberto, io.TextIOWrapper(aberto, encoding=coleta["codificacao"], newline="") as texto:
                 leitor = csv.reader(texto, delimiter=coleta["separador"], strict=True)
                 colunas = next(leitor, None)
@@ -272,7 +301,11 @@ def _linhas(zip_: bytes, origem: dict, coleta: dict, membro: str, onde: str):
                     if len(valores) != len(colunas):
                         raise ErroDeContrato(f"{onde}: a linha {leitor.line_num} tem {len(valores)} colunas, e o cabeçalho, {len(colunas)}")
                     yield leitor.line_num, valores
-    except (*ILEGIVEL, csv.Error) as erro:
+    except ErroDeContrato:
+        raise
+    # Tudo aqui é lido da memória. ValueError é o de um .zip que manda ler antes do começo dele, e RuntimeError, o de um marcado
+    # como cifrado.
+    except (*ILEGIVEL, csv.Error, ValueError, RuntimeError) as erro:
         raise ErroDeContrato(f"{onde}: o arquivo da origem não abre ({type(erro).__name__}: {erro})") from None
 
 
@@ -537,6 +570,8 @@ def main(argv=None) -> int:
     p.add_argument("--municipios", type=Path, required=True, help="ibge.json de `python -m pipeline coletar`: a lista de municípios da DTB")
     p.add_argument("--saida", type=Path, required=True)
     p.add_argument("--cache", type=Path, metavar="PASTA", help="guarda os arquivos da origem, com nomes e contatos: nunca no git")
+    p.add_argument("--isolar", type=Path, metavar="PASTA",
+                   help="a pasta da coleta do IBGE: falha da fonte vai para reprovadas.json dela, e o comando termina sem erro")
     p = sub.add_parser("alcance", help="que rotas oficiais respondem a esta máquina")
     p.add_argument("--saida", type=Path, required=True)
     sub.add_parser("publicacao", help="publicar=true ou false, para $GITHUB_OUTPUT")
@@ -556,8 +591,21 @@ def main(argv=None) -> int:
             print(f"{nome}: {_situacao(rota)}")
         return 0
     try:
+        # Fora do isolamento: as regras e a lista de municípios são do próprio build, e não da fonte do CNES.
         regras, municipios = carregar_regras(), ler_municipios(args.municipios)
-        resumo = coletar(municipios, args.saida, args.cache, regras)
+        if args.isolar is None:
+            resumo = coletar(municipios, args.saida, args.cache, regras)
+        elif not isolada(regras):
+            raise ErroDeRegras("--isolar só vale com publicacao: {site: true} em catalogo/cnes.yaml: sem isso o CNES não vai ao site, e não há o "
+                               "que isolar")
+        else:
+            resumo, reprovacao = isoladas.tentar(lambda: coletar(municipios, args.saida, args.cache, regras))
+            quando = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            isoladas.registrar(args.isolar, "coleta", {BASE: reprovacao}, quando, juntar=True)
+            if reprovacao:
+                print(f"::warning title=Base reprovada: {BASE}::{reprovacao['motivo']} O Publicar segue sem ela; o passo seguinte tenta "
+                      "manter a versão que está no site, e a execução termina vermelha.")
+                return 0
     except (ErroDeContrato, ErroDeRegras, rede.ErroDeRede) as erro:
         print(f"::error title=CNES, {type(erro).__name__}::{erro}")
         return 1

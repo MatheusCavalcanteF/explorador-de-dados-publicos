@@ -278,6 +278,31 @@ Medido em 24/12/2026 com o workflow `PIB (medição)`, só disparo manual, no co
 - **`ftp.ibge.gov.br` responde ao runner**, e os dois arquivos têm o mesmo SHA-256 da coleta local.
 - **O SHA-256 do `pib.parquet` muda com a versão do pyarrow**, que ele grava no próprio arquivo. A coleta local usou a 26.0.0, e o runner, a 26.0.1: trocando só esse texto no arquivo local, o SHA-256 fica igual ao do runner.
 
+### Agropecuária no runner
+
+**Ainda não medida.** O workflow `Agropecuária (medição)`, só de disparo manual, está pronto e nunca rodou. A coleta usa a API de agregados do IBGE, em `servicodados.ibge.gov.br`, e o runner já foi recusado lá:
+
+| Quando | `servicodados.ibge.gov.br` | `apisidra.ibge.gov.br` |
+|---|---|---|
+| 07/11/2026, 3 execuções | Não aceitou conexão TCP | Respondeu |
+| 20/11/2026, 2 execuções | Respondeu | Sem registro |
+| 20/12/2026, `Publicar` ([50587149109](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/50587149109)) | Não foi pedido | HTTP 403, e a coleta parou |
+| 23/12/2026, `Alcance das fontes` ([51387259083](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51387259083)) | HTTP 403 | HTTP 403 |
+
+- **Não há outra rota oficial para os anos recentes.** `ftp.ibge.gov.br` responde ao runner, mas as planilhas param em 2016 na PAM e em 2012 na PPM. A API de agregados e a da SIDRA leem o mesmo banco e recusaram o runner no mesmo dia.
+- **O que o workflow mede:** primeiro, se cada rota responde (API de agregados, API da SIDRA, FTP e Ipeadata), o que sai no resumo mesmo se a coleta falhar; depois, o tempo, a memória, o tamanho e o SHA-256 de cada Parquet. O artefato tem só o alcance e o `agropecuaria.json`, e nada vai para o site nem para Release.
+- **Se a API recusar o runner, a coleta para com o motivo**, e não tenta contornar o bloqueio. A alternativa, que não está implementada, é coletar uma vez por ano numa máquina que alcança o IBGE e guardar o resultado como partição fechada numa Release, como já é feito com o Censo 2022. Cabe na fonte, que ganha um ano por vez e diz a data de modificação de cada um.
+
+Coleta numa máquina local, em 24/12/2026, sem cache. Nos 60 municípios sorteados da medição, as 57.720 células dos Parquets são iguais às da SIDRA:
+
+| Item | Medido |
+|---|---|
+| Coleta e contrato | 157 s, com pico de memória de 366 MB; uma segunda coleta do zero levou 92 s |
+| Com `--cache` e nada novo na origem | 26 s, com os Parquets iguais byte a byte; o cache ocupa 67 MB |
+| Pedidos de valores | 65 (52 da PAM e 13 da PPM), com 651.647.058 bytes de JSON depois de descomprimidos |
+| PAM | 16 Parquets, 1.157.312 linhas, 7.209.728 bytes; o maior, o do milho, tem 818.485 |
+| PPM | 10 Parquets, 723.840 linhas, 3.505.448 bytes; o maior, o dos bovinos, tem 466.318 |
+
 ### Trava de queda
 
 Medido entre as versões de setembro e outubro de 2026, só em SP, porque é a única UF com as duas versões guardadas. Queda de 30% ou mais, com pelo menos 100 internações:

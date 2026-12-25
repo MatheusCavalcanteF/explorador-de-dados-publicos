@@ -280,9 +280,9 @@ def texto_revisao(evento: dict, periodo: str, codigo: str) -> str:
             f"do que o IBGE informava antes. O valor anterior está no manifesto das coletas.")
 
 
-def alteracao_municipio(fontes: dict, evento: dict | None, educacao=None, pib=None) -> str:
-    """Data da última mudança nos valores que a página do município mostra. `educacao` e `pib` são os dados publicados;
-    os de um build local não entram, para o sitemap não mudar."""
+def alteracao_municipio(fontes: dict, evento: dict | None, educacao=None, pib=None, agropecuaria=None) -> str:
+    """Data da última mudança nos valores que a página do município mostra. `educacao`, `pib` e `agropecuaria` são os dados
+    publicados; os de um build local não entram, para o sitemap não mudar."""
     est = fontes["estimativa"]
     datas = [buscadores.desde(fontes["dtb"]), buscadores.desde(fontes["censo"]),
              est.get("periodo_desde") or buscadores.desde(est)]
@@ -296,6 +296,9 @@ def alteracao_municipio(fontes: dict, evento: dict | None, educacao=None, pib=No
         from . import site_pib
         if alt_pib := site_pib.ultima_alteracao(pib):
             datas.append(alt_pib)
+    if agropecuaria is not None:
+        from . import site_agropecuaria
+        datas.append(site_agropecuaria.ultima_alteracao(agropecuaria))
     return max(datas)
 
 
@@ -326,7 +329,7 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
     consulta da série do município (site_consulta.links_da_serie); sem ele, a página fica como era. `educacao` são os
     dados de --educacao ou de --educacao-local (site_educacao.carregar); sem eles, a página não tem educação. `pib` são
     os de --pib ou de --pib-local (site_pib.carregar); sem eles, a página não tem PIB. `agropecuaria` são os de
-    --agropecuaria-local (site_agropecuaria.carregar); sem eles, a página não tem agropecuária."""
+    --agropecuaria ou de --agropecuaria-local (site_agropecuaria.carregar); sem eles, a página não tem agropecuária."""
     fontes, metricas = coleta["fontes"], catalogo["metricas"]
     est, censo = fontes["estimativa"], fontes["censo"]
     linhas = [_linha(f"Estimativa {est['periodo']}", m["populacao_estimada"], " placa__linha--principal"),
@@ -604,8 +607,8 @@ def conferir_limites(saida: Path, limites: dict) -> dict:
 
 def _resolver_isolada(regras_de, carregar, opcao: str, publica: str, publicar: Path | None, local: Path | None,
                       reprovadas: dict, mantidos: Path | None) -> tuple:
-    """(dados para as páginas, situação, pasta no site) do PIB ou da educação. A situação é "local", "publicado", "mantido" ou
-    None. `regras_de` é o módulo com a chave de publicação, e `carregar`, quem lê e confere a pasta.
+    """(dados para as páginas, situação, pasta no site) do PIB, da agropecuária ou da educação. A situação é "local",
+    "publicado", "mantido" ou None. `regras_de` é o módulo com a chave de publicação, e `carregar`, quem lê e confere a pasta.
 
     Com a opção de publicar, se a base reprovou na coleta, a pasta dela não é lida: os dados são os da versão que está no
     site, que `manter` baixou e conferiu, ou nenhum, e aí as páginas saem sem ela. Os arquivos que foram mantidos, quem põe no
@@ -634,15 +637,16 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
               google: str | None = projeto.GOOGLE_SEARCH_CONSOLE, sih_local: Path | None = None,
               reprovadas: dict | None = None, mantidos: Path | None = None, construtor: bool | None = None,
               educacao_local: Path | None = None, educacao: Path | None = None, pib_local: Path | None = None,
-              pib: Path | None = None, agropecuaria_local: Path | None = None) -> dict:
+              pib: Path | None = None, agropecuaria_local: Path | None = None, agropecuaria: Path | None = None) -> dict:
     """O site inteiro. `sih_local`, `educacao_local`, `pib_local` e `agropecuaria_local` são pastas de execuções locais do SIH,
     da educação, do PIB e da agropecuária, só para conferir no navegador enquanto ficam fora da publicação pelo catálogo: não
-    mudam o catálogo nem o sitemap e param com erro no CI. A agropecuária ainda não tem como ser publicada.
+    mudam o catálogo nem o sitemap e param com erro no CI.
 
     `educacao` é a pasta das tabelas da educação para publicar: as páginas ganham a seção, e o site, os arquivos dela, que
     são a versão no ar da execução seguinte. Só com publicacao.site: true em catalogo/educacao.yaml, no CI ou fora dele.
     `pib` é a do PIB para publicar, com a mesma regra em catalogo/pib.yaml: a seção nas páginas e os dois arquivos no site.
-    As duas são bases isoladas: se uma está em `reprovadas`, as páginas saem da versão mantida, ou sem ela (_resolver_isolada).
+    `agropecuaria` é a das lavouras e dos rebanhos, com a regra em catalogo/agropecuaria.yaml: a seção e os 27 arquivos.
+    As três são bases isoladas: se uma está em `reprovadas`, as páginas saem da versão mantida, ou sem ela (_resolver_isolada).
 
     `reprovadas` são as bases isoladas que reprovaram nesta execução, e `mantidos`, a pasta com a versão no
     ar delas (isoladas.manter). O resultado traz, em `isoladas`, o que foi ao ar de cada uma.
@@ -650,7 +654,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     `construtor` liga a página de consulta e o link de cada página de município para a série dela; sem valor,
     vale a chave de projeto.yaml. O link só sai para quem tem valor na série que de fato foi ao ar, e por isso
     a série e as bases isoladas são resolvidas antes das páginas."""
-    from . import educacao_no_ar, pib as pipeline_pib, site_consulta, site_educacao, site_pib
+    from . import (agropecuaria as pipeline_agropecuaria, educacao_no_ar, pib as pipeline_pib, site_agropecuaria, site_consulta,
+                   site_educacao, site_pib)
     construtor = projeto.CONSTRUTOR if construtor is None else construtor
     sih = None
     if sih_local is not None:
@@ -663,11 +668,9 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     dados_pib, situacao_pib, pasta_pib = _resolver_isolada(
         pipeline_pib, lambda pasta, coletado_em=None: site_pib.carregar(pasta), "--pib", "o PIB, e catalogo/pib.yaml", pib, pib_local,
         reprovadas or {}, mantidos)
-    dados_agropecuaria = None
-    if agropecuaria_local is not None:
-        exigir_build_local("--agropecuaria-local")
-        from . import site_agropecuaria
-        dados_agropecuaria = site_agropecuaria.carregar(agropecuaria_local)
+    dados_agropecuaria, situacao_agropecuaria, pasta_agropecuaria = _resolver_isolada(
+        pipeline_agropecuaria, lambda pasta, coletado_em=None: site_agropecuaria.carregar(pasta), "--agropecuaria",
+        "a agropecuária, e catalogo/agropecuaria.yaml", agropecuaria, agropecuaria_local, reprovadas or {}, mantidos)
     if saida.exists():
         shutil.rmtree(saida)
     fora = ([] if sih else ["sih.js"]) + ([] if construtor else list(site_consulta.ARQUIVOS_WEB)) + [site_consulta.ESTILO_DO_LINK]
@@ -691,6 +694,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         site_educacao.copiar(educacao, saida / pasta_educacao, dados_educacao)
     if situacao_pib == "publicado":
         site_pib.copiar(pib, saida / pasta_pib, dados_pib)
+    if situacao_agropecuaria == "publicado":
+        site_agropecuaria.copiar(agropecuaria, saida / pasta_agropecuaria, dados_agropecuaria)
     # A base que reprovou entra com a versão no ar, conferida, ou fica de fora.
     publicado = isoladas.aplicar(saida, catalogo, coleta["coletado_em"], execucao, reprovadas or {}, mantidos)
     series = site_consulta.links_da_serie(saida, catalogo) if construtor else {}
@@ -706,7 +711,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         # Sem condição sobre o valor atual: uma estimativa retirada também é revisão, e muda o lastmod.
         revisao = revisao_do_municipio(m["codigo"], por_codigo, geral)
         alterado_em = alteracao_municipio(fontes, revisao, dados_educacao if situacao_educacao != "local" else None,
-                                          dados_pib if situacao_pib != "local" else None)
+                                          dados_pib if situacao_pib != "local" else None,
+                                          dados_agropecuaria if situacao_agropecuaria != "local" else None)
         gravar(f"municipio/{m['codigo']}/index.html",
                pagina_municipio(m, coleta, catalogo, links, revisao, alterado_em, sih, series.get(m["codigo"]), dados_educacao,
                                 dados_pib, dados_agropecuaria))
@@ -733,8 +739,10 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         versao["pib"] = {"local": "build local, fora do catálogo publicado",
                          "publicado": f"publicado, com os arquivos em {pasta_pib}",
                          "mantido": f"mantido como estava no site, com os arquivos em {pasta_pib}"}[situacao_pib]
-    if dados_agropecuaria is not None:
-        versao["agropecuaria"] = "build local, fora do catálogo publicado"
+    if situacao_agropecuaria is not None:
+        versao["agropecuaria"] = {"local": "build local, fora do catálogo publicado",
+                                  "publicado": f"publicada, com os arquivos em {pasta_agropecuaria}",
+                                  "mantido": f"mantida como estava no site, com os arquivos em {pasta_agropecuaria}"}[situacao_agropecuaria]
     gravar("versao.json", json.dumps(versao, ensure_ascii=False))
     # Por último, para que nenhum arquivo escape da conferência. Passou do limite, o build falha.
     return versao | {"tamanho": conferir_limites(saida, catalogo["limites"]), "isoladas": publicado}

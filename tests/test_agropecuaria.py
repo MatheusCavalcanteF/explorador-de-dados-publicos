@@ -150,7 +150,6 @@ def test_catalogo_fica_fora_do_site_e_sem_supressao_com_o_motivo():
     assert not [b for b in catalogo.carregar()["bases"] if "agro" in b]
     # O tema já está na lista do catálogo do site, sem nenhuma base.
     assert not re.search(r"tema: agropecuaria|agropecuaria\.yaml", (RAIZ / "catalogo" / "catalogo.yaml").read_text(encoding="utf-8"))
-    assert "agropecuaria" not in (RAIZ / ".github" / "workflows" / "publicar.yml").read_text(encoding="utf-8")
 
 
 def test_catalogo_nao_mistura_unidades_nem_soma_partes():
@@ -256,6 +255,16 @@ def test_catalogo_que_se_contradiz_nao_valida(estragar, mensagem):
     estragar(regras)
     with pytest.raises(agro.ErroDeRegras, match=mensagem):
         agro.validar(regras)
+
+
+@pytest.mark.parametrize("data", [None, "", "ontem", "2026-10-23", "31/02/2026"])
+def test_data_de_modificacao_que_a_pagina_nao_leria_reprova_na_coleta(tmp_path, data):
+    # Aceita aqui, ela só quebraria na construção do site, que para tudo, em vez de reprovar só a agropecuária.
+    origem = Origem()
+    origem.modificacao["pam"][2024] = data
+    with pytest.raises(ErroDeContrato, match=r"tabela 5457 tem data de modificação que não é dia/mês/ano: \{2024: "):
+        coletar(tmp_path, origem)
+    assert not (tmp_path / "agro").exists()
 
 
 def test_comando_publicacao_segue_o_catalogo_e_erro_nao_vira_false(tmp_path, monkeypatch, capsys):
@@ -768,7 +777,8 @@ def test_linha_de_comando(tmp_path, monkeypatch, capsys):
     ibge = tmp_path / "ibge.json"
     ibge.write_text(json.dumps({"municipios": [{"codigo": c, "uf": u} for c, u in MUNICIPIOS.items()]}), encoding="utf-8")
     origem, original = Origem(), agro.coletar
-    monkeypatch.setattr(agro, "coletar", lambda municipios, saida, cache: original(municipios, saida, cache, REGRAS, origem))
+    # O comando passa as regras do catálogo; a origem falsa só conhece as deste arquivo.
+    monkeypatch.setattr(agro, "coletar", lambda municipios, saida, cache, regras: original(municipios, saida, cache, REGRAS, origem))
     comando = ["coletar", "--municipios", str(ibge), "--saida", str(tmp_path / "agro"), "--cache", str(tmp_path / "cache")]
     assert agro.main(comando) == 0
     texto = capsys.readouterr().out

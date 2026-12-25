@@ -1,4 +1,5 @@
-"""Página do município com as lavouras e os rebanhos, no build local (--agropecuaria-local), sobre Parquets sintéticos.
+"""Página do município com as lavouras e os rebanhos, no build local (--agropecuaria-local), sobre Parquets sintéticos. A
+publicação está em test_agropecuaria_isolada.py.
 
 Sem rede e sem dependências de requirements-sih.txt (apenas biblioteca padrão, pyarrow, yaml e pytest). Os arquivos saem das
 funções de gravação da própria coleta, para o formato ser o mesmo.
@@ -96,7 +97,8 @@ def agro_sintetica(pasta, valores=None, mudar=lambda resumo: None, mexer=lambda 
         fichas[sigla] = {c: t[c] for c in ("tabela", "nome", "chave", "classificacao", "variaveis")} | {
             "categorias": {c: {k: r[k] for k in ("id", "nome", "rotulo", "desde", "parte_de") if k in r} for c, r in t["categorias"].items()},
             "anos": {str(a): {"modificacao": "23/10/2026" if a == 2025 else "18/09/2025", "municipios": len(presentes),
-                              "municipios_sem_dado": sorted(t["municipios_sem_dado"]),
+                              "municipios_sem_dado": sorted(t["municipios_sem_dado"]), "municipios_so_com_reticencias": [],
+                              "somas": {"iguais": 0, "arredondamento": 0, "sigilo": 0, "sem_total": 0, "maior_diferenca": 0},
                               "partes_maiores_que_o_total": [{"categoria": "galinhas", "municipio": JAPERI}] if (sigla, a) == ("ppm", 2017) else []} for a in ANOS}}
     mexer(tabelas)
     base = REGRAS["base"]
@@ -233,12 +235,9 @@ def test_opcao_local_para_no_ci_sem_criar_saida_nem_tocar_catalogo(tmp_path, mon
     assert REGRAS["publicacao"] == {"site": False}
 
 
-def test_nenhum_workflow_usa_a_opcao_e_nao_ha_opcao_que_publique(capsys):
+def test_nenhum_workflow_usa_a_opcao():
     for workflow in (RAIZ / ".github" / "workflows").glob("*.yml"):
-        assert "--agropecuaria" not in workflow.read_text(encoding="utf-8"), workflow.name
-    with pytest.raises(SystemExit):
-        cli.main(["construir", "--help"])
-    assert set(re.findall(r"--agropecuaria[a-z-]*", capsys.readouterr().out)) == {"--agropecuaria-local"}
+        assert "--agropecuaria-local" not in workflow.read_text(encoding="utf-8"), workflow.name
 
 
 # --- Lavouras -------------------------------------------------------------------------------------------------

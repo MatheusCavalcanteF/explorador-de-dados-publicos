@@ -666,11 +666,12 @@ def test_o_publicar_so_coleta_o_pib_quando_o_catalogo_manda(jobs):
 def test_o_site_recebe_o_pib_pela_variavel_e_so_com_a_decisao(jobs):
     passos = jobs["construir"]["steps"]
     passo = passos[posicao(passos, "pipeline construir")]
-    assert passo["env"] == {"PUBLICAR_EDUCACAO": "${{ steps.educacao.outputs.publicar }}", "PUBLICAR_PIB": "${{ steps.pib.outputs.publicar }}"}
+    assert passo["env"]["PUBLICAR_PIB"] == "${{ steps.pib.outputs.publicar }}"
     assert "${{" not in passo["run"] and "if" not in passo
     linhas = passo["run"].splitlines()
     assert linhas[2:4] == ["pib=()", 'if [ "$PUBLICAR_PIB" = "true" ]; then pib=(--pib build/pib); fi']
-    assert linhas[4].endswith('--mantidos build/mantidos "${educacao[@]}" "${pib[@]}"') and passo["run"].count("--pib") == 1
+    (comando,) = [l for l in linhas if "pipeline construir" in l]
+    assert comando.endswith('--mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}"') and passo["run"].count("--pib") == 1
 
 
 def test_nada_do_pib_vira_artefato_nem_release():

@@ -1,6 +1,9 @@
 """Lavouras (PAM) e rebanhos (PPM) na página de município, com os arquivos já conferidos de `python -m pipeline.agropecuaria
-coletar`. Entram no site só com `--agropecuaria-local`, num build local: a opção não muda o catálogo, não publica os arquivos
-e recusa rodar no CI. Publicar ainda não existe.
+coletar`. Entram no site por uma de duas opções de `python -m pipeline construir`:
+
+- `--agropecuaria-local`, num build local: não muda o catálogo, não publica os arquivos e recusa rodar no CI;
+- `--agropecuaria`, para publicar: só com `publicacao: {site: true}` em catalogo/agropecuaria.yaml. Também copia para o site o
+  agropecuaria.json e os Parquets (`copiar`).
 
 O HTML usa só tabelas puras e semânticas, sem SVG inline e sem JavaScript:
 - cada lavoura e cada rebanho tem a própria linha, com a unidade no cabeçalho, e nenhum total junta dois deles: toneladas de
@@ -92,6 +95,8 @@ class DadosAgropecuaria:
     pedidos: list[dict]
     modificado_em: str                                        # a data mais recente na origem, AAAA-MM-DD
     coletado_em: str
+    arquivos: dict[str, dict]
+    resumo_sha256: str                                        # do agropecuaria.json que foi conferido
     regras: dict
 
 
@@ -301,7 +306,8 @@ def carregar(pasta: Path) -> DadosAgropecuaria:
     if not caminho.is_file():
         raise ErroAgropecuaria(f"{pasta}: falta {RESUMO}; rode antes `python -m pipeline.agropecuaria coletar`")
     try:
-        resumo = json.loads(caminho.read_text(encoding="utf-8"))
+        lido = caminho.read_bytes()
+        resumo = json.loads(lido.decode("utf-8"))
     except (OSError, ValueError) as erro:
         raise ErroAgropecuaria(f"{caminho}: JSON inválido ({erro})") from None
     _conferir_resumo(resumo, regras, caminho)
@@ -319,7 +325,26 @@ def carregar(pasta: Path) -> DadosAgropecuaria:
             raise ErroAgropecuaria(f"{pasta}: SHA-256 de {nome} não confere com {RESUMO}")
     modificado = max(_data(f["modificacao"], "%d/%m/%Y") for t in resumo["tabelas"].values() for f in t["anos"].values())
     return DadosAgropecuaria(pesquisas={sigla: _pesquisa(sigla, brutos, resumo, regras, pasta) for sigla in regras["tabelas"]},
-                             pedidos=resumo["pedidos"], modificado_em=modificado.strftime("%Y-%m-%d"), coletado_em=resumo["coletado_em"], regras=regras)
+                             pedidos=resumo["pedidos"], modificado_em=modificado.strftime("%Y-%m-%d"), coletado_em=resumo["coletado_em"],
+                             arquivos=resumo["arquivos"], resumo_sha256=hashlib.sha256(lido).hexdigest(), regras=regras)
+
+
+def copiar(pasta: Path, destino: Path, dados: DadosAgropecuaria) -> list[str]:
+    """Copia para `destino` o agropecuaria.json e os Parquets que ele lista, e nenhum outro arquivo de `pasta`. `dados` é o que
+    `carregar` leu dela: os arquivos precisam ser os mesmos que foram conferidos e desenhados."""
+    pasta, destino = Path(pasta), Path(destino)
+    if destino.exists():
+        raise ErroAgropecuaria(f"{destino}: já existe no site e misturaria duas versões")
+    lidos = {nome: (pasta / nome).read_bytes() for nome in (RESUMO, *dados.arquivos)}
+    if hashlib.sha256(lidos[RESUMO]).hexdigest() != dados.resumo_sha256:
+        raise ErroAgropecuaria(f"{pasta / RESUMO}: mudou depois de conferido")
+    for nome, meta in dados.arquivos.items():
+        if len(lidos[nome]) != meta["bytes"] or hashlib.sha256(lidos[nome]).hexdigest() != meta["sha256"]:
+            raise ErroAgropecuaria(f"{pasta / nome}: mudou depois de conferido")
+    for nome, bruto in lidos.items():
+        (destino / nome).parent.mkdir(parents=True, exist_ok=True)
+        (destino / nome).write_bytes(bruto)
+    return sorted(lidos)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -473,6 +498,11 @@ def secao(municipio: dict, dados: DadosAgropecuaria) -> str:
 
 # ---------------------------------------------------------------------------------------------------------------
 # Fonte e método
+
+
+def ultima_alteracao(dados: DadosAgropecuaria) -> str:
+    """Data ISO (UTC) da modificação mais recente na origem. O IBGE só diz o dia: vale o começo dele, em Brasília."""
+    return f"{dados.modificado_em}T03:00:00Z"
 
 
 def fonte(dados: DadosAgropecuaria, coleta: dict | None = None) -> str:

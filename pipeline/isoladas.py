@@ -1,9 +1,9 @@
 """Falha isolada por base: uma base que reprova não para o site inteiro.
 
-Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). O PIB e a educação, que têm catálogo
-próprio (catalogo/pib.yaml e educacao.yaml), entram na lista só quando ele manda publicar. Os arquivos da educação mudam de
-uma versão para outra, com os anos e as tabelas que passam no critério: a lista dela sai da própria versão. Quando uma base
-reprova no contrato, ou a fonte dela não responde, a execução segue sem ela:
+Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). O PIB, a agropecuária e a educação, que têm
+catálogo próprio (catalogo/pib.yaml, agropecuaria.yaml e educacao.yaml), entram na lista só quando ele manda publicar. Os
+arquivos da educação mudam de uma versão para outra, com os anos e as tabelas que passam no critério: a lista dela sai da
+própria versão. Quando uma base reprova no contrato, ou a fonte dela não responde, a execução segue sem ela:
 
 1. a etapa que a coleta grava o motivo em `reprovadas.json`, na pasta da coleta (`registrar`);
 2. `manter` baixa do site no ar os arquivos dela e confere o SHA-256 de cada um com o manifesto da última
@@ -57,13 +57,16 @@ def _gravar(caminho: Path, valor) -> None:
 
 
 def bases(catalogo: dict) -> dict[str, dict]:
-    """As bases isoladas: {id: {rotulo, arquivos}}. As do catálogo, e o PIB e a educação, quando o catálogo de cada um manda
-    publicar. `conferir`, se houver, diz o que há de errado na cópia mantida, numa pasta com os arquivos dela, ou None.
+    """As bases isoladas: {id: {rotulo, arquivos}}. As do catálogo, e o PIB, a agropecuária e a educação, quando o catálogo de
+    cada um manda publicar. `conferir`, se houver, diz o que há de errado na cópia mantida, numa pasta com os arquivos dela,
+    ou None.
 
-    No lugar de `arquivos`, a base em que eles mudam de uma versão para outra tem `listar`, que dá os da versão numa pasta com
-    a estrutura do site, e `reconhecer`, que diz se um caminho pode ser dela."""
-    from . import educacao_no_ar, pib       # aqui, porque as coletas registram a própria reprovação por este módulo
+    Com `reconhecer`, que diz se um caminho pode ser da base, os arquivos a manter são os que o manifesto registra, e não os de
+    `arquivos`: `conferir` decide se eles ainda servem. A base em que eles mudam de uma versão para outra tem, no lugar de
+    `arquivos`, `listar`, que dá os da versão numa pasta com a estrutura do site."""
+    from . import agropecuaria, educacao_no_ar, pib       # aqui, porque as coletas registram a própria reprovação por este módulo
     return ((catalogo.get("isoladas") or {}) | pib.isolada(pib.carregar_regras())
+            | agropecuaria.isolada(agropecuaria.carregar_regras())
             | educacao_no_ar.isolada(educacao_no_ar.carregar_regras()))
 
 
@@ -143,7 +146,7 @@ def _manter_base(base: str, regra: dict, anterior: dict | None, destino: Path, p
         porque = ("o manifesto da última publicação não tem versão desta base no site"
                   + (" (ela já tinha saído do site)" if anterior_fora else ""))
         return _fora(porque, anterior_fora)
-    if "listar" in regra:
+    if "reconhecer" in regra:
         # Os arquivos são os da versão que foi ao ar. Só a pasta e os nomes que a base usa viram caminho no disco.
         caminhos = list(publicada["arquivos"])
         estranhos = sorted(c for c in caminhos if not regra["reconhecer"](c))

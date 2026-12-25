@@ -8,8 +8,8 @@
     python -m pipeline diagnostico --saida build/diagnostico [--resumo arquivo.md] [--pular inep ...]
     python -m pipeline inep       --saida build/inep [--resumo arquivo.md]
     python -m pipeline manter     --coleta build/coleta --manifesto manifesto/publicado.json --destino build/mantidos
-                                  (das bases isoladas que reprovaram, a versão no site, conferida com o manifesto; o PIB e a
-                                  educação só entram nelas quando o catálogo de cada um manda publicar)
+                                  (das bases isoladas que reprovaram, a versão no site, conferida com o manifesto; o PIB, a
+                                  agropecuária e a educação só entram nelas quando o catálogo de cada um manda publicar)
     python -m pipeline construir  --coleta build/coleta --saida build/site [--links manifesto/links.json] [--execucao ID]
                                   [--mantidos build/mantidos]  (grava build/coleta/publicado.json)
                                   [--sih-local PASTA]  (só local: SIH nas páginas sem mudar o catálogo; para no CI)
@@ -17,6 +17,8 @@
                                   [--educacao-local PASTA]  (só local: educação nas páginas sem mudar o catálogo; para no CI)
                                   [--pib PASTA]  (publica o PIB: só com publicacao.site: true em catalogo/pib.yaml)
                                   [--pib-local PASTA]  (só local: PIB nas páginas sem mudar o catálogo; para no CI)
+                                  [--agropecuaria PASTA]  (publica a agropecuária: só com publicacao.site: true em
+                                  catalogo/agropecuaria.yaml)
                                   [--agropecuaria-local PASTA]  (só local: lavouras e rebanhos nas páginas; para no CI)
                                   [--construtor]  (só local: página de consulta sem mudar projeto.yaml; para no CI)
     python -m pipeline hospedagem --coleta build/coleta --site build/site --url URL --execucao ID
@@ -120,9 +122,11 @@ def main(argv=None) -> int:
     origem = p.add_mutually_exclusive_group()
     origem.add_argument("--pib", type=Path)
     origem.add_argument("--pib-local", type=Path)
-    # Saída de `python -m pipeline.agropecuaria coletar` (build/agropecuaria), só para conferir no navegador: ainda não há
-    # opção que publique.
-    p.add_argument("--agropecuaria-local", type=Path)
+    # Saída de `python -m pipeline.agropecuaria coletar` (build/agropecuaria), também de duas formas: --agropecuaria publica, e só
+    # se catalogo/agropecuaria.yaml mandar; --agropecuaria-local é só para conferir no navegador.
+    origem = p.add_mutually_exclusive_group()
+    origem.add_argument("--agropecuaria", type=Path)
+    origem.add_argument("--agropecuaria-local", type=Path)
     # Página de consulta e link das páginas de município, com a chave de projeto.yaml desligada. Só local.
     p.add_argument("--construtor", action="store_true")
     p = sub.add_parser("hospedagem")
@@ -236,7 +240,7 @@ def main(argv=None) -> int:
                                 reprovadas=isoladas.ler_reprovadas(args.coleta, cat), mantidos=args.mantidos,
                                 construtor=True if args.construtor else None, educacao_local=args.educacao_local,
                                 educacao=args.educacao, pib_local=args.pib_local, pib=args.pib,
-                                agropecuaria_local=args.agropecuaria_local)
+                                agropecuaria_local=args.agropecuaria_local, agropecuaria=args.agropecuaria)
         tamanho = versao["tamanho"]
         print(f"Site: {versao['municipios']} páginas de município em {args.saida}. Maior página: "
               f"{tamanho['maior_pagina']}, {tamanho['maior_pagina_bytes']} bytes, limite {tamanho['limite_pagina_bytes']}")

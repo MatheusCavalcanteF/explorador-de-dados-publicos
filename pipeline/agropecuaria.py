@@ -2,10 +2,13 @@
 Fora do site.
 
     python -m pipeline.agropecuaria coletar --municipios build/coleta/ibge.json --saida build/agropecuaria [--cache PASTA]
+                                            [--isolar PASTA]
         Pede à API de agregados do IBGE os produtos, os rebanhos e os anos de catalogo/agropecuaria.yaml, confere tudo e grava
         um Parquet por produto (pam/soja.parquet) e por rebanho (ppm/bovinos.parquet), mais agropecuaria.json. Se algo não
         passa, nada é gravado. Com --cache, a resposta guardada só vale se a data de modificação do ano na origem for a
-        mesma e o SHA-256 bater.
+        mesma e o SHA-256 bater. Com --isolar, a pasta da coleta do IBGE, falha da fonte não para o Publicar: o motivo vai
+        para reprovadas.json, e a agropecuária segue como base isolada (isoladas.py). Erro que não é da fonte, como o de regra
+        ou o da lista de municípios, continua parando.
 
     python -m pipeline.agropecuaria alcance --saida build/medicao/alcance.json
         Um pedido pequeno a cada rota oficial, para saber quais respondem a esta máquina. Nunca termina com erro.
@@ -55,13 +58,15 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 
-from . import dtb, rede
+from . import dtb, isoladas, rede
 from .contrato import ErroDeContrato
 from .inep import _Problemas
 from .pib import PASTA_NO_SITE, _gravar_json, _ler_indice, _positivo, ler_municipios
 
 CATALOGO = Path(__file__).resolve().parent.parent / "catalogo" / "agropecuaria.yaml"
-BASE = "ibge_agropecuaria"
+# O leitor em C: o build consulta estas regras mais de uma vez (isoladas.bases).
+LEITOR = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+BASE = "ibge_agropecuaria"                                  # o id da base, no catálogo, em reprovadas.json e no manifesto
 ONDE = "Agropecuária municipal"
 V3 = "https://servicodados.ibge.gov.br/api/v3/agregados"
 RESUMO, INDICE = "agropecuaria.json", "indice.json"
@@ -97,6 +102,30 @@ def _exigir(condicao, mensagem: str) -> None:
 
 def publicar_no_site(regras: dict) -> bool:
     return regras["publicacao"]["site"]
+
+
+def pasta_no_site(regras: dict) -> str:
+    return regras["superficie"]["pasta"]
+
+
+def isolada(regras: dict) -> dict[str, dict]:
+    """A agropecuária como base isolada (isoladas.bases), ou nada, enquanto o catálogo não mandar publicar."""
+    if not publicar_no_site(regras):
+        return {}
+    pasta = pasta_no_site(regras)
+    arquivos = [f"{pasta}/{RESUMO}", *(f"{pasta}/{sigla}/{c}.parquet" for sigla, t in regras["tabelas"].items() for c in t["categorias"])]
+
+    def conferir(copia: Path) -> str | None:
+        """O que impede a página de ser desenhada com a versão que está no site: em geral, o catálogo que mudou desde ela."""
+        from . import site_agropecuaria
+        try:
+            site_agropecuaria.carregar(copia / pasta)
+        except site_agropecuaria.ErroAgropecuaria as erro:
+            return str(erro)
+        return None
+
+    # Só os nomes da lista viram caminho no disco: o que o manifesto trouxer além deles não é pedido nem gravado.
+    return {BASE: {"rotulo": ONDE, "arquivos": arquivos, "reconhecer": arquivos.__contains__, "conferir": conferir}}
 
 
 def validar(regras: dict) -> None:
@@ -173,7 +202,7 @@ def _validar_tabela(sigla: str, t: dict, serie: range) -> None:
 def carregar_regras(caminho: Path | None = None) -> dict:
     caminho = Path(caminho or CATALOGO)
     try:
-        regras = yaml.safe_load(caminho.read_text(encoding="utf-8"))
+        regras = yaml.load(caminho.read_text(encoding="utf-8"), Loader=LEITOR)
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as erro:
         raise ErroDeRegras(f"{caminho}: não foi possível ler as regras ({erro})") from None
     validar(regras)
@@ -223,6 +252,13 @@ def _baixar(url: str, pedir) -> bytes:
     return resposta.corpo
 
 
+def _e_data(texto: str) -> bool:
+    try:
+        return bool(datetime.strptime(texto, "%d/%m/%Y"))
+    except ValueError:
+        return False
+
+
 def modificacoes(corpo: bytes, t: dict, serie: range) -> dict[int, str]:
     """{ano: data de modificação} da lista de períodos da tabela. O último ano do catálogo precisa ser o último da origem."""
     try:
@@ -234,6 +270,9 @@ def modificacoes(corpo: bytes, t: dict, serie: range) -> dict[int, str]:
     if novos := sorted(a for a in datas if a > serie[-1]):
         raise ErroDeContrato(f"{ONDE}: a tabela {t['tabela']} já tem {novos}, e o catálogo vai até {serie[-1]}. Meça com "
                              "docs/medicoes/scripts/medir_agropecuaria.py e revise catalogo/agropecuaria.yaml (anos, municípios sem dado, faixas e ressalvas).")
+    # A data vai para a página e para o sitemap: sem ela aqui, quem pararia é a construção do site, e não só esta base.
+    if sem_data := {a: datas[a] for a in serie if not _e_data(datas[a])}:
+        raise ErroDeContrato(f"{ONDE}: a tabela {t['tabela']} tem data de modificação que não é dia/mês/ano: {sem_data}")
     return {ano: datas[ano] for ano in serie}
 
 
@@ -547,6 +586,8 @@ def main(argv=None) -> int:
     p.add_argument("--municipios", type=Path, required=True, help="ibge.json de `python -m pipeline coletar`: a lista de municípios da DTB")
     p.add_argument("--saida", type=Path, required=True)
     p.add_argument("--cache", type=Path, metavar="PASTA", help="guarda as respostas da origem e só pede de novo o que mudou nela")
+    p.add_argument("--isolar", type=Path, metavar="PASTA",
+                   help="a pasta da coleta do IBGE: falha da fonte vai para reprovadas.json dela, e o comando termina sem erro")
     p = sub.add_parser("alcance", help="que rotas oficiais respondem a esta máquina")
     p.add_argument("--saida", type=Path, required=True)
     sub.add_parser("publicacao", help="publicar=true ou false, para $GITHUB_OUTPUT")
@@ -566,7 +607,21 @@ def main(argv=None) -> int:
             print(f"{nome}: {'HTTP ' + str(r['status']) + ' em ' + str(r['segundos']) + ' s' if 'status' in r else r['erro']}")
         return 0
     try:
-        resumo = coletar(ler_municipios(args.municipios), args.saida, args.cache)
+        # Fora do isolamento: as regras e a lista de municípios são do próprio build, e não da fonte da agropecuária.
+        regras, municipios = carregar_regras(), ler_municipios(args.municipios)
+        if args.isolar is None:
+            resumo = coletar(municipios, args.saida, args.cache, regras)
+        elif not isolada(regras):
+            raise ErroDeRegras("--isolar só vale com publicacao: {site: true} em catalogo/agropecuaria.yaml: sem isso a agropecuária não vai ao "
+                               "site, e não há o que isolar")
+        else:
+            resumo, reprovacao = isoladas.tentar(lambda: coletar(municipios, args.saida, args.cache, regras))
+            quando = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            isoladas.registrar(args.isolar, "coleta", {BASE: reprovacao}, quando, juntar=True)
+            if reprovacao:
+                print(f"::warning title=Base reprovada: {BASE}::{reprovacao['motivo']} O Publicar segue sem ela; o passo seguinte tenta "
+                      "manter a versão que está no site, e a execução termina vermelha.")
+                return 0
     except (ErroDeContrato, ErroDeRegras, rede.ErroDeRede) as erro:
         print(f"::error title=Agropecuária, {type(erro).__name__}::{erro}")
         return 1

@@ -25,7 +25,7 @@ from test_populacao_por_ano import coleta_com_serie
 from test_site_educacao import _secao_educacao, educacao_sintetica
 
 from pipeline import __main__ as cli
-from pipeline import catalogo, educacao_no_ar, inep, inep_cliente, isoladas, pib, rede, site, site_educacao
+from pipeline import agropecuaria, catalogo, educacao_no_ar, inep, inep_cliente, isoladas, pib, rede, site, site_educacao
 
 RAIZ = Path(__file__).resolve().parent.parent
 WORKFLOWS = RAIZ / ".github" / "workflows"
@@ -115,8 +115,8 @@ class Publicar:
         partes = shlex.split(linha.replace("$HOME", str(self.pasta / "casa").replace("\\", "/")))
         saida = partes[-2:] == [">>", "$GITHUB_OUTPUT"]
         assert partes[:2] == ["python", "-m"], linha
-        modulos = {"pipeline": cli.main, "pipeline.inep": inep.main, "pipeline.pib": pib.main, "pipeline.educacao_no_ar": educacao_no_ar.main,
-                   "pipeline.educacao": self._construir_tabelas}
+        modulos = {"pipeline": cli.main, "pipeline.inep": inep.main, "pipeline.pib": pib.main, "pipeline.agropecuaria": agropecuaria.main,
+                   "pipeline.educacao_no_ar": educacao_no_ar.main, "pipeline.educacao": self._construir_tabelas}
         self.capsys.readouterr()
         codigo = modulos[partes[2]](partes[3:-2] if saida else partes[3:])
         texto = self.capsys.readouterr()
@@ -178,7 +178,7 @@ class Publicar:
                 self.saidas[passo["id"]] = {"chave": f"inep-v1-{rede.sha256(Path('build/inep/remoto.json').read_bytes())}"}
             elif passo["name"] == "Site":
                 linha = next(l for l in run.splitlines() if "pipeline construir" in l).replace('"$EXECUCAO"', str(self.numero))
-                for nome in ("educacao", "pib"):
+                for nome in ("educacao", "pib", "agropecuaria"):
                     ligada = self._expressao(passo["env"][f"PUBLICAR_{nome.upper()}"]) == "true"
                     linha = linha.replace(f'"${{{nome}[@]}}"', f"--{nome} build/{nome}" if ligada else "")
                 self._comando(linha, passo)
@@ -269,7 +269,8 @@ def outro_ano_dentro(origem, tmp_path):
     origem.mudar(DE_2023, censo_zip(tmp_path / "errado.zip", 2023, [escola(2022, "1", "3548500")]).read_bytes())
 
 
-CONSULTA = ["O catálogo manda publicar o PIB?", "O catálogo manda publicar a educação?", "Educação: consulta ao INEP"]
+DECISOES = ["O catálogo manda publicar o PIB?", "O catálogo manda publicar a agropecuária?", "O catálogo manda publicar a educação?"]
+CONSULTA = [*DECISOES, "Educação: consulta ao INEP"]
 COLETA = [*CONSULTA, "Educação: chave do cache do INEP", "Educação: cache do INEP", "Educação: coleta do INEP e contrato"]
 FIM = ["Versão no ar das bases reprovadas", "Site"]
 FALHAS = [
@@ -298,7 +299,7 @@ def test_com_a_publicacao_desligada_nada_da_educacao_roda_nem_e_registrado(publi
     cat = catalogo.carregar()
     assert educacao_no_ar.isolada(educacao_no_ar.carregar_regras()) == {} and isoladas.bases(cat) == cat["isoladas"]
     e = publicar(falhar=sem_resposta)
-    assert e.rodaram == [*CONSULTA[:2], *FIM] and e.saidas["educacao"] == {"publicar": "false"}
+    assert e.rodaram == [*DECISOES, *FIM] and e.saidas["educacao"] == {"publicar": "false"}
     assert (e.codigo, e.erros, list(e.registro), e.inep.pedidos, e.site_no_ar.pedidos) == (0, [], ["ibge_pop_ano"], [], [])
     # O site é, byte a byte, o que sai sem o mecanismo.
     site.construir(coleta_com_serie()[0], cat, tmp_path / "direto", execucao="1")
@@ -705,7 +706,8 @@ def test_resumo_da_medicao_traz_as_tabelas_so_com_a_opcao(opcao, com_tabelas, me
 
 def test_no_publicar_so_a_consulta_e_a_coleta_sao_isoladas():
     passos = [p for p in passos_do("construir") if "--isolar" in p.get("run", "")]
-    assert [p["name"] for p in passos] == ["PIB: coleta e contrato", "Educação: consulta ao INEP", "Educação: coleta do INEP e contrato"]
+    assert [p["name"] for p in passos] == ["PIB: coleta e contrato", "Agropecuária: coleta e contrato", "Educação: consulta ao INEP",
+                                           "Educação: coleta do INEP e contrato"]
     assert all("--isolar build/coleta" in p["run"] and "continue-on-error" not in p for p in passos)
     # Nas duas da educação, o que decide os passos seguintes é lido logo depois, no mesmo passo.
-    assert all(p["run"].strip().splitlines()[-1] == 'python -m pipeline.educacao_no_ar segue --coleta build/coleta >> "$GITHUB_OUTPUT"' for p in passos[1:])
+    assert all(p["run"].strip().splitlines()[-1] == 'python -m pipeline.educacao_no_ar segue --coleta build/coleta >> "$GITHUB_OUTPUT"' for p in passos[2:])

@@ -1,14 +1,16 @@
 # Regras da agropecuária municipal (F4): de onde vêm as lavouras (PAM) e os rebanhos (PPM), o que cada coluna é, o contrato e
-# as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site, e o Publicar não lê nada daqui.
+# as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site: até lá, o Publicar só lê daqui a chave publicacao.
 #
 # Os números deste arquivo saíram da medição de 24/12/2026 na API oficial (docs/medicoes/resultados/agropecuaria_pam_ppm.json).
 versao: 1
 
-# Enquanto site for false, nada daqui vai para o site. Ligar é uma decisão à parte, e ainda não há nem página nem passo no Publicar.
+# Enquanto site for false, nada daqui vai para o site nem é coletado no Publicar: o passo da agropecuária em publicar.yml é
+# pulado, e `python -m pipeline construir --agropecuaria` para com erro. Ligar é uma decisão à parte. Ligada, ela é base isolada
+# (pipeline/isoladas.py): se a coleta reprovar, o resto do site é publicado, e ela fica com a versão que está no ar.
 publicacao: { site: false }
 
-# Um Parquet por produto e um por rebanho: num arquivo só, as lavouras passariam do limite do que um celular baixa inteiro
-# (docs/plano/limites-de-tamanho.md).
+# Onde o site guarda o que publica: agropecuaria.json e os Parquets, os mesmos das páginas. É um por produto e um por rebanho,
+# porque num arquivo só as lavouras passariam do limite do que um celular baixa inteiro (docs/plano/limites-de-tamanho.md).
 superficie: { pasta: dados/agropecuaria, maximo_bytes_por_arquivo: 5000000 }
 
 base:

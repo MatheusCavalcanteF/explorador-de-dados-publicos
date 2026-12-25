@@ -1,0 +1,127 @@
+# Regras do emprego formal (Novo CAGED) por município (F6, primeira parte): de onde vem, o que cada arquivo é, o contrato, a supressão e
+# as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site. O Publicar não lê este arquivo.
+#
+# A origem tem um registro por admissão ou desligamento de uma pessoa. Daqui só saem contagens por município, com supressão e teste de dedução.
+#
+# Os números deste arquivo saíram da medição de 25/12/2026 na fonte oficial (docs/medicoes/resultados/caged.json).
+versao: 1
+
+# O pipeline recusa true: faltam as páginas de município e a comparação com a versão no ar (docs/plano/fases.md).
+publicacao: { site: false }
+
+# Onde o site guardaria o que publica. O limite é o do que um celular baixa inteiro (docs/plano/limites-de-tamanho.md).
+superficie: { pasta: dados/caged, maximo_bytes_por_arquivo: 5000000 }
+
+base:
+  id: mte_novo_caged
+  nome: "Novo Cadastro Geral de Empregados e Desempregados (Novo CAGED)"
+  orgao: Ministério do Trabalho e Emprego
+  # O FTP não declara licença para os microdados. As páginas do ministério declaram CC BY-ND 3.0 para o conteúdo do site, que não permite
+  # obra derivada: esclarecer se ela alcança estes agregados é condição para ligar.
+  licenca: { id: nao-declarada-na-origem, atribuicao: "Ministério do Trabalho e Emprego, Novo CAGED" }
+
+supressao:
+  aplica: true
+  k: 5
+  regra: "Contagem de 1 a 4 sai nula, e outras saem nulas junto, para que nenhuma conta com os totais da UF e do Brasil devolva as primeiras. Zero sai como zero. O saldo só sai onde as admissões e os desligamentos saem."
+  # Dizer quais nulas são pequenas e quais só protegem ajudaria a deduzir.
+  motivo_por_celula: false
+  # Admissões e desligamentos têm máscaras separadas. Uma máscara só, escondendo as duas medidas onde uma é oculta, esconderia de 1,2 a 1,4
+  # vez mais meses de cada uma.
+  mascara: por_medida
+  # saldo = admissões - desligamentos. Sempre à vista, ele entregaria de 8.689 a 10.397 contagens ocultas por ano, por uma subtração. À
+  # vista também onde as duas estão ocultas, ele as amarra uma à outra, e o motor de intervalos já deduz de 491 a 690.
+  saldo: so_com_as_duas_medidas
+  # Os dois precisam dar zero, na supressão e de novo contra o arquivo pronto. A programação linear usa o scipy, de
+  # requirements-sih.txt: sem ele, a coleta para antes de baixar qualquer coisa.
+  motores: [intervalos, programacao_linear]
+  reforco_max_rodadas: 20
+  # O que o ataque supõe que quem lê já sabe, no ano e em cada mês. As planilhas do ministério mostram os dois.
+  margens_supostas_conhecidas: [uf, brasil]
+  # O mesmo da educação, do SIH e do SIM. Ano que passa disto reprova a coleta.
+  criterio_publicacao: { valor_oculto_pct_max: 5, celulas_ocultas_pct_max: 50 }
+  # Medidos na fonte real, no total anual de cada município dividido por uma coluna, com os mesmos motores. O problema é sempre o mesmo: o
+  # registro sem a informação, raro, sairia do total menos as categorias conhecidas. O teste só chega a zero supondo desconhecidos alguns
+  # totais de UF ou do Brasil, e a regra os trata como públicos.
+  recortes_medidos:
+    sexo:
+      entra: false
+      motivo: "Passa em 2021 e em 2022, quando todo registro diz o sexo, e reprova em 2023 e em 2024, com 151 e 238 sem ele. Seria preciso esconder até 13,1% dos desligamentos, acima do limite de 5%, e supor desconhecidos até 16 totais."
+    escolaridade:
+      entra: false
+      motivo: "Em quatro faixas, esconde menos de 5% do valor, mas reprova em 2021, 2022, 2023 e 2024: de 12 a 239 registros por ano não dizem a escolaridade, e seria preciso supor desconhecidos até 24 totais."
+    setor:
+      entra: false
+      motivo: "Nos cinco grupamentos de atividade, passa em 2021 e reprova em 2022, 2023 e 2024: de 81 a 346 registros por ano não têm a atividade, e seria preciso supor desconhecidos até 17 totais."
+    faixa_etaria:
+      entra: false
+      motivo: "Nas sete faixas do ministério, reprova em 2021, 2022, 2023 e 2024: de 431 a 10.212 registros por ano não têm idade válida, e seria preciso supor desconhecidos até 22 totais."
+    secao_da_cnae:
+      entra: false
+      motivo: "Nas 21 seções, em 2024, as admissões já reprovam: esconde 29,5% das células e seria preciso supor desconhecidos até 25 totais. Nos desligamentos, a programação linear não terminou em 20 minutos."
+
+coleta:
+  # FTP anônimo, sem TLS. Uma pasta por competência, com CAGEDMOVAAAAMM.7z, CAGEDFORAAAAMM.7z e CAGEDEXCAAAAMM.7z.
+  ftp: ftp.mtps.gov.br
+  pasta: "/pdet/microdados/NOVO CAGED"
+  separador: ";"
+  # Arquivos baixados ao mesmo tempo. Cada conexão mantém um .7z, de até 60 MB, na memória.
+  conexoes: 4
+  # Medido em todas as competências: a declaração fora do prazo chega até 12 meses depois, e a exclusão não tem limite, com até 79 meses.
+  atraso_maximo_do_for: 12
+  maximo_municipios_sem_registro: 10
+  # O cabeçalho inteiro, igual em todas as competências de 2020 a 2026. Coluna a mais, a menos ou noutra ordem reprova.
+  colunas:
+    MOV: &colunas [competênciamov, região, uf, município, seção, subclasse, saldomovimentação, cbo2002ocupação, categoria, graudeinstrução, idade, horascontratuais,
+      raçacor, sexo, tipoempregador, tipoestabelecimento, tipomovimentação, tipodedeficiência, indtrabintermitente, indtrabparcial, salário, tamestabjan,
+      indicadoraprendiz, origemdainformação, competênciadec, indicadordeforadoprazo, unidadesaláriocódigo, valorsaláriofixo]
+    FOR: *colunas
+    EXC: [competênciamov, região, uf, município, seção, subclasse, saldomovimentação, cbo2002ocupação, categoria, graudeinstrução, idade, horascontratuais,
+      raçacor, sexo, tipoempregador, tipoestabelecimento, tipomovimentação, tipodedeficiência, indtrabintermitente, indtrabparcial, salário, tamestabjan,
+      indicadoraprendiz, origemdainformação, competênciadec, competênciaexc, indicadordeexclusão, indicadordeforadoprazo, unidadesaláriocódigo, valorsaláriofixo]
+
+# Cada ano é contado com os arquivos até dezembro do ano seguinte, quando o prazo do FOR acaba, e por isso não muda mais. Os totais do país
+# são exatos: outro número quer dizer que a origem trocou os arquivos, e a coleta para até alguém medir de novo. O município ignorado é o
+# código 999999: conta no país e em nenhum município.
+#
+# 2020 fica de fora. Os MOV de janeiro e de março de 2020 são os únicos que o ministério não regravou em 2025 e 2026: o total do país confere
+# com a planilha dele, mas cerca de 3.500 municípios não conferem, e o EXC tira de alguns mais do que eles tinham.
+fechados:
+  2021:
+    brasil: { admissoes: 20950053, desligamentos: 18173320 }
+    municipio_ignorado: { admissoes: 143422, desligamentos: 131740 }
+  2022:
+    brasil: { admissoes: 22728893, desligamentos: 20715632 }
+    municipio_ignorado: { admissoes: 126527, desligamentos: 127979 }
+  2023:
+    brasil: { admissoes: 23301488, desligamentos: 21847364 }
+    municipio_ignorado: { admissoes: 120910, desligamentos: 121699 }
+  2024:
+    brasil: { admissoes: 25607493, desligamentos: 23929918 }
+    municipio_ignorado: { admissoes: 56006, desligamentos: 22777 }
+# Passam pelo mesmo contrato e ficam fora das tabelas: só o total do país por mês sai, em caged.json, marcado como preliminar. 2025 fecha com
+# a competência 202612, e a coleta para quando ela chegar, até alguém medir e passar o ano para fechados.
+preliminares: [2025, 2026]
+# Boa Esperança do Norte (MT): a origem só usa o código dela nas movimentações de 2025 em diante. Antes, a falta não é zero.
+municipios_novos: { "5101837": 2025 }
+
+tabelas:
+  # Uma linha por município e ano fechado, e por mês na segunda. Nulo é contagem oculta, e zero é zero.
+  municipio_ano:
+    rotulo: Admissões, desligamentos e saldo do emprego formal, por ano
+    arquivo: municipio_ano.parquet
+    chave: [codigo, ano]
+  municipio_mes:
+    rotulo: Admissões, desligamentos e saldo do emprego formal, por mês
+    arquivo: municipio_mes.parquet
+    chave: [codigo, ano, mes]
+
+ressalvas:
+  - "Conta admissões e desligamentos com carteira assinada declarados ao governo, e não pessoas: quem troca de emprego duas vezes no ano aparece mais de uma vez."
+  - "Trabalho informal, autônomo e servidor estatutário não entram."
+  - "O município é o do estabelecimento que contratou, e não o de residência de quem trabalha."
+  - "Contagem de 1 a 4 fica oculta, e outras ficam ocultas junto para que ela não saia por subtração. Oculto não é zero, e o saldo só aparece quando as admissões e os desligamentos aparecem."
+  - "Cada ano inclui as declarações fora do prazo e as exclusões informadas até dezembro do ano seguinte. O ministério continua excluindo registros antigos depois disso, então o número dele hoje pode ser um pouco menor."
+  - "Movimentação sem município identificado conta no total do país e em nenhum município."
+  - "2025 e 2026 são preliminares: ainda recebem declarações fora do prazo, e ficam fora das tabelas."
+  - "Saldo de um ano não é o número de empregos do município: é quanto ele aumentou ou diminuiu."

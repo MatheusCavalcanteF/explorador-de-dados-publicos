@@ -21,6 +21,7 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 import yaml
@@ -333,6 +334,68 @@ def test_medicao_so_tem_agregados_e_nenhuma_contagem_pequena_de_pessoas():
         assert all(len({v is None for v in p.values()}) == 1 for p in partes)
     # A API devolve registros de pessoas: só a contagem deles está aqui.
     assert set(MEDIDO["sim"]["api"]) <= {"status", "limite_pedido", "registros", "erro"}
+
+
+def script_de_medicao():
+    """docs/medicoes/scripts/medir_sim_sinasc.py, que não está em pacote nenhum."""
+    ficha = importlib.util.spec_from_file_location("medir_sim_sinasc", RAIZ / "docs" / "medicoes" / "scripts" / "medir_sim_sinasc.py")
+    modulo = importlib.util.module_from_spec(ficha)
+    ficha.loader.exec_module(modulo)
+    return modulo
+
+
+def ano_medido(medir, residencias, datas=None):
+    """O que o script grava de um ano com estas residências {código de 6 dígitos ou outro: quantos} e datas {texto: quantos}."""
+    codigos = [c for c, n in residencias.items() for _ in range(n)]
+    textos = [d for d, n in (datas or {"15062025": len(codigos)}).items() for _ in range(n)]
+    assert len(codigos) == len(textos)
+    colunas = {"CODMUNRES": codigos, "CODMUNOCOR": ["355030"] * len(codigos), "DTOBITO": textos, "TIPOBITO": ["2"] * len(codigos), "SEXO": ["1"] * len(codigos)}
+    return medir.medir_ano(pa.table({c: pa.array(v, pa.string()) for c, v in colunas.items()}), medir.SISTEMAS["sim"], 2025, {c[:6]: c for c in MUNICIPIOS})[0]
+
+
+@pytest.mark.parametrize("fora_da_dtb, escondidas", [
+    ({"350000": 50, "": 0, "999999": 0}, False), ({"350000": 50, "": 10, "999999": 7}, False),
+    # Uma parte pequena: o total menos as outras a entregaria, então somem todas.
+    ({"350000": 50, "": 0, "999999": 2}, True), ({"350000": 50, "": 3, "999999": 0}, True),
+    # Só a ignorada, e pequena: o total menos os municípios já a diria.
+    ({"350000": 2, "": 0, "999999": 0}, True),
+])
+@precisa_dos_motores
+def test_medicao_nao_entrega_residencia_pequena_por_subtracao(fora_da_dtb, escondidas):
+    medir = script_de_medicao()
+    ficha = ano_medido(medir, {SANTOS[:6]: 900} | fora_da_dtb)
+    partes = [ficha["residencia"][c] for c in ("em_municipio_da_dtb", "ignorada", "vazia", "outro_codigo")]
+    # Cada registro está numa parte só: o vazio não conta também como outro código.
+    esperadas = [900, fora_da_dtb["350000"], fora_da_dtb[""], fora_da_dtb["999999"]]
+    assert ficha["registros"] == sum(esperadas) and partes == ([None] * 4 if escondidas else esperadas)
+    # Os blocos do TabNet e do FTP têm os mesmos dois números, e não podem desfazer isso.
+    nossos, ignorada = {SANTOS[:6]: 900}, fora_da_dtb["350000"]
+    comparado = medir.comparar(nossos, nossos, ignorada, ficha["residencia"]["em_municipio_da_dtb"])
+    assert comparado["municipios_iguais"] == comparado["municipios"] == 1 and (comparado["arquivo_em_municipio"] is None) == escondidas
+    assert (comparado["tabnet_em_municipio"], comparado["tabnet_ignorada"]) == ((None, None) if ignorada < 5 else (900, ignorada))
+
+
+@pytest.mark.parametrize("ignorada", [2, 6])
+@precisa_dos_motores
+def test_medicao_do_ftp_nao_entrega_residencia_ignorada_pequena(tmp_path, ignorada):
+    medir = script_de_medicao()
+    (tmp_path / "DOBR2024.dbc").write_bytes(dbf(registros("obitos", 2024, contagem={SANTOS: 40}, ignorada=ignorada), COLUNAS["obitos"]))
+    (tmp_path / "DOBR2024.dbc.meta.json").write_text(json.dumps(dict.fromkeys(("url", "bytes", "modificado_em", "sha256"), "x")), encoding="utf-8")
+    ficha, _ = medir.do_ftp(tmp_path, medir.SISTEMAS["sim"], 2024, {c[:6]: c for c in MUNICIPIOS})
+    assert ficha["registros"] == 40 + ignorada and ficha["em_municipio_da_dtb"] == (None if ignorada < 5 else 40)
+
+
+@precisa_dos_motores
+def test_medicao_separa_a_data_de_outro_ano_e_nao_mostra_mes_pequeno():
+    medir = script_de_medicao()
+    datas = lambda textos: ano_medido(medir, {SANTOS[:6]: sum(textos.values())}, textos)["datas"]
+    # Dezembro de 2024 não é dezembro de 2025.
+    assert datas({"15012025": 20, "15022025": 30, "31122024": 6}) == {"sem_o_zero_da_esquerda": 0, "invalidas_ou_de_outro_ano": 6, "por_mes": [20, 30]}
+    # Os meses e as inválidas somam o total, que aparece: uma parte pequena esconde todas.
+    for pequena in ({"31122024": 3}, {"15032025": 3}, {"x": 1}):
+        assert datas({"15012025": 20, "15022025": 30} | pequena) == {"sem_o_zero_da_esquerda": 0, "invalidas_ou_de_outro_ano": None, "por_mes": [None] * (3 if "15032025" in pequena else 2)}
+    assert datas({"15012025": 20, "5012025": 3})["sem_o_zero_da_esquerda"] is None and datas({"15012025": 20, "5012025": 8})["sem_o_zero_da_esquerda"] == 8
+    assert datas({"31122024": 9})["por_mes"] == datas({"ontem": 9})["por_mes"] == []
 
 
 # --- Dependências ---------------------------------------------------------------------------------------------

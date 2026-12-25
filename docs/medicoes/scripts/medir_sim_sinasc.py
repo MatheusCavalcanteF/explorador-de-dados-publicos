@@ -175,26 +175,31 @@ def medir_ano(tabela: pa.Table, sistema: dict, ano: int, de6: dict[str, str]) ->
     residencia, ocorrencia, datas = (contar(tabela, sistema[c]) for c in ("residencia", "ocorrencia", "data"))
     na_dtb = {c: n for c, n in residencia.items() if c in de6}
     ignorada = {c: n for c, n in residencia.items() if c not in de6 and re.fullmatch(r"\d\d0000", c)}
+    # Cada registro está numa destas partes, e o total deles aparece.
+    partes = {"em_municipio_da_dtb": sum(na_dtb.values()), "ignorada": sum(ignorada.values()), "vazia": residencia.get("", 0)}
+    partes = publicaveis(partes | {"outro_codigo": tabela.num_rows - sum(partes.values())})
     meses, fora_do_ano, sem_zero = collections.Counter(), 0, 0
     for texto, n in datas.items():
         sem_zero += n if len(texto) == 7 else 0
         try:
             data = datetime.strptime(texto.zfill(8), "%d%m%Y")
         except ValueError:
+            data = None
+        if data is None or data.year != ano:
             fora_do_ano += n
-            continue
-        fora_do_ano += n if data.year != ano else 0
-        meses[data.month] += n
+        else:
+            meses[data.month] += n
+    # Os meses e as datas que não são do ano também somam o total.
+    por_data = publicaveis({"fora_do_ano": fora_do_ano} | {f"{m:02d}": meses[m] for m in range(1, max(meses, default=0) + 1)})
     outro = pa.compute.not_equal(tabela[sistema["residencia"]], tabela[sistema["ocorrencia"]])
     ficha = {
         "registros": tabela.num_rows,
-        "residencia": {"larguras": sorted({len(c) for c in residencia}), "municipios": len(na_dtb), "em_municipio_da_dtb": sum(na_dtb.values()),
-                       "ignorada": publicavel(sum(ignorada.values())), "ufs_com_ignorada": len(ignorada), "vazia": publicavel(residencia.get("", 0)),
-                       "outro_codigo": publicavel(sum(residencia.values()) - sum(na_dtb.values()) - sum(ignorada.values())),
+        "residencia": {"larguras": sorted({len(c) for c in residencia}), "municipios": len(na_dtb), "em_municipio_da_dtb": partes["em_municipio_da_dtb"],
+                       "ignorada": partes["ignorada"], "ufs_com_ignorada": len(ignorada), "vazia": partes["vazia"], "outro_codigo": partes["outro_codigo"],
                        "municipios_sem_registro": sorted(de6[c] for c in de6 if c not in residencia)},
         "fora_do_municipio_de_residencia": publicavel(int(pa.compute.sum(outro).as_py())),
         "ocorrencia_fora_da_dtb": publicavel(sum(n for c, n in ocorrencia.items() if c not in de6)),
-        "datas": {"sem_o_zero_da_esquerda": sem_zero, "invalidas_ou_de_outro_ano": publicavel(fora_do_ano), "por_mes": [meses[m] for m in range(1, max(meses) + 1)]},
+        "datas": {"sem_o_zero_da_esquerda": publicavel(sem_zero), "invalidas_ou_de_outro_ano": por_data.pop("fora_do_ano"), "por_mes": list(por_data.values())},
         "sexo_ignorado": publicavel(sum(n for v, n in contar(tabela, "SEXO").items() if v not in ("1", "2")))}
     if "tipo" in sistema:
         ficha["tipo_de_obito"] = publicaveis(contar(tabela, sistema["tipo"]))
@@ -222,8 +227,9 @@ def do_ftp(trabalho: Path, sistema: dict, ano: int, de6: dict[str, str]) -> tupl
     df = read_dbf_bytes(datasus_dbc.decompress_bytes(destino.read_bytes()), nome, columns=[sistema["residencia"]])
     contagem = {c: int(n) for c, n in df[sistema["residencia"]].value_counts().items()}
     na_dtb = {c: n for c, n in contagem.items() if c in de6}
-    dados = json.loads(ficha.read_text(encoding="utf-8"))
-    return {c: dados[c] for c in ("url", "bytes", "modificado_em", "sha256")} | {"registros": len(df), "em_municipio_da_dtb": sum(na_dtb.values())}, na_dtb
+    dados, em_municipio = json.loads(ficha.read_text(encoding="utf-8")), sum(na_dtb.values())
+    partes = publicaveis({"em_municipio_da_dtb": em_municipio, "fora": len(df) - em_municipio})
+    return {c: dados[c] for c in ("url", "bytes", "modificado_em", "sha256")} | {"registros": len(df), "em_municipio_da_dtb": partes["em_municipio_da_dtb"]}, na_dtb
 
 
 # --- Conferência com o TabNet --------------------------------------------------------------------------------------
@@ -250,10 +256,12 @@ def tabnet(sistema: dict, ano: int) -> tuple[dict[str, int], int]:
     return municipios, ignorada
 
 
-def comparar(nossos: dict[str, int], deles: dict[str, int], ignorada: int) -> dict:
+def comparar(nossos: dict[str, int], deles: dict[str, int], ignorada: int, em_municipio: int | None = None) -> dict:
+    """`em_municipio` é o nosso total em municípios como já saiu no bloco do ano: se lá ele é null, aqui também."""
+    dele = publicaveis({"em_municipio": sum(deles.values()), "ignorada": ignorada})
     lugares = {c for c in {*nossos, *deles} if nossos.get(c) or deles.get(c)}
     diferencas = [abs(nossos.get(c, 0) - deles.get(c, 0)) for c in lugares]
-    return {"tabnet_em_municipio": sum(deles.values()), "tabnet_ignorada": publicavel(ignorada), "arquivo_em_municipio": sum(nossos.values()),
+    return {"tabnet_em_municipio": dele["em_municipio"], "tabnet_ignorada": dele["ignorada"], "arquivo_em_municipio": em_municipio,
             "municipios": len(lugares), "municipios_iguais": sum(d == 0 for d in diferencas)}
 
 
@@ -353,7 +361,7 @@ def medir(chave: str, sistema: dict, trabalho: Path, municipios: dict[str, str])
         medido, nossos = medir_ano(tabela, sistema, ano, de6)
         saida["anos"][str(ano)] = {"situacao": "fechado" if ano in FECHADOS else "preliminar"} | fonte | ficha | medido
         deles, ignorada = tabnet(sistema, ano)
-        saida["tabnet"][str(ano)] = comparar(nossos, deles, ignorada)
+        saida["tabnet"][str(ano)] = comparar(nossos, deles, ignorada, medido["residencia"]["em_municipio_da_dtb"])
         diverge = saida["tabnet"][str(ano)]["municipios_iguais"] != saida["tabnet"][str(ano)]["municipios"]
         if diverge:
             # O OpenDataSUS diverge: o arquivo do FTP é o que o TabNet usa? Se for, o total da série sai dele.

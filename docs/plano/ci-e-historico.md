@@ -280,7 +280,21 @@ Medido em 24/12/2026 com o workflow `PIB (medição)`, só disparo manual, no co
 
 ### Agropecuária no runner
 
-**Ainda não medida.** O workflow `Agropecuária (medição)`, só de disparo manual, está pronto e nunca rodou. A coleta usa a API de agregados do IBGE, em `servicodados.ibge.gov.br`, e o runner já foi recusado lá:
+Medido em 24/12/2026 com o workflow `Agropecuária (medição)`, só de disparo manual, no commit `14a4795` ([51696405528](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51696405528)). O job passou em 3 min 15 s, e 56 s deles são a coleta da lista de municípios.
+
+| Item | Medido |
+|---|---|
+| Máquina | `ubuntu-latest`: Linux 7.0.0-1024-azure, glibc 2.43, Python 3.14.11 |
+| API de agregados, em `servicodados.ibge.gov.br` (a rota da coleta) | HTTP 200 em 0,45 s |
+| API da SIDRA, em `apisidra.ibge.gov.br` | HTTP 200 em 0,66 s |
+| `ftp.ibge.gov.br` | HTTP 200 em 1,03 s |
+| Ipeadata | HTTP 200 em 1,66 s |
+| Coleta e contrato | 118 s, com pico de memória de 374 MB |
+| Pedidos de valores | 65, com 651.647.058 bytes de JSON |
+| Parquets | 26, com 1.881.152 linhas e 10.715.176 bytes; o maior, o do milho, tem 818.485 |
+
+- **A API de agregados responde ao runner, e a coleta inteira passa no contrato.** As 65 respostas têm o mesmo SHA-256 das de uma coleta local de 25/12/2026. Os 26 Parquets também são os mesmos, fora a versão do pyarrow gravada em cada um (26.0.1 no runner e 26.0.0 aqui): trocando só esse texto no arquivo local, o SHA-256 fica igual.
+- **É uma execução, e o mesmo servidor recusou o runner na véspera.** O que se sabe de cada data:
 
 | Quando | `servicodados.ibge.gov.br` | `apisidra.ibge.gov.br` |
 |---|---|---|
@@ -288,10 +302,12 @@ Medido em 24/12/2026 com o workflow `PIB (medição)`, só disparo manual, no co
 | 20/11/2026, 2 execuções | Respondeu | Sem registro |
 | 20/12/2026, `Publicar` ([50587149109](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/50587149109)) | Não foi pedido | HTTP 403, e a coleta parou |
 | 23/12/2026, `Alcance das fontes` ([51387259083](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51387259083)) | HTTP 403 | HTTP 403 |
+| 24/12/2026, `Agropecuária (medição)` ([51696405528](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51696405528)) | Respondeu, com a coleta inteira | Respondeu |
 
-- **Não há outra rota oficial para os anos recentes.** `ftp.ibge.gov.br` responde ao runner, mas as planilhas param em 2016 na PAM e em 2012 na PPM. A API de agregados e a da SIDRA leem o mesmo banco e recusaram o runner no mesmo dia.
+- **Não há outra rota oficial para os anos recentes.** `ftp.ibge.gov.br` responde ao runner, mas as planilhas param em 2016 na PAM e em 2012 na PPM. A API de agregados e a da SIDRA leem o mesmo banco, recusaram o runner no mesmo dia e voltaram no mesmo dia. O motivo da recusa não foi achado.
 - **O que o workflow mede:** primeiro, se cada rota responde (API de agregados, API da SIDRA, FTP e Ipeadata), o que sai no resumo mesmo se a coleta falhar; depois, o tempo, a memória, o tamanho e o SHA-256 de cada Parquet. O artefato tem só o alcance e o `agropecuaria.json`, e nada vai para o site nem para Release.
-- **Se a API recusar o runner, a coleta para com o motivo**, e não tenta contornar o bloqueio. A alternativa, que não está implementada, é coletar uma vez por ano numa máquina que alcança o IBGE e guardar o resultado como partição fechada numa Release, como já é feito com o Censo 2022. Cabe na fonte, que ganha um ano por vez e diz a data de modificação de cada um.
+- **Se a API recusar o runner, a coleta para com o motivo**, e não tenta contornar o bloqueio. Por isso, para publicar, a agropecuária precisa ser base isolada, como o PIB: uma recusa mantém no site a versão que já está no ar. Coletar uma vez por ano numa máquina local e guardar o resultado numa Release, como no Censo 2022, fica de reserva, sem implementação, para o caso de a recusa virar regra.
+- **O tempo depende da origem.** Na madrugada de 25/12/2026, a mesma coleta levou cerca de 10 min numa máquina local, contra 92 e 157 s na véspera.
 
 Coleta numa máquina local, em 24/12/2026, sem cache. Nos 60 municípios sorteados da medição, as 57.720 células dos Parquets são iguais às da SIDRA:
 

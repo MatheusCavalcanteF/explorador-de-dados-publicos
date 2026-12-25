@@ -3,9 +3,12 @@ import functools
 import importlib.util
 import io
 import json
+import lzma
 import os
 import socket
+import struct
 import zipfile
+import zlib
 from xml.sax.saxutils import escape
 
 import pytest
@@ -299,3 +302,35 @@ def xlsx_de_teste(caminho, linhas: dict, compartilhadas=(), alvo="worksheets/she
             z.writestr("xl/sharedStrings.xml", '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
                        + "".join(compartilhadas) + "</sst>")
     return caminho
+
+
+# --- .7z, como os do Novo CAGED -------------------------------------------------------------------------------
+
+
+def _numero_7z(n):
+    """O inteiro de tamanho variável do formato: os bits altos do primeiro byte dizem quantos vêm depois."""
+    k = next(k for k in range(9) if k == 8 or n < 1 << 7 * (k + 1))
+    return bytes([(0xFF00 >> k) & 0xFF | (n >> 8 * k if k < 8 else 0)]) + n.to_bytes(8, "little")[:k]
+
+
+def montar_7z(conteudo, nome, metodo="lzma2", cabecalho_comprimido=False, *, membros=1, metodo_7z=None, propriedades=None, comprimido=None, crc=None, tamanho=None):
+    """Um .7z com um membro. Os argumentos depois do * trocam o que o cabeçalho diz, para os testes de recusa."""
+    dicionario = 1 << 18
+    filtro = {"id": lzma.FILTER_LZMA2 if metodo == "lzma2" else lzma.FILTER_LZMA1, "dict_size": dicionario}
+    codigo = metodo_7z or (b"\x21" if metodo == "lzma2" else b"\x03\x01\x01")
+    props = propriedades or (bytes([12]) if metodo == "lzma2" else struct.pack("<BI", 3 + 9 * 5 * 2, dicionario))     # lc=3, lp=0, pb=2
+
+    def fluxo(posicao, dentro, fora, soma, na_pasta):
+        digest = b"\x0a\x01" + struct.pack("<I", soma)
+        inicio = b"\x06" + _numero_7z(posicao) + b"\x01\x09" + _numero_7z(dentro) + b"\x00"
+        pasta = b"\x07\x0b\x01\x00\x01" + bytes([0x20 | len(codigo)]) + codigo + _numero_7z(len(props)) + props + b"\x0c" + _numero_7z(fora)
+        return inicio + pasta + (digest + b"\x00\x00" if na_pasta else b"\x00\x08" + digest + b"\x00\x00")
+    corpo = lzma.compress(conteudo, lzma.FORMAT_RAW, filters=[filtro]) if comprimido is None else comprimido
+    texto = nome.encode("utf-16-le") + b"\0\0"
+    cabecalho = (b"\x01\x04" + fluxo(0, len(corpo), len(conteudo) if tamanho is None else tamanho, zlib.crc32(conteudo) if crc is None else crc, False)
+                 + b"\x05" + _numero_7z(membros) + b"\x11" + _numero_7z(1 + len(texto)) + b"\x00" + texto + b"\x00\x00")
+    if cabecalho_comprimido:
+        pronto = lzma.compress(cabecalho, lzma.FORMAT_RAW, filters=[filtro])
+        cabecalho, corpo = b"\x17" + fluxo(len(corpo), len(pronto), len(cabecalho), zlib.crc32(cabecalho), True), corpo + pronto
+    inicio = struct.pack("<QQI", len(corpo), len(cabecalho), zlib.crc32(cabecalho))
+    return b"7z\xbc\xaf\x27\x1c\x00\x04" + struct.pack("<I", zlib.crc32(inicio)) + inicio + corpo + cabecalho

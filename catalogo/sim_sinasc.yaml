@@ -1,0 +1,146 @@
+# Regras dos óbitos (SIM) e dos nascidos vivos (SINASC) por município de residência (F5, segunda parte): de onde vêm, o que cada
+# coluna é, o contrato, a supressão e as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site, e o Publicar não lê nada
+# daqui.
+#
+# A origem tem um registro por pessoa. Daqui só saem contagens por município e ano, com supressão e teste de dedução.
+#
+# Os números deste arquivo saíram da medição de 25/12/2026 na fonte oficial (docs/medicoes/resultados/sim_sinasc.json).
+versao: 1
+
+# Enquanto site for false, nada daqui vai para o site. Hoje, true nem valida: falta o ataque conjunto entre a versão no ar e a nova,
+# como o da educação (pipeline/educacao_versoes.py). O DATASUS republica anos fechados, e quem guardasse as duas versões subtrairia uma
+# da outra.
+publicacao: { site: false }
+
+# Onde o site guardaria o que publicar: sim_sinasc.json e os dois Parquets. O limite é o do que um celular baixa inteiro
+# (docs/plano/limites-de-tamanho.md).
+superficie: { pasta: dados/sim_sinasc, maximo_bytes_por_arquivo: 5000000 }
+
+base:
+  id: ms_sim_sinasc
+  nome: "Sistema de Informação sobre Mortalidade (SIM) e Sistema de Informações sobre Nascidos Vivos (SINASC)"
+  orgao: Ministério da Saúde
+  # Declarada nos dois conjuntos do OpenDataSUS, sem dizer a versão. O FTP do DATASUS, de onde vem um dos anos, não declara licença.
+  licenca: { id: cc-by, atribuicao: "Ministério da Saúde, SIM e SINASC" }
+
+supressao:
+  aplica: true
+  k: 5
+  regra: "Contagem de 1 a 4 sai nula, e outras saem nulas junto, para que nenhuma conta com os totais da UF e do Brasil devolva as primeiras. Zero sai como zero."
+  # Dizer quais nulas são pequenas e quais só protegem ajudaria a deduzir.
+  motivo_por_celula: false
+  # Os dois precisam dar zero, na supressão e de novo contra o arquivo pronto. A programação linear usa o scipy, de
+  # requirements-sih.txt: sem ele, a coleta para antes de baixar qualquer coisa.
+  motores: [intervalos, programacao_linear]
+  reforco_max_rodadas: 20
+  # O que o ataque supõe que quem lê já sabe. O TabNet mostra os dois.
+  margens_supostas_conhecidas: [uf, brasil]
+  # O mesmo da educação e do SIH. Ano que passa disto reprova a coleta.
+  criterio_publicacao: { valor_oculto_pct_max: 5, celulas_ocultas_pct_max: 50 }
+  # Medidos na fonte real, com os mesmos motores, e fora da tabela. No total anual, de 0 a 10 municípios ficam ocultos por ano.
+  recortes_medidos:
+    sexo:
+      entra: false
+      motivo: "Os dois motores dão zero, mas escondendo de 8,8% a 14,2% dos óbitos e de 10,9% a 14,0% dos nascidos vivos, acima do limite de 5%. O sexo ignorado aparece de um em um, e o total menos homens e mulheres o entregaria: é preciso esconder também município grande."
+    faixa_etaria:
+      entra: false
+      motivo: "Nos óbitos de 2025, em cinco faixas, 51,2% das células ficam ocultas, em 4.804 municípios: acima do limite de 50%."
+    capitulo_da_cid:
+      entra: false
+      motivo: "Nos óbitos de 2025, a primeira passagem da supressão, antes dos motores, já esconde 48,1% das células, em 5.538 dos 5.570 municípios. É o mesmo problema dos óbitos hospitalares por causa."
+    idade_da_mae:
+      entra: false
+      motivo: "Passa no critério nos dez anos: em três faixas, esconde de 11,2% a 14,4% das células e de 1,1% a 4,0% dos nascidos vivos, com zero nos dois motores. Mas atinge de 896 a 1.152 municípios por ano, e tira até 26 do total anual, que hoje sai quase inteiro. Se a tela pedir, entra em etapa própria."
+
+coleta:
+  # Os arquivos que o OpenDataSUS lista, no S3. A API de lá não serve: a dos nascidos vivos devolve lista vazia, e a dos óbitos, 1.000
+  # registros num pedido de 1.000, com mais de um milhão por ano.
+  origem: "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/"
+  # Diz, pela pasta, que anos são definitivos, e é a origem dos anos em do_ftp.
+  ftp: ftp.datasus.gov.br
+  separador: ";"
+  # O mês mais fraco medido num ano fechado tem 6,5% dos registros do ano (óbitos, novembro de 2021). Menos que isto é arquivo incompleto.
+  minimo_do_mes_pct: 5
+  # Medido: no máximo um município sem nenhum registro num ano fechado, fora os de municipios_novos (Borá, SP, sem nascidos vivos em 2023).
+  maximo_municipios_sem_registro: 5
+
+tabelas:
+  # Uma linha por município e ano fechado. Nulo é contagem oculta, e zero é zero. O município que a origem ainda não separava num ano
+  # não tem linha nele.
+  obitos:
+    sistema: SIM
+    rotulo: Óbitos de residentes
+    unidade: óbitos
+    arquivo: obitos.parquet
+    chave: [codigo, ano]
+    origem:
+      arquivo: "SIM/csv/Mortalidade_Geral_{ano}_csv.zip"
+      membro: "Mortalidade_Geral_{ano}.csv"
+      residencia: CODMUNRES
+      # Em 2025, um em cada quatro óbitos foi fora do município de residência. Esta coluna não é lida.
+      ocorrencia_nao_lida: CODMUNOCOR
+      data: DTOBITO
+      # 2 é não fetal. O óbito fetal tem arquivo próprio no DATASUS, e um registro dele aqui reprova a coleta.
+      so_aceita: { TIPOBITO: ["2"] }
+      ftp: { definitivos: /dissemin/publicos/SIM/CID10/DORES, preliminares: /dissemin/publicos/SIM/PRELIM/DORES, prefixo: DOBR }
+    # O número exato de registros de cada ano, igual ao do TabNet, com os de residência ignorada (UF com 0000). Outro número quer dizer
+    # que a origem trocou o arquivo, e a coleta para até alguém medir de novo.
+    fechados:
+      2016: { registros: 1309774, residencia_ignorada: 3463 }
+      2017: { registros: 1312663, residencia_ignorada: 2934 }
+      2018: { registros: 1316719, residencia_ignorada: 2832 }
+      2019: { registros: 1349801, residencia_ignorada: 2539 }
+      2020: { registros: 1556824, residencia_ignorada: 2541 }
+      2021: { registros: 1832649, residencia_ignorada: 2519 }
+      2022: { registros: 1544266, residencia_ignorada: 2525 }
+      2023: { registros: 1465610, residencia_ignorada: 2234 }
+      2024: { registros: 1532015, residencia_ignorada: 2290 }
+      2025: { registros: 1537397, residencia_ignorada: 1975 }
+    # Passa pelo mesmo contrato e fica fora da tabela: só o total do país sai, em sim_sinasc.json, marcado como preliminar.
+    preliminares: [2026]
+    do_ftp:
+      2024: "O arquivo do OpenDataSUS não é o definitivo: tem 1.527.369 óbitos, 4.646 a menos que o TabNet, num .csv gravado em 21/10/2025, e só 4.253 dos 5.570 municípios conferem. O do FTP, de 23/12/2025, é igual ao TabNet em todos."
+    # Republicados em 29/10/2026 sem o zero da esquerda no dia: 1012022 é 01/01/2022. Nos outros anos, data de 7 dígitos reprova.
+    data_sem_zero: [2022, 2023]
+    # Boa Esperança do Norte (MT): a origem só passou a usar o código dela nos óbitos em 2026. Antes, a falta não é zero.
+    municipios_novos: { "5101837": 2026 }
+  nascidos_vivos:
+    sistema: SINASC
+    rotulo: Nascidos vivos de mães residentes
+    unidade: nascidos vivos
+    arquivo: nascidos_vivos.parquet
+    chave: [codigo, ano]
+    origem:
+      arquivo: "SINASC/csv/SINASC_{ano}_csv.zip"
+      membro: "SINASC_{ano}.csv"
+      residencia: CODMUNRES
+      # Em 2025, um em cada três nasceu fora do município onde a mãe mora. Esta coluna não é lida.
+      ocorrencia_nao_lida: CODMUNNASC
+      data: DTNASC
+      # 1 é Brasil. Em 2017 a coluna veio toda vazia, e nos outros anos, em até 1.168 registros, sempre com código de município ou UF.
+      so_aceita: { CODPAISRES: ["1", ""] }
+      ftp: { definitivos: /dissemin/publicos/SINASC/1996_/Dados/DNRES, preliminares: /dissemin/publicos/SINASC/PRELIM/DNRES, prefixo: DNBR }
+    fechados:
+      2016: { registros: 2857800, residencia_ignorada: 96 }
+      2017: { registros: 2923535, residencia_ignorada: 94 }
+      2018: { registros: 2944932, residencia_ignorada: 106 }
+      2019: { registros: 2849146, residencia_ignorada: 82 }
+      2020: { registros: 2730145, residencia_ignorada: 95 }
+      2021: { registros: 2677101, residencia_ignorada: 93 }
+      2022: { registros: 2561922, residencia_ignorada: 64 }
+      2023: { registros: 2537576, residencia_ignorada: 65 }
+      2024: { registros: 2389325, residencia_ignorada: 54 }
+      2025: { registros: 2458390, residencia_ignorada: 49 }
+    preliminares: [2026]
+    municipios_novos: { "5101837": 2025 }
+
+ressalvas:
+  - "O município é o de residência de quem morreu ou da mãe, e não o do hospital, do óbito ou do parto."
+  - "Contagem de 1 a 4 fica oculta, e outras ficam ocultas junto para que ela não saia por subtração. Oculto não é zero."
+  - "Óbito e nascimento com município de residência ignorado contam no total do país e em nenhum município: de 1.975 a 3.463 óbitos e de 49 a 106 nascidos vivos por ano."
+  - "Óbito fetal não está incluído."
+  - "Só entram anos que o DATASUS dá como definitivos. O ano preliminar está incompleto e fica fora da tabela."
+  - "O DATASUS corrige anos fechados: 2022 e 2023 dos óbitos foram republicados em 29/10/2026."
+  - "São eventos registrados, e a cobertura do registro não é a mesma em todo lugar nem em todo ano. Diferença entre municípios, ou de um ano para outro, pode ser do registro."
+  - "Quantidade não é taxa: município maior tem mais óbitos e mais nascimentos."
+  - "Boa Esperança do Norte (MT) só tem código nos nascidos vivos a partir de 2025, e nos óbitos, a partir de 2026. Antes disso, ela não tem linha: a origem ainda não a separava dos municípios de que saiu, e o primeiro ano dela pode estar incompleto."

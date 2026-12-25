@@ -1,0 +1,2757 @@
+{
+ "medido_em": "2026-12-25",
+ "k": 5,
+ "municipios_da_dtb": 5571,
+ "sim": {
+  "catalogo": {
+   "url": "https://dadosabertos.saude.gov.br/dataset/sim",
+   "title": "Sistema de Informação sobre Mortalidade – SIM",
+   "license_id": "cc-by",
+   "license_title": "Creative Commons Atribuição",
+   "license_url": "http://www.opendefinition.org/licenses/cc-by",
+   "version": "",
+   "metadata_modified": "2026-12-18T16:33:44.866102",
+   "formatos": {
+    "PDF": 1,
+    "API": 1,
+    "CSV": 48,
+    "JSON": 48,
+    "XML": 48
+   },
+   "anos_em_csv": [
+    1979,
+    2026
+   ],
+   "chamados_de_previa": [
+    "Mortalidade Geral 2026 2ª prévia"
+   ]
+  },
+  "s3": {
+   "2016": {
+    "status": 200,
+    "bytes": 75979354,
+    "last_modified": "Mon, 31 Aug 2026 19:32:21 GMT"
+   },
+   "2017": {
+    "status": 200,
+    "bytes": 76907142,
+    "last_modified": "Mon, 31 Aug 2026 19:32:21 GMT"
+   },
+   "2018": {
+    "status": 200,
+    "bytes": 71708152,
+    "last_modified": "Mon, 31 Aug 2026 19:32:22 GMT"
+   },
+   "2019": {
+    "status": 200,
+    "bytes": 81336392,
+    "last_modified": "Mon, 31 Aug 2026 19:32:25 GMT"
+   },
+   "2020": {
+    "status": 200,
+    "bytes": 91585111,
+    "last_modified": "Mon, 31 Aug 2026 19:32:25 GMT"
+   },
+   "2021": {
+    "status": 200,
+    "bytes": 106736013,
+    "last_modified": "Mon, 31 Aug 2026 19:32:25 GMT"
+   },
+   "2022": {
+    "status": 200,
+    "bytes": 95094331,
+    "last_modified": "Thu, 29 Oct 2026 20:53:26 GMT"
+   },
+   "2023": {
+    "status": 200,
+    "bytes": 91367216,
+    "last_modified": "Thu, 29 Oct 2026 20:53:56 GMT"
+   },
+   "2024": {
+    "status": 200,
+    "bytes": 95388395,
+    "last_modified": "Mon, 31 Aug 2026 19:32:26 GMT"
+   },
+   "2025": {
+    "status": 200,
+    "bytes": 97173091,
+    "last_modified": "Fri, 18 Dec 2026 16:16:33 GMT"
+   },
+   "2026": {
+    "status": 200,
+    "bytes": 56274805,
+    "last_modified": "Fri, 02 Oct 2026 14:49:19 GMT"
+   },
+   "2027": {
+    "status": 403
+   }
+  },
+  "ftp": {
+   "definitivos": {
+    "pasta": "ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES",
+    "anos": {
+     "2016": {
+      "bytes": 134856658,
+      "data": "2025-01-24"
+     },
+     "2017": {
+      "bytes": 130537318,
+      "data": "2025-01-24"
+     },
+     "2018": {
+      "bytes": 105417747,
+      "data": "2025-01-24"
+     },
+     "2019": {
+      "bytes": 108439772,
+      "data": "2021-04-06"
+     },
+     "2020": {
+      "bytes": 133027280,
+      "data": "2022-04-01"
+     },
+     "2021": {
+      "bytes": 147289435,
+      "data": "2023-04-28"
+     },
+     "2022": {
+      "bytes": 125953335,
+      "data": "2023-12-22"
+     },
+     "2023": {
+      "bytes": 130355169,
+      "data": "2025-01-21"
+     },
+     "2024": {
+      "bytes": 137713772,
+      "data": "2025-12-23"
+     },
+     "2025": {
+      "bytes": 125931276,
+      "data": "2026-12-15"
+     }
+    }
+   },
+   "preliminares": {
+    "pasta": "ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/PRELIM/DORES",
+    "anos": {
+     "2026": {
+      "bytes": 73395328,
+      "data": "2026-09-28"
+     }
+    }
+   }
+  },
+  "api": {
+   "status": 200,
+   "limite_pedido": 1000,
+   "registros": 1000
+  },
+  "anos": {
+   "2016": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2016_csv.zip",
+    "bytes": 75979354,
+    "last_modified": "Mon, 31 Aug 2026 19:32:21 GMT",
+    "sha256": "55476c5591858484db259fdf469bf3787e6042aec96f323eccdb3e35528abb17",
+    "membro": "Mortalidade_Geral_2016.csv",
+    "gravado_em": "2025-10-21",
+    "bytes_do_csv": 442649298,
+    "colunas": 87,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 1309774,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 1306311,
+     "ignorada": 3463,
+     "ufs_com_ignorada": 25,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 326965,
+    "ocorrencia_fora_da_dtb": 31,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      106199,
+      102818,
+      111631,
+      112127,
+      115315,
+      117216,
+      118151,
+      111120,
+      102873,
+      107472,
+      99625,
+      105227
+     ]
+    },
+    "sexo_ignorado": 573,
+    "tipo_de_obito": {
+     "2": 1309774
+    }
+   },
+   "2017": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2017_csv.zip",
+    "bytes": 76907142,
+    "last_modified": "Mon, 31 Aug 2026 19:32:21 GMT",
+    "sha256": "c2ab78d74faeefecb2d6546f1992b14522666684e9e0177a67e0d04df9232893",
+    "membro": "Mortalidade_Geral_2017.csv",
+    "gravado_em": "2025-10-21",
+    "bytes_do_csv": 445501665,
+    "colunas": 87,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 1312663,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 1309729,
+     "ignorada": 2934,
+     "ufs_com_ignorada": 25,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 326770,
+    "ocorrencia_fora_da_dtb": 26,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      105899,
+      97082,
+      108850,
+      107063,
+      114774,
+      114324,
+      122610,
+      114698,
+      107336,
+      109666,
+      102390,
+      107971
+     ]
+    },
+    "sexo_ignorado": 621,
+    "tipo_de_obito": {
+     "2": 1312663
+    }
+   },
+   "2018": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2018_csv.zip",
+    "bytes": 71708152,
+    "last_modified": "Mon, 31 Aug 2026 19:32:22 GMT",
+    "sha256": "9d9807bde1a745562504473332add042031b43212792d8aba7d746e11b6dd1f4",
+    "membro": "Mortalidade_Geral_2018.csv",
+    "gravado_em": "2025-10-21",
+    "bytes_do_csv": 448581016,
+    "colunas": 87,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 1316719,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 1313887,
+     "ignorada": 2832,
+     "ufs_com_ignorada": 24,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 326750,
+    "ocorrencia_fora_da_dtb": 19,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      106838,
+      94994,
+      109390,
+      107849,
+      115068,
+      116967,
+      119675,
+      115169,
+      108897,
+      107666,
+      103328,
+      110878
+     ]
+    },
+    "sexo_ignorado": 646,
+    "tipo_de_obito": {
+     "2": 1316719
+    }
+   },
+   "2019": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2019_csv.zip",
+    "bytes": 81336392,
+    "last_modified": "Mon, 31 Aug 2026 19:32:25 GMT",
+    "sha256": "66501b7348ad77d8e88bcb6306d86dc555496fe65258333440998f2472c66480",
+    "membro": "Mortalidade_Geral_2019.csv",
+    "gravado_em": "2025-10-21",
+    "bytes_do_csv": 459888156,
+    "colunas": 87,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 1349801,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 1347262,
+     "ignorada": 2539,
+     "ufs_com_ignorada": 23,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 337559,
+    "ocorrencia_fora_da_dtb": 17,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      110373,
+      97737,
+      109549,
+      110370,
+      118736,
+      118911,
+      124885,
+      118568,
+      112312,
+      111532,
+      105635,
+      111193
+     ]
+    },
+    "sexo_ignorado": 557,
+    "tipo_de_obito": {
+     "2": 1349801
+    }
+   },
+   "2020": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2020_csv.zip",
+    "bytes": 91585111,
+    "last_modified": "Mon, 31 Aug 2026 19:32:25 GMT",
+    "sha256": "ac626dff18876eaa572f724966fb05cd5f42529fc6bdd5507ce5dfbd08146142",
+    "membro": "Mortalidade_Geral_2020.csv",
+    "gravado_em": "2025-10-21",
+    "bytes_do_csv": 531920502,
+    "colunas": 87,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 1556824,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 1554283,
+     "ignorada": 2541,
+     "ufs_com_ignorada": 24,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 382516,
+    "ocorrencia_fora_da_dtb": 21,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      110932,
+      104255,
+      117888,
+      123596,
+      154511,
+      140663,
+      145262,
+      141329,
+      127115,
+      128797,
+      122598,
+      139878
+     ]
+    },
+    "sexo_ignorado": 630,
+    "tipo_de_obito": {
+     "2": 1556824
+    }
+   },
+   "2021": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2021_csv.zip",
+    "bytes": 106736013,
+    "last_modified": "Mon, 31 Aug 2026 19:32:25 GMT",
+    "sha256": "6a8fe8077cf11cbf2ae8d783d4b786968de4e7606ca52c2a04c97d864aa89e4f",
+    "membro": "Mortalidade_Geral_2021.csv",
+    "gravado_em": "2025-10-21",
+    "bytes_do_csv": 632732700,
+    "colunas": 87,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 1832649,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 1830130,
+     "ignorada": 2519,
+     "ufs_com_ignorada": 24,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 473095,
+    "ocorrencia_fora_da_dtb": 21,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      149498,
+      135073,
+      207106,
+      194531,
+      180855,
+      170283,
+      156727,
+      141752,
+      124202,
+      123525,
+      118246,
+      130851
+     ]
+    },
+    "sexo_ignorado": 683,
+    "tipo_de_obito": {
+     "2": 1832649
+    }
+   },
+   "2022": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2022_csv.zip",
+    "bytes": 95094331,
+    "last_modified": "Thu, 29 Oct 2026 20:53:26 GMT",
+    "sha256": "b8fb61ab39b2408b1eebaeae9ed9d7917122746325352a5ea24cd251b7a7eb90",
+    "membro": "Mortalidade_Geral_2022.csv",
+    "gravado_em": "2026-10-29",
+    "bytes_do_csv": 525459107,
+    "colunas": 86,
+    "nomes_em_maiusculas": true,
+    "com_aspas": false,
+    "registros": 1544266,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 1541741,
+     "ignorada": 2525,
+     "ufs_com_ignorada": 24,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 378093,
+    "ocorrencia_fora_da_dtb": 23,
+    "datas": {
+     "sem_o_zero_da_esquerda": 458777,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      166126,
+      133972,
+      121423,
+      116992,
+      131226,
+      135693,
+      137561,
+      126129,
+      118621,
+      120206,
+      115041,
+      121276
+     ]
+    },
+    "sexo_ignorado": 626,
+    "tipo_de_obito": {
+     "2": 1544266
+    }
+   },
+   "2023": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2023_csv.zip",
+    "bytes": 91367216,
+    "last_modified": "Thu, 29 Oct 2026 20:53:56 GMT",
+    "sha256": "4409b41e945506fb46b35864f2f2a846e05ba6b650422d69f2fba853b4985621",
+    "membro": "Mortalidade_Geral_2023.csv",
+    "gravado_em": "2026-10-29",
+    "bytes_do_csv": 502301778,
+    "colunas": 86,
+    "nomes_em_maiusculas": false,
+    "com_aspas": false,
+    "registros": 1465610,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 1463376,
+     "ignorada": 2234,
+     "ufs_com_ignorada": 24,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 370763,
+    "ocorrencia_fora_da_dtb": 11,
+    "datas": {
+     "sem_o_zero_da_esquerda": 431509,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      117428,
+      105422,
+      120459,
+      121257,
+      129973,
+      129326,
+      131865,
+      123990,
+      119304,
+      121777,
+      122826,
+      121983
+     ]
+    },
+    "sexo_ignorado": 526,
+    "tipo_de_obito": {
+     "2": 1465610
+    }
+   },
+   "2024": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2024_csv.zip",
+    "bytes": 95388395,
+    "last_modified": "Mon, 31 Aug 2026 19:32:26 GMT",
+    "sha256": "a68437fc88d7e3be42466aa14d8d766b9855c360f121afc1392ac9f1ff7a795d",
+    "membro": "Mortalidade_Geral_2024.csv",
+    "gravado_em": "2025-10-21",
+    "bytes_do_csv": 526425405,
+    "colunas": 88,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 1527369,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 1525090,
+     "ignorada": 2279,
+     "ufs_com_ignorada": 25,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 390999,
+    "ocorrencia_fora_da_dtb": 18,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      120803,
+      115188,
+      133061,
+      132705,
+      137383,
+      131722,
+      135268,
+      132056,
+      125871,
+      123736,
+      116904,
+      122672
+     ]
+    },
+    "sexo_ignorado": 522,
+    "tipo_de_obito": {
+     "2": 1527369
+    }
+   },
+   "2025": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2025_csv.zip",
+    "bytes": 97173091,
+    "last_modified": "Fri, 18 Dec 2026 16:16:33 GMT",
+    "sha256": "a9be79702f40c59dff4f0d3140645f5ed8cf07e07c81dfbfce3b80f71ff3d7c6",
+    "membro": "Mortalidade_Geral_2025.csv",
+    "gravado_em": "2026-12-18",
+    "bytes_do_csv": 532617277,
+    "colunas": 85,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 1537397,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 1535422,
+     "ignorada": 1975,
+     "ufs_com_ignorada": 23,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 395305,
+    "ocorrencia_fora_da_dtb": 11,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      124514,
+      111993,
+      123071,
+      122733,
+      141672,
+      142226,
+      142465,
+      134977,
+      123844,
+      124425,
+      119437,
+      126040
+     ]
+    },
+    "sexo_ignorado": 494,
+    "tipo_de_obito": {
+     "2": 1537397
+    }
+   },
+   "2026": {
+    "situacao": "preliminar",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/Mortalidade_Geral_2026_csv.zip",
+    "bytes": 56274805,
+    "last_modified": "Fri, 02 Oct 2026 14:49:19 GMT",
+    "sha256": "a29f9d8786914ec2b4eb3655027d693938afd69a621d927e9ce3abddadd500e8",
+    "membro": "Mortalidade_Geral_2026.csv",
+    "gravado_em": "2026-10-02",
+    "bytes_do_csv": 315632521,
+    "colunas": 86,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 912010,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5571,
+     "em_municipio_da_dtb": 910979,
+     "ignorada": 1031,
+     "ufs_com_ignorada": 21,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": []
+    },
+    "fora_do_municipio_de_residencia": 239068,
+    "ocorrencia_fora_da_dtb": 5,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      121883,
+      107925,
+      126160,
+      120937,
+      129525,
+      130869,
+      123330,
+      51381
+     ]
+    },
+    "sexo_ignorado": 293,
+    "tipo_de_obito": {
+     "2": 912010
+    }
+   }
+  },
+  "tabnet": {
+   "2016": {
+    "tabnet_em_municipio": 1306311,
+    "tabnet_ignorada": 3463,
+    "arquivo_em_municipio": 1306311,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2017": {
+    "tabnet_em_municipio": 1309729,
+    "tabnet_ignorada": 2934,
+    "arquivo_em_municipio": 1309729,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2018": {
+    "tabnet_em_municipio": 1313887,
+    "tabnet_ignorada": 2832,
+    "arquivo_em_municipio": 1313887,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2019": {
+    "tabnet_em_municipio": 1347262,
+    "tabnet_ignorada": 2539,
+    "arquivo_em_municipio": 1347262,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2020": {
+    "tabnet_em_municipio": 1554283,
+    "tabnet_ignorada": 2541,
+    "arquivo_em_municipio": 1554283,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2021": {
+    "tabnet_em_municipio": 1830130,
+    "tabnet_ignorada": 2519,
+    "arquivo_em_municipio": 1830130,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2022": {
+    "tabnet_em_municipio": 1541741,
+    "tabnet_ignorada": 2525,
+    "arquivo_em_municipio": 1541741,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2023": {
+    "tabnet_em_municipio": 1463376,
+    "tabnet_ignorada": 2234,
+    "arquivo_em_municipio": 1463376,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2024": {
+    "tabnet_em_municipio": 1529725,
+    "tabnet_ignorada": 2290,
+    "arquivo_em_municipio": 1525090,
+    "municipios": 5570,
+    "municipios_iguais": 4253,
+    "arquivo_do_ftp": {
+     "url": "ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/DOBR2024.dbc",
+     "bytes": 137713772,
+     "modificado_em": "20251223184740",
+     "sha256": "bd5cbcd32e249a8d2851a479e389b05ec20648fc8d67d0e00c028316fbc4d0e0",
+     "registros": 1532015,
+     "em_municipio_da_dtb": 1529725,
+     "municipios_iguais": 5570
+    }
+   },
+   "2025": {
+    "tabnet_em_municipio": 1535422,
+    "tabnet_ignorada": 1975,
+    "arquivo_em_municipio": 1535422,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2026": {
+    "tabnet_em_municipio": 910979,
+    "tabnet_ignorada": 1031,
+    "arquivo_em_municipio": 910979,
+    "municipios": 5571,
+    "municipios_iguais": 5571
+   }
+  },
+  "supressao": {
+   "total": {
+    "2016": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 10,
+      "pct_celulas_ocultas": 0.18,
+      "pct_valor_oculto": 0.004,
+      "municipios_com_oculta": 10
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.5
+    },
+    "2017": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 4,
+      "pct_celulas_ocultas": 0.07,
+      "pct_valor_oculto": 0.001,
+      "municipios_com_oculta": 4
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2018": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 10,
+      "pct_celulas_ocultas": 0.18,
+      "pct_valor_oculto": 0.003,
+      "municipios_com_oculta": 10
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2019": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 6,
+      "pct_celulas_ocultas": 0.11,
+      "pct_valor_oculto": 0.003,
+      "municipios_com_oculta": 6
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2020": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 2,
+      "pct_celulas_ocultas": 0.04,
+      "pct_valor_oculto": 0.001,
+      "municipios_com_oculta": 2
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2021": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 2,
+      "pct_celulas_ocultas": 0.04,
+      "pct_valor_oculto": 0.001,
+      "municipios_com_oculta": 2
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2022": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 2,
+      "pct_celulas_ocultas": 0.04,
+      "pct_valor_oculto": 0.001,
+      "municipios_com_oculta": 2
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2023": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 6,
+      "pct_celulas_ocultas": 0.11,
+      "pct_valor_oculto": 0.003,
+      "municipios_com_oculta": 6
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2024": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 2,
+      "pct_celulas_ocultas": 0.04,
+      "pct_valor_oculto": 0.001,
+      "municipios_com_oculta": 2
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2025": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 2,
+      "pct_celulas_ocultas": 0.04,
+      "pct_valor_oculto": 0.002,
+      "municipios_com_oculta": 2
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    }
+   },
+   "sexo": {
+    "2016": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 38,
+      "pct_celulas_ocultas": 0.68,
+      "pct_valor_oculto": 0.962,
+      "municipios_com_oculta": 38
+     },
+     "municipio_e_categoria": {
+      "celulas": 11136,
+      "ocultas": 620,
+      "pct_celulas_ocultas": 5.57,
+      "pct_valor_oculto": 8.779,
+      "municipios_com_oculta": 409
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 9
+     },
+     "segundos": 2.4
+    },
+    "2017": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 28,
+      "pct_celulas_ocultas": 0.5,
+      "pct_valor_oculto": 1.771,
+      "municipios_com_oculta": 28
+     },
+     "municipio_e_categoria": {
+      "celulas": 11138,
+      "ocultas": 693,
+      "pct_celulas_ocultas": 6.22,
+      "pct_valor_oculto": 11.527,
+      "municipios_com_oculta": 465
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 13
+     },
+     "segundos": 3.3
+    },
+    "2018": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 71,
+      "pct_celulas_ocultas": 1.27,
+      "pct_valor_oculto": 3.379,
+      "municipios_com_oculta": 71
+     },
+     "municipio_e_categoria": {
+      "celulas": 11136,
+      "ocultas": 682,
+      "pct_celulas_ocultas": 6.12,
+      "pct_valor_oculto": 9.91,
+      "municipios_com_oculta": 429
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 16
+     },
+     "segundos": 4.5
+    },
+    "2019": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 26,
+      "pct_celulas_ocultas": 0.47,
+      "pct_valor_oculto": 2.334,
+      "municipios_com_oculta": 26
+     },
+     "municipio_e_categoria": {
+      "celulas": 11136,
+      "ocultas": 617,
+      "pct_celulas_ocultas": 5.54,
+      "pct_valor_oculto": 10.979,
+      "municipios_com_oculta": 417
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 12
+     },
+     "segundos": 2.6
+    },
+    "2020": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 26,
+      "pct_celulas_ocultas": 0.47,
+      "pct_valor_oculto": 1.589,
+      "municipios_com_oculta": 26
+     },
+     "municipio_e_categoria": {
+      "celulas": 11139,
+      "ocultas": 588,
+      "pct_celulas_ocultas": 5.28,
+      "pct_valor_oculto": 12.746,
+      "municipios_com_oculta": 401
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 13
+     },
+     "segundos": 2.7
+    },
+    "2021": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 15,
+      "pct_celulas_ocultas": 0.27,
+      "pct_valor_oculto": 1.632,
+      "municipios_com_oculta": 15
+     },
+     "municipio_e_categoria": {
+      "celulas": 11139,
+      "ocultas": 465,
+      "pct_celulas_ocultas": 4.17,
+      "pct_valor_oculto": 12.867,
+      "municipios_com_oculta": 372
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 8
+     },
+     "segundos": 2.6
+    },
+    "2022": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 52,
+      "pct_celulas_ocultas": 0.93,
+      "pct_valor_oculto": 3.367,
+      "municipios_com_oculta": 52
+     },
+     "municipio_e_categoria": {
+      "celulas": 11139,
+      "ocultas": 535,
+      "pct_celulas_ocultas": 4.8,
+      "pct_valor_oculto": 13.586,
+      "municipios_com_oculta": 365
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 26
+     },
+     "segundos": 3.7
+    },
+    "2023": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 44,
+      "pct_celulas_ocultas": 0.79,
+      "pct_valor_oculto": 0.719,
+      "municipios_com_oculta": 44
+     },
+     "municipio_e_categoria": {
+      "celulas": 11136,
+      "ocultas": 541,
+      "pct_celulas_ocultas": 4.86,
+      "pct_valor_oculto": 14.223,
+      "municipios_com_oculta": 376
+     },
+     "motores": {
+      "reforcos": 6,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 19
+     },
+     "segundos": 3.2
+    },
+    "2025": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 23,
+      "pct_celulas_ocultas": 0.41,
+      "pct_valor_oculto": 1.385,
+      "municipios_com_oculta": 23
+     },
+     "municipio_e_categoria": {
+      "celulas": 11139,
+      "ocultas": 467,
+      "pct_celulas_ocultas": 4.19,
+      "pct_valor_oculto": 10.382,
+      "municipios_com_oculta": 335
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 13
+     },
+     "segundos": 2.4
+    }
+   },
+   "faixa_etaria": {
+    "2025": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 16,
+      "pct_celulas_ocultas": 0.29,
+      "pct_valor_oculto": 0.804,
+      "municipios_com_oculta": 16
+     },
+     "municipio_e_categoria": {
+      "celulas": 22648,
+      "ocultas": 11588,
+      "pct_celulas_ocultas": 51.17,
+      "pct_valor_oculto": 4.516,
+      "municipios_com_oculta": 4804
+     },
+     "motores": {
+      "reforcos": 7,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 8
+     },
+     "segundos": 54.9
+    }
+   },
+   "capitulo_da_cid": {
+    "2025": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 2,
+      "pct_celulas_ocultas": 0.04,
+      "pct_valor_oculto": 0.002,
+      "municipios_com_oculta": 2
+     },
+     "municipio_e_categoria": {
+      "celulas": 68725,
+      "ocultas": 33084,
+      "pct_celulas_ocultas": 48.14,
+      "pct_valor_oculto": 4.501,
+      "municipios_com_oculta": 5538
+     },
+     "motores": null,
+     "segundos": 0.0
+    }
+   }
+  }
+ },
+ "sinasc": {
+  "catalogo": {
+   "url": "https://dadosabertos.saude.gov.br/dataset/sistema-de-informacao-sobre-nascidos-vivos-sinasc",
+   "title": "Sistema de Informação sobre Nascidos Vivos – Sinasc",
+   "license_id": "cc-by",
+   "license_title": "Creative Commons Atribuição",
+   "license_url": "http://www.opendefinition.org/licenses/cc-by",
+   "version": "",
+   "metadata_modified": "2026-12-18T17:03:54.158140",
+   "formatos": {
+    "PDF": 1,
+    "API": 1,
+    "CSV": 31,
+    "JSON": 31,
+    "XML": 31
+   },
+   "anos_em_csv": [
+    1996,
+    2026
+   ],
+   "chamados_de_previa": [
+    "Nascidos Vivos - 2026 - 2ª prévia"
+   ]
+  },
+  "s3": {
+   "2016": {
+    "status": 200,
+    "bytes": 107375201,
+    "last_modified": "Fri, 08 May 2026 17:26:23 GMT"
+   },
+   "2017": {
+    "status": 200,
+    "bytes": 119200433,
+    "last_modified": "Fri, 08 May 2026 17:26:32 GMT"
+   },
+   "2018": {
+    "status": 200,
+    "bytes": 119578829,
+    "last_modified": "Fri, 08 May 2026 17:26:40 GMT"
+   },
+   "2019": {
+    "status": 200,
+    "bytes": 115471101,
+    "last_modified": "Fri, 08 May 2026 17:26:48 GMT"
+   },
+   "2020": {
+    "status": 200,
+    "bytes": 110956183,
+    "last_modified": "Fri, 08 May 2026 17:26:56 GMT"
+   },
+   "2021": {
+    "status": 200,
+    "bytes": 108627610,
+    "last_modified": "Fri, 08 May 2026 17:40:32 GMT"
+   },
+   "2022": {
+    "status": 200,
+    "bytes": 105146642,
+    "last_modified": "Fri, 08 May 2026 17:40:40 GMT"
+   },
+   "2023": {
+    "status": 200,
+    "bytes": 106371533,
+    "last_modified": "Fri, 08 May 2026 17:40:48 GMT"
+   },
+   "2024": {
+    "status": 200,
+    "bytes": 92289354,
+    "last_modified": "Fri, 08 May 2026 17:40:56 GMT"
+   },
+   "2025": {
+    "status": 200,
+    "bytes": 102780764,
+    "last_modified": "Fri, 18 Dec 2026 17:03:47 GMT"
+   },
+   "2026": {
+    "status": 200,
+    "bytes": 64798812,
+    "last_modified": "Fri, 02 Oct 2026 14:52:15 GMT"
+   },
+   "2027": {
+    "status": 403
+   }
+  },
+  "ftp": {
+   "definitivos": {
+    "pasta": "ftp://ftp.datasus.gov.br/dissemin/publicos/SINASC/1996_/Dados/DNRES",
+    "anos": {
+     "2016": {
+      "bytes": 140543220,
+      "data": "2025-07-14"
+     },
+     "2017": {
+      "bytes": 207510277,
+      "data": "2025-07-14"
+     },
+     "2018": {
+      "bytes": 145084576,
+      "data": "2025-01-24"
+     },
+     "2019": {
+      "bytes": 140032877,
+      "data": "2025-01-24"
+     },
+     "2020": {
+      "bytes": 134429338,
+      "data": "2025-01-24"
+     },
+     "2021": {
+      "bytes": 131594988,
+      "data": "2025-01-24"
+     },
+     "2022": {
+      "bytes": 126589728,
+      "data": "2025-01-24"
+     },
+     "2023": {
+      "bytes": 125549172,
+      "data": "2025-01-24"
+     },
+     "2024": {
+      "bytes": 117643243,
+      "data": "2025-12-23"
+     },
+     "2025": {
+      "bytes": 121156681,
+      "data": "2026-12-14"
+     }
+    }
+   },
+   "preliminares": {
+    "pasta": "ftp://ftp.datasus.gov.br/dissemin/publicos/SINASC/PRELIM/DNRES",
+    "anos": {
+     "2026": {
+      "bytes": 73590646,
+      "data": "2026-09-28"
+     }
+    }
+   }
+  },
+  "api": {
+   "status": 200,
+   "limite_pedido": 1000,
+   "registros": 0
+  },
+  "anos": {
+   "2016": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2016_csv.zip",
+    "bytes": 107375201,
+    "last_modified": "Fri, 08 May 2026 17:26:23 GMT",
+    "sha256": "a25e4d65e0ebd91ae48530c0ebdebba581e60b71f381d530564598a5d7390a87",
+    "membro": "SINASC_2016.csv",
+    "gravado_em": "2026-05-07",
+    "bytes_do_csv": 634531026,
+    "colunas": 61,
+    "nomes_em_maiusculas": false,
+    "com_aspas": false,
+    "registros": 2857800,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 2857704,
+     "ignorada": 96,
+     "ufs_com_ignorada": 18,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 887692,
+    "ocorrencia_fora_da_dtb": null,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      246388,
+      241133,
+      267249,
+      256752,
+      262413,
+      246322,
+      241194,
+      232083,
+      226505,
+      217018,
+      204074,
+      216669
+     ]
+    },
+    "sexo_ignorado": 546,
+    "pais_de_residencia": {
+     "1": 2856632,
+     "sem_informacao": 1168
+    }
+   },
+   "2017": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2017_csv.zip",
+    "bytes": 119200433,
+    "last_modified": "Fri, 08 May 2026 17:26:32 GMT",
+    "sha256": "6a526a0245e68085c3a9f39a7420782c952a9f14f98284d1bb2a1b9921f4e8ce",
+    "membro": "SINASC_2017.csv",
+    "gravado_em": "2026-05-07",
+    "bytes_do_csv": 1002037537,
+    "colunas": 61,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 2923535,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 2923441,
+     "ignorada": 94,
+     "ufs_com_ignorada": 13,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 914089,
+    "ocorrencia_fora_da_dtb": null,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      226414,
+      223515,
+      266965,
+      252941,
+      269777,
+      254808,
+      249008,
+      244608,
+      237644,
+      233926,
+      229578,
+      234351
+     ]
+    },
+    "sexo_ignorado": 528,
+    "pais_de_residencia": {
+     "sem_informacao": 2923535
+    }
+   },
+   "2018": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2018_csv.zip",
+    "bytes": 119578829,
+    "last_modified": "Fri, 08 May 2026 17:26:40 GMT",
+    "sha256": "1367ac0d8350e74128c752b896f98d7ba88f3720a7ff850ebb3f4c528f137315",
+    "membro": "SINASC_2018.csv",
+    "gravado_em": "2026-05-07",
+    "bytes_do_csv": 1017546406,
+    "colunas": 61,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 2944932,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 2944826,
+     "ignorada": 106,
+     "ufs_com_ignorada": 14,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 932897,
+    "ocorrencia_fora_da_dtb": 6,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      248735,
+      230349,
+      264342,
+      262426,
+      268724,
+      245608,
+      246705,
+      243961,
+      237043,
+      237490,
+      228568,
+      230981
+     ]
+    },
+    "sexo_ignorado": 497,
+    "pais_de_residencia": {
+     "1": 2944926,
+     "sem_informacao": 6
+    }
+   },
+   "2019": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2019_csv.zip",
+    "bytes": 115471101,
+    "last_modified": "Fri, 08 May 2026 17:26:48 GMT",
+    "sha256": "4d528a8b6338ac3d811ee311e443f55366cbbef2e50dae1e0edd905c9d27d373",
+    "membro": "SINASC_2019.csv",
+    "gravado_em": "2026-05-07",
+    "bytes_do_csv": 984062674,
+    "colunas": 61,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 2849146,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 2849064,
+     "ignorada": 82,
+     "ufs_com_ignorada": 13,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 913718,
+    "ocorrencia_fora_da_dtb": null,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      246048,
+      232779,
+      257871,
+      250164,
+      257068,
+      236360,
+      240490,
+      233817,
+      233289,
+      225172,
+      214454,
+      221634
+     ]
+    },
+    "sexo_ignorado": 434,
+    "pais_de_residencia": {
+     "1": 2849137,
+     "sem_informacao": 9
+    }
+   },
+   "2020": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2020_csv.zip",
+    "bytes": 110956183,
+    "last_modified": "Fri, 08 May 2026 17:26:56 GMT",
+    "sha256": "d06af4961ab021cf5b55bf913672036bd45280b87d73256f4fca8bf48f90104c",
+    "membro": "SINASC_2020.csv",
+    "gravado_em": "2026-05-07",
+    "bytes_do_csv": 942688617,
+    "colunas": 61,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 2730145,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 2730050,
+     "ignorada": 95,
+     "ufs_com_ignorada": 15,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 880355,
+    "ocorrencia_fora_da_dtb": null,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      230864,
+      220071,
+      247191,
+      242088,
+      245069,
+      228270,
+      230902,
+      220938,
+      225386,
+      215495,
+      207497,
+      216374
+     ]
+    },
+    "sexo_ignorado": 444,
+    "pais_de_residencia": {
+     "1": 2730130,
+     "sem_informacao": 15
+    }
+   },
+   "2021": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2021_csv.zip",
+    "bytes": 108627610,
+    "last_modified": "Fri, 08 May 2026 17:40:32 GMT",
+    "sha256": "240eb1f03aa9cb5e9af3369b747b2ad67bda6b2e0c094f9d156b2e65e68ea802",
+    "membro": "SINASC_2021.csv",
+    "gravado_em": "2026-05-07",
+    "bytes_do_csv": 923664432,
+    "colunas": 61,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 2677101,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 2677008,
+     "ignorada": 93,
+     "ufs_com_ignorada": 18,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 878688,
+    "ocorrencia_fora_da_dtb": null,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      222011,
+      211814,
+      241026,
+      233129,
+      239942,
+      222239,
+      222752,
+      219603,
+      220926,
+      215246,
+      211153,
+      217260
+     ]
+    },
+    "sexo_ignorado": 417,
+    "pais_de_residencia": {
+     "1": 2677092,
+     "sem_informacao": 9
+    }
+   },
+   "2022": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2022_csv.zip",
+    "bytes": 105146642,
+    "last_modified": "Fri, 08 May 2026 17:40:40 GMT",
+    "sha256": "89e6f791a24705889bfaae4ba7cfc834e68630361d99c276f377c0837bdefbf5",
+    "membro": "SINASC_2022.csv",
+    "gravado_em": "2026-05-07",
+    "bytes_do_csv": 905418907,
+    "colunas": 61,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 2561922,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 2561858,
+     "ignorada": 64,
+     "ufs_com_ignorada": 17,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 854378,
+    "ocorrencia_fora_da_dtb": 0,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      219825,
+      207317,
+      234109,
+      225578,
+      231719,
+      213192,
+      212832,
+      209771,
+      193997,
+      191061,
+      204592,
+      217929
+     ]
+    },
+    "sexo_ignorado": 379,
+    "pais_de_residencia": {
+     "1": 2561910,
+     "sem_informacao": 12
+    }
+   },
+   "2023": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2023_csv.zip",
+    "bytes": 106371533,
+    "last_modified": "Fri, 08 May 2026 17:40:48 GMT",
+    "sha256": "c4ce57f7aa539023e915b6820a466047466f87d48c81f8c1714ae21c21be510e",
+    "membro": "SINASC_2023.csv",
+    "gravado_em": "2026-05-07",
+    "bytes_do_csv": 909242002,
+    "colunas": 62,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 2537576,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5569,
+     "em_municipio_da_dtb": 2537511,
+     "ignorada": 65,
+     "ufs_com_ignorada": 14,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "3507209",
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 861049,
+    "ocorrencia_fora_da_dtb": null,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      222608,
+      204105,
+      234147,
+      218654,
+      231023,
+      217299,
+      211095,
+      209301,
+      203776,
+      200729,
+      190836,
+      194003
+     ]
+    },
+    "sexo_ignorado": 402,
+    "pais_de_residencia": {
+     "1": 2537555,
+     "sem_informacao": 21
+    }
+   },
+   "2024": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2024_csv.zip",
+    "bytes": 92289354,
+    "last_modified": "Fri, 08 May 2026 17:40:56 GMT",
+    "sha256": "27e55de6359e1b1914301dc1d752d78e9535a7a52cc0640931dd94876aca6027",
+    "membro": "SINASC_2024.csv",
+    "gravado_em": "2026-05-07",
+    "bytes_do_csv": 561812933,
+    "colunas": 62,
+    "nomes_em_maiusculas": true,
+    "com_aspas": false,
+    "registros": 2389325,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 2389271,
+     "ignorada": 54,
+     "ufs_com_ignorada": 13,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "5101837"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 823755,
+    "ocorrencia_fora_da_dtb": null,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      202635,
+      197086,
+      215701,
+      214917,
+      215084,
+      196934,
+      199452,
+      193474,
+      193540,
+      192615,
+      182356,
+      185531
+     ]
+    },
+    "sexo_ignorado": 366,
+    "pais_de_residencia": {
+     "1": 2389306,
+     "sem_informacao": 19
+    }
+   },
+   "2025": {
+    "situacao": "fechado",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2025_csv.zip",
+    "bytes": 102780764,
+    "last_modified": "Fri, 18 Dec 2026 17:03:47 GMT",
+    "sha256": "56e8f3c592cb72a2a5f6fcdbcf2f39f11b3f442b59f04886a64c7958edb94596",
+    "membro": "SINASC_2025.csv",
+    "gravado_em": "2026-12-18",
+    "bytes_do_csv": 868050515,
+    "colunas": 62,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 2458390,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5571,
+     "em_municipio_da_dtb": 2458341,
+     "ignorada": 49,
+     "ufs_com_ignorada": 14,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": []
+    },
+    "fora_do_municipio_de_residencia": 853918,
+    "ocorrencia_fora_da_dtb": null,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      197246,
+      191817,
+      219119,
+      220249,
+      223154,
+      205545,
+      209449,
+      201052,
+      204086,
+      197893,
+      189409,
+      199371
+     ]
+    },
+    "sexo_ignorado": 398,
+    "pais_de_residencia": {
+     "1": 2458377,
+     "sem_informacao": 13
+    }
+   },
+   "2026": {
+    "situacao": "preliminar",
+    "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2026_csv.zip",
+    "bytes": 64798812,
+    "last_modified": "Fri, 02 Oct 2026 14:52:15 GMT",
+    "sha256": "d97679f971570694502bbdf4ad9094d832620b56cc636815eaef1a8cfe49c29e",
+    "membro": "SINASC_2026.csv",
+    "gravado_em": "2026-10-02",
+    "bytes_do_csv": 530755092,
+    "colunas": 62,
+    "nomes_em_maiusculas": true,
+    "com_aspas": true,
+    "registros": 1504579,
+    "residencia": {
+     "larguras": [
+      6
+     ],
+     "municipios": 5570,
+     "em_municipio_da_dtb": 1504554,
+     "ignorada": 25,
+     "ufs_com_ignorada": 8,
+     "vazia": 0,
+     "outro_codigo": 0,
+     "municipios_sem_registro": [
+      "4322350"
+     ]
+    },
+    "fora_do_municipio_de_residencia": 529015,
+    "ocorrencia_fora_da_dtb": 8,
+    "datas": {
+     "sem_o_zero_da_esquerda": 0,
+     "invalidas_ou_de_outro_ano": 0,
+     "por_mes": [
+      200661,
+      182911,
+      216266,
+      210096,
+      210425,
+      198811,
+      191429,
+      93980
+     ]
+    },
+    "sexo_ignorado": 251,
+    "pais_de_residencia": {
+     "1": null,
+     "sem_informacao": null
+    }
+   }
+  },
+  "tabnet": {
+   "2016": {
+    "tabnet_em_municipio": 2857704,
+    "tabnet_ignorada": 96,
+    "arquivo_em_municipio": 2857704,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2017": {
+    "tabnet_em_municipio": 2923441,
+    "tabnet_ignorada": 94,
+    "arquivo_em_municipio": 2923441,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2018": {
+    "tabnet_em_municipio": 2944826,
+    "tabnet_ignorada": 106,
+    "arquivo_em_municipio": 2944826,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2019": {
+    "tabnet_em_municipio": 2849064,
+    "tabnet_ignorada": 82,
+    "arquivo_em_municipio": 2849064,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2020": {
+    "tabnet_em_municipio": 2730050,
+    "tabnet_ignorada": 95,
+    "arquivo_em_municipio": 2730050,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2021": {
+    "tabnet_em_municipio": 2677008,
+    "tabnet_ignorada": 93,
+    "arquivo_em_municipio": 2677008,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2022": {
+    "tabnet_em_municipio": 2561858,
+    "tabnet_ignorada": 64,
+    "arquivo_em_municipio": 2561858,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2023": {
+    "tabnet_em_municipio": 2537511,
+    "tabnet_ignorada": 65,
+    "arquivo_em_municipio": 2537511,
+    "municipios": 5569,
+    "municipios_iguais": 5569
+   },
+   "2024": {
+    "tabnet_em_municipio": 2389271,
+    "tabnet_ignorada": 54,
+    "arquivo_em_municipio": 2389271,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   },
+   "2025": {
+    "tabnet_em_municipio": 2458341,
+    "tabnet_ignorada": 49,
+    "arquivo_em_municipio": 2458341,
+    "municipios": 5571,
+    "municipios_iguais": 5571
+   },
+   "2026": {
+    "tabnet_em_municipio": 1504554,
+    "tabnet_ignorada": 25,
+    "arquivo_em_municipio": 1504554,
+    "municipios": 5570,
+    "municipios_iguais": 5570
+   }
+  },
+  "supressao": {
+   "total": {
+    "2016": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 2,
+      "pct_celulas_ocultas": 0.04,
+      "pct_valor_oculto": 0.0,
+      "municipios_com_oculta": 2
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2017": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 4,
+      "pct_celulas_ocultas": 0.07,
+      "pct_valor_oculto": 0.001,
+      "municipios_com_oculta": 4
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2018": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 0,
+      "pct_celulas_ocultas": 0.0,
+      "pct_valor_oculto": 0.0,
+      "municipios_com_oculta": 0
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2019": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 4,
+      "pct_celulas_ocultas": 0.07,
+      "pct_valor_oculto": 0.001,
+      "municipios_com_oculta": 4
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2020": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 2,
+      "pct_celulas_ocultas": 0.04,
+      "pct_valor_oculto": 0.0,
+      "municipios_com_oculta": 2
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2021": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 0,
+      "pct_celulas_ocultas": 0.0,
+      "pct_valor_oculto": 0.0,
+      "municipios_com_oculta": 0
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2022": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 4,
+      "pct_celulas_ocultas": 0.07,
+      "pct_valor_oculto": 0.001,
+      "municipios_com_oculta": 4
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2023": {
+     "municipio": {
+      "celulas": 5569,
+      "ocultas": 4,
+      "pct_celulas_ocultas": 0.07,
+      "pct_valor_oculto": 0.001,
+      "municipios_com_oculta": 4
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2024": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 2,
+      "pct_celulas_ocultas": 0.04,
+      "pct_valor_oculto": 0.0,
+      "municipios_com_oculta": 2
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    },
+    "2025": {
+     "municipio": {
+      "celulas": 5571,
+      "ocultas": 0,
+      "pct_celulas_ocultas": 0.0,
+      "pct_valor_oculto": 0.0,
+      "municipios_com_oculta": 0
+     },
+     "motores": {
+      "reforcos": 0,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 0
+     },
+     "segundos": 0.0
+    }
+   },
+   "sexo": {
+    "2016": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 37,
+      "pct_celulas_ocultas": 0.66,
+      "pct_valor_oculto": 2.332,
+      "municipios_com_oculta": 37
+     },
+     "municipio_e_categoria": {
+      "celulas": 11140,
+      "ocultas": 472,
+      "pct_celulas_ocultas": 4.24,
+      "pct_valor_oculto": 13.349,
+      "municipios_com_oculta": 365
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 11
+     },
+     "segundos": 3.2
+    },
+    "2017": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 34,
+      "pct_celulas_ocultas": 0.61,
+      "pct_valor_oculto": 1.404,
+      "municipios_com_oculta": 34
+     },
+     "municipio_e_categoria": {
+      "celulas": 11139,
+      "ocultas": 482,
+      "pct_celulas_ocultas": 4.33,
+      "pct_valor_oculto": 13.989,
+      "municipios_com_oculta": 393
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 6
+     },
+     "segundos": 3.5
+    },
+    "2018": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 44,
+      "pct_celulas_ocultas": 0.79,
+      "pct_valor_oculto": 1.035,
+      "municipios_com_oculta": 44
+     },
+     "municipio_e_categoria": {
+      "celulas": 11140,
+      "ocultas": 460,
+      "pct_celulas_ocultas": 4.13,
+      "pct_valor_oculto": 12.041,
+      "municipios_com_oculta": 352
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 11
+     },
+     "segundos": 3.2
+    },
+    "2019": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 41,
+      "pct_celulas_ocultas": 0.74,
+      "pct_valor_oculto": 2.042,
+      "municipios_com_oculta": 41
+     },
+     "municipio_e_categoria": {
+      "celulas": 11138,
+      "ocultas": 449,
+      "pct_celulas_ocultas": 4.03,
+      "pct_valor_oculto": 13.223,
+      "municipios_com_oculta": 352
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 9
+     },
+     "segundos": 3.4
+    },
+    "2020": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 38,
+      "pct_celulas_ocultas": 0.68,
+      "pct_valor_oculto": 2.276,
+      "municipios_com_oculta": 38
+     },
+     "municipio_e_categoria": {
+      "celulas": 11140,
+      "ocultas": 430,
+      "pct_celulas_ocultas": 3.86,
+      "pct_valor_oculto": 12.377,
+      "municipios_com_oculta": 332
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 9
+     },
+     "segundos": 3.0
+    },
+    "2021": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 2,
+      "pct_celulas_ocultas": 0.04,
+      "pct_valor_oculto": 0.013,
+      "municipios_com_oculta": 2
+     },
+     "municipio_e_categoria": {
+      "celulas": 11140,
+      "ocultas": 403,
+      "pct_celulas_ocultas": 3.62,
+      "pct_valor_oculto": 13.124,
+      "municipios_com_oculta": 341
+     },
+     "motores": {
+      "reforcos": 1,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 4
+     },
+     "segundos": 2.2
+    },
+    "2022": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 53,
+      "pct_celulas_ocultas": 0.95,
+      "pct_valor_oculto": 2.364,
+      "municipios_com_oculta": 53
+     },
+     "municipio_e_categoria": {
+      "celulas": 11140,
+      "ocultas": 466,
+      "pct_celulas_ocultas": 4.18,
+      "pct_valor_oculto": 11.907,
+      "municipios_com_oculta": 336
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 23
+     },
+     "segundos": 3.2
+    },
+    "2023": {
+     "municipio": {
+      "celulas": 5569,
+      "ocultas": 42,
+      "pct_celulas_ocultas": 0.75,
+      "pct_valor_oculto": 3.591,
+      "municipios_com_oculta": 42
+     },
+     "municipio_e_categoria": {
+      "celulas": 11137,
+      "ocultas": 463,
+      "pct_celulas_ocultas": 4.16,
+      "pct_valor_oculto": 13.956,
+      "municipios_com_oculta": 354
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 28
+     },
+     "segundos": 3.3
+    },
+    "2024": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 11,
+      "pct_celulas_ocultas": 0.2,
+      "pct_valor_oculto": 0.186,
+      "municipios_com_oculta": 11
+     },
+     "municipio_e_categoria": {
+      "celulas": 11139,
+      "ocultas": 413,
+      "pct_celulas_ocultas": 3.71,
+      "pct_valor_oculto": 10.858,
+      "municipios_com_oculta": 330
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 9
+     },
+     "segundos": 2.3
+    },
+    "2025": {
+     "municipio": {
+      "celulas": 5571,
+      "ocultas": 38,
+      "pct_celulas_ocultas": 0.68,
+      "pct_valor_oculto": 1.791,
+      "municipios_com_oculta": 38
+     },
+     "municipio_e_categoria": {
+      "celulas": 11142,
+      "ocultas": 465,
+      "pct_celulas_ocultas": 4.17,
+      "pct_valor_oculto": 13.932,
+      "municipios_com_oculta": 347
+     },
+     "motores": {
+      "reforcos": 4,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 8
+     },
+     "segundos": 2.8
+    }
+   },
+   "idade_da_mae": {
+    "2016": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 8,
+      "pct_celulas_ocultas": 0.14,
+      "pct_valor_oculto": 0.426,
+      "municipios_com_oculta": 8
+     },
+     "municipio_e_categoria": {
+      "celulas": 16634,
+      "ocultas": 2165,
+      "pct_celulas_ocultas": 13.02,
+      "pct_valor_oculto": 1.972,
+      "municipios_com_oculta": 1047
+     },
+     "motores": {
+      "reforcos": 5,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 14
+     },
+     "segundos": 1.7
+    },
+    "2017": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 4,
+      "pct_celulas_ocultas": 0.07,
+      "pct_valor_oculto": 0.001,
+      "municipios_com_oculta": 4
+     },
+     "municipio_e_categoria": {
+      "celulas": 16625,
+      "ocultas": 1944,
+      "pct_celulas_ocultas": 11.69,
+      "pct_valor_oculto": 1.532,
+      "municipios_com_oculta": 952
+     },
+     "motores": {
+      "reforcos": 1,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 9
+     },
+     "segundos": 1.3
+    },
+    "2018": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 0,
+      "pct_celulas_ocultas": 0.0,
+      "pct_valor_oculto": 0.0,
+      "municipios_com_oculta": 0
+     },
+     "municipio_e_categoria": {
+      "celulas": 16649,
+      "ocultas": 1856,
+      "pct_celulas_ocultas": 11.15,
+      "pct_valor_oculto": 1.499,
+      "municipios_com_oculta": 896
+     },
+     "motores": {
+      "reforcos": 2,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 18
+     },
+     "segundos": 1.4
+    },
+    "2019": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 26,
+      "pct_celulas_ocultas": 0.47,
+      "pct_valor_oculto": 3.547,
+      "municipios_com_oculta": 26
+     },
+     "municipio_e_categoria": {
+      "celulas": 16624,
+      "ocultas": 1922,
+      "pct_celulas_ocultas": 11.56,
+      "pct_valor_oculto": 4.044,
+      "municipios_com_oculta": 924
+     },
+     "motores": {
+      "reforcos": 5,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 41
+     },
+     "segundos": 1.9
+    },
+    "2020": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 4,
+      "pct_celulas_ocultas": 0.07,
+      "pct_valor_oculto": 0.016,
+      "municipios_com_oculta": 4
+     },
+     "municipio_e_categoria": {
+      "celulas": 16632,
+      "ocultas": 1992,
+      "pct_celulas_ocultas": 11.98,
+      "pct_valor_oculto": 1.965,
+      "municipios_com_oculta": 967
+     },
+     "motores": {
+      "reforcos": 5,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 13
+     },
+     "segundos": 1.5
+    },
+    "2021": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 0,
+      "pct_celulas_ocultas": 0.0,
+      "pct_valor_oculto": 0.0,
+      "municipios_com_oculta": 0
+     },
+     "municipio_e_categoria": {
+      "celulas": 16616,
+      "ocultas": 1973,
+      "pct_celulas_ocultas": 11.87,
+      "pct_valor_oculto": 1.403,
+      "municipios_com_oculta": 952
+     },
+     "motores": {
+      "reforcos": 1,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 8
+     },
+     "segundos": 1.4
+    },
+    "2022": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 7,
+      "pct_celulas_ocultas": 0.13,
+      "pct_valor_oculto": 0.446,
+      "municipios_com_oculta": 7
+     },
+     "municipio_e_categoria": {
+      "celulas": 16611,
+      "ocultas": 2173,
+      "pct_celulas_ocultas": 13.08,
+      "pct_valor_oculto": 1.07,
+      "municipios_com_oculta": 1046
+     },
+     "motores": {
+      "reforcos": 5,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 16
+     },
+     "segundos": 1.6
+    },
+    "2023": {
+     "municipio": {
+      "celulas": 5569,
+      "ocultas": 4,
+      "pct_celulas_ocultas": 0.07,
+      "pct_valor_oculto": 0.001,
+      "municipios_com_oculta": 4
+     },
+     "municipio_e_categoria": {
+      "celulas": 16599,
+      "ocultas": 2098,
+      "pct_celulas_ocultas": 12.64,
+      "pct_valor_oculto": 1.717,
+      "municipios_com_oculta": 1013
+     },
+     "motores": {
+      "reforcos": 2,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 5
+     },
+     "segundos": 1.4
+    },
+    "2024": {
+     "municipio": {
+      "celulas": 5570,
+      "ocultas": 2,
+      "pct_celulas_ocultas": 0.04,
+      "pct_valor_oculto": 0.0,
+      "municipios_com_oculta": 2
+     },
+     "municipio_e_categoria": {
+      "celulas": 16573,
+      "ocultas": 2384,
+      "pct_celulas_ocultas": 14.38,
+      "pct_valor_oculto": 1.12,
+      "municipios_com_oculta": 1152
+     },
+     "motores": {
+      "reforcos": 1,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 4
+     },
+     "segundos": 1.6
+    },
+    "2025": {
+     "municipio": {
+      "celulas": 5571,
+      "ocultas": 0,
+      "pct_celulas_ocultas": 0.0,
+      "pct_valor_oculto": 0.0,
+      "municipios_com_oculta": 0
+     },
+     "municipio_e_categoria": {
+      "celulas": 16564,
+      "ocultas": 2354,
+      "pct_celulas_ocultas": 14.21,
+      "pct_valor_oculto": 2.077,
+      "municipios_com_oculta": 1134
+     },
+     "motores": {
+      "reforcos": 2,
+      "reveladas_no_fim": {
+       "intervalos": 0,
+       "programacao_linear": 0
+      },
+      "margens_que_teriam_de_sumir": 12
+     },
+     "segundos": 1.7
+    }
+   }
+  }
+ }
+}

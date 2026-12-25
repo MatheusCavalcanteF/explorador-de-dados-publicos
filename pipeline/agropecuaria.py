@@ -141,7 +141,9 @@ def _validar_tabela(sigla: str, t: dict, serie: range) -> None:
     for nome, r in razoes.items():
         exigir(r.get("numerador") in variaveis and r.get("denominador", r["numerador"]) in variaveis and _positivo(r.get("vezes", 1)),
                f"razoes.{nome}: numerador, denominador e vezes")
-    for par in t.get("nao_passa_de") or []:
+    nao_passa_de, maiores = t.get("nao_passa_de", []), t.get("parte_maior_que_o_total", [])
+    exigir(isinstance(nao_passa_de, list), "nao_passa_de: uma lista, ou sem a chave")
+    for par in nao_passa_de:
         exigir(isinstance(par, list) and len(par) == 2 and set(par) <= set(variaveis), "nao_passa_de: pares de variáveis")
     for nome, c in categorias.items():
         exigir(re.fullmatch(r"[a-z]+(_[a-z]+)*", nome) and type(c.get("id")) is int and c.get("nome") and c.get("rotulo"), f"{nome}: id, nome e rotulo")
@@ -156,10 +158,10 @@ def _validar_tabela(sigla: str, t: dict, serie: range) -> None:
                f"{nome}: uma faixa para cada razão, com o máximo abaixo de mil vezes o mínimo")
     for grupo, campo in ((variaveis, "id"), (categorias, "id"), (categorias, "nome")):
         exigir(len({x[campo] for x in grupo.values()}) == len(grupo), f"{campo} repetido")
-    maiores = t.get("parte_maior_que_o_total") or []
     exigir(isinstance(maiores, list) and all(
-        isinstance(e, dict) and set(e) == {"categoria", "ano", "municipio", "parte", "total"} and "parte_de" in categorias.get(e["categoria"], {})
-        and type(e["ano"]) is int and e["ano"] in serie and all(isinstance(e[c], str) for c in ("municipio", "parte", "total"))
+        isinstance(e, dict) and set(e) == {"categoria", "ano", "municipio", "parte", "total"}
+        and all(isinstance(e[c], str) for c in ("categoria", "municipio", "parte", "total"))
+        and "parte_de" in categorias.get(e["categoria"], {}) and type(e["ano"]) is int and e["ano"] in serie
         and re.fullmatch(r"[0-9]{7}", e["municipio"]) and INTEIRO.fullmatch(e["parte"]) and (e["total"] == TRACO or INTEIRO.fullmatch(e["total"]))
         and _comparavel(e["parte"]) > _comparavel(e["total"]) for e in maiores) and len(_maiores_declaradas(t)) == len(maiores),
         "parte_maior_que_o_total: categoria com parte_de, ano da série, município de 7 dígitos e os dois textos entre aspas, a parte maior que o total, sem repetir")
@@ -184,7 +186,7 @@ def _serie(regras: dict) -> range:
 
 def _maiores_declaradas(t: dict) -> dict[tuple, tuple[str, str]]:
     """{(categoria, ano, município): (texto da parte, texto do total)} do que a própria origem publica incoerente."""
-    return {(e["categoria"], e["ano"], e["municipio"]): (e["parte"], e["total"]) for e in t.get("parte_maior_que_o_total") or []}
+    return {(e["categoria"], e["ano"], e["municipio"]): (e["parte"], e["total"]) for e in t.get("parte_maior_que_o_total", [])}
 
 
 def _ausentes(t: dict, ano: int) -> set[str]:
@@ -352,7 +354,8 @@ def conferir_soma(oficial: str, parcelas: list[str], arredondada: bool) -> tuple
 
     `...` nas parcelas não entra no total da origem: nela, os números que há já dão o total. Sem `X`, a soma é igual, fora meio
     por parcela e meio do total no que é arredondado. Com `X`, o que se vê é no máximo o total, e o total também pode vir em
-    sigilo. Um total com outro sinal não tem número nenhum embaixo dele, nem zero escrito."""
+    sigilo. Um total com outro sinal não tem número nenhum embaixo dele, nem zero escrito, e um total com número, mesmo o zero
+    escrito, tem ao menos um."""
     numeros = [int(p) for p in parcelas if p not in SINAIS]
     soma, sigilo = sum(numeros), SIGILO in parcelas
     if oficial in SINAIS:
@@ -361,6 +364,8 @@ def conferir_soma(oficial: str, parcelas: list[str], arredondada: bool) -> tuple
         if numeros and not sigilo:
             return f"total {oficial!r}, com número nas parcelas, que somam {soma}", "", 0
         return None, "sigilo" if sigilo else "sem_total", 0
+    if not numeros and not sigilo:
+        return f"total {oficial}, sem nenhum número nas parcelas", "", 0
     excesso = soma - int(oficial)
     # Em meios, para não usar ponto flutuante.
     folga = len(numeros) + 1 if arredondada else 0
@@ -403,7 +408,7 @@ def _conferir_limites(textos: dict, t: dict, ano: int, problemas: _Problemas) ->
     declaradas em parte_maior_que_o_total que vieram com os textos de lá."""
     declaradas, achadas = _maiores_declaradas(t), []
     pares = [(f"{menor} maior que {maior}", c, None, por_variavel[menor], por_variavel[maior])
-             for c, por_variavel in textos.items() for menor, maior in t.get("nao_passa_de") or []]
+             for c, por_variavel in textos.items() for menor, maior in t.get("nao_passa_de", [])]
     pares += [(f"{c} maior que {r['parte_de']}", v, c, textos[c][v], textos[r["parte_de"]][v])
               for c, r in t["categorias"].items() if "parte_de" in r for v in t["variaveis"]]
     for tipo, onde, parte, menores, maiores in pares:

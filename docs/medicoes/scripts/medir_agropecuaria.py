@@ -58,6 +58,7 @@ PARTES_DO_REBANHO = {"32795": "32794", "32793": "32796"}        # matrizes de su
 PAM = {"tabela": 5457, "classe": 782,
        "variaveis": {"8331": "area_plantada_ha", "216": "area_colhida_ha", "214": "quantidade_t", "215": "valor_mil_reais"}}
 RENDIMENTO = "112"
+ARREDONDADAS = {"valor_mil_reais"}      # em cada município, para mil reais: a soma pode diferir do total em meio por parcela
 # Categorias que são a soma de outras ou parte de outra, e as que têm asterisco no nome (unidade em mil frutos).
 CAFE, PARTES_DO_CAFE = "40139", ("40140", "40141")
 # Os 16 de maior valor em 2025 entre os que vêm em toneladas e não são parte de outro: a própria medição confere a lista.
@@ -177,8 +178,11 @@ def tabela_por_ano(cel: dict, t: dict, categorias: dict, municipios: dict) -> di
                         continue
                     if sigilo:
                         com_sigilo += 1
-                        if soma > n:
+                        if 2 * (soma - n) > (quantos + 1 if nome in ARREDONDADAS else 0):
                             contraditorios.append(f"{c}/{local}: total {n}, e o que se vê soma {soma}")
+                        continue
+                    if not quantos:
+                        contraditorios.append(f"{c}/{local}: total {n}, e nenhum município com número")
                         continue
                     if abs(n - soma) > piores[nivel][0]:
                         piores[nivel] = (abs(n - soma), f"{c}/{local}")
@@ -196,10 +200,11 @@ def maiores_que_o_total(cel: dict, pares: list[tuple]) -> list[dict]:
     """Onde o primeiro de cada par, ((variável, categoria), (variável, categoria)), passa do segundo, no mesmo lugar e ano. `-`
     é zero, e os outros sinais não dizem quanto é."""
     quanto = lambda texto: 0 if texto == "-" else numero(texto)
-    achados = []
-    for parte, todo in pares:
-        for (v, c, nivel, local, ano), texto in cel.items():
-            if (v, c) == parte and None not in (a := quanto(texto), b := quanto(total := cel[*todo, nivel, local, ano])) and a > b:
+    achados, todo_de = [], dict(pares)
+    for (v, c, nivel, local, ano), texto in cel.items():
+        if todo := todo_de.get((v, c)):
+            total = cel[*todo, nivel, local, ano]
+            if None not in (a := quanto(texto), b := quanto(total)) and a > b:
                 achados.append({"variavel": v, "categoria": c, "ano": ano, "lugar": local, "parte": texto, "total": total})
     return sorted(achados, key=lambda x: (x["ano"], x["categoria"], x["lugar"]))
 

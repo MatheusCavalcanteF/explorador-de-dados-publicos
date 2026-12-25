@@ -230,11 +230,17 @@ def excecao(regras):
     (lambda r: r["tabelas"]["ppm"]["categorias"]["suinos_matrizes"].update(parte_de="porcos"), "parte_de"),
     (lambda r: r["tabelas"]["ppm"]["categorias"]["suinos"].update(parte_de="suinos_matrizes"), "parte_de"),
     (lambda r: r["tabelas"]["pam"].update(nao_passa_de=[[COLHIDA, "area"]]), "nao_passa_de"),
+    (lambda r: r["tabelas"]["pam"].update(nao_passa_de=False), "nao_passa_de"),
+    (lambda r: r["tabelas"]["pam"].update(nao_passa_de=None), "nao_passa_de"),
     (lambda r: r["tabelas"]["pam"]["razoes"]["preco_reais_t"].update(denominador="toneladas"), "razoes.preco_reais_t"),
     (lambda r: r["tabelas"]["pam"]["municipios_sem_dado"].update({3300258: {"nome": "Arraial do Cabo"}}), "7 dígitos entre aspas"),
     (lambda r: r["tabelas"]["pam"]["municipios_sem_dado"].update({"330025": {"nome": "Arraial do Cabo"}}), "7 dígitos entre aspas"),
     (lambda r: excecao(r).update(categoria="suinos"), "parte_maior_que_o_total"),
     (lambda r: excecao(r).update(categoria="porcos"), "parte_maior_que_o_total"),
+    (lambda r: excecao(r).update(categoria=["galinhas"]), "parte_maior_que_o_total"),
+    (lambda r: r["tabelas"]["ppm"].update(parte_maior_que_o_total={}), "parte_maior_que_o_total"),
+    (lambda r: r["tabelas"]["ppm"].update(parte_maior_que_o_total=False), "parte_maior_que_o_total"),
+    (lambda r: r["tabelas"]["ppm"].update(parte_maior_que_o_total=None), "parte_maior_que_o_total"),
     (lambda r: excecao(r).update(ano=2012), "parte_maior_que_o_total"),
     (lambda r: excecao(r).update(municipio=3302270), "7 dígitos e os dois textos entre aspas"),
     (lambda r: excecao(r).update(municipio="33"), "7 dígitos"),
@@ -476,8 +482,12 @@ def test_municipio_declarado_sem_dado_que_aparece_para(tmp_path):
     ("X", ["-", "-"], False, "com 0 parcelas em sigilo", ""),
     ("X", ["10", "20"], False, "com 0 parcelas em sigilo", ""),
     ("-", ["X", "-"], False, "com 1 parcelas em sigilo", ""),
-    # Total com número, sem nenhum nos municípios e sem sigilo que explique.
-    ("7", ["...", "-"], False, "soma 0, total 7", ""),
+    # Total com número, mesmo o zero escrito, sem nenhum nos municípios e sem sigilo que explique.
+    ("7", ["...", "-"], False, "total 7, sem nenhum número nas parcelas", ""),
+    ("0", ["-", "-"], False, "total 0, sem nenhum número nas parcelas", ""),
+    ("0", ["...", "-"], True, "total 0, sem nenhum número nas parcelas", ""),
+    ("0", ["0", "-"], True, None, "iguais"),
+    ("0", ["X", "-"], True, None, "sigilo"),
 ])
 def test_soma_das_parcelas_contra_o_total_oficial(oficial, parcelas, arredondada, problema, situacao):
     achado, qual, _ = agro.conferir_soma(oficial, parcelas, arredondada)
@@ -490,7 +500,7 @@ def test_soma_das_parcelas_contra_o_total_oficial(oficial, parcelas, arredondada
     ("pam", "soja", {"51": ["600002", "600002", "4000006", "6000000"]}, "soja, quantidade_t, MT: soma 4000005, total 4000006"),
     ("pam", "soja", {"1": ["600212", "600202", "4000677", "6001050"]}, "soja, quantidade_t, Brasil: soma 4000676, total 4000677"),
     ("ppm", "bovinos", {"35": ["9121"]}, "bovinos, cabecas, SP: soma 9120, total 9121"),
-    ("ppm", "bovinos", {"11": ["5"]}, "bovinos, cabecas, RO: soma 0, total 5"),
+    ("ppm", "bovinos", {"11": ["5"]}, "bovinos, cabecas, RO: total 5, sem nenhum número nas parcelas"),
 ])
 def test_total_de_uf_ou_brasil_que_os_municipios_nao_dao_para(tmp_path, tabela, categoria, totais, quem):
     with pytest.raises(ErroDeContrato, match=f"soma das parcelas diferente do total oficial: .*{quem}"):

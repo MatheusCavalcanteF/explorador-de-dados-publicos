@@ -360,6 +360,30 @@ Medido em 25/12/2026 com o workflow `CNES (medição)`, só de disparo manual, n
 - **Os totais do país:** 522.386 leitos em dezembro de 2025, 352.906 deles do SUS, em 7.203 unidades de 3.550 municípios; e 524.794 em novembro de 2026, 355.051 do SUS, em 7.248 unidades de 3.566. Os meses não se somam.
 - **O cadastro muda de um dia para o outro.** Eram 506.329 ativos na cópia de 24/12/2026 e 506.473 na de 25/12, com 141.320 desativados. Conceição das Pedras (MG) continuava sem nenhum.
 
+### SIM e SINASC no runner
+
+Medido em 25/12/2026 com o workflow `SIM e SINASC (medição)`, só de disparo manual, no commit `0449abc` ([51780882674](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51780882674)). O job passou em 5 min 6 s, e 268 s deles são a coleta, a supressão e os dois motores.
+
+| Item | Medido |
+|---|---|
+| Máquina | `ubuntu-latest`: Linux 7.0.0-1024-azure, glibc 2.43, Python 3.14.11 |
+| Arquivos do OpenDataSUS no S3 (a rota da coleta) | HTTP 206 em 0,46 s (óbitos) e 0,44 s (nascidos vivos), pedindo só o primeiro KB |
+| `ftp.datasus.gov.br` (a rota do SIM de 2024) | Responde em 1,02 s, com o tamanho do `.dbc`: 137.713.772 bytes |
+| Página do catálogo, em `dadosabertos.saude.gov.br` | Conexão recusada (Errno 111) |
+| API, em `apidadosabertos.saude.gov.br` | Conexão recusada (Errno 111) |
+| TabNet | HTTP 200 em 1,9 s |
+| Coleta, contrato, supressão e motores | 268 s, com pico de memória de 3.823 MB |
+| Dedução, em 20 pares de tabela e ano | Zero nos intervalos e zero na programação linear, em todos |
+| Municípios ocultos por ano | De 2 a 10 nos óbitos e de 0 a 4 nos nascidos vivos: até 0,004% do total do país |
+| 2026, preliminar e fora da tabela | 912.010 óbitos e 1.504.579 nascidos vivos no país, até agosto |
+| `obitos.parquet` | 55.700 linhas, 244.656 bytes, SHA-256 `e1e7286328131485e5afa311c8035da4445ad77b5c0dda6f09ee8276682df8fe` |
+| `nascidos_vivos.parquet` | 55.701 linhas, 251.263 bytes, SHA-256 `f3abb136b33760ce3a25cafddac56848a9a101937d8c388cb32e165de111d73f` |
+
+- **O S3 e o FTP respondem ao runner, e a coleta inteira passa no contrato.** Os 22 arquivos da origem têm o mesmo SHA-256 dos de uma coleta local do mesmo dia, e as contagens por ano são as mesmas. Os Parquets têm o mesmo tamanho e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
+- **A API e a página do catálogo recusam a conexão do runner,** como no CNES. O pipeline não usa nenhuma das duas.
+- **Cabe no job de publicação, com folga menor que a das outras bases.** O `construir` do `Publicar` tem 30 min e usa menos de 2. Esta coleta levaria mais 4 min e meio, e é a que mais usa memória: 3,8 GB.
+- **Nenhum registro individual saiu de lá.** O artefato tem só o alcance e o `sim_sinasc.json`, com totais do país e SHA-256.
+
 ### Trava de queda
 
 Medido entre as versões de setembro e outubro de 2026, só em SP, porque é a única UF com as duas versões guardadas. Queda de 30% ou mais, com pelo menos 100 internações:

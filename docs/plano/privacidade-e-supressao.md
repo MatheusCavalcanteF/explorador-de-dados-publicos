@@ -266,6 +266,31 @@ Medido em 23/12/2026 sobre republicações simuladas do Censo Escolar 2024 (3 so
 
 Quando uma republicação corrige centenas de escolas (atingindo redes de grandes cidades em 1 a 4), ocultar a rede inteira estoura o limite de 5% do total e barra a republicação automática do ano. **Não coberto:** três versões ou mais mantidas juntas (cada rodada compara com a imediatamente anterior; a herança das células ocultas reduz, mas não elimina, esse risco).
 
+### Óbitos e nascidos vivos, entre versões
+
+O DATASUS regrava anos fechados, e cada município do SIM e do SINASC tem um número só por ano: quem guarda duas versões subtrai uma da outra. Com `python -m pipeline.sim_sinasc coletar --no-ar PASTA` (`pipeline/sim_sinasc_versoes.py`, 25/12/2026), a candidata é comparada com a versão no ar, lida só do que ela publicou. O molde é o da educação:
+
+- **Herança.** O que já estava oculto continua oculto. O que mudou de 1 a 4 começa oculto.
+- **Ataque conjunto, com os dois motores.** Uma vez com o total de cada UF e do Brasil conhecidos, porque o TabNet os mostra: nenhuma contagem nem diferença de 1 a 4 pode sair em município nenhum. E outra só com o que está nos nossos arquivos: nem a mudança de 1 a 4 no total de uma UF pode sair da soma dos municípios dela. No fim, o ataque recomeça da tabela que vai para o disco.
+- **O total do Brasil não é alvo,** nem o dos óbitos e nascimentos com residência ignorada. Os dois estão no catálogo, que é público, porque são o contrato de cada ano fechado.
+- **Ano com o mesmo arquivo de origem e as mesmas regras** (`ALGORITMO_DO_SIM_SINASC`) não é recalculado: as linhas são as da versão no ar.
+
+Medido em 25/12/2026 ([`sim_sinasc_versoes.json`](../medicoes/resultados/sim_sinasc_versoes.json), `medir_sim_sinasc_versoes.py`). O caso real são as duas versões oficiais dos óbitos de 2024, a do OpenDataSUS, de outubro de 2025, e a definitiva do FTP. Os simulados somam registros à definitiva, sorteados na proporção dos óbitos de cada município, em três sorteios de cada tamanho:
+
+| Republicação | Diferenças de 1 a 4 sem a comparação | Municípios ocultos com ela | Óbitos ocultos | Critério (≤ 5% do valor) |
+|---|---:|---:|---:|---|
+| **Real, 4.635 óbitos a mais em municípios** | 1.111 | 1.113 | 35,8% | **Reprova** |
+| 1 registro a mais | menos de 5 | 4 | 0,02% a 0,85% | Passa nos 3 |
+| 10 | 10 | 15 a 16 | 1,3% a 10,1% | Passa em 1 de 3 |
+| 50 | 47 a 48 | 53 a 59 | 14,5% a 18,6% | Reprova nos 3 |
+| 200 | 150 a 155 | 156 a 161 | 19,8% a 23,3% | Reprova nos 3 |
+| 1.000 | 541 a 576 | 544 a 581 | 27,3% a 30,8% | Reprova nos 3 |
+| 5.000 | 1.661 a 1.662 | 1.663 a 1.664 | 31,6% a 32,0% | Reprova nos 3 |
+
+Em todos, os dois motores deram zero no fim, em até 147 s por ano. **O preço está no valor escondido, e não no número de municípios:** a cidade de São Paulo sozinha tem 5,7% dos óbitos, e basta ela mudar de 1 a 4 para o ano passar do limite. Na prática, um ano que o DATASUS regravar não passa no critério, e a coleta para. O que fazer nesse caso, como manter no ar o ano como estava, ainda não foi decidido, e precisa ser antes de publicar.
+
+**Não coberto:** três versões ou mais guardadas juntas, como na educação. E, numa correção mínima, a dúvida é pequena: se o país muda em 1 registro, sobram os dois municípios que a versão nova escondeu, e quem lê sabe que foi num deles, sem saber em qual.
+
 ### Onde a regra se aplica
 
 - **Aplica:** internações, óbitos, emprego, matrículas e docentes.

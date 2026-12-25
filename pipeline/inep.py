@@ -54,8 +54,8 @@ EXEMPLOS = 10
 BLOCO = 1 << 20
 CADASTRO = "escola"                                            # o CSV com todas as escolas, a que os outros se ligam
 CSVS_V2 = [CADASTRO, "matricula", "docente", "turma"]
-# O que um .zip estragado levanta, no conteúdo ou no cabeçalho de um arquivo: é falha da fonte, e vira ErroDeContrato.
-ILEGIVEL = (zipfile.BadZipFile, zlib.error, EOFError, UnicodeDecodeError, NotImplementedError)
+# O que um .zip estragado ou cifrado levanta, no conteúdo ou no cabeçalho de um arquivo: é falha da fonte, e vira ErroDeContrato.
+ILEGIVEL = (zipfile.BadZipFile, zlib.error, EOFError, UnicodeDecodeError, NotImplementedError, RuntimeError)
 
 
 class ErroDeRegras(ValueError):
@@ -290,7 +290,7 @@ def _nome_interno(caminho: str) -> str:
 def _ler_membro(z: zipfile.ZipFile, membro: zipfile.ZipInfo, alvo: str, nome: str) -> bytes:
     try:
         return z.read(membro)
-    except ILEGIVEL as e:
+    except (*ILEGIVEL, ValueError) as e:
         raise ErroDeContrato(f"{nome}: {alvo} corrompido dentro do .zip ({e})") from e
 
 
@@ -312,7 +312,7 @@ def conferir_censo(caminho: Path, ano: int, regra: dict, municipios: dict[str, s
     nome, csvs = caminho.name, csvs_do_censo(regra, ano)
     try:
         z = zipfile.ZipFile(caminho)
-    except ILEGIVEL as e:
+    except (*ILEGIVEL, ValueError) as e:
         raise ErroDeContrato(f"{nome}: não é um .zip ({e})") from e
     with z:
         alvo_md5 = _esquema(regra, ano)["md5"].format(ano=ano).lower()
@@ -334,7 +334,9 @@ def conferir_censo(caminho: Path, ano: int, regra: dict, municipios: dict[str, s
                     raise ErroDeContrato(f"{nome}: MD5 de {alvo} é {calculado.hexdigest()}, e o .zip declara {declarado}")
                 linhas, lugares, soma = _linhas_do_censo(z, membro, ano, regra, item["contagens"], municipios,
                                                          nome if len(csvs) == 1 else f"{nome}, {alvo}", cadastro)
-            except (*ILEGIVEL, csv.Error) as e:
+            except ErroDeContrato:
+                raise
+            except (*ILEGIVEL, csv.Error, ValueError) as e:
                 raise ErroDeContrato(f"{nome}: {alvo} corrompido dentro do .zip ({e})") from e
             conferidos[papel] = {"csv": alvo, "bytes_csv": membro.file_size, "md5": declarado} | linhas
             total += soma
@@ -409,7 +411,7 @@ def _abrir_ideb(caminho: Path, etapa: str, regra: dict, nome: str) -> tuple[Path
         return caminho, None, {}
     try:
         z = zipfile.ZipFile(caminho)
-    except ILEGIVEL as e:
+    except (*ILEGIVEL, ValueError) as e:
         raise ErroDeContrato(f"{nome}: não é um .zip ({e})") from e
     with z:
         alvo_xlsx = regra["xlsx"].format(etapa=etapa, edicao=regra["edicao"]).lower()

@@ -296,7 +296,9 @@ def _planilha(zip_: bytes) -> tuple[str, io.BytesIO]:
             dados = z.read(membros[0])
         with zipfile.ZipFile(io.BytesIO(dados)) as interno:
             maior = max((m.file_size for m in interno.infolist()), default=0)
-    except ILEGIVEL as erro:
+    except ErroDeContrato:
+        raise
+    except (*ILEGIVEL, ValueError) as erro:
         raise ErroDeContrato(f"{ONDE}: o arquivo da origem não abre ({erro})") from None
     if maior > MAX_XML:
         raise ErroDeContrato(f"{ONDE}: folha com {maior} bytes, acima do limite")
@@ -434,7 +436,9 @@ def ler_regionais(zip_: bytes, regras: dict) -> dict[int, dict[str, int]]:
     try:
         with zipfile.ZipFile(io.BytesIO(zip_)) as z:
             linhas = ibge_ftp.folhas_ods(z.read(regra["planilha"]), onde)[0][1]
-    except (*ILEGIVEL, KeyError) as erro:
+    except ErroDeContrato:
+        raise
+    except (*ILEGIVEL, KeyError, ValueError) as erro:
         raise ErroDeContrato(f"{onde}: {regra['planilha']} não pôde ser lida ({type(erro).__name__}: {erro})") from None
     if not any(regra["unidade"] in celula for linha in linhas[:5] for celula in linha):
         raise ErroDeContrato(f"{onde}: a tabela não diz que está em {regra['unidade']}")

@@ -638,6 +638,23 @@ def test_last_modified_ausente_ou_invalido_reprova_na_coleta(tmp_path):
     assert not (tmp_path / "pib").exists()
 
 
+def test_zip_cifrado_vira_erro_de_contrato_no_pib(tmp_path):
+    def cifrar(bruto: bytes) -> bytes:
+        dados = bytearray(bruto)
+        dados[6] |= 1
+        cd = dados.find(b"PK\x01\x02")
+        dados[cd + 8] |= 1
+        return bytes(dados)
+
+    for alvo_nome in ("base", "regionais"):
+        origem = Origem(tmp_path)
+        alvo = getattr(origem, alvo_nome)
+        origem.conteudo[alvo] = cifrar(origem.conteudo[alvo])
+        with pytest.raises(ErroDeContrato):
+            coletar(tmp_path, origem)
+    assert not (tmp_path / "pib").exists()
+
+
 # --- Linha de comando -----------------------------------------------------------------------------------------
 
 

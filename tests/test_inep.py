@@ -681,3 +681,17 @@ def test_linha_de_comando_para_com_erro_claro(monkeypatch, capsys, tmp_path):
     assert inep.main(["consultar", "--saida", str(tmp_path)]) == 1
     assert "::error title=INEP, ErroDeCertificado::O intermediário da RNP não está em x.pem" in capsys.readouterr().out
     assert list(tmp_path.iterdir()) == []
+
+
+def test_zip_cifrado_vira_erro_de_contrato_no_inep(tmp_path):
+    caminho = tmp_path / "cifrado.zip"
+    with zipfile.ZipFile(caminho, "w") as z:
+        z.writestr("a.txt", b"conteudo")
+    dados = bytearray(caminho.read_bytes())
+    dados[6] |= 1
+    cd = dados.find(b"PK\x01\x02")
+    dados[cd + 8] |= 1
+    caminho.write_bytes(dados)
+    with zipfile.ZipFile(caminho) as z:
+        with pytest.raises(ErroDeContrato, match="corrompido dentro do .zip"):
+            inep._ler_membro(z, z.infolist()[0], "a.txt", "teste.zip")

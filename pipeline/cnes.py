@@ -370,7 +370,7 @@ def ler_estabelecimentos(zip_: bytes, regras: dict, municipios: dict[str, str], 
     for numero, l in _linhas(zip_, origem, coleta, origem["membro"], onde):
         aqui = f"linha {numero}"
         # O cadastro tira os zeros da esquerda do CNES e do tipo; a lista de leitos, não.
-        registro, unidade = l[cnes].zfill(7), l[tipo].zfill(2) if l[tipo] else ""
+        registro, unidade = (l[cnes].zfill(7) if l[cnes] else ""), (l[tipo].zfill(2) if l[tipo] else "")
         if not re.fullmatch(r"[0-9]{7}", registro):
             problemas("CNES que não é número de até 7 dígitos", aqui)
         if registro in vistos:

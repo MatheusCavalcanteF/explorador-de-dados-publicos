@@ -433,6 +433,7 @@ def test_cadastro_conta_so_os_ativos_e_separa_os_grupos(tmp_path):
 @pytest.mark.parametrize("linha, mensagem", [
     (estabelecimento(19, SANTOS), "estabelecimento repetido"),
     (estabelecimento("0000019", SANTOS), "estabelecimento repetido"),
+    (estabelecimento("", SANTOS), "CNES que não é número de até 7 dígitos"),
     (estabelecimento("12A", SANTOS), "CNES que não é número de até 7 dígitos"),
     (estabelecimento(12345678, SANTOS), "CNES que não é número de até 7 dígitos"),
     (estabelecimento(500, SANTOS, CO_IBGE="35485"), "código de município fora de 6 dígitos: 1 .*'35485'"),

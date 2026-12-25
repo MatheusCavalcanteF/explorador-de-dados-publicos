@@ -32,7 +32,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 
 ### Falha isolada por base
 
-**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB e a educação, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml` e `catalogo/educacao.yaml` mandarem publicar.
+**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB, a agropecuária e a educação, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml`, `catalogo/agropecuaria.yaml` e `catalogo/educacao.yaml` mandarem publicar.
 
 - **A coleta segue sem a base.** Contrato reprovado (`ErroDeContrato`) ou fonte sem resposta (`ErroDeRede`) na série tiram só a série da coleta, e o motivo vai para `build/coleta/reprovadas.json`, que a coleta grava mesmo vazio e começa do zero a cada execução. Qualquer outro erro sobe e para o job.
 - **A base que reprovou fica com o que está no ar** (`python -m pipeline manter`, logo antes do site). Cada arquivo dela é baixado do site, com uma marca de consulta no endereço, e o SHA-256 e o tamanho são conferidos com `manifesto/publicado.json`, o registro da última publicação. Batendo todos, eles entram no site novo como estão, byte a byte, e o manifesto continua com o registro da série que descreve esses arquivos: é com ele que a coleta seguinte compara.
@@ -57,6 +57,14 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **A lista de arquivos é a da versão.** São o `educacao.json` e os Parquets que ele lista, e mudam com os anos e com as tabelas que passam no critério. `manter` baixa os que o manifesto registra, confere o SHA-256 de cada um e lê a cópia inteira como a página faria. A versão mantida é a mesma, byte a byte, e as páginas dizem a data em que ela foi coletada.
 - **A cópia que o catálogo de hoje não descreve sai do site:** outro `k`, critério, ressalva ou unidade, ou arquivo do INEP que o catálogo não lista mais. Um ano novo no catálogo não a tira: a página mostra os anos que ela tem.
 - **Uma vez publicada, nunca mais é a primeira publicação.** É a regra decidida para o SIH em 18/11/2026. Quem guardou a versão que saiu do site a compararia com a nova, então um `404` com registro no `publicado.json` para o job, em vez de publicar sem o ataque conjunto. O registro fica mesmo se a educação for desligada. A diferença para o SIH: aqui a trava para o `Publicar` inteiro, e o resto do site volta a sair com `publicacao: {site: false}`.
+
+**Agropecuária, em 25/12/2026** (desligada; vale quando `catalogo/agropecuaria.yaml` mandar publicar):
+
+- **Só a fonte é isolada.** API que não responde ou recusa o runner, resposta que não passa no contrato e ano que o catálogo ainda não tem vão para `reprovadas.json` com o id `ibge_agropecuaria` (`--isolar`). Regra errada no catálogo, lista de municípios ruim e erro de programação param tudo. Não há supressão nem ataque conjunto: é agregado oficial, e voltar depois de uma falha é só publicar de novo.
+- **São 27 arquivos:** o `agropecuaria.json` e os 26 Parquets do catálogo, em `dados/agropecuaria/`. `manter` só pede ao site o que está nessa lista: um caminho a mais no manifesto tira a base, sem nenhum pedido.
+- **A versão mantida é a mesma, byte a byte**, e as páginas dizem a data em que ela foi coletada. A que o catálogo de hoje não descreve mais, por um produto, um ano ou uma ressalva que mudou, sai do site.
+- **Duas falhas da fonte escapavam do isolamento** e foram corrigidas antes de ligar: resposta em gzip que não abre, que agora é falha de rede, com nova tentativa; e data de modificação ausente ou em outro formato, que a coleta aceitava e só quebrava na construção do site.
+- **O limite de tempo é do job, e não da base.** `construir` tem 30 min e usou menos de 2 nas três últimas execuções que passaram; a coleta da agropecuária levou 118 s no runner e cerca de 10 min no pior caso medido, numa máquina local. Se um dia ela passar do limite, o job é cancelado, e o site inteiro fica como está.
 
 ### Superfície pública do SIH
 
@@ -306,7 +314,7 @@ Medido em 24/12/2026 com o workflow `Agropecuária (medição)`, só de disparo 
 
 - **Não há outra rota oficial para os anos recentes.** `ftp.ibge.gov.br` responde ao runner, mas as planilhas param em 2016 na PAM e em 2012 na PPM. A API de agregados e a da SIDRA leem o mesmo banco, recusaram o runner no mesmo dia e voltaram no mesmo dia. O motivo da recusa não foi achado.
 - **O que o workflow mede:** primeiro, se cada rota responde (API de agregados, API da SIDRA, FTP e Ipeadata), o que sai no resumo mesmo se a coleta falhar; depois, o tempo, a memória, o tamanho e o SHA-256 de cada Parquet. O artefato tem só o alcance e o `agropecuaria.json`, e nada vai para o site nem para Release.
-- **Se a API recusar o runner, a coleta para com o motivo**, e não tenta contornar o bloqueio. Por isso, para publicar, a agropecuária precisa ser base isolada, como o PIB: uma recusa mantém no site a versão que já está no ar. Coletar uma vez por ano numa máquina local e guardar o resultado numa Release, como no Censo 2022, fica de reserva, sem implementação, para o caso de a recusa virar regra.
+- **Se a API recusar o runner, a coleta para com o motivo**, e não tenta contornar o bloqueio. Por isso a publicação dela, pronta e ainda desligada, é isolada, como a do PIB: uma recusa mantém no site a versão que já está no ar (ver [Falha isolada por base](#falha-isolada-por-base)). Coletar uma vez por ano numa máquina local e guardar o resultado numa Release, como no Censo 2022, fica de reserva, sem implementação, para o caso de a recusa virar regra.
 - **O tempo depende da origem.** Na madrugada de 25/12/2026, a mesma coleta levou cerca de 10 min numa máquina local, contra 92 e 157 s na véspera.
 
 Coleta numa máquina local, em 24/12/2026, sem cache. Nos 60 municípios sorteados da medição, as 57.720 células dos Parquets são iguais às da SIDRA:

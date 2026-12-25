@@ -140,7 +140,7 @@ Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes tr
 
 **Disponibilidade.** Os arquivos são refeitos toda semana. A série por ano é [base isolada](ci-e-historico.md#falha-isolada-por-base): se ela reprovar, ficam os arquivos anteriores; se eles também não puderem ser conferidos, ela sai do site, e os dois caminhos respondem 404 até a publicação seguinte. O SHA-256 dos dois está em [`manifesto/publicado.json`](../../manifesto/publicado.json). O host aceita pedidos de outros sites (`Access-Control-Allow-Origin: *`) e guarda cópia por 10 minutos, conferido em 24/12/2026.
 
-**Só entra nesta lista o que está no ar.** SIH, educação e PIB estão com `publicacao: {site: false}`: os caminhos previstos para eles não existem no site e não são contrato. Cada um entra aqui quando for ligado, com as colunas dele. `dados/municipios.json` alimenta a busca do site e pode mudar. Um teste ([`tests/test_dados_abertos.py`](../../tests/test_dados_abertos.py)) compara estas tabelas com os arquivos que o build grava.
+**Só entra nesta lista o que está no ar.** SIH, educação, PIB e agropecuária estão com `publicacao: {site: false}`: os caminhos previstos para eles não existem no site e não são contrato. Cada um entra aqui quando for ligado, com as colunas dele. `dados/municipios.json` alimenta a busca do site e pode mudar. Um teste ([`tests/test_dados_abertos.py`](../../tests/test_dados_abertos.py)) compara estas tabelas com os arquivos que o build grava.
 
 ### Por que leitor em JavaScript, e não motor
 

@@ -1,0 +1,107 @@
+# Novo CAGED no runner, só para medir: se o FTP do ministério responde daqui, quanto tempo e quanta memória usam a coleta, a supressão e os
+# dois motores de dedução, quanto pesam os Parquets e se o contrato passa. Disparo manual apenas, fora do Publicar. Não publica nada, nem no
+# site nem em Release, e não escreve no repositório.
+# Os .7z da origem têm um registro por admissão ou desligamento de uma pessoa. Eles só existem na memória do comando, que roda sem a opção de
+# guardar cópia, recusada em CI: não vão para o disco, nem para cache, nem para artefato. O log diz contagens do país por ano, e nenhuma linha
+# da origem.
+# O artefato é o alcance, o caged.json e os dois Parquets, que só são gravados depois de a supressão e o ataque ao arquivo pronto passarem.
+name: Novo CAGED (medição)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: caged-medicao
+  cancel-in-progress: false
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    # São 3,5 GB por FTP, em quatro conexões, e a velocidade do ministério para o runner ainda não foi medida.
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-sih.txt
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      # Só com requirements.txt. Sai no resumo mesmo quando a coleta não passa.
+      - name: Alcance do FTP
+        run: python -m pipeline.caged alcance --saida build/medicao/alcance.json
+
+      # A lista de municípios vem da DTB, como no Publicar.
+      - name: Lista de municípios
+        run: python -m pipeline coletar --saida build/coleta --anterior manifesto/ibge.json
+
+      # A supressão usa numpy e pandas, e a programação linear usa scipy. O .7z é lido só com a biblioteca padrão.
+      - name: Instalar as dependências dos motores
+        run: pip install -r requirements-sih.txt
+
+      # Contrato, supressão ou dedução que reprova deixa a execução vermelha na hora, com o motivo.
+      - name: "Novo CAGED: coleta, supressão e os dois motores"
+        run: |
+          mkdir -p build/medicao
+          SECONDS=0
+          medir=(); if [ -x /usr/bin/time ]; then medir=(/usr/bin/time -v -o build/medicao/time.txt); fi
+          "${medir[@]}" python -m pipeline.caged coletar --municipios build/coleta/ibge.json --saida build/caged
+          echo "$SECONDS" > build/medicao/segundos.txt
+
+      - name: Resumo
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, platform, re
+          from pathlib import Path
+          def ler(caminho):
+              return Path(caminho).read_text(encoding="utf-8") if Path(caminho).exists() else ""
+          rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", ler("build/medicao/time.txt"))
+          alcance = json.loads(ler("build/medicao/alcance.json") or "{}")
+          linhas = [("Máquina", f"{platform.platform()}, Python {platform.python_version()}"),
+                    ("FTP do Novo CAGED", alcance.get("erro") or f"última competência {alcance.get('ultima_competencia')}, em {alcance.get('segundos')} s"),
+                    ("Coleta, supressão e motores (s)", ler("build/medicao/segundos.txt").strip() or "não terminou"),
+                    ("Pico de memória (MB)", round(int(rss.group(1)) / 1024) if rss else "não medido")]
+          resumo = json.loads(ler("build/caged/caged.json") or "null")
+          if resumo is None:
+              linhas.append(("Resultado", "sem caged.json: a coleta não passou"))
+          else:
+              linhas.append(("Registros lidos", ", ".join(f"{t}: {n}" for t, n in resumo["registros_lidos"].items())))
+              for ano, item in resumo["anos"].items():
+                  b, a = item["brasil"], item["ataque_ao_arquivo_pronto"]
+                  linhas.append((ano, f"{b['admissoes']} admissões, {b['desligamentos']} desligamentos, saldo {b['saldo']}; deduzidas: "
+                                      f"{a['por_subtracao']} por subtração, {a['intervalos']} e {a['programacao_linear']} nos motores"))
+                  for tabela, medidas in item["supressao"]["tabelas"].items():
+                      linhas.append((f"{ano}, {tabela}", "ocultas: " + ", ".join(f"{m} {s['pct_celulas_ocultas']}%" for m, s in medidas.items())))
+              for ano, item in resumo["preliminares"].items():
+                  linhas.append((f"{ano} (preliminar)", f"{len(item['meses'])} meses, com arquivos até {item['arquivos_ate']}, fora das tabelas"))
+              linhas.append(("Origem", f"{len(resumo['fontes'])} arquivos, {sum(f['bytes'] for f in resumo['fontes'].values())} bytes"))
+              for nome, item in resumo["arquivos"].items():
+                  linhas.append((nome, f"{item['linhas']} linhas, {item['bytes']} bytes, SHA-256 {item['sha256']}"))
+          texto = "\n".join(["### Novo CAGED (medição)", "", "| Item | Valor |", "|---|---|", *(f"| {a} | {b} |" for a, b in linhas)]) + "\n"
+          print(texto)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as arquivo:
+              arquivo.write(texto)
+          PY
+
+      # Mesmo com a coleta reprovada, o alcance é o que se veio medir.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: caged-medicao
+          path: |
+            build/medicao/alcance.json
+            build/caged/caged.json
+            build/caged/municipio_ano.parquet
+            build/caged/municipio_mes.parquet
+          if-no-files-found: error
+          retention-days: 30

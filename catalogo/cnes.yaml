@@ -1,0 +1,151 @@
+# Regras do Cadastro Nacional de Estabelecimentos de Saúde (F5, primeira parte): de onde vêm os leitos e os estabelecimentos, o
+# que cada coluna é, o contrato e as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site, e o Publicar não lê nada
+# daqui.
+#
+# Os números deste arquivo saíram da medição de 25/12/2026 na fonte oficial (docs/medicoes/resultados/cnes.json).
+versao: 1
+
+# Enquanto site for false, nada daqui vai para o site. Ligar é uma decisão à parte, e ainda não há nem página nem passo no
+# Publicar.
+publicacao: { site: false }
+
+# Onde o site guardaria o que publicar: cnes.json e os dois Parquets. O limite é o do que um celular baixa inteiro
+# (docs/plano/limites-de-tamanho.md).
+superficie: { pasta: dados/cnes, maximo_bytes_por_arquivo: 5000000 }
+
+base:
+  id: ms_cnes
+  nome: Cadastro Nacional de Estabelecimentos de Saúde
+  orgao: Ministério da Saúde
+  # Declarada nos dois conjuntos do OpenDataSUS, sem dizer a versão.
+  licenca: { id: cc-by, atribuicao: "Ministério da Saúde, Cadastro Nacional de Estabelecimentos de Saúde (CNES)" }
+  # Sem supressão, e o motivo fica escrito: sem ele, o catálogo não valida.
+  supressao:
+    aplica: false
+    motivo: "São contagens de estabelecimentos e de leitos, e não de pessoas, que o Ministério da Saúde já publica por município no TabNet. O cadastro inclui consultórios de quem atende como pessoa física, e há municípios com um só: por isso nome, contato, natureza jurídica e consultório isolado não são gravados nem viram recorte. Eles entram só no total de estabelecimentos, junto com todos os outros tipos, e nenhum grupo por tipo pode ter pessoa física."
+
+# Leito e estabelecimento são estoque: quantos existem naquele mês, ou naquele dia. Meses nunca se somam: os doze de 2025 somariam
+# 6.237.381 leitos, e o país tinha 522.386 em dezembro.
+estoque:
+  regra: "Cada número é a quantidade que existia na competência, ou no dia da cópia. Meses não se somam, e nenhum número daqui é o total de um ano."
+  # Dos anos fechados, só dezembro. Do ano aberto, só a última competência do arquivo, que não pode ser anterior a `minima`.
+  # Ano novo na origem reprova a coleta: é preciso medir e passar o ano aberto para `fechados`.
+  leitos:
+    fechados: { 2025: 202512 }
+    aberto: { ano: 2026, minima: 202611 }
+
+coleta:
+  # Os arquivos que o OpenDataSUS lista, no S3. A API de lá não serve: pedindo 1.000 linhas, devolve 1 (leitos) ou 20 (cadastro).
+  origem: "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/"
+  codificacao: latin-1
+  separador: ";"
+  leitos:
+    # Um arquivo por ano, com um mês embaixo do outro. Antes de 2025, o arquivo tem só o nome do município, sem código.
+    arquivo: "Leitos_SUS/Leitos_csv_{ano}.zip"
+    membro: "Leitos_{ano}.csv"
+    colunas: [COMP, REGIAO, UF, CO_IBGE, MUNICIPIO, MOTIVO_DESABILITACAO, CNES, NOME_ESTABELECIMENTO, RAZAO_SOCIAL, TP_GESTAO,
+              CO_TIPO_UNIDADE, DS_TIPO_UNIDADE, NATUREZA_JURIDICA, DESC_NATUREZA_JURIDICA, NO_LOGRADOURO, NU_ENDERECO,
+              NO_COMPLEMENTO, NO_BAIRRO, CO_CEP, NU_TELEFONE, NO_EMAIL, LEITOS_EXISTENTES, LEITOS_SUS, UTI_TOTAL_EXIST,
+              UTI_TOTAL_SUS, UTI_ADULTO_EXIST, UTI_ADULTO_SUS, UTI_PEDIATRICO_EXIST, UTI_PEDIATRICO_SUS, UTI_NEONATAL_EXIST,
+              UTI_NEONATAL_SUS, UTI_QUEIMADO_EXIST, UTI_QUEIMADO_SUS, UTI_CORONARIANA_EXIST, UTI_CORONARIANA_SUS]
+  estabelecimentos:
+    # Uma cópia do cadastro inteiro, trocada todo dia, sem competência: a posição é a data do arquivo.
+    arquivo: "CNES/cnes_estabelecimentos_csv.zip"
+    membro: "cnes_estabelecimentos.csv"
+    colunas: [CO_CNES, CO_UNIDADE, CO_UF, CO_IBGE, NU_CNPJ_MANTENEDORA, NO_RAZAO_SOCIAL, NO_FANTASIA, CO_NATUREZA_ORGANIZACAO,
+              DS_NATUREZA_ORGANIZACAO, TP_GESTAO, CO_NIVEL_HIERARQUIA, DS_NIVEL_HIERARQUIA, CO_ESFERA_ADMINISTRATIVA,
+              DS_ESFERA_ADMINISTRATIVA, CO_ATIVIDADE, TP_UNIDADE, CO_CEP, NO_LOGRADOURO, NU_ENDERECO, NO_BAIRRO, NU_TELEFONE,
+              NU_LATITUDE, NU_LONGITUDE, CO_TURNO_ATENDIMENTO, DS_TURNO_ATENDIMENTO, NU_CNPJ, NO_EMAIL, CO_NATUREZA_JUR,
+              ST_CENTRO_CIRURGICO, ST_CENTRO_OBSTETRICO, ST_CENTRO_NEONATAL, ST_ATEND_HOSPITALAR, ST_SERVICO_APOIO,
+              ST_ATEND_AMBULATORIAL, CO_MOTIVO_DESAB, CO_AMBULATORIAL_SUS]
+
+# O nome de cada tipo de unidade, como na API do CNES. O 16 está no cadastro, e a API não diz o que é. Tipo que não está aqui
+# reprova a coleta.
+tipos:
+  "01": POSTO DE SAUDE
+  "02": CENTRO DE SAUDE/UNIDADE BASICA
+  "04": POLICLINICA
+  "05": HOSPITAL GERAL
+  "07": HOSPITAL ESPECIALIZADO
+  "15": UNIDADE MISTA
+  "16": sem nome na origem
+  "20": PRONTO SOCORRO GERAL
+  "21": PRONTO SOCORRO ESPECIALIZADO
+  "22": CONSULTORIO ISOLADO
+  "32": UNIDADE MOVEL FLUVIAL
+  "36": CLINICA/CENTRO DE ESPECIALIDADE
+  "39": UNIDADE DE APOIO DIAGNOSE E TERAPIA (SADT ISOLADO)
+  "40": UNIDADE MOVEL TERRESTRE
+  "42": UNIDADE MOVEL DE NIVEL PRE-HOSPITALAR NA AREA DE URGENCIA
+  "43": FARMACIA
+  "50": UNIDADE DE VIGILANCIA EM SAUDE
+  "60": COOPERATIVA OU EMPRESA DE CESSAO DE TRABALHADORES NA SAUDE
+  "61": CENTRO DE PARTO NORMAL - ISOLADO
+  "62": HOSPITAL/DIA - ISOLADO
+  "64": CENTRAL DE REGULACAO DE SERVICOS DE SAUDE
+  "67": LABORATORIO CENTRAL DE SAUDE PUBLICA LACEN
+  "68": CENTRAL DE GESTAO EM SAUDE
+  "69": CENTRO DE ATENCAO HEMOTERAPIA E OU HEMATOLOGICA
+  "70": CENTRO DE ATENCAO PSICOSSOCIAL
+  "71": CENTRO DE APOIO A SAUDE DA FAMILIA
+  "72": UNIDADE DE ATENCAO A SAUDE INDIGENA
+  "73": PRONTO ATENDIMENTO
+  "74": POLO ACADEMIA DA SAUDE
+  "75": TELESSAUDE
+  "76": CENTRAL DE REGULACAO MEDICA DAS URGENCIAS
+  "77": SERVICO DE ATENCAO DOMICILIAR ISOLADO(HOME CARE)
+  "78": UNIDADE DE ATENCAO EM REGIME RESIDENCIAL
+  "79": OFICINA ORTOPEDICA
+  "80": LABORATORIO DE SAUDE PUBLICA
+  "81": CENTRAL DE REGULACAO DO ACESSO
+  "82": CENTRAL DE NOTIFICACAO,CAPTACAO E DISTRIB DE ORGAOS ESTADUAL
+  "83": POLO DE PREVENCAO DE DOENCAS E AGRAVOS E PROMOCAO DA SAUDE
+  "84": CENTRAL DE ABASTECIMENTO
+  "85": CENTRO DE IMUNIZACAO
+
+tabelas:
+  # Uma linha por município da DTB e competência. Município sem unidade na lista tem zero, e não ausência: a lista traz todas as
+  # que têm leito, conferida com o FTP do DATASUS e com o TabNet.
+  leitos:
+    arquivo: leitos.parquet
+    chave: [codigo, competencia]
+    # Os cinco tipos que a lista cobre. Os outros têm 3,6% dos leitos do país, como hospital-dia, clínica e CAPS.
+    tipos: ["05", "07", "15", "20", "21"]
+    metricas:
+      unidades_com_leito: { rotulo: Hospitais e outras unidades com leito, unidade: unidades }
+      leitos_existentes: { rotulo: Leitos existentes, unidade: leitos, coluna: LEITOS_EXISTENTES }
+      leitos_sus: { rotulo: Leitos que atendem o SUS, unidade: leitos, coluna: LEITOS_SUS, parte_de: leitos_existentes }
+      leitos_uti: { rotulo: Leitos de UTI, unidade: leitos, coluna: UTI_TOTAL_EXIST, parte_de: leitos_existentes }
+      leitos_uti_sus: { rotulo: Leitos de UTI que atendem o SUS, unidade: leitos, coluna: UTI_TOTAL_SUS, parte_de: leitos_uti }
+    # Em cada unidade, as cinco UTIs somam o total.
+    somas:
+      - { total: UTI_TOTAL_EXIST, parcelas: [UTI_ADULTO_EXIST, UTI_PEDIATRICO_EXIST, UTI_NEONATAL_EXIST, UTI_QUEIMADO_EXIST, UTI_CORONARIANA_EXIST] }
+      - { total: UTI_TOTAL_SUS, parcelas: [UTI_ADULTO_SUS, UTI_PEDIATRICO_SUS, UTI_NEONATAL_SUS, UTI_QUEIMADO_SUS, UTI_CORONARIANA_SUS] }
+    # No país, em cada competência. Medido em 23 meses: de 515.876 a 524.794 leitos, em 3.542 a 3.566 municípios.
+    faixas: { leitos_existentes: [450000, 600000], municipios: [3400, 3800] }
+    # De um mês para o seguinte, o total do país mudou no máximo 0,40%. Mais que isto é arquivo incompleto.
+    variacao_mensal_maxima_pct: 2
+  # Uma linha por município da DTB, na posição do dia da cópia. Só os ativos, que são os sem motivo de desativação.
+  estabelecimentos:
+    arquivo: estabelecimentos.parquet
+    chave: [codigo]
+    metricas:
+      estabelecimentos: { rotulo: Estabelecimentos de saúde ativos, unidade: estabelecimentos }
+      unidades_basicas: { rotulo: Postos e centros de saúde, unidade: estabelecimentos, tipos: ["01", "02"], parte_de: estabelecimentos }
+      # Os mesmos cinco tipos da lista de leitos.
+      hospitalares: { rotulo: "Hospitais, unidades mistas e prontos-socorros", unidade: estabelecimentos, tipos: ["05", "07", "15", "20", "21"], parte_de: estabelecimentos }
+      pronto_atendimento: { rotulo: Unidades de pronto atendimento, unidade: estabelecimentos, tipos: ["73"], parte_de: estabelecimentos }
+      caps: { rotulo: Centros de atenção psicossocial, unidade: estabelecimentos, tipos: ["70"], parte_de: estabelecimentos }
+    # Medido: 506.329 ativos, 84 deles sem tipo, e um município sem nenhum (Conceição das Pedras, MG).
+    faixas: { estabelecimentos: [420000, 650000] }
+    maximo_sem_tipo: 500
+    maximo_municipios_sem_ativo: 10
+
+ressalvas:
+  - "Leito é estoque: o número é o da competência indicada, e não a soma dos meses do ano."
+  - "Leito cadastrado não é leito livre nem leito em uso: o cadastro não diz a ocupação."
+  - "A lista de leitos cobre hospitais gerais e especializados, unidades mistas e prontos-socorros. Hospital-dia, clínicas, CAPS e outras unidades também podem ter leito, e não entram: em novembro de 2026, eram 3,6% dos leitos do país."
+  - "Leitos do SUS e de UTI são partes dos leitos existentes, e não se somam a eles."
+  - "O leito conta no município do hospital, que atende também quem mora em outros."
+  - "Os estabelecimentos são a posição do dia da cópia, sem histórico. O cadastro desativa e reativa registros entre uma cópia e outra: em 24/12/2026, Conceição das Pedras (MG) aparecia sem nenhum ativo, e tinha cinco na competência de novembro."
+  - "O total de estabelecimentos inclui consultórios, clínicas, farmácias, laboratórios e serviços de gestão, públicos e privados. Não é o número de lugares que atendem pelo SUS."

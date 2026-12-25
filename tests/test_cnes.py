@@ -157,8 +157,8 @@ def test_catalogo_fica_fora_do_site_e_sem_supressao_com_o_motivo():
     assert REAIS["publicacao"] == {"site": False} and cnes.publicar_no_site(REAIS) is False
     geral = (RAIZ / "catalogo" / "catalogo.yaml").read_text(encoding="utf-8")
     assert "cnes.yaml" not in geral and cnes.BASE not in geral and not [b for b in catalogo.carregar()["bases"] if "cnes" in b]
-    for nome in ("site.py", "isoladas.py", "__main__.py"):
-        assert "cnes" not in (RAIZ / "pipeline" / nome).read_text(encoding="utf-8").lower(), nome
+    # Fora do build local (test_site_cnes.py), nada o lê: nem as bases isoladas, nem o Publicar.
+    assert "cnes" not in (RAIZ / "pipeline" / "isoladas.py").read_text(encoding="utf-8").lower()
     assert "cnes" not in (RAIZ / ".github" / "workflows" / "publicar.yml").read_text(encoding="utf-8").lower()
     supressao = REAIS["base"]["supressao"]
     assert supressao["aplica"] is False and "pessoa física" in supressao["motivo"] and "não de pessoas" in supressao["motivo"]

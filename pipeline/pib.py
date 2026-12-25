@@ -41,6 +41,7 @@ import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import pyarrow as pa
@@ -249,7 +250,27 @@ def obter(url: str, cache: Path | None, pedir, coletado_em: str) -> tuple[bytes,
     return resposta.corpo, fonte
 
 
+def _e_data_http(valor: object) -> bool:
+    """Data HTTP ou ISO em UTC, como `site_pib._iso` exige na construção do site."""
+    if not isinstance(valor, str):
+        return False
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", valor):
+        try:
+            datetime.strptime(valor, "%Y-%m-%dT%H:%M:%SZ")
+        except ValueError:
+            return False
+        return True
+    try:
+        parsedate_to_datetime(valor)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
 def _fonte(url: str, corpo: bytes, last_modified: str | None, coletado_em: str) -> dict:
+    # A data vai para a página e para o sitemap: sem ela aqui, quem pararia é a construção do site, e não só o PIB.
+    if not _e_data_http(last_modified):
+        raise ErroDeContrato(f"{ONDE}: {url} sem cabeçalho Last-Modified válido ({last_modified!r})")
     return {"url": url, "bytes": len(corpo), "last_modified": last_modified, "sha256": rede.sha256(corpo), "coletado_em": coletado_em}
 
 

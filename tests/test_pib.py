@@ -137,7 +137,10 @@ class Origem:
         if url not in self.conteudo:
             return resposta(b"Not Found", status=404)
         corpo = self.conteudo[url]
-        return resposta(b"" if metodo == "HEAD" else corpo, cabecalhos={"Content-Length": str(len(corpo)), "Last-Modified": self.last_modified[url]})
+        cabecalhos = {"Content-Length": str(len(corpo))}
+        if self.last_modified[url] is not None:
+            cabecalhos["Last-Modified"] = self.last_modified[url]
+        return resposta(b"" if metodo == "HEAD" else corpo, cabecalhos=cabecalhos)
 
     def baixados(self):
         return [u for m, u in self.pedidos if m == "GET" and u != REGRAS["coleta"]["origem"]]
@@ -622,6 +625,16 @@ def test_arquivo_cortado_ou_ausente_na_origem_para(tmp_path):
     for cache in (None, tmp_path / "cache"):
         with pytest.raises(ErroDeContrato, match="HTTP 404 em .*Especiais_2010_2023_ods.zip"):
             coletar(tmp_path, origem, cache=cache)
+    assert not (tmp_path / "pib").exists()
+
+
+def test_last_modified_ausente_ou_invalido_reprova_na_coleta(tmp_path):
+    for alvo_nome in ("base", "regionais"):
+        for valor in (None, "", "ontem", "2025-13-40T00:00:00Z"):
+            origem = Origem(tmp_path)
+            origem.last_modified[getattr(origem, alvo_nome)] = valor
+            with pytest.raises(ErroDeContrato, match="sem cabeçalho Last-Modified válido"):
+                coletar(tmp_path, origem)
     assert not (tmp_path / "pib").exists()
 
 

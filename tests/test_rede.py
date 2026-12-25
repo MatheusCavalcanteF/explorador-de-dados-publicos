@@ -63,6 +63,24 @@ class Cortada(Aberta):
         raise http.client.IncompleteRead(b"0123456789", 990)
 
 
+INTEIRO = gzip.compress(b'[{"id": 1}]' * 50)
+
+
+@pytest.mark.parametrize("corpo, erro", [
+    (INTEIRO[:-12], "EOFError"), (INTEIRO[:10] + b"\xff" * 40, "error"), (b"<html>manutencao</html>", "BadGzipFile"),
+])
+def test_gzip_que_nao_abre_e_falha_de_rede_e_tenta_de_novo(monkeypatch, corpo, erro):
+    estragada = lambda: Aberta(corpo, cabecalhos={"Content-Encoding": "gzip"})
+    chamadas = roteiro(monkeypatch, [estragada(), Aberta(INTEIRO, cabecalhos={"Content-Encoding": "gzip"})])
+    assert rede.pedir("https://x", dormir=lambda s: None).corpo == b'[{"id": 1}]' * 50 and len(chamadas) == 2
+    roteiro(monkeypatch, [estragada() for _ in range(3)])
+    with pytest.raises(rede.ErroDeRede, match=rf"não respondeu após 3 tentativas \({erro}: "):
+        rede.pedir("https://x", dormir=lambda s: None)
+    # Quem pede o corpo como veio não depende de ele abrir.
+    roteiro(monkeypatch, [estragada()])
+    assert rede.pedir("https://x", descomprimir=False).corpo == corpo
+
+
 def test_corpo_cortado_e_falha_de_rede_e_tenta_de_novo(monkeypatch):
     # IncompleteRead não é OSError: sem tratamento próprio, passaria por erro do programa e pararia quem isola falha de fonte.
     chamadas = roteiro(monkeypatch, [Cortada(b""), Aberta(b"inteiro")])

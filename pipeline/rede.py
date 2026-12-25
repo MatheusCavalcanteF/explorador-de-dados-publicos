@@ -7,6 +7,7 @@ import http.client
 import time
 import urllib.error
 import urllib.request
+import zlib
 from dataclasses import dataclass
 
 from . import projeto
@@ -37,7 +38,7 @@ def sha256(dados: bytes) -> str:
 def pedir(url: str, metodo: str = "GET", cabecalhos: dict | None = None, tentativas: int = 3,
           espera: float = 5.0, tempo: float = 60, descomprimir: bool = True, dormir=time.sleep) -> Resposta:
     """Repete em falha de rede e em 5xx; 4xx volta como resposta, para quem chamou decidir. Conexão que cai no meio do corpo
-    (IncompleteRead, que não é OSError) também é falha de rede."""
+    (IncompleteRead, que não é OSError) também é falha de rede, e resposta em gzip que não abre, também."""
     ultimo = None
     for tentativa in range(tentativas):
         pedido = urllib.request.Request(url, method=metodo, headers={"User-Agent": AGENTE, **(cabecalhos or {})})
@@ -46,18 +47,17 @@ def pedir(url: str, metodo: str = "GET", cabecalhos: dict | None = None, tentati
             with urllib.request.urlopen(pedido, timeout=tempo) as r:
                 corpo = r.read()
                 resposta = Resposta(r.status, dict(r.headers.items()), corpo, time.monotonic() - inicio)
+            # A API de serviços do IBGE responde em gzip mesmo sem pedir.
+            if descomprimir and (resposta.cabecalho("Content-Encoding") == "gzip" or corpo[:2] == b"\x1f\x8b"):
+                resposta.corpo = gzip.decompress(corpo)
+            return resposta
         except urllib.error.HTTPError as e:
             resposta = Resposta(e.code, dict(e.headers.items()), e.read(), time.monotonic() - inicio)
             if e.code < 500:
                 return resposta
             ultimo = f"HTTP {e.code}"
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, http.client.HTTPException) as e:
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, http.client.HTTPException, EOFError, zlib.error) as e:
             ultimo = f"{type(e).__name__}: {getattr(e, 'reason', e)}"
-        else:
-            # A API de serviços do IBGE responde em gzip mesmo sem pedir.
-            if descomprimir and (resposta.cabecalho("Content-Encoding") == "gzip" or corpo[:2] == b"\x1f\x8b"):
-                resposta.corpo = gzip.decompress(corpo)
-            return resposta
         if tentativa + 1 < tentativas:
             dormir(espera * (tentativa + 1))
     raise ErroDeRede(f"{url} não respondeu após {tentativas} tentativas ({ultimo})")

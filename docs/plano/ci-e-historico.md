@@ -32,7 +32,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 
 ### Falha isolada por base
 
-**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB, a agropecuária e a educação, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml`, `catalogo/agropecuaria.yaml` e `catalogo/educacao.yaml` mandarem publicar.
+**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB, a agropecuária, o CNES e a educação, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml`, `catalogo/agropecuaria.yaml`, `catalogo/cnes.yaml` e `catalogo/educacao.yaml` mandarem publicar.
 
 - **A coleta segue sem a base.** Contrato reprovado (`ErroDeContrato`) ou fonte sem resposta (`ErroDeRede`) na série tiram só a série da coleta, e o motivo vai para `build/coleta/reprovadas.json`, que a coleta grava mesmo vazio e começa do zero a cada execução. Qualquer outro erro sobe e para o job.
 - **A base que reprovou fica com o que está no ar** (`python -m pipeline manter`, logo antes do site). Cada arquivo dela é baixado do site, com uma marca de consulta no endereço, e o SHA-256 e o tamanho são conferidos com `manifesto/publicado.json`, o registro da última publicação. Batendo todos, eles entram no site novo como estão, byte a byte, e o manifesto continua com o registro da série que descreve esses arquivos: é com ele que a coleta seguinte compara.
@@ -65,6 +65,15 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **A versão mantida é a mesma, byte a byte**, e as páginas dizem a data em que ela foi coletada. A que o catálogo de hoje não descreve mais, por um produto, um ano ou uma ressalva que mudou, sai do site.
 - **Duas falhas da fonte escapavam do isolamento** e foram corrigidas antes de ligar: resposta em gzip que não abre, que agora é falha de rede, com nova tentativa; e data de modificação ausente ou em outro formato, que a coleta aceitava e só quebrava na construção do site.
 - **O limite de tempo é do job, e não da base.** `construir` tem 30 min e usou menos de 2 nas três últimas execuções que passaram; a coleta da agropecuária levou 118 s no runner e cerca de 10 min no pior caso medido, numa máquina local. Se um dia ela passar do limite, o job é cancelado, e o site inteiro fica como está.
+
+**CNES, em 25/12/2026** (desligada; vale quando `catalogo/cnes.yaml` mandar publicar):
+
+- **Só a fonte é isolada.** S3 que não responde ou recusa o runner, arquivo que não passa no contrato e arquivo de leitos de um ano que o catálogo ainda não tem vão para `reprovadas.json` com o id `ms_cnes` (`--isolar`). Regra errada no catálogo, lista de municípios ruim e erro de programação param tudo. Não há supressão nem ataque conjunto: a contagem é de leitos e de estabelecimentos.
+- **São três arquivos:** `cnes.json`, `leitos.parquet` e `estabelecimentos.parquet`, em `dados/cnes/`. `manter` só pede ao site o que está nessa lista, e a cópia para o site só leva os três, com o SHA-256 que as páginas usaram, mesmo que haja outro arquivo na pasta.
+- **O cadastro de origem não fica no disco do runner.** Ele tem nome e contato de quem atende como pessoa física. No `Publicar`, a coleta roda sem `--cache`, e o motivo de uma reprovação, que é público, diz a linha e o município, e nunca o nome.
+- **Quando sair o arquivo de leitos de 2027, a coleta reprova de propósito** até o catálogo ser revisado. O de 2026 foi criado em 29/01/2026. Até lá, o site fica com a versão que está no ar, e cada execução termina vermelha. Depois da revisão, a versão antiga não serve mais para a página: se a coleta falhar justo nessa hora, o CNES sai do site até uma coleta passar.
+- **Uma falha da fonte escapava do isolamento** e foi corrigida antes de ligar: `.zip` estragado de um jeito que o leitor não chama de `.zip` ruim, como o que perdeu o começo ou o marcado como cifrado, pararia o `Publicar` inteiro. O teste troca cada bit de um `.zip` pequeno e o corta em cada ponto.
+- **A data das páginas anda a cada publicação.** O cadastro é refeito todo dia, e a data dele é a que a página mostra: ligado, o CNES muda o `lastmod` das 5.571 páginas de município em cada execução que passa.
 
 ### Superfície pública do SIH
 

@@ -287,7 +287,7 @@ Medido em 25/12/2026 ([`sim_sinasc_versoes.json`](../medicoes/resultados/sim_sin
 | 1.000 | 541 a 576 | 544 a 581 | 27,3% a 30,8% | Reprova nos 3 |
 | 5.000 | 1.661 a 1.662 | 1.663 a 1.664 | 31,6% a 32,0% | Reprova nos 3 |
 
-Em todos, os dois motores deram zero no fim, em até 147 s por ano. **O preço está no valor escondido, e não no número de municípios:** a cidade de São Paulo sozinha tem 5,7% dos óbitos, e basta ela mudar de 1 a 4 para o ano passar do limite. Na prática, um ano que o DATASUS regravar não passa no critério, e a coleta para. O que fazer nesse caso, como manter no ar o ano como estava, ainda não foi decidido, e precisa ser antes de publicar.
+Em todos, os dois motores deram zero no fim, em até 147 s por ano. **O preço está no valor escondido, e não no número de municípios:** a cidade de São Paulo sozinha tem 5,7% dos óbitos, e basta ela mudar de 1 a 4 para o ano passar do limite. Na prática, um ano que o DATASUS regravar não passa no critério. No `Publicar`, o total de registros fixado no catálogo reprova antes: a base inteira fica como está no ar, e a execução termina vermelha. Se alguém aceitar o número novo no catálogo e o ano não couber no critério, o job para, e o site anterior continua no ar (ver [O que é isolado no SIM e no SINASC](ci-e-historico.md#o-que-é-isolado-no-sim-e-no-sinasc)). Ainda não há como atualizar os outros anos e deixar um deles como estava.
 
 **Não coberto:** três versões ou mais guardadas juntas, como na educação. E, numa correção mínima, a dúvida é pequena: se o país muda em 1 registro, sobram os dois municípios que a versão nova escondeu, e quem lê sabe que foi num deles, sem saber em qual.
 

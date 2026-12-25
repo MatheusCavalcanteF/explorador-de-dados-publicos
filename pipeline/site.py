@@ -320,12 +320,13 @@ def _dados_municipio(m: dict, coleta: dict, catalogo: dict, alterado_em: str) ->
 
 def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
                      revisao: dict | None = None, alterado_em: str | None = None, sih: dict | None = None,
-                     serie: dict | None = None, educacao=None, pib=None) -> str:
+                     serie: dict | None = None, educacao=None, pib=None, agropecuaria=None) -> str:
     """`links` é o resultado de conferencias(), já comparado com o que a página mostra. `sih` são os dados do
     build local com --sih-local (site_sih.carregar); sem eles, a página não tem SIH. `serie` é o link para a
     consulta da série do município (site_consulta.links_da_serie); sem ele, a página fica como era. `educacao` são os
     dados de --educacao ou de --educacao-local (site_educacao.carregar); sem eles, a página não tem educação. `pib` são
-    os de --pib ou de --pib-local (site_pib.carregar); sem eles, a página não tem PIB."""
+    os de --pib ou de --pib-local (site_pib.carregar); sem eles, a página não tem PIB. `agropecuaria` são os de
+    --agropecuaria-local (site_agropecuaria.carregar); sem eles, a página não tem agropecuária."""
     fontes, metricas = coleta["fontes"], catalogo["metricas"]
     est, censo = fontes["estimativa"], fontes["censo"]
     linhas = [_linha(f"Estimativa {est['periodo']}", m["populacao_estimada"], " placa__linha--principal"),
@@ -340,7 +341,7 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
         avisos += (f'<p class="nota">{escape(texto_revisao(revisao, est["periodo"], m["codigo"]))} '
                    f'<a href="{MANIFESTO_IBGE}">Ver no manifesto</a>.</p>')
         extras.append(f"Revisado pelo IBGE: a mudança foi detectada na coleta de {dia(revisao['detectada_em'])}.")
-    secao_sih = fonte_sih = secao_educacao = fonte_educacao = secao_pib = fonte_pib = ""
+    secao_sih = fonte_sih = secao_educacao = fonte_educacao = secao_pib = fonte_pib = secao_agro = fonte_agro = ""
     if serie is not None:
         from . import site_consulta
         avisos += site_consulta.link_do_municipio(serie)
@@ -353,6 +354,9 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
     if pib is not None:
         from . import site_pib
         secao_pib, fonte_pib = "\n" + site_pib.secao(m, pib), "\n" + site_pib.fonte(pib, coleta)
+    if agropecuaria is not None:
+        from . import site_agropecuaria
+        secao_agro, fonte_agro = "\n" + site_agropecuaria.secao(m, agropecuaria), "\n" + site_agropecuaria.fonte(agropecuaria, coleta)
     corpo = f"""<header class="placa" id="conteudo">
 <div class="placa__face">
 <nav class="trilha" aria-label="Trilha"><a href="../../">Brasil</a> <span aria-hidden="true">/</span> <a href="../../uf/{m['uf'].lower()}/">{escape(m['uf_nome'])}</a></nav>
@@ -365,11 +369,11 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
 </div>
 </header>
 <main class="coluna">
-{avisos}{secao_sih}{secao_educacao}{secao_pib}
+{avisos}{secao_sih}{secao_educacao}{secao_pib}{secao_agro}
 <details class="fonte">
 <summary>Fonte e método{SETA}</summary>
 {_fonte(metricas['populacao_estimada'], 'populacao_estimada', est, m, links, extras)}
-{_fonte(metricas['populacao_censo'], 'populacao_censo', censo, m, links)}{fonte_sih}{fonte_educacao}{fonte_pib}
+{_fonte(metricas['populacao_censo'], 'populacao_censo', censo, m, links)}{fonte_sih}{fonte_educacao}{fonte_pib}{fonte_agro}
 {_fonte_dtb(catalogo['bases']['ibge_dtb'], fontes['dtb'])}
 </details>
 </main>"""
@@ -552,6 +556,7 @@ _REGRAS_BUILD_LOCAL = {
     "--construtor": "a página de consulta segue a chave construtor de projeto.yaml",
     "--educacao-local": "a educação segue publicacao.site de catalogo/educacao.yaml",
     "--pib-local": "o PIB segue publicacao.site de catalogo/pib.yaml",
+    "--agropecuaria-local": "a agropecuária segue publicacao.site de catalogo/agropecuaria.yaml",
 }
 
 
@@ -629,10 +634,10 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
               google: str | None = projeto.GOOGLE_SEARCH_CONSOLE, sih_local: Path | None = None,
               reprovadas: dict | None = None, mantidos: Path | None = None, construtor: bool | None = None,
               educacao_local: Path | None = None, educacao: Path | None = None, pib_local: Path | None = None,
-              pib: Path | None = None) -> dict:
-    """O site inteiro. `sih_local`, `educacao_local` e `pib_local` são pastas de execuções locais do SIH, da educação e do
-    PIB, só para conferir no navegador enquanto ficam fora da publicação pelo catálogo: não mudam o catálogo nem o sitemap e
-    param com erro no CI.
+              pib: Path | None = None, agropecuaria_local: Path | None = None) -> dict:
+    """O site inteiro. `sih_local`, `educacao_local`, `pib_local` e `agropecuaria_local` são pastas de execuções locais do SIH,
+    da educação, do PIB e da agropecuária, só para conferir no navegador enquanto ficam fora da publicação pelo catálogo: não
+    mudam o catálogo nem o sitemap e param com erro no CI. A agropecuária ainda não tem como ser publicada.
 
     `educacao` é a pasta das tabelas da educação para publicar: as páginas ganham a seção, e o site, os arquivos dela, que
     são a versão no ar da execução seguinte. Só com publicacao.site: true em catalogo/educacao.yaml, no CI ou fora dele.
@@ -658,6 +663,11 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     dados_pib, situacao_pib, pasta_pib = _resolver_isolada(
         pipeline_pib, lambda pasta, coletado_em=None: site_pib.carregar(pasta), "--pib", "o PIB, e catalogo/pib.yaml", pib, pib_local,
         reprovadas or {}, mantidos)
+    dados_agropecuaria = None
+    if agropecuaria_local is not None:
+        exigir_build_local("--agropecuaria-local")
+        from . import site_agropecuaria
+        dados_agropecuaria = site_agropecuaria.carregar(agropecuaria_local)
     if saida.exists():
         shutil.rmtree(saida)
     fora = ([] if sih else ["sih.js"]) + ([] if construtor else list(site_consulta.ARQUIVOS_WEB)) + [site_consulta.ESTILO_DO_LINK]
@@ -699,7 +709,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
                                           dados_pib if situacao_pib != "local" else None)
         gravar(f"municipio/{m['codigo']}/index.html",
                pagina_municipio(m, coleta, catalogo, links, revisao, alterado_em, sih, series.get(m["codigo"]), dados_educacao,
-                                dados_pib))
+                                dados_pib, dados_agropecuaria))
         paginas_municipio.append((f"municipio/{m['codigo']}/", alterado_em))
     for uf, lista in sorted(por_uf.items()):
         gravar(f"uf/{uf.lower()}/index.html", pagina_uf(uf, lista[0]["uf_nome"], lista, coleta, catalogo))
@@ -723,6 +733,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         versao["pib"] = {"local": "build local, fora do catálogo publicado",
                          "publicado": f"publicado, com os arquivos em {pasta_pib}",
                          "mantido": f"mantido como estava no site, com os arquivos em {pasta_pib}"}[situacao_pib]
+    if dados_agropecuaria is not None:
+        versao["agropecuaria"] = "build local, fora do catálogo publicado"
     gravar("versao.json", json.dumps(versao, ensure_ascii=False))
     # Por último, para que nenhum arquivo escape da conferência. Passou do limite, o build falha.
     return versao | {"tamanho": conferir_limites(saida, catalogo["limites"]), "isoladas": publicado}

@@ -17,6 +17,7 @@
                                   [--educacao-local PASTA]  (só local: educação nas páginas sem mudar o catálogo; para no CI)
                                   [--pib PASTA]  (publica o PIB: só com publicacao.site: true em catalogo/pib.yaml)
                                   [--pib-local PASTA]  (só local: PIB nas páginas sem mudar o catálogo; para no CI)
+                                  [--agropecuaria-local PASTA]  (só local: lavouras e rebanhos nas páginas; para no CI)
                                   [--construtor]  (só local: página de consulta sem mudar projeto.yaml; para no CI)
     python -m pipeline hospedagem --coleta build/coleta --site build/site --url URL --execucao ID
     python -m pipeline links      --coleta build/coleta
@@ -30,7 +31,8 @@
     python -m pipeline publicacao --base sih   (publicar=true ou false, pelo catálogo)
 
 O SIH precisa de requirements-sih.txt e só é importado no próprio comando: o Publicar não depende dele. A educação tem os
-próprios comandos: pipeline.inep, pipeline.educacao e pipeline.educacao_no_ar. O PIB também: pipeline.pib.
+próprios comandos: pipeline.inep, pipeline.educacao e pipeline.educacao_no_ar. O PIB e a agropecuária também: pipeline.pib e
+pipeline.agropecuaria.
 """
 from __future__ import annotations
 
@@ -118,6 +120,9 @@ def main(argv=None) -> int:
     origem = p.add_mutually_exclusive_group()
     origem.add_argument("--pib", type=Path)
     origem.add_argument("--pib-local", type=Path)
+    # Saída de `python -m pipeline.agropecuaria coletar` (build/agropecuaria), só para conferir no navegador: ainda não há
+    # opção que publique.
+    p.add_argument("--agropecuaria-local", type=Path)
     # Página de consulta e link das páginas de município, com a chave de projeto.yaml desligada. Só local.
     p.add_argument("--construtor", action="store_true")
     p = sub.add_parser("hospedagem")
@@ -230,7 +235,8 @@ def main(argv=None) -> int:
         versao = site.construir(coleta, cat, args.saida, anteriores, args.execucao, sih_local=args.sih_local,
                                 reprovadas=isoladas.ler_reprovadas(args.coleta, cat), mantidos=args.mantidos,
                                 construtor=True if args.construtor else None, educacao_local=args.educacao_local,
-                                educacao=args.educacao, pib_local=args.pib_local, pib=args.pib)
+                                educacao=args.educacao, pib_local=args.pib_local, pib=args.pib,
+                                agropecuaria_local=args.agropecuaria_local)
         tamanho = versao["tamanho"]
         print(f"Site: {versao['municipios']} páginas de município em {args.saida}. Maior página: "
               f"{tamanho['maior_pagina']}, {tamanho['maior_pagina_bytes']} bytes, limite {tamanho['limite_pagina_bytes']}")

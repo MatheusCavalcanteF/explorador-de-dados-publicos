@@ -326,14 +326,15 @@ def _dados_municipio(m: dict, coleta: dict, catalogo: dict, alterado_em: str) ->
 
 def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
                      revisao: dict | None = None, alterado_em: str | None = None, sih: dict | None = None,
-                     serie: dict | None = None, educacao=None, pib=None, agropecuaria=None, cnes=None) -> str:
+                     serie: dict | None = None, educacao=None, pib=None, agropecuaria=None, cnes=None, sim_sinasc=None) -> str:
     """`links` é o resultado de conferencias(), já comparado com o que a página mostra. `sih` são os dados do
     build local com --sih-local (site_sih.carregar); sem eles, a página não tem SIH. `serie` é o link para a
     consulta da série do município (site_consulta.links_da_serie); sem ele, a página fica como era. `educacao` são os
     dados de --educacao ou de --educacao-local (site_educacao.carregar); sem eles, a página não tem educação. `pib` são
     os de --pib ou de --pib-local (site_pib.carregar); sem eles, a página não tem PIB. `agropecuaria` são os de
     --agropecuaria ou de --agropecuaria-local (site_agropecuaria.carregar); sem eles, a página não tem agropecuária. `cnes` são
-    os de --cnes ou de --cnes-local (site_cnes.carregar); sem eles, a página não tem leitos nem estabelecimentos de saúde."""
+    os de --cnes ou de --cnes-local (site_cnes.carregar); sem eles, a página não tem leitos nem estabelecimentos de saúde.
+    `sim_sinasc` são os de --sim-sinasc-local (site_sim_sinasc.carregar); sem eles, a página não tem óbitos nem nascidos vivos."""
     fontes, metricas = coleta["fontes"], catalogo["metricas"]
     est, censo = fontes["estimativa"], fontes["censo"]
     linhas = [_linha(f"Estimativa {est['periodo']}", m["populacao_estimada"], " placa__linha--principal"),
@@ -349,7 +350,7 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
                    f'<a href="{MANIFESTO_IBGE}">Ver no manifesto</a>.</p>')
         extras.append(f"Revisado pelo IBGE: a mudança foi detectada na coleta de {dia(revisao['detectada_em'])}.")
     secao_sih = fonte_sih = secao_educacao = fonte_educacao = secao_pib = fonte_pib = secao_agro = fonte_agro = ""
-    secao_cnes = fonte_cnes = ""
+    secao_cnes = fonte_cnes = secao_vitais = fonte_vitais = ""
     if serie is not None:
         from . import site_consulta
         avisos += site_consulta.link_do_municipio(serie)
@@ -359,6 +360,9 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
     if cnes is not None:
         from . import site_cnes
         secao_cnes, fonte_cnes = "\n" + site_cnes.secao(m, cnes), "\n" + site_cnes.fonte(cnes, coleta)
+    if sim_sinasc is not None:
+        from . import site_sim_sinasc
+        secao_vitais, fonte_vitais = "\n" + site_sim_sinasc.secao(m, sim_sinasc), "\n" + site_sim_sinasc.fonte(sim_sinasc, coleta)
     if educacao is not None:
         from . import site_educacao
         secao_educacao, fonte_educacao = "\n" + site_educacao.secao(m, educacao), "\n" + site_educacao.fonte(educacao, coleta)
@@ -380,11 +384,11 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
 </div>
 </header>
 <main class="coluna">
-{avisos}{secao_sih}{secao_cnes}{secao_educacao}{secao_pib}{secao_agro}
+{avisos}{secao_sih}{secao_cnes}{secao_vitais}{secao_educacao}{secao_pib}{secao_agro}
 <details class="fonte">
 <summary>Fonte e método{SETA}</summary>
 {_fonte(metricas['populacao_estimada'], 'populacao_estimada', est, m, links, extras)}
-{_fonte(metricas['populacao_censo'], 'populacao_censo', censo, m, links)}{fonte_sih}{fonte_cnes}{fonte_educacao}{fonte_pib}{fonte_agro}
+{_fonte(metricas['populacao_censo'], 'populacao_censo', censo, m, links)}{fonte_sih}{fonte_cnes}{fonte_vitais}{fonte_educacao}{fonte_pib}{fonte_agro}
 {_fonte_dtb(catalogo['bases']['ibge_dtb'], fontes['dtb'])}
 </details>
 </main>"""
@@ -569,6 +573,7 @@ _REGRAS_BUILD_LOCAL = {
     "--pib-local": "o PIB segue publicacao.site de catalogo/pib.yaml",
     "--agropecuaria-local": "a agropecuária segue publicacao.site de catalogo/agropecuaria.yaml",
     "--cnes-local": "o CNES segue publicacao.site de catalogo/cnes.yaml",
+    "--sim-sinasc-local": "os óbitos e nascidos vivos seguem publicacao.site de catalogo/sim_sinasc.yaml",
 }
 
 
@@ -647,10 +652,11 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
               reprovadas: dict | None = None, mantidos: Path | None = None, construtor: bool | None = None,
               educacao_local: Path | None = None, educacao: Path | None = None, pib_local: Path | None = None,
               pib: Path | None = None, agropecuaria_local: Path | None = None, agropecuaria: Path | None = None,
-              cnes_local: Path | None = None, cnes: Path | None = None) -> dict:
-    """O site inteiro. `sih_local`, `educacao_local`, `pib_local`, `agropecuaria_local` e `cnes_local` são pastas de execuções
-    locais do SIH, da educação, do PIB, da agropecuária e do CNES, só para conferir no navegador enquanto ficam fora da
-    publicação pelo catálogo: não mudam o catálogo nem o sitemap e param com erro no CI.
+              cnes_local: Path | None = None, cnes: Path | None = None, sim_sinasc_local: Path | None = None) -> dict:
+    """O site inteiro. `sih_local`, `educacao_local`, `pib_local`, `agropecuaria_local`, `cnes_local` e `sim_sinasc_local` são
+    pastas de execuções locais do SIH, da educação, do PIB, da agropecuária, do CNES e do SIM com o SINASC, só para conferir no
+    navegador enquanto ficam fora da publicação pelo catálogo: não mudam o catálogo nem o sitemap e param com erro no CI. O SIM e o
+    SINASC ainda não têm como ser publicados.
 
     `educacao` é a pasta das tabelas da educação para publicar: as páginas ganham a seção, e o site, os arquivos dela, que
     são a versão no ar da execução seguinte. Só com publicacao.site: true em catalogo/educacao.yaml, no CI ou fora dele.
@@ -685,6 +691,11 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     dados_cnes, situacao_cnes, pasta_cnes = _resolver_isolada(
         pipeline_cnes, lambda pasta, coletado_em=None: site_cnes.carregar(pasta), "--cnes", "o CNES, e catalogo/cnes.yaml", cnes, cnes_local,
         reprovadas or {}, mantidos)
+    dados_vitais = None
+    if sim_sinasc_local is not None:
+        exigir_build_local("--sim-sinasc-local")
+        from . import site_sim_sinasc
+        dados_vitais = site_sim_sinasc.carregar(sim_sinasc_local)
     if saida.exists():
         shutil.rmtree(saida)
     fora = ([] if sih else ["sih.js"]) + ([] if construtor else list(site_consulta.ARQUIVOS_WEB)) + [site_consulta.ESTILO_DO_LINK]
@@ -732,7 +743,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
                                           dados_cnes if situacao_cnes != "local" else None)
         gravar(f"municipio/{m['codigo']}/index.html",
                pagina_municipio(m, coleta, catalogo, links, revisao, alterado_em, sih, series.get(m["codigo"]), dados_educacao,
-                                dados_pib, dados_agropecuaria, dados_cnes))
+                                dados_pib, dados_agropecuaria, dados_cnes, dados_vitais))
         paginas_municipio.append((f"municipio/{m['codigo']}/", alterado_em))
     for uf, lista in sorted(por_uf.items()):
         gravar(f"uf/{uf.lower()}/index.html", pagina_uf(uf, lista[0]["uf_nome"], lista, coleta, catalogo))
@@ -748,6 +759,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     versao = {"execucao": execucao, "coletado_em": coleta["coletado_em"], "municipios": len(municipios)}
     if sih is not None:
         versao["sih"] = "build local, fora do catálogo publicado"
+    if dados_vitais is not None:
+        versao["sim_sinasc"] = "build local, fora do catálogo publicado"
     if situacao_cnes is not None:
         versao["cnes"] = {"local": "build local, fora do catálogo publicado",
                           "publicado": f"publicado, com os arquivos em {pasta_cnes}",

@@ -1,0 +1,1310 @@
+{
+ "medido_em": "2026-12-25T06:14:31Z",
+ "municipios_da_dtb": 5571,
+ "catalogo_opendatasus": {
+  "cnes-cadastro-nacional-de-estabelecimentos-de-saude": {
+   "title": "CNES - Cadastro Nacional de Estabelecimentos de Saúde",
+   "license_id": "cc-by",
+   "license_title": "Creative Commons Atribuição",
+   "license_url": "http://www.opendefinition.org/licenses/cc-by",
+   "version": "",
+   "metadata_created": "2023-03-30T18:27:58.105102",
+   "metadata_modified": "2026-12-24T06:11:54.295033",
+   "url": "https://dadosabertos.saude.gov.br/dataset/cnes-cadastro-nacional-de-estabelecimentos-de-saude",
+   "extras": {
+    "Frequência Atualização": "diária"
+   },
+   "formatos": {
+    "API": 1,
+    "CSV": 1,
+    "JSON": 1,
+    "XML": 1
+   },
+   "csv": [
+    {
+     "nome": "CNES Estabelecimentos",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/CNES/cnes_estabelecimentos_csv.zip",
+     "criado": "2023-03-30T19:53:33.378534",
+     "modificado": "2026-12-24T03:11:48.853094"
+    }
+   ]
+  },
+  "hospitais-e-leitos": {
+   "title": "Hospitais e Leitos",
+   "license_id": "cc-by",
+   "license_title": "Creative Commons Atribuição",
+   "license_url": "http://www.opendefinition.org/licenses/cc-by",
+   "version": "",
+   "metadata_created": "2023-01-03T12:40:50.224790",
+   "metadata_modified": "2026-12-21T02:32:09.244431",
+   "url": "https://dadosabertos.saude.gov.br/dataset/hospitais-e-leitos",
+   "extras": {
+    "Frequência Atualização": "Mensal"
+   },
+   "formatos": {
+    "PDF": 1,
+    "API": 1,
+    "CSV": 20,
+    "JSON": 20,
+    "XML": 20
+   },
+   "csv": [
+    {
+     "nome": "Leitos 2026",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_csv_2026.zip",
+     "criado": "2026-01-29T15:07:37.230558",
+     "modificado": "2026-12-20T23:32:08.679730"
+    },
+    {
+     "nome": "Leitos 2025",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_csv_2025.zip",
+     "criado": "2025-01-23T13:51:49.136726",
+     "modificado": "2026-01-29T13:54:57.190984"
+    },
+    {
+     "nome": "Leitos 2024",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2024.csv",
+     "criado": "2024-02-20T15:05:55.948215",
+     "modificado": "2025-01-23T10:46:37.760008"
+    },
+    {
+     "nome": "Leitos 2023",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2023.csv",
+     "criado": "2023-02-27T14:28:10.490103",
+     "modificado": "2024-01-20T23:00:05.758538"
+    },
+    {
+     "nome": "Leitos 2022",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2022.csv",
+     "criado": "2023-01-03T12:41:44.005041",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2021",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2021.csv",
+     "criado": "2023-01-03T12:42:04.775738",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2020",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2020.csv",
+     "criado": "2023-01-03T12:43:35.569234",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2019",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2019.csv",
+     "criado": "2023-01-03T12:44:27.404103",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2018",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2018.csv",
+     "criado": "2023-01-03T12:44:48.091252",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2017",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2017.csv",
+     "criado": "2023-01-03T12:45:05.748442",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2016",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2016.csv",
+     "criado": "2023-01-03T12:45:20.923971",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2015",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2015.csv",
+     "criado": "2023-01-03T12:45:37.400299",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2014",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2014.csv",
+     "criado": "2023-01-03T12:45:55.878465",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2013",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2013.csv",
+     "criado": "2023-01-03T12:46:14.800388",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2012",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2012.csv",
+     "criado": "2023-01-03T12:46:33.152351",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2011",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2011.csv",
+     "criado": "2023-01-03T12:46:50.272616",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2010",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2010.csv",
+     "criado": "2023-01-03T12:47:14.911791",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2009",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2009.csv",
+     "criado": "2023-01-03T12:47:34.034245",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2008",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2008.csv",
+     "criado": "2023-01-03T12:47:49.933788",
+     "modificado": null
+    },
+    {
+     "nome": "Leitos 2007",
+     "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_2007.csv",
+     "criado": "2023-01-03T12:48:13.850552",
+     "modificado": null
+    }
+   ]
+  }
+ },
+ "api": {
+  "/assistencia-a-saude/cnes-leitos?nu_comp=202512": {
+   "limite_pedido": 1000,
+   "linhas_recebidas": 1,
+   "segundos": 1.12,
+   "colunas": [
+    "nu_comp",
+    "co_ibge",
+    "co_cnes",
+    "tp_unidade",
+    "ds_class_estab",
+    "no_grupo_nat_jur",
+    "tp_leito",
+    "ds_leito",
+    "qt_existente",
+    "qt_sus"
+   ]
+  },
+  "/assistencia-a-saude/cnes-leitos?nu_comp=202611": {
+   "limite_pedido": 1000,
+   "linhas_recebidas": 0,
+   "segundos": 0.56,
+   "colunas": []
+  },
+  "/assistencia-a-saude/cnes-estabelecimentos?nu_comp=202512": {
+   "limite_pedido": 1000,
+   "linhas_recebidas": 1,
+   "segundos": 2.25,
+   "colunas": [
+    "nu_comp",
+    "co_ibge",
+    "co_cnes",
+    "no_fantasia",
+    "no_empresarial",
+    "nu_cnpj",
+    "nu_cnpj_mantenedora",
+    "tp_gestao",
+    "tp_unidade",
+    "ds_class_estab",
+    "ds_natureza_juridica",
+    "no_grupo_nat_jur",
+    "no_logradouro",
+    "nu_endereco",
+    "ds_complemento",
+    "nu_cep",
+    "nu_telefone",
+    "ds_email",
+    "nu_latitude",
+    "nu_longitude",
+    "ds_status"
+   ]
+  },
+  "/assistencia-a-saude/cnes-estabelecimentos?nu_comp=202611": {
+   "limite_pedido": 1000,
+   "linhas_recebidas": 0,
+   "segundos": 1.1,
+   "colunas": []
+  },
+  "/cnes/estabelecimentos?status=1": {
+   "limite_pedido": 1000,
+   "linhas_recebidas": 20,
+   "segundos": 0.45,
+   "colunas": [
+    "codigo_cnes",
+    "numero_cnpj_entidade",
+    "nome_razao_social",
+    "nome_fantasia",
+    "natureza_organizacao_entidade",
+    "tipo_gestao",
+    "descricao_nivel_hierarquia",
+    "descricao_esfera_administrativa",
+    "codigo_tipo_unidade",
+    "codigo_cep_estabelecimento",
+    "endereco_estabelecimento",
+    "numero_estabelecimento",
+    "bairro_estabelecimento",
+    "numero_telefone_estabelecimento",
+    "latitude_estabelecimento_decimo_grau",
+    "longitude_estabelecimento_decimo_grau",
+    "endereco_email_estabelecimento",
+    "numero_cnpj",
+    "codigo_identificador_turno_atendimento",
+    "descricao_turno_atendimento",
+    "estabelecimento_faz_atendimento_ambulatorial_sus",
+    "codigo_estabelecimento_saude",
+    "codigo_uf",
+    "codigo_municipio",
+    "descricao_natureza_juridica_estabelecimento",
+    "codigo_motivo_desabilitacao_estabelecimento",
+    "estabelecimento_possui_centro_cirurgico",
+    "estabelecimento_possui_centro_obstetrico",
+    "estabelecimento_possui_centro_neonatal",
+    "estabelecimento_possui_atendimento_hospitalar",
+    "estabelecimento_possui_servico_apoio",
+    "estabelecimento_possui_atendimento_ambulatorial",
+    "codigo_atividade_ensino_unidade",
+    "codigo_natureza_organizacao_unidade",
+    "codigo_nivel_hierarquia_unidade",
+    "codigo_esfera_administrativa_unidade",
+    "data_atualizacao"
+   ]
+  },
+  "tipos_de_unidade": {
+   "01": "POSTO DE SAUDE",
+   "02": "CENTRO DE SAUDE/UNIDADE BASICA",
+   "04": "POLICLINICA",
+   "05": "HOSPITAL GERAL",
+   "07": "HOSPITAL ESPECIALIZADO",
+   "15": "UNIDADE MISTA",
+   "20": "PRONTO SOCORRO GERAL",
+   "21": "PRONTO SOCORRO ESPECIALIZADO",
+   "22": "CONSULTORIO ISOLADO",
+   "32": "UNIDADE MOVEL FLUVIAL",
+   "36": "CLINICA/CENTRO DE ESPECIALIDADE",
+   "39": "UNIDADE DE APOIO DIAGNOSE E TERAPIA (SADT ISOLADO)",
+   "40": "UNIDADE MOVEL TERRESTRE",
+   "42": "UNIDADE MOVEL DE NIVEL PRE-HOSPITALAR NA AREA DE URGENCIA",
+   "43": "FARMACIA",
+   "50": "UNIDADE DE VIGILANCIA EM SAUDE",
+   "60": "COOPERATIVA OU EMPRESA DE CESSAO DE TRABALHADORES NA SAUDE",
+   "61": "CENTRO DE PARTO NORMAL - ISOLADO",
+   "62": "HOSPITAL/DIA - ISOLADO",
+   "64": "CENTRAL DE REGULACAO DE SERVICOS DE SAUDE",
+   "67": "LABORATORIO CENTRAL DE SAUDE PUBLICA LACEN",
+   "68": "CENTRAL DE GESTAO EM SAUDE",
+   "69": "CENTRO DE ATENCAO HEMOTERAPIA E OU HEMATOLOGICA",
+   "70": "CENTRO DE ATENCAO PSICOSSOCIAL",
+   "71": "CENTRO DE APOIO A SAUDE DA FAMILIA",
+   "72": "UNIDADE DE ATENCAO A SAUDE INDIGENA",
+   "73": "PRONTO ATENDIMENTO",
+   "74": "POLO ACADEMIA DA SAUDE",
+   "75": "TELESSAUDE",
+   "76": "CENTRAL DE REGULACAO MEDICA DAS URGENCIAS",
+   "77": "SERVICO DE ATENCAO DOMICILIAR ISOLADO(HOME CARE)",
+   "78": "UNIDADE DE ATENCAO EM REGIME RESIDENCIAL",
+   "79": "OFICINA ORTOPEDICA",
+   "80": "LABORATORIO DE SAUDE PUBLICA",
+   "81": "CENTRAL DE REGULACAO DO ACESSO",
+   "82": "CENTRAL DE NOTIFICACAO,CAPTACAO E DISTRIB DE ORGAOS ESTADUAL",
+   "83": "POLO DE PREVENCAO DE DOENCAS E AGRAVOS E PROMOCAO DA SAUDE",
+   "84": "CENTRAL DE ABASTECIMENTO",
+   "85": "CENTRO DE IMUNIZACAO"
+  }
+ },
+ "leitos_de_2007_a_2024": {
+  "2007": {
+   "bytes": 12767758,
+   "last_modified": "Tue, 03 Jan 2023 12:35:42 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2008": {
+   "bytes": 25575499,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2009": {
+   "bytes": 25930623,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2010": {
+   "bytes": 26024092,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2011": {
+   "bytes": 25869582,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2012": {
+   "bytes": 25636487,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2013": {
+   "bytes": 25459060,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2014": {
+   "bytes": 25533107,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2015": {
+   "bytes": 24803132,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2016": {
+   "bytes": 24681765,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2017": {
+   "bytes": 24737756,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2018": {
+   "bytes": 24623933,
+   "last_modified": "Tue, 20 Jun 2023 17:32:14 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2019": {
+   "bytes": 24271965,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2020": {
+   "bytes": 24820887,
+   "last_modified": "Tue, 03 Jan 2023 12:35:40 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2021": {
+   "bytes": 25551199,
+   "last_modified": "Wed, 28 Dec 2022 13:00:27 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2022": {
+   "bytes": 25454662,
+   "last_modified": "Tue, 25 Apr 2023 16:22:17 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2023": {
+   "bytes": 24942282,
+   "last_modified": "Tue, 20 Feb 2024 15:04:15 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2024": {
+   "bytes": 25197031,
+   "last_modified": "Mon, 12 May 2025 16:18:41 GMT",
+   "colunas": 34,
+   "com_codigo_do_municipio": false
+  },
+  "2027, que ainda não existe": {
+   "status": 403
+  }
+ },
+ "arquivos_de_leitos": {
+  "2025": {
+   "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_csv_2025.zip",
+   "status": 200,
+   "bytes": 6490527,
+   "last_modified": "Thu, 29 Jan 2026 16:49:55 GMT",
+   "sha256": "88d64426b9363862d30579966e66604be37e98d645e5ea85c4740c25c3999468",
+   "membro": "Leitos_2025.csv",
+   "gravado_em": "2026-01-29T13:35:22",
+   "bytes_do_csv": 28699282,
+   "codificacao": "latin-1",
+   "separador": ";",
+   "colunas": [
+    "COMP",
+    "REGIAO",
+    "UF",
+    "CO_IBGE",
+    "MUNICIPIO",
+    "MOTIVO_DESABILITACAO",
+    "CNES",
+    "NOME_ESTABELECIMENTO",
+    "RAZAO_SOCIAL",
+    "TP_GESTAO",
+    "CO_TIPO_UNIDADE",
+    "DS_TIPO_UNIDADE",
+    "NATUREZA_JURIDICA",
+    "DESC_NATUREZA_JURIDICA",
+    "NO_LOGRADOURO",
+    "NU_ENDERECO",
+    "NO_COMPLEMENTO",
+    "NO_BAIRRO",
+    "CO_CEP",
+    "NU_TELEFONE",
+    "NO_EMAIL",
+    "LEITOS_EXISTENTES",
+    "LEITOS_SUS",
+    "UTI_TOTAL_EXIST",
+    "UTI_TOTAL_SUS",
+    "UTI_ADULTO_EXIST",
+    "UTI_ADULTO_SUS",
+    "UTI_PEDIATRICO_EXIST",
+    "UTI_PEDIATRICO_SUS",
+    "UTI_NEONATAL_EXIST",
+    "UTI_NEONATAL_SUS",
+    "UTI_QUEIMADO_EXIST",
+    "UTI_QUEIMADO_SUS",
+    "UTI_CORONARIANA_EXIST",
+    "UTI_CORONARIANA_SUS"
+   ],
+   "linhas": 86147,
+   "linhas_com_outra_largura": 0
+  },
+  "2026": {
+   "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/Leitos_SUS/Leitos_csv_2026.zip",
+   "status": 200,
+   "bytes": 6014715,
+   "last_modified": "Mon, 21 Dec 2026 02:32:06 GMT",
+   "sha256": "f9b68dd9adf0287a725fadb0401cc12950a5665dac2abe682581f2355fa8925d",
+   "membro": "Leitos_2026.csv",
+   "gravado_em": "2026-12-20T23:22:54",
+   "bytes_do_csv": 26468561,
+   "codificacao": "latin-1",
+   "separador": ";",
+   "colunas": [
+    "COMP",
+    "REGIAO",
+    "UF",
+    "CO_IBGE",
+    "MUNICIPIO",
+    "MOTIVO_DESABILITACAO",
+    "CNES",
+    "NOME_ESTABELECIMENTO",
+    "RAZAO_SOCIAL",
+    "TP_GESTAO",
+    "CO_TIPO_UNIDADE",
+    "DS_TIPO_UNIDADE",
+    "NATUREZA_JURIDICA",
+    "DESC_NATUREZA_JURIDICA",
+    "NO_LOGRADOURO",
+    "NU_ENDERECO",
+    "NO_COMPLEMENTO",
+    "NO_BAIRRO",
+    "CO_CEP",
+    "NU_TELEFONE",
+    "NO_EMAIL",
+    "LEITOS_EXISTENTES",
+    "LEITOS_SUS",
+    "UTI_TOTAL_EXIST",
+    "UTI_TOTAL_SUS",
+    "UTI_ADULTO_EXIST",
+    "UTI_ADULTO_SUS",
+    "UTI_PEDIATRICO_EXIST",
+    "UTI_PEDIATRICO_SUS",
+    "UTI_NEONATAL_EXIST",
+    "UTI_NEONATAL_SUS",
+    "UTI_QUEIMADO_EXIST",
+    "UTI_QUEIMADO_SUS",
+    "UTI_CORONARIANA_EXIST",
+    "UTI_CORONARIANA_SUS"
+   ],
+   "linhas": 79328,
+   "linhas_com_outra_largura": 0
+  }
+ },
+ "leitos": {
+  "competencias": {
+   "202501": {
+    "unidades": 7149,
+    "cnes_repetidos": 0,
+    "municipios": 3544,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 515879,
+    "LEITOS_SUS": 349244,
+    "UTI_TOTAL_EXIST": 63391,
+    "UTI_TOTAL_SUS": 31788,
+    "variacao_dos_leitos_pct": null
+   },
+   "202502": {
+    "unidades": 7152,
+    "cnes_repetidos": 0,
+    "municipios": 3543,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 515876,
+    "LEITOS_SUS": 349842,
+    "UTI_TOTAL_EXIST": 63304,
+    "UTI_TOTAL_SUS": 31771,
+    "variacao_dos_leitos_pct": -0.0
+   },
+   "202503": {
+    "unidades": 7165,
+    "cnes_repetidos": 0,
+    "municipios": 3543,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 517451,
+    "LEITOS_SUS": 349880,
+    "UTI_TOTAL_EXIST": 63610,
+    "UTI_TOTAL_SUS": 31756,
+    "variacao_dos_leitos_pct": 0.31
+   },
+   "202504": {
+    "unidades": 7168,
+    "cnes_repetidos": 0,
+    "municipios": 3545,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 517965,
+    "LEITOS_SUS": 350201,
+    "UTI_TOTAL_EXIST": 64010,
+    "UTI_TOTAL_SUS": 31754,
+    "variacao_dos_leitos_pct": 0.1
+   },
+   "202505": {
+    "unidades": 7177,
+    "cnes_repetidos": 0,
+    "municipios": 3542,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 519892,
+    "LEITOS_SUS": 351139,
+    "UTI_TOTAL_EXIST": 64522,
+    "UTI_TOTAL_SUS": 32093,
+    "variacao_dos_leitos_pct": 0.37
+   },
+   "202506": {
+    "unidades": 7176,
+    "cnes_repetidos": 0,
+    "municipios": 3542,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 521093,
+    "LEITOS_SUS": 351776,
+    "UTI_TOTAL_EXIST": 64833,
+    "UTI_TOTAL_SUS": 32076,
+    "variacao_dos_leitos_pct": 0.23
+   },
+   "202507": {
+    "unidades": 7187,
+    "cnes_repetidos": 0,
+    "municipios": 3544,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 521114,
+    "LEITOS_SUS": 351590,
+    "UTI_TOTAL_EXIST": 65025,
+    "UTI_TOTAL_SUS": 32100,
+    "variacao_dos_leitos_pct": 0.0
+   },
+   "202508": {
+    "unidades": 7187,
+    "cnes_repetidos": 0,
+    "municipios": 3544,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 521258,
+    "LEITOS_SUS": 351594,
+    "UTI_TOTAL_EXIST": 64930,
+    "UTI_TOTAL_SUS": 32104,
+    "variacao_dos_leitos_pct": 0.03
+   },
+   "202509": {
+    "unidades": 7195,
+    "cnes_repetidos": 0,
+    "municipios": 3551,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 521516,
+    "LEITOS_SUS": 351770,
+    "UTI_TOTAL_EXIST": 65048,
+    "UTI_TOTAL_SUS": 32119,
+    "variacao_dos_leitos_pct": 0.05
+   },
+   "202510": {
+    "unidades": 7190,
+    "cnes_repetidos": 0,
+    "municipios": 3553,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 521010,
+    "LEITOS_SUS": 351692,
+    "UTI_TOTAL_EXIST": 65054,
+    "UTI_TOTAL_SUS": 32169,
+    "variacao_dos_leitos_pct": -0.1
+   },
+   "202511": {
+    "unidades": 7198,
+    "cnes_repetidos": 0,
+    "municipios": 3551,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 521941,
+    "LEITOS_SUS": 352217,
+    "UTI_TOTAL_EXIST": 65238,
+    "UTI_TOTAL_SUS": 32173,
+    "variacao_dos_leitos_pct": 0.18
+   },
+   "202512": {
+    "unidades": 7203,
+    "cnes_repetidos": 0,
+    "municipios": 3550,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 522386,
+    "LEITOS_SUS": 352906,
+    "UTI_TOTAL_EXIST": 65433,
+    "UTI_TOTAL_SUS": 32239,
+    "variacao_dos_leitos_pct": 0.09
+   },
+   "202601": {
+    "unidades": 7212,
+    "cnes_repetidos": 0,
+    "municipios": 3551,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 521602,
+    "LEITOS_SUS": 352372,
+    "UTI_TOTAL_EXIST": 64089,
+    "UTI_TOTAL_SUS": 31916,
+    "variacao_dos_leitos_pct": -0.15
+   },
+   "202602": {
+    "unidades": 7202,
+    "cnes_repetidos": 0,
+    "municipios": 3555,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 520569,
+    "LEITOS_SUS": 352171,
+    "UTI_TOTAL_EXIST": 63986,
+    "UTI_TOTAL_SUS": 31933,
+    "variacao_dos_leitos_pct": -0.2
+   },
+   "202603": {
+    "unidades": 7188,
+    "cnes_repetidos": 0,
+    "municipios": 3553,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 520129,
+    "LEITOS_SUS": 352552,
+    "UTI_TOTAL_EXIST": 63773,
+    "UTI_TOTAL_SUS": 31970,
+    "variacao_dos_leitos_pct": -0.08
+   },
+   "202604": {
+    "unidades": 7181,
+    "cnes_repetidos": 0,
+    "municipios": 3550,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 521221,
+    "LEITOS_SUS": 352937,
+    "UTI_TOTAL_EXIST": 63929,
+    "UTI_TOTAL_SUS": 32011,
+    "variacao_dos_leitos_pct": 0.21
+   },
+   "202605": {
+    "unidades": 7183,
+    "cnes_repetidos": 0,
+    "municipios": 3554,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 521016,
+    "LEITOS_SUS": 353520,
+    "UTI_TOTAL_EXIST": 63583,
+    "UTI_TOTAL_SUS": 32022,
+    "variacao_dos_leitos_pct": -0.04
+   },
+   "202606": {
+    "unidades": 7214,
+    "cnes_repetidos": 0,
+    "municipios": 3558,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 523082,
+    "LEITOS_SUS": 354343,
+    "UTI_TOTAL_EXIST": 63929,
+    "UTI_TOTAL_SUS": 32125,
+    "variacao_dos_leitos_pct": 0.4
+   },
+   "202607": {
+    "unidades": 7208,
+    "cnes_repetidos": 0,
+    "municipios": 3558,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 522966,
+    "LEITOS_SUS": 354369,
+    "UTI_TOTAL_EXIST": 63959,
+    "UTI_TOTAL_SUS": 32125,
+    "variacao_dos_leitos_pct": -0.02
+   },
+   "202608": {
+    "unidades": 7220,
+    "cnes_repetidos": 0,
+    "municipios": 3560,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 523118,
+    "LEITOS_SUS": 354438,
+    "UTI_TOTAL_EXIST": 64063,
+    "UTI_TOTAL_SUS": 32096,
+    "variacao_dos_leitos_pct": 0.03
+   },
+   "202609": {
+    "unidades": 7230,
+    "cnes_repetidos": 0,
+    "municipios": 3561,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 524001,
+    "LEITOS_SUS": 354844,
+    "UTI_TOTAL_EXIST": 64141,
+    "UTI_TOTAL_SUS": 32103,
+    "variacao_dos_leitos_pct": 0.17
+   },
+   "202610": {
+    "unidades": 7242,
+    "cnes_repetidos": 0,
+    "municipios": 3562,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 524204,
+    "LEITOS_SUS": 354967,
+    "UTI_TOTAL_EXIST": 64217,
+    "UTI_TOTAL_SUS": 32106,
+    "variacao_dos_leitos_pct": 0.04
+   },
+   "202611": {
+    "unidades": 7248,
+    "cnes_repetidos": 0,
+    "municipios": 3566,
+    "ufs": 27,
+    "LEITOS_EXISTENTES": 524794,
+    "LEITOS_SUS": 355051,
+    "UTI_TOTAL_EXIST": 64474,
+    "UTI_TOTAL_SUS": 32112,
+    "variacao_dos_leitos_pct": 0.11
+   }
+  },
+  "somar_os_meses": {
+   "soma_dos_12_meses_de_2025": 6237381,
+   "dezembro_de_2025": 522386
+  },
+  "regras": {
+   "sus_maior_que_existentes": 0,
+   "uti_maior_que_existentes": 0,
+   "uti_sus_maior_que_uti": 0,
+   "uti_sus_maior_que_sus": 0,
+   "partes_da_uti_que_nao_dao_o_total": 0,
+   "unidades_sem_leito": 0,
+   "negativos": 0,
+   "com_motivo_de_desativacao": 0
+  },
+  "tipos": {
+   "05": {
+    "nomes": [
+     "HOSPITAL GERAL"
+    ],
+    "linhas": 127193
+   },
+   "07": {
+    "nomes": [
+     "HOSPITAL ESPECIALIZADO"
+    ],
+    "linhas": 24136
+   },
+   "15": {
+    "nomes": [
+     "UNIDADE MISTA"
+    ],
+    "linhas": 11680
+   },
+   "20": {
+    "nomes": [
+     "PRONTO SOCORRO GERAL"
+    ],
+    "linhas": 1842
+   },
+   "21": {
+    "nomes": [
+     "PRONTO SOCORRO ESPECIALIZADO"
+    ],
+    "linhas": 624
+   }
+  },
+  "natureza_de_pessoa_fisica": 0,
+  "codigos": {
+   "larguras": {
+    "6": 3615
+   },
+   "distintos": 3615,
+   "fora_da_dtb": {},
+   "do_distrito_federal": [
+    "530010"
+   ],
+   "uf_diferente_da_sigla": 0
+  },
+  "ultima": {
+   "competencia": "202611",
+   "municipios_sem_leito": 2005,
+   "municipios_de_1_a_4_leitos": 106,
+   "municipios_com_uma_unidade": 2789,
+   "boa_esperanca_do_norte": 0
+  }
+ },
+ "arquivo_do_cadastro": {
+  "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/CNES/cnes_estabelecimentos_csv.zip",
+  "status": 200,
+  "bytes": 57364076,
+  "last_modified": "Thu, 24 Dec 2026 06:11:49 GMT",
+  "sha256": "7ca7455c2b487cb54335fd80308f34e77f2be4e8b1c0ec19bc0af12ae787ca79",
+  "membro": "cnes_estabelecimentos.csv",
+  "gravado_em": "2026-12-24T02:42:26",
+  "bytes_do_csv": 234675277,
+  "codificacao": "latin-1",
+  "separador": ";",
+  "colunas": [
+   "CO_CNES",
+   "CO_UNIDADE",
+   "CO_UF",
+   "CO_IBGE",
+   "NU_CNPJ_MANTENEDORA",
+   "NO_RAZAO_SOCIAL",
+   "NO_FANTASIA",
+   "CO_NATUREZA_ORGANIZACAO",
+   "DS_NATUREZA_ORGANIZACAO",
+   "TP_GESTAO",
+   "CO_NIVEL_HIERARQUIA",
+   "DS_NIVEL_HIERARQUIA",
+   "CO_ESFERA_ADMINISTRATIVA",
+   "DS_ESFERA_ADMINISTRATIVA",
+   "CO_ATIVIDADE",
+   "TP_UNIDADE",
+   "CO_CEP",
+   "NO_LOGRADOURO",
+   "NU_ENDERECO",
+   "NO_BAIRRO",
+   "NU_TELEFONE",
+   "NU_LATITUDE",
+   "NU_LONGITUDE",
+   "CO_TURNO_ATENDIMENTO",
+   "DS_TURNO_ATENDIMENTO",
+   "NU_CNPJ",
+   "NO_EMAIL",
+   "CO_NATUREZA_JUR",
+   "ST_CENTRO_CIRURGICO",
+   "ST_CENTRO_OBSTETRICO",
+   "ST_CENTRO_NEONATAL",
+   "ST_ATEND_HOSPITALAR",
+   "ST_SERVICO_APOIO",
+   "ST_ATEND_AMBULATORIAL",
+   "CO_MOTIVO_DESAB",
+   "CO_AMBULATORIAL_SUS"
+  ],
+  "linhas": 647635,
+  "linhas_com_outra_largura": 0
+ },
+ "cadastro": {
+  "registros": 647635,
+  "cnes_repetidos": 0,
+  "larguras_do_cnes": {
+   "2": 8,
+   "3": 69,
+   "4": 701,
+   "5": 5683,
+   "6": 50045,
+   "7": 591129
+  },
+  "ativos": 506329,
+  "motivos_de_desativacao": {
+   "sem motivo (ativo)": 506329,
+   "08": 52222,
+   "04": 36336,
+   "10": 27507,
+   "06": 16674,
+   "11": 3895,
+   "07": 2349,
+   "01": 837,
+   "03": 711,
+   "13": 383,
+   "14": 113,
+   "02": 111,
+   "09": 86,
+   "05": 45,
+   "12": 37
+  },
+  "codigos": {
+   "larguras": {
+    "6": 5585
+   },
+   "distintos": 5585,
+   "fora_da_dtb": {
+    "530020": 2,
+    "530040": 62,
+    "530050": 27,
+    "530060": 39,
+    "530070": 15,
+    "530080": 7,
+    "530090": 15,
+    "530100": 2,
+    "530120": 4,
+    "530130": 24,
+    "530135": 3,
+    "530150": 1,
+    "530170": 105,
+    "530180": 34
+   },
+   "do_distrito_federal": [
+    "530010",
+    "530020",
+    "530040",
+    "530050",
+    "530060",
+    "530070",
+    "530080",
+    "530090",
+    "530100",
+    "530120",
+    "530130",
+    "530135",
+    "530150",
+    "530170",
+    "530180"
+   ],
+   "ativos_fora_da_dtb": {},
+   "uf_diferente_do_codigo": 0
+  },
+  "municipios": {
+   "com_ativo": 5570,
+   "sem_ativo": [
+    "3117207 Conceição das Pedras/MG"
+   ],
+   "menor": 2,
+   "maior": 29827,
+   "de_1_a_4": 223,
+   "boa_esperanca_do_norte": 14,
+   "brasilia": 5822
+  },
+  "tipos_dos_ativos": {
+   "": 84,
+   "01": 6847,
+   "02": 43840,
+   "04": 12940,
+   "05": 5569,
+   "07": 1072,
+   "15": 495,
+   "16": 130,
+   "20": 250,
+   "21": 67,
+   "22": 231107,
+   "32": 139,
+   "36": 96172,
+   "39": 32208,
+   "40": 2934,
+   "42": 6144,
+   "43": 31604,
+   "50": 3257,
+   "60": 1429,
+   "61": 40,
+   "62": 1117,
+   "67": 25,
+   "68": 6466,
+   "69": 634,
+   "70": 3680,
+   "71": 737,
+   "72": 1313,
+   "73": 1779,
+   "74": 3717,
+   "75": 512,
+   "76": 248,
+   "77": 2194,
+   "78": 54,
+   "79": 62,
+   "80": 983,
+   "81": 1706,
+   "82": 117,
+   "83": 1129,
+   "84": 2442,
+   "85": 1086
+  },
+  "grupos": {
+   "unidades_basicas": {
+    "tipos": [
+     "01",
+     "02"
+    ],
+    "ativos": 50687,
+    "municipios": 5566,
+    "pessoa_fisica": 0
+   },
+   "hospitalares": {
+    "tipos": [
+     "05",
+     "07",
+     "15",
+     "20",
+     "21"
+    ],
+    "ativos": 7453,
+    "municipios": 3607,
+    "pessoa_fisica": 0
+   },
+   "pronto_atendimento": {
+    "tipos": [
+     "73"
+    ],
+    "ativos": 1779,
+    "municipios": 1136,
+    "pessoa_fisica": 0
+   },
+   "caps": {
+    "tipos": [
+     "70"
+    ],
+    "ativos": 3680,
+    "municipios": 2376,
+    "pessoa_fisica": 0
+   }
+  },
+  "pessoa_fisica": {
+   "ativos": 116448,
+   "naturezas": {
+    "4000": 116432,
+    "4014": 16
+   },
+   "por_tipo": {
+    "22": 116290,
+    "39": 140,
+    "": 10,
+    "36": 6,
+    "04": 2
+   },
+   "municipios_com_um": 576,
+   "municipios_de_1_a_4": 1337,
+   "colunas_que_identificam": [
+    "NO_RAZAO_SOCIAL",
+    "NO_FANTASIA",
+    "NU_TELEFONE",
+    "NO_EMAIL",
+    "NO_LOGRADOURO",
+    "NU_ENDERECO",
+    "NU_LATITUDE",
+    "NU_LONGITUDE"
+   ],
+   "coluna_de_cpf": false
+  },
+  "unidades_com_leito": {
+   "competencia": "202611",
+   "na_lista_de_leitos": 7248,
+   "ativas_no_cadastro": 7239
+  }
+ },
+ "pelo_nome": {
+  "2007": {
+   "municipios_no_arquivo": 3708,
+   "achados_pelo_nome": 3674,
+   "sem_par": [
+    "ACU/RN",
+    "ARES/RN",
+    "AUGUSTO SEVERO/RN",
+    "BELEM DE SAO FRANCISCO/PE",
+    "BRASOPOLIS/MG",
+    "BRAZLANDIA/DF",
+    "CEILANDIA/DF",
+    "CRUZEIRO/DF",
+    "ELDORADO DOS CARAJAS/PA",
+    "GAMA/DF",
+    "GUARA/DF",
+    "IGUARACI/PE",
+    "ITAPAGE/CE",
+    "LAGO NORTE/DF",
+    "LAGO SUL/DF",
+    "LAGOA DO ITAENGA/PE",
+    "MOJI MIRIM/SP",
+    "NUCLEO BANDEIRANTE/DF",
+    "PARANOA/DF",
+    "PARATI/RJ",
+    "PLANALTINA/DF",
+    "POXOREO/MT",
+    "PRESIDENTE JUSCELINO/RN",
+    "SAMAMBAIA/DF",
+    "SANTA TERESINHA/BA",
+    "SANTO ANTONIO DO LEVERGER/MT",
+    "SAO LUIS DO PARAITINGA/SP",
+    "SAO LUIZ/RR",
+    "SAO SEBASTIAO/DF",
+    "SAO VALERIO DA NATIVIDADE/TO",
+    "SERIDO/PB",
+    "SOBRADINHO/DF",
+    "TAGUATINGA/DF",
+    "TRAJANO DE MORAIS/RJ"
+   ]
+  },
+  "2024": {
+   "municipios_no_arquivo": 3556,
+   "achados_pelo_nome": 3537,
+   "sem_par": [
+    "ACU/RN",
+    "ARES/RN",
+    "AUGUSTO SEVERO/RN",
+    "BELEM DE SAO FRANCISCO/PE",
+    "BRASOPOLIS/MG",
+    "ELDORADO DOS CARAJAS/PA",
+    "IGUARACI/PE",
+    "ITAPAGE/CE",
+    "LAGOA DO ITAENGA/PE",
+    "MOJI MIRIM/SP",
+    "PARATI/RJ",
+    "POXOREO/MT",
+    "PRESIDENTE JUSCELINO/RN",
+    "SANTA TERESINHA/BA",
+    "SANTO ANTONIO DO LEVERGER/MT",
+    "SAO LUIS DO PARAITINGA/SP",
+    "SAO LUIZ/RR",
+    "SERIDO/PB",
+    "TRAJANO DE MORAIS/RJ"
+   ]
+  }
+ },
+ "ftp_datasus": {
+  "leitos_202512": {
+   "arquivos": 27,
+   "bytes": 638426,
+   "gravados_em": [
+    "2026-01-14"
+   ],
+   "unidades_no_opendatasus": 7203,
+   "com_os_mesmos_leitos": 7203,
+   "no_mesmo_municipio": 7203,
+   "leitos_no_ftp": 542006,
+   "unidades_so_no_ftp": 1954,
+   "leitos_so_no_ftp": 19620,
+   "tipos_so_no_ftp": {
+    "62": 863,
+    "36": 510,
+    "70": 365,
+    "73": 147,
+    "61": 31,
+    "69": 18,
+    "77": 10,
+    "83": 4,
+    "32": 3,
+    "80": 1,
+    "82": 1,
+    "78": 1
+   },
+   "hospitalares_so_no_ftp": 0
+  },
+  "leitos_202611": {
+   "arquivos": 27,
+   "bytes": 642092,
+   "gravados_em": [
+    "2026-12-19"
+   ],
+   "unidades_no_opendatasus": 7248,
+   "com_os_mesmos_leitos": 7248,
+   "no_mesmo_municipio": 7248,
+   "leitos_no_ftp": 544434,
+   "unidades_so_no_ftp": 2039,
+   "leitos_so_no_ftp": 19640,
+   "tipos_so_no_ftp": {
+    "62": 906,
+    "36": 537,
+    "70": 376,
+    "73": 143,
+    "61": 34,
+    "69": 16,
+    "77": 9,
+    "32": 8,
+    "83": 4,
+    "78": 3,
+    "82": 2,
+    "80": 1
+   },
+   "hospitalares_so_no_ftp": 0
+  },
+  "estabelecimentos_202611": {
+   "arquivos": 27,
+   "bytes": 23329469,
+   "gravados_em": [
+    "2026-12-19"
+   ],
+   "no_ftp": 507355,
+   "municipios_no_ftp": 5571,
+   "codigos_fora_da_dtb": [],
+   "ativos_no_cadastro": 506329,
+   "nos_dois": 506076,
+   "no_mesmo_municipio": 506076,
+   "so_no_cadastro": 253,
+   "so_no_ftp": 1279,
+   "so_no_ftp_e_desativados_no_cadastro": 1279
+  },
+  "boa_esperanca_do_norte_202512": 9,
+  "leitos_de_sp_gravados_em": {
+   "202501": "2025-02-17",
+   "202502": "2025-03-14",
+   "202503": "2025-04-14",
+   "202504": "2025-05-14",
+   "202505": "2025-06-13",
+   "202506": "2025-07-14",
+   "202507": "2025-08-13",
+   "202508": "2025-10-21",
+   "202509": "2025-10-21",
+   "202510": "2025-11-14",
+   "202511": "2025-12-17",
+   "202512": "2026-01-14",
+   "202601": "2026-02-19",
+   "202602": "2026-03-17",
+   "202603": "2026-04-27",
+   "202604": "2026-05-20",
+   "202605": "2026-06-16",
+   "202606": "2026-07-15",
+   "202607": "2026-08-17",
+   "202608": "2026-09-15",
+   "202609": "2026-11-17",
+   "202610": "2026-11-17",
+   "202611": "2026-12-19"
+  }
+ },
+ "tabnet": {
+  "leitos_existentes_202512": {
+   "tabnet_internacao": 439833,
+   "tabnet_complementares": 82553,
+   "opendatasus": 522386,
+   "municipios": 3550,
+   "municipios_iguais": 3550
+  },
+  "leitos_sus_202512": {
+   "tabnet_internacao": 309121,
+   "tabnet_complementares": 43785,
+   "opendatasus": 352906,
+   "municipios": 3527,
+   "municipios_iguais": 3527
+  },
+  "leitos_existentes_202611": {
+   "tabnet_internacao": 442372,
+   "tabnet_complementares": 82422,
+   "opendatasus": 524794,
+   "municipios": 3566,
+   "municipios_iguais": 3566
+  },
+  "leitos_sus_202611": {
+   "tabnet_internacao": 311052,
+   "tabnet_complementares": 43999,
+   "opendatasus": 355051,
+   "municipios": 3542,
+   "municipios_iguais": 3542
+  },
+  "estabelecimentos_202611": {
+   "tabnet": 507355,
+   "cadastro": 506329,
+   "municipios": 5571,
+   "municipios_iguais": 5204,
+   "maior_diferenca": 292,
+   "observacao": "O TabNet é a competência; o cadastro, a cópia do dia. A diferença esperada é o que mudou entre os dois."
+  }
+ }
+}

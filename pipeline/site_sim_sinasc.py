@@ -1,6 +1,6 @@
 """Óbitos e nascidos vivos na página de município, com os arquivos já conferidos de `python -m pipeline.sim_sinasc coletar`. Entram no
-site só com `--sim-sinasc-local`, num build local: a opção não muda o catálogo, não publica os arquivos e recusa rodar no CI. Publicar
-ainda não existe.
+site com `--sim-sinasc-local`, num build local que não muda o catálogo, não publica os arquivos e recusa rodar no CI, ou com
+`--sim-sinasc`, que publica as páginas e os três arquivos, e só quando catalogo/sim_sinasc.yaml mandar (site.py).
 
 O HTML usa só tabelas puras e semânticas, sem SVG inline e sem JavaScript:
 - o município é o de residência, e a seção diz isso antes de qualquer número: não é onde fica o hospital;
@@ -55,6 +55,8 @@ class DadosSimSinasc:
     fontes: dict[str, dict[str, dict]]
     coletado_em: str
     regras: dict
+    arquivos: dict[str, dict]                                        # {Parquet: {linhas, bytes, sha256}}, de sim_sinasc.json
+    resumo_sha256: str                                               # do próprio sim_sinasc.json
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -205,7 +207,8 @@ def carregar(pasta: Path) -> DadosSimSinasc:
     if not caminho.is_file():
         raise ErroSimSinasc(f"{pasta}: falta {RESUMO}; rode antes `python -m pipeline.sim_sinasc coletar`")
     try:
-        resumo = json.loads(caminho.read_bytes().decode("utf-8"))
+        bruto_do_resumo = caminho.read_bytes()
+        resumo = json.loads(bruto_do_resumo.decode("utf-8"))
     except (OSError, ValueError) as erro:
         raise ErroSimSinasc(f"{caminho}: JSON inválido ({erro})") from None
     _conferir_resumo(resumo, regras, caminho)
@@ -227,7 +230,26 @@ def carregar(pasta: Path) -> DadosSimSinasc:
     anos = sorted({int(a) for nome in tabelas for a in resumo["anos"][nome]})
     if any({int(a) for a in resumo["anos"][nome]} != set(anos) for nome in tabelas):
         raise ErroSimSinasc(f"{caminho}: as duas tabelas têm anos fechados diferentes")
-    return DadosSimSinasc(anos=anos, valores=valores, fontes=resumo["fontes"], coletado_em=resumo["coletado_em"], regras=regras)
+    return DadosSimSinasc(anos=anos, valores=valores, fontes=resumo["fontes"], coletado_em=resumo["coletado_em"], regras=regras,
+                          arquivos=resumo["arquivos"], resumo_sha256=hashlib.sha256(bruto_do_resumo).hexdigest())
+
+
+def copiar(pasta: Path, destino: Path, dados: DadosSimSinasc) -> list[str]:
+    """Copia para `destino` o sim_sinasc.json e os dois Parquets, e nenhum outro arquivo de `pasta`. `dados` é o que `carregar` leu dela:
+    cada um é lido uma vez, conferido com o que foi desenhado, e é essa leitura que vai para o site."""
+    pasta, destino = Path(pasta), Path(destino)
+    if destino.exists():
+        raise ErroSimSinasc(f"{destino}: já existe no site e misturaria duas versões")
+    lidos = {nome: (pasta / nome).read_bytes() for nome in (RESUMO, *dados.arquivos)}
+    if hashlib.sha256(lidos[RESUMO]).hexdigest() != dados.resumo_sha256:
+        raise ErroSimSinasc(f"{pasta / RESUMO}: mudou depois de conferido")
+    for nome, meta in dados.arquivos.items():
+        if len(lidos[nome]) != meta["bytes"] or hashlib.sha256(lidos[nome]).hexdigest() != meta["sha256"]:
+            raise ErroSimSinasc(f"{pasta / nome}: mudou depois de conferido")
+    destino.mkdir(parents=True)
+    for nome, bruto in lidos.items():
+        (destino / nome).write_bytes(bruto)
+    return sorted(lidos)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -282,6 +304,13 @@ def secao(municipio: dict, dados: DadosSimSinasc) -> str:
 
 # ---------------------------------------------------------------------------------------------------------------
 # Fonte e método
+
+
+def ultima_alteracao(dados: DadosSimSinasc) -> str:
+    """Data ISO (UTC) da modificação mais recente na origem entre os anos que a página mostra. O preliminar, que muda a cada prévia, não
+    conta: nenhum número dele aparece."""
+    datas = [parsedate_to_datetime(dados.fontes[nome][str(ano)]["last_modified"]) for nome in TABELAS for ano in dados.anos]
+    return max((d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(timezone.utc) for d in datas).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _origem(nome: str, dados: DadosSimSinasc) -> str:

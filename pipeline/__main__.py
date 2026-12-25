@@ -9,7 +9,8 @@
     python -m pipeline inep       --saida build/inep [--resumo arquivo.md]
     python -m pipeline manter     --coleta build/coleta --manifesto manifesto/publicado.json --destino build/mantidos
                                   (das bases isoladas que reprovaram, a versão no site, conferida com o manifesto; o PIB, a
-                                  agropecuária, o CNES e a educação só entram nelas quando o catálogo de cada um manda publicar)
+                                  agropecuária, o CNES, a educação e o SIM com o SINASC só entram nelas quando o catálogo de cada um
+                                  manda publicar)
     python -m pipeline construir  --coleta build/coleta --saida build/site [--links manifesto/links.json] [--execucao ID]
                                   [--mantidos build/mantidos]  (grava build/coleta/publicado.json)
                                   [--sih-local PASTA]  (só local: SIH nas páginas sem mudar o catálogo; para no CI)
@@ -22,6 +23,8 @@
                                   [--agropecuaria-local PASTA]  (só local: lavouras e rebanhos nas páginas; para no CI)
                                   [--cnes PASTA]  (publica o CNES: só com publicacao.site: true em catalogo/cnes.yaml)
                                   [--cnes-local PASTA]  (só local: leitos e estabelecimentos de saúde nas páginas; para no CI)
+                                  [--sim-sinasc PASTA]  (publica óbitos e nascidos vivos: só com publicacao.site: true em
+                                  catalogo/sim_sinasc.yaml)
                                   [--sim-sinasc-local PASTA]  (só local: óbitos e nascidos vivos nas páginas; para no CI)
                                   [--construtor]  (só local: página de consulta sem mudar projeto.yaml; para no CI)
     python -m pipeline hospedagem --coleta build/coleta --site build/site --url URL --execucao ID
@@ -37,7 +40,7 @@
 
 O SIH precisa de requirements-sih.txt e só é importado no próprio comando: o Publicar não depende dele. A educação tem os
 próprios comandos: pipeline.inep, pipeline.educacao e pipeline.educacao_no_ar. O PIB, a agropecuária e o CNES também: pipeline.pib,
-pipeline.agropecuaria e pipeline.cnes.
+pipeline.agropecuaria e pipeline.cnes. E o SIM com o SINASC: pipeline.sim_sinasc e pipeline.sim_sinasc_no_ar.
 """
 from __future__ import annotations
 
@@ -135,9 +138,11 @@ def main(argv=None) -> int:
     origem = p.add_mutually_exclusive_group()
     origem.add_argument("--cnes", type=Path)
     origem.add_argument("--cnes-local", type=Path)
-    # Saída de `python -m pipeline.sim_sinasc coletar` (build/sim_sinasc), só para conferir no navegador: ainda não há opção que
-    # publique.
-    p.add_argument("--sim-sinasc-local", type=Path)
+    # Saída de `python -m pipeline.sim_sinasc coletar` (build/sim_sinasc), também de duas formas: --sim-sinasc publica, e só se
+    # catalogo/sim_sinasc.yaml mandar; --sim-sinasc-local é só para conferir no navegador.
+    origem = p.add_mutually_exclusive_group()
+    origem.add_argument("--sim-sinasc", type=Path)
+    origem.add_argument("--sim-sinasc-local", type=Path)
     # Página de consulta e link das páginas de município, com a chave de projeto.yaml desligada. Só local.
     p.add_argument("--construtor", action="store_true")
     p = sub.add_parser("hospedagem")
@@ -252,7 +257,8 @@ def main(argv=None) -> int:
                                 construtor=True if args.construtor else None, educacao_local=args.educacao_local,
                                 educacao=args.educacao, pib_local=args.pib_local, pib=args.pib,
                                 agropecuaria_local=args.agropecuaria_local, agropecuaria=args.agropecuaria,
-                                cnes_local=args.cnes_local, cnes=args.cnes, sim_sinasc_local=args.sim_sinasc_local)
+                                cnes_local=args.cnes_local, cnes=args.cnes, sim_sinasc_local=args.sim_sinasc_local,
+                                sim_sinasc=args.sim_sinasc)
         tamanho = versao["tamanho"]
         print(f"Site: {versao['municipios']} páginas de município em {args.saida}. Maior página: "
               f"{tamanho['maior_pagina']}, {tamanho['maior_pagina_bytes']} bytes, limite {tamanho['limite_pagina_bytes']}")

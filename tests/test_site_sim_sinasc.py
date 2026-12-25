@@ -166,12 +166,12 @@ def test_opcao_local_para_no_ci_sem_criar_saida_nem_tocar_catalogo(tmp_path, mon
     assert not (tmp_path / "site").exists() and [c.read_bytes() for c in catalogos] == antes and REAIS["publicacao"] == {"site": False}
 
 
-def test_nenhum_workflow_usa_a_opcao_e_nao_ha_opcao_que_publique(capsys):
+def test_nenhum_workflow_usa_a_opcao_local(capsys):
     for workflow in (RAIZ / ".github" / "workflows").glob("*.yml"):
-        assert "--sim-sinasc" not in workflow.read_text(encoding="utf-8"), workflow.name
+        assert "--sim-sinasc-local" not in workflow.read_text(encoding="utf-8"), workflow.name
     with pytest.raises(SystemExit):
         cli.main(["construir", "--help"])
-    assert set(re.findall(r"--sim-sinasc[a-z-]*", capsys.readouterr().out)) == {"--sim-sinasc-local"}
+    assert set(re.findall(r"--sim-sinasc[a-z-]*", capsys.readouterr().out)) == {"--sim-sinasc", "--sim-sinasc-local"}
 
 
 # --- A seção --------------------------------------------------------------------------------------------------
@@ -213,7 +213,7 @@ def test_celula_oculta_sai_igual_em_todo_lugar_e_sem_motivo(dados):
 
 
 def test_os_dados_da_pagina_nao_guardam_o_motivo(dados, pasta):
-    assert set(vars(dados)) == {"anos", "valores", "fontes", "coletado_em", "regras"} and REAIS["supressao"]["motivo_por_celula"] is False
+    assert set(vars(dados)) == {"anos", "valores", "fontes", "coletado_em", "regras", "arquivos", "resumo_sha256"} and REAIS["supressao"]["motivo_por_celula"] is False
     assert not re.search(r"primaria|complementar|motivo", (pasta / "sim_sinasc.json").read_text(encoding="utf-8"))
 
 

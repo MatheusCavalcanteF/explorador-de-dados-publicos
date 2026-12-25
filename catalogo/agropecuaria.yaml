@@ -1,0 +1,128 @@
+# Regras da agropecuária municipal (F4): de onde vêm as lavouras (PAM) e os rebanhos (PPM), o que cada coluna é, o contrato e
+# as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site, e o Publicar não lê nada daqui.
+#
+# Os números deste arquivo saíram da medição de 24/12/2026 na API oficial (docs/medicoes/resultados/agropecuaria_pam_ppm.json).
+versao: 1
+
+# Enquanto site for false, nada daqui vai para o site. Ligar é uma decisão à parte, e ainda não há nem página nem passo no Publicar.
+publicacao: { site: false }
+
+# Um Parquet por produto e um por rebanho: num arquivo só, as lavouras passariam do limite do que um celular baixa inteiro
+# (docs/plano/limites-de-tamanho.md).
+superficie: { pasta: dados/agropecuaria, maximo_bytes_por_arquivo: 5000000 }
+
+base:
+  id: ibge_agropecuaria
+  nome: Produção Agrícola Municipal e Pesquisa da Pecuária Municipal
+  orgao: IBGE
+  licenca: { id: nao-declarada-na-origem, atribuicao: "IBGE, Produção Agrícola Municipal e Pesquisa da Pecuária Municipal" }
+  # Sem supressão, e o motivo fica escrito: sem ele, o catálogo não valida.
+  supressao:
+    aplica: false
+    motivo: "Agregado oficial que o IBGE já publica por município e ano. O sigilo é do próprio IBGE, que põe X no lugar do que identificaria o informante: o X é guardado como veio, com o valor nulo, sem virar zero e sem estimativa pela diferença com o total."
+
+coleta:
+  # A API de agregados, a mesma base da SIDRA. As pastas do FTP param em 2016 (PAM) e em 2012 (PPM).
+  origem: "https://servicodados.ibge.gov.br/api/v3/agregados"
+  # Acima disso, a origem responde HTTP 500.
+  valores_por_pedido: 100000
+
+# De 2013 em diante, a malha municipal é a de hoje, fora Boa Esperança do Norte. Ano mais novo na origem reprova a coleta.
+anos: { primeiro: 2013, ultimo: 2025 }
+
+# O que a origem escreve no lugar do número, com o significado das "Convenções" das publicações do IBGE. Nenhum é zero para o
+# arquivo: o valor sai nulo, e o sinal vai na coluna `sinal`. O "0" escrito é outra coisa, um valor positivo que o
+# arredondamento levou a zero, e sai 0.
+sinais:
+  "-": "Dado numérico igual a zero não resultante de arredondamento"
+  "..": "Não se aplica dado numérico"
+  "...": "Dado numérico não disponível"
+  "X": "Dado numérico omitido a fim de evitar a individualização da informação"
+
+# O nome de cada variável termina na unidade da origem. As faixas são do Brasil, com metade do menor e o dobro do maior valor
+# medido nos 13 anos: largas para uma safra ruim ou um preço novo, e estreitas para um engano de mil vezes na unidade.
+tabelas:
+  pam:
+    tabela: 5457
+    nome: "Área plantada ou destinada à colheita, área colhida, quantidade produzida, rendimento médio e valor da produção das lavouras temporárias e permanentes"
+    chave: produto
+    classificacao: { id: 782, nome: "Produto das lavouras temporárias e permanentes" }
+    variaveis:
+      area_plantada_ha: { id: 8331, nome: "Área plantada ou destinada à colheita", unidade: Hectares }
+      area_colhida_ha: { id: 216, nome: "Área colhida", unidade: Hectares }
+      quantidade_t: { id: 214, nome: "Quantidade produzida", unidade: Toneladas }
+      # Arredondado para mil reais em cada município: a soma difere do total em até meio por parcela.
+      valor_mil_reais: { id: 215, nome: "Valor da produção", unidade: Mil Reais, arredondada: true }
+    # O rendimento não é coletado: é a quantidade dividida pela área colhida.
+    razoes:
+      rendimento_t_ha: { numerador: quantidade_t, denominador: area_colhida_ha }
+      preco_reais_t: { numerador: valor_mil_reais, denominador: quantidade_t, vezes: 1000 }
+    nao_passa_de: [[area_colhida_ha, area_plantada_ha]]
+    # Os 16 produtos de maior valor em 2025, 90,4% do total das lavouras. O nome é o da origem, conferido em cada resposta.
+    # Abacaxi e coco-da-baía ficam fora: a origem os conta em mil frutos, e a tabela diz toneladas.
+    categorias:
+      soja: { id: 40124, nome: "Soja (em grão)", rotulo: Soja, faixas: { rendimento_t_ha: [1.4, 7], preco_reais_t: [420, 5800] } }
+      milho: { id: 40122, nome: "Milho (em grão)", rotulo: Milho, faixas: { rendimento_t_ha: [2.1, 13], preco_reais_t: [160, 2700] } }
+      cana: { id: 40106, nome: "Cana-de-açúcar", rotulo: Cana-de-açúcar, faixas: { rendimento_t_ha: [35, 160], preco_reais_t: [27, 290] } }
+      cafe: { id: 40139, nome: "Café (em grão) Total", rotulo: "Café (arábica e canephora)", faixas: { rendimento_t_ha: [0.66, 4], preco_reais_t: [2100, 58000] } }
+      algodao: { id: 40099, nome: "Algodão herbáceo (em caroço)", rotulo: Algodão herbáceo em caroço, faixas: { rendimento_t_ha: [1.7, 9.3], preco_reais_t: [850, 11000] } }
+      laranja: { id: 40151, nome: "Laranja", rotulo: Laranja, faixas: { rendimento_t_ha: [12, 62], preco_reais_t: [130, 3700] } }
+      arroz: { id: 40102, nome: "Arroz (em casca)", rotulo: Arroz em casca, faixas: { rendimento_t_ha: [2.5, 15], preco_reais_t: [320, 4200] } }
+      mandioca: { id: 40119, nome: "Mandioca", rotulo: Mandioca, faixas: { rendimento_t_ha: [7, 32], preco_reais_t: [170, 2100] } }
+      banana: { id: 40136, nome: "Banana (cacho)", rotulo: Banana, faixas: { rendimento_t_ha: [7.1, 31], preco_reais_t: [370, 4600] } }
+      fumo: { id: 40113, nome: "Fumo (em folha)", rotulo: Fumo em folha, faixas: { rendimento_t_ha: [0.89, 4.6], preco_reais_t: [3300, 39000] } }
+      cacau: { id: 40138, nome: "Cacau (em amêndoa)", rotulo: Cacau em amêndoa, faixas: { rendimento_t_ha: [0.14, 1.1], preco_reais_t: [2300, 110000] } }
+      tomate: { id: 40126, nome: "Tomate", rotulo: Tomate, faixas: { rendimento_t_ha: [32, 150], preco_reais_t: [510, 5100] } }
+      feijao: { id: 40112, nome: "Feijão (em grão)", rotulo: Feijão, faixas: { rendimento_t_ha: [0.5, 2.5], preco_reais_t: [780, 8700] } }
+      uva: { id: 40274, nome: "Uva", rotulo: Uva, faixas: { rendimento_t_ha: [7.2, 52], preco_reais_t: [730, 9200] } }
+      acai: { id: 45982, nome: "Açaí", rotulo: Açaí cultivado, desde: 2015, faixas: { rendimento_t_ha: [3.2, 15], preco_reais_t: [910, 9500] } }
+      trigo: { id: 40127, nome: "Trigo (em grão)", rotulo: Trigo, faixas: { rendimento_t_ha: [1.1, 6.6], preco_reais_t: [240, 3100] } }
+    # Município da DTB que a tabela não tem. Qualquer outro que falte, ou um destes que apareça, para a coleta.
+    municipios_sem_dado:
+      "1506401": { nome: Santa Cruz do Arari }
+      "3300258": { nome: Arraial do Cabo }
+      "3303203": { nome: Nilópolis }
+      "3305109": { nome: São João de Meriti }
+      "3513801": { nome: Diadema }
+      "3520426": { nome: Ilha Comprida }
+      "3548807": { nome: São Caetano do Sul }
+  ppm:
+    tabela: 3939
+    nome: "Efetivo dos rebanhos, por tipo de rebanho"
+    chave: rebanho
+    classificacao: { id: 79, nome: "Tipo de rebanho" }
+    variaveis:
+      cabecas: { id: 105, nome: "Efetivo dos rebanhos", unidade: Cabeças }
+    razoes:
+      cabecas: { numerador: cabecas }
+    # Todos os da tabela. Matrizes de suínos e galinhas já estão dentro do total do rebanho, e somar os dois contaria duas vezes.
+    categorias:
+      bovinos: { id: 2670, nome: "Bovino", rotulo: Bovinos, faixas: { cabecas: [100000000, 480000000] } }
+      bubalinos: { id: 2675, nome: "Bubalino", rotulo: Bubalinos, faixas: { cabecas: [650000, 3700000] } }
+      equinos: { id: 2672, nome: "Equino", rotulo: Equinos, faixas: { cabecas: [2600000, 12000000] } }
+      suinos: { id: 32794, nome: "Suíno - total", rotulo: Suínos, faixas: { cabecas: [18000000, 89000000] } }
+      suinos_matrizes: { id: 32795, nome: "Suíno - matrizes de suínos", rotulo: Matrizes de suínos, parte_de: suinos, faixas: { cabecas: [2300000, 10000000] } }
+      caprinos: { id: 2681, nome: "Caprino", rotulo: Caprinos, faixas: { cabecas: [4300000, 28000000] } }
+      ovinos: { id: 2677, nome: "Ovino", rotulo: Ovinos, faixas: { cabecas: [8600000, 45000000] } }
+      galinaceos: { id: 32796, nome: "Galináceos - total", rotulo: Galináceos, faixas: { cabecas: [620000000, 3300000000] } }
+      galinhas: { id: 32793, nome: "Galináceos - galinhas", rotulo: Galinhas, parte_de: galinaceos, faixas: { cabecas: [100000000, 590000000] } }
+      codornas: { id: 2680, nome: "Codornas", rotulo: Codornas, faixas: { cabecas: [6800000, 41000000] } }
+    # Em quatro células dos 13 anos, a origem traz a parte maior que o total do rebanho, e a SIDRA mostra o mesmo. Saem como
+    # vieram, e agropecuaria.json diz quais são. Só valem com estes textos: qualquer outro caso para a coleta.
+    parte_maior_que_o_total:
+      - { categoria: galinhas, ano: 2017, municipio: "3302270", parte: "120", total: "-" }
+      - { categoria: galinhas, ano: 2020, municipio: "2611408", parte: "400", total: "250" }
+      - { categoria: suinos_matrizes, ano: 2021, municipio: "2916708", parte: "19", total: "10" }
+      - { categoria: galinhas, ano: 2023, municipio: "3502101", parte: "8900", total: "8853" }
+    municipios_sem_dado:
+      "3300258": { nome: Arraial do Cabo }
+      "3500600": { nome: Águas de São Pedro }
+      "3548807": { nome: São Caetano do Sul }
+
+ressalvas:
+  - "Cada produto tem a sua unidade de comparação, e cada rebanho, a sua: toneladas de culturas diferentes, ou cabeças de rebanhos diferentes, não se somam."
+  - "Valor da produção a preços correntes, sem correção pela inflação: a diferença entre dois anos mistura preço e volume."
+  - "O efetivo do rebanho é o do último dia do ano, e não quantos animais passaram pelo município no ano."
+  - "A área plantada inclui a que foi perdida, e por isso pode haver plantio sem colheita. Nas lavouras permanentes, é a área destinada à colheita no ano."
+  - "`...` quer dizer que o IBGE não tem o dado, e não que não houve produção. Nos totais da UF e do Brasil, esses municípios não somam nada."
+  - "Em quatro casos, o IBGE publica mais galinhas ou matrizes de suínos do que o total do rebanho: Japeri (RJ) em 2017, Primavera (PE) em 2020, Itaquara (BA) em 2021 e Andradina (SP) em 2023. Os números saem como estão na origem."

@@ -1,0 +1,95 @@
+# Agropecuária municipal (PAM e PPM, do IBGE) no runner, só para medir a coleta: que rotas oficiais respondem daqui, quanto
+# tempo e quanta memória a coleta usa, quanto pesam os Parquets e se o contrato passa, antes de o catálogo mandar publicar
+# (catalogo/agropecuaria.yaml, publicacao.site). Disparo manual apenas, fora do Publicar. Não publica nada, nem no site nem em
+# Release, não escreve no repositório e não depende da chave do catálogo.
+# O alcance é medido antes e sai no resumo mesmo quando a coleta não passa: a API de agregados já recusou o runner com HTTP 403.
+# O artefato é só o alcance e o agropecuaria.json: endereços, SHA-256, sinais, cobertura e totais do Brasil, sem valor por
+# município. Os Parquets ficam no runner. O SHA-256 deles sai no resumo, para comparar com o de uma coleta local feita com o
+# mesmo pyarrow, que grava a própria versão no arquivo.
+name: Agropecuária (medição)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agropecuaria-medicao
+  cancel-in-progress: false
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # Só requirements.txt: a agropecuária não usa as dependências do SIH.
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Alcance das rotas oficiais
+        run: python -m pipeline.agropecuaria alcance --saida build/medicao/alcance.json
+
+      # A lista de municípios vem da DTB, como no Publicar.
+      - name: Lista de municípios
+        run: python -m pipeline coletar --saida build/coleta --anterior manifesto/ibge.json
+
+      # A coleta que reprova deixa a execução vermelha na hora, com o motivo.
+      - name: "Agropecuária: coleta e contrato"
+        run: |
+          mkdir -p build/medicao
+          SECONDS=0
+          medir=(); if [ -x /usr/bin/time ]; then medir=(/usr/bin/time -v -o build/medicao/time.txt); fi
+          "${medir[@]}" python -m pipeline.agropecuaria coletar --municipios build/coleta/ibge.json --saida build/agropecuaria
+          echo "$SECONDS" > build/medicao/segundos.txt
+
+      - name: Resumo
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, platform, re
+          from pathlib import Path
+          def ler(caminho):
+              return Path(caminho).read_text(encoding="utf-8") if Path(caminho).exists() else ""
+          rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", ler("build/medicao/time.txt"))
+          linhas = [("Máquina", f"{platform.platform()}, Python {platform.python_version()}")]
+          for nome, r in json.loads(ler("build/medicao/alcance.json") or "{}").items():
+              linhas.append((f"Rota {nome}", f"HTTP {r['status']} em {r['segundos']} s" if "status" in r else r["erro"]))
+          linhas += [("Coleta e contrato (s)", ler("build/medicao/segundos.txt").strip() or "não terminou"),
+                     ("Pico de memória (MB)", round(int(rss.group(1)) / 1024) if rss else "não medido")]
+          agro = json.loads(ler("build/agropecuaria/agropecuaria.json") or "null")
+          if agro is None:
+              linhas.append(("Resultado", "sem agropecuaria.json: a coleta não passou"))
+          else:
+              linhas.append(("Pedidos à API", f"{len(agro['pedidos'])}, com {sum(p['bytes'] for p in agro['pedidos'])} bytes de JSON"))
+              for sigla, t in agro["tabelas"].items():
+                  for ano, item in t["anos"].items():
+                      somas = item["somas"]
+                      linhas.append((f"{sigla} {ano}", f"{item['municipios']} municípios; somas iguais ao total: {somas['iguais']}, no arredondamento: "
+                                                       f"{somas['arredondamento']}, com sigilo: {somas['sigilo']}, sem total: {somas['sem_total']}"))
+              for nome, item in agro["arquivos"].items():
+                  linhas.append((nome, f"{item['linhas']} linhas, {item['bytes']} bytes, SHA-256 {item['sha256']}"))
+          texto = "\n".join(["### Agropecuária (medição)", "", "| Item | Valor |", "|---|---|", *(f"| {a} | {b} |" for a, b in linhas)]) + "\n"
+          print(texto)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as arquivo:
+              arquivo.write(texto)
+          PY
+
+      # Mesmo com a coleta reprovada, o alcance é o que se veio medir.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: agropecuaria-medicao
+          path: |
+            build/medicao/alcance.json
+            build/agropecuaria/agropecuaria.json
+          if-no-files-found: error
+          retention-days: 30

@@ -327,6 +327,30 @@ Coleta numa máquina local, em 24/12/2026, sem cache. Nos 60 municípios sortead
 | PAM | 16 Parquets, 1.157.312 linhas, 7.209.728 bytes; o maior, o do milho, tem 818.485 |
 | PPM | 10 Parquets, 723.840 linhas, 3.505.448 bytes; o maior, o dos bovinos, tem 466.318 |
 
+### CNES no runner
+
+Medido em 25/12/2026 com o workflow `CNES (medição)`, só de disparo manual, no commit `694f664` ([51742650730](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51742650730)). O job passou em 1 min 1 s, e 26 s deles são a coleta da lista de municípios.
+
+| Item | Medido |
+|---|---|
+| Máquina | `ubuntu-latest`: Linux 7.0.0-1024-azure, glibc 2.43, Python 3.14.11 |
+| Arquivos do OpenDataSUS no S3 (a rota da coleta) | HTTP 206 em 0,48 s (leitos) e 0,42 s (cadastro), pedindo só o primeiro KB |
+| Página do catálogo, em `dadosabertos.saude.gov.br` | Conexão recusada (Errno 111) |
+| API, em `apidadosabertos.saude.gov.br` | Conexão recusada (Errno 111) |
+| TabNet | HTTP 200 em 1,89 s |
+| `ftp.datasus.gov.br` | Responde em 0,93 s, com o tamanho de um `.dbc` de 2.325 bytes |
+| Coleta e contrato | 16 s, com pico de memória de 260 MB |
+| Leitos de 2025 | 6.490.527 bytes, `Last-Modified` de 29/01/2026 16:49:55 GMT, SHA-256 `88d64426b9363862d30579966e66604be37e98d645e5ea85c4740c25c3999468` |
+| Leitos de 2026 | 6.014.715 bytes, `Last-Modified` de 21/12/2026 02:32:06 GMT, SHA-256 `f9b68dd9adf0287a725fadb0401cc12950a5665dac2abe682581f2355fa8925d` |
+| Cadastro de estabelecimentos | 57.378.825 bytes, `Last-Modified` de 25/12/2026 06:50:36 GMT, SHA-256 `eb13843277435ed71e11e005a365e075ed69d97f9bab3b7b38d9c52f566143e6` |
+| `leitos.parquet` | 11.142 linhas, 139.277 bytes, SHA-256 `11d8a4040764d10b6e21c7ff5d2cfe580b939fa412ac51846e61f2dfa4703fd0` |
+| `estabelecimentos.parquet` | 5.571 linhas, 96.453 bytes, SHA-256 `7f59146ca62c7174704755ac74d4322d9102fa111ab65deab3fb0afc1cebc512` |
+
+- **O S3 responde ao runner, e a coleta inteira passa no contrato.** Uma coleta local do mesmo dia recebeu os três arquivos com o mesmo SHA-256. Os dois Parquets também são os mesmos, fora a versão do pyarrow gravada em cada um (26.0.1 no runner e 26.0.0 aqui).
+- **A API e a página do catálogo recusam a conexão do runner.** O pipeline não usa nenhuma das duas: a API devolve 1 linha por pedido, e a licença e as datas do catálogo foram lidas numa máquina local, na medição de [`cnes.json`](../medicoes/resultados/cnes.json).
+- **Os totais do país:** 522.386 leitos em dezembro de 2025, 352.906 deles do SUS, em 7.203 unidades de 3.550 municípios; e 524.794 em novembro de 2026, 355.051 do SUS, em 7.248 unidades de 3.566. Os meses não se somam.
+- **O cadastro muda de um dia para o outro.** Eram 506.329 ativos na cópia de 24/12/2026 e 506.473 na de 25/12, com 141.320 desativados. Conceição das Pedras (MG) continuava sem nenhum.
+
 ### Trava de queda
 
 Medido entre as versões de setembro e outubro de 2026, só em SP, porque é a única UF com as duas versões guardadas. Queda de 30% ou mais, com pelo menos 100 internações:

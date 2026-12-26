@@ -32,7 +32,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 
 ### Falha isolada por base
 
-**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB, a agropecuária, o CNES, a educação e o SIM com o SINASC, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml`, `catalogo/agropecuaria.yaml`, `catalogo/cnes.yaml`, `catalogo/educacao.yaml` e `catalogo/sim_sinasc.yaml` mandarem publicar.
+**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB, a agropecuária, o CNES, o TSE, a educação e o SIM com o SINASC, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml`, `catalogo/agropecuaria.yaml`, `catalogo/cnes.yaml`, `catalogo/tse.yaml`, `catalogo/educacao.yaml` e `catalogo/sim_sinasc.yaml` mandarem publicar.
 
 - **A coleta segue sem a base.** Contrato reprovado (`ErroDeContrato`) ou fonte sem resposta (`ErroDeRede`) na série tiram só a série da coleta, e o motivo vai para `build/coleta/reprovadas.json`, que a coleta grava mesmo vazio e começa do zero a cada execução. Qualquer outro erro sobe e para o job.
 - **A base que reprovou fica com o que está no ar** (`python -m pipeline manter`, logo antes do site). Cada arquivo dela é baixado do site, com uma marca de consulta no endereço, e o SHA-256 e o tamanho são conferidos com `manifesto/publicado.json`, o registro da última publicação. Batendo todos, eles entram no site novo como estão, byte a byte, e o manifesto continua com o registro da série que descreve esses arquivos: é com ele que a coleta seguinte compara.
@@ -74,6 +74,14 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **Quando sair o arquivo de leitos de 2027, a coleta reprova de propósito** até o catálogo ser revisado. O de 2026 foi criado em 29/01/2026. Até lá, o site fica com a versão que está no ar, e cada execução termina vermelha. Depois da revisão, a versão antiga não serve mais para a página: se a coleta falhar justo nessa hora, o CNES sai do site até uma coleta passar.
 - **Uma falha da fonte escapava do isolamento** e foi corrigida antes de ligar: `.zip` estragado de um jeito que o leitor não chama de `.zip` ruim, como o que perdeu o começo ou o marcado como cifrado, pararia o `Publicar` inteiro. O teste troca cada bit de um `.zip` pequeno e o corta em cada ponto.
 - **A data das páginas anda a cada publicação.** O cadastro é refeito todo dia, e a data dele é a que a página mostra: ligado, o CNES muda o `lastmod` das 5.571 páginas de município em cada execução que passa.
+
+**TSE, em 26/12/2026** (desligado; vale quando `catalogo/tse.yaml` mandar publicar):
+
+- **Só a fonte é isolada.** CDN que não responde ou recusa o runner e arquivo que não passa no contrato vão para `reprovadas.json` com o id `tse_resultados` (`--isolar`). Regra errada no catálogo, lista de municípios ruim e erro de programação param tudo. Não há supressão nem ataque conjunto: são totais oficiais de apuração.
+- **São cinco arquivos:** `tse.json`, `votacao.parquet`, `partidos_2022.parquet`, `partidos_2024.parquet` e `partidos_2026.parquet`, em `dados/tse/`. `manter` só pede ao site o que está nessa lista, e a cópia para o site só leva os cinco, com o SHA-256 que as páginas usaram, mesmo que haja outro arquivo na pasta.
+- **Uma nova totalização pode reprovar a coleta de propósito.** Se os aptos, o comparecimento ou os votos válidos do cargo conferido deixarem de ser os do catálogo, o site fica com a versão que está no ar, e cada execução termina vermelha até alguém conferir e revisar o catálogo. Revisão que mude ressalva ou eleição tira a versão antiga da página se a coleta falhar justo nessa hora.
+- **Três falhas da fonte escapavam do isolamento** e foram corrigidas antes de ligar: `.zip` que perdeu o começo; data de modificação ou de geração ausente, que a coleta aceitava e só quebrava na construção do site; e partido sem sigla. O teste troca cada bit de um `.zip` pequeno e o corta em cada ponto.
+- **A data das páginas anda a cada publicação,** como no CNES. O TSE gera os arquivos de novo quase todo dia, mesmo sem mudar voto nenhum, e a página mostra quando cada um foi gerado.
 
 ### O que é isolado no SIM e no SINASC
 
@@ -404,6 +412,27 @@ Medido em 25/12/2026 com o workflow `SIM e SINASC (medição)`, só de disparo m
 - **Nenhum registro individual saiu de lá.** O artefato tem só o alcance e o `sim_sinasc.json`, com totais do país e SHA-256.
 
 **SIM e SINASC no `Publicar`, desligados.** Os passos estão em `publicar.yml`, depois dos da educação: decisão, consulta ao DATASUS, versão no ar, dependências, se o SIH e a educação não as instalaram, coleta com supressão e ataque conjunto, e site com `--sim-sinasc`. Enquanto `catalogo/sim_sinasc.yaml` tiver `publicacao: {site: false}`, só a decisão roda, sem nenhum pedido de rede, e `construir --sim-sinasc` é recusado (ver [O que é isolado no SIM e no SINASC](#o-que-é-isolado-no-sim-e-no-sinasc)). **Não medido:** a sequência dentro do `Publicar`.
+
+### TSE no runner
+
+Medido em 26/12/2026 com o workflow `TSE (medição)`, só de disparo manual, no commit `dbd641e` ([51970927631](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51970927631)). O job passou em 2 min 3 s, e 51 s deles são a coleta e o contrato.
+
+| Item | Medido |
+|---|---|
+| Arquivos em `cdn.tse.jus.br` (a rota da coleta) | HTTP 206 em 0,22 s (códigos de município), 0,07 s (detalhe) e 1,05 s (partidos), pedindo só o primeiro KB |
+| Página do catálogo, em `dadosabertos.tse.jus.br` | HTTP 200 em 0,27 s |
+| Coleta e contrato | 51 s, com pico de memória de 486 MB |
+| Correspondência | 5.571 municípios, 12 com nome diferente nos dois órgãos |
+| Voto por partido incompleto | 29 municípios em 2024, nenhum em 2022 e em 2026 |
+| `votacao.parquet` | 81.214 linhas, 2.153.638 bytes, SHA-256 `345f7ef991e410de3e473725ae5b9201f84964bdec3c90cb85bc9959aa3f5836` |
+| `partidos_2022.parquet` | 482.933 linhas, 2.133.442 bytes, SHA-256 `0d162e8a9db016e76a0c1993c017a96b72d0c663e69aa4191ec3a4c8350b7c1f` |
+| `partidos_2024.parquet` | 64.567 linhas, 440.589 bytes, SHA-256 `119d863832243bec89322c3c9b1ff212034958819c4116651d55fb1a06e13e61` |
+| `partidos_2026.parquet` | 434.338 linhas, 1.937.786 bytes, SHA-256 `cffbea1ab99b8b27f85954e6523e194a1cc27a2947e86c2a8f666f47cd430e8d` |
+
+- **O CDN responde ao runner, e a coleta inteira passa no contrato.** As linhas dos quatro Parquets são as mesmas de uma coleta local do mesmo dia. O tamanho é igual e o SHA-256 não, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
+- **Cabe no job de publicação.** O `construir` do `Publicar` tem 30 min, e esta coleta leva menos de um.
+
+**TSE no `Publicar`, desligado.** São dois passos em `publicar.yml`, depois dos do CNES, a decisão e a coleta com `--isolar`, e o site com `--tse`. Enquanto `catalogo/tse.yaml` tiver `publicacao: {site: false}`, só a decisão roda, sem nenhum pedido de rede, e `construir --tse` é recusado. **Não medido:** a sequência dentro do `Publicar`.
 
 ### Trava de queda
 

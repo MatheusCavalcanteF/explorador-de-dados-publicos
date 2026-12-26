@@ -1,0 +1,94 @@
+# Saneamento (SINISA) no runner, só para medir a coleta: que rotas oficiais respondem daqui, quanto tempo e quanta memória ela usa,
+# quanto pesa o Parquet e se o contrato passa, antes de o catálogo mandar publicar (catalogo/sinisa.yaml, publicacao.site). Disparo
+# manual apenas, fora do Publicar. Não publica nada, nem no site nem em Release, não escreve no repositório e não depende da chave
+# do catálogo.
+# O alcance é medido antes e sai no resumo mesmo quando a coleta não passa.
+# O artefato é só o alcance, o sinisa.json e o Parquet, que tem indicadores por município e nenhuma coluna de nome ou contato. As
+# planilhas da origem trazem nome de prestador, CNPJ e texto livre: elas ficam só na memória do comando e nunca viram artefato.
+name: SINISA (medição)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sinisa-medicao
+  cancel-in-progress: false
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # Só requirements.txt: o SINISA não usa as dependências do SIH.
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Alcance das rotas oficiais
+        run: python -m pipeline.sinisa alcance --saida build/medicao/alcance.json
+
+      # A lista de municípios vem da DTB, como no Publicar.
+      - name: Lista de municípios
+        run: python -m pipeline coletar --saida build/coleta --anterior manifesto/ibge.json
+
+      # A coleta que reprova deixa a execução vermelha na hora, com o motivo.
+      - name: "SINISA: coleta e contrato"
+        run: |
+          mkdir -p build/medicao
+          SECONDS=0
+          medir=(); if [ -x /usr/bin/time ]; then medir=(/usr/bin/time -v -o build/medicao/time.txt); fi
+          "${medir[@]}" python -m pipeline.sinisa coletar --municipios build/coleta/ibge.json --saida build/sinisa
+          echo "$SECONDS" > build/medicao/segundos.txt
+
+      - name: Resumo
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, platform, re
+          from pathlib import Path
+          def ler(caminho):
+              return Path(caminho).read_text(encoding="utf-8") if Path(caminho).exists() else ""
+          rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", ler("build/medicao/time.txt"))
+          linhas = [("Máquina", f"{platform.platform()}, Python {platform.python_version()}")]
+          for nome, r in json.loads(ler("build/medicao/alcance.json") or "{}").items():
+              linhas.append((f"Rota {nome}", r["erro"] if "erro" in r else f"HTTP {r['status']} em {r['segundos']} s"))
+          linhas += [("Coleta e contrato (s)", ler("build/medicao/segundos.txt").strip() or "não terminou"),
+                     ("Pico de memória (MB)", round(int(rss.group(1)) / 1024) if rss else "não medido")]
+          sinisa = json.loads(ler("build/sinisa/sinisa.json") or "null")
+          if sinisa is None:
+              linhas.append(("Resultado", "sem sinisa.json: a coleta não passou"))
+          else:
+              for ano, item in sinisa["anos"].items():
+                  for modulo, m in item["modulos"].items():
+                      s, f = m["situacoes"], m["fonte"]
+                      linhas.append((f"{sinisa['modulos'][modulo]}, {ano}", f"{s['respondente']} de {item['municipios']} municípios responderam, {s['nao_respondeu']} não, "
+                                                                            f"{s['fora_da_planilha']} fora da planilha; {f['bytes']} bytes, SHA-256 {f['sha256']}"))
+              for nome, item in sinisa["arquivos"].items():
+                  linhas.append((nome, f"{item['linhas']} linhas, {item['bytes']} bytes, SHA-256 {item['sha256']}"))
+          texto = "\n".join(["### SINISA (medição)", "", "| Item | Valor |", "|---|---|", *(f"| {a} | {b} |" for a, b in linhas)]) + "\n"
+          print(texto)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as arquivo:
+              arquivo.write(texto)
+          PY
+
+      # Mesmo com a coleta reprovada, o alcance é o que se veio medir.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sinisa-medicao
+          path: |
+            build/medicao/alcance.json
+            build/sinisa/sinisa.json
+            build/sinisa/sinisa.parquet
+          if-no-files-found: error
+          retention-days: 30

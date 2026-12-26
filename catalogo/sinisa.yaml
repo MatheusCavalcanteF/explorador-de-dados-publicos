@@ -1,0 +1,312 @@
+# Regras do saneamento (SINISA, Ministério das Cidades), F8a: de onde vem, o que cada coluna é, quem respondeu, o contrato e as
+# ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site. O Publicar não lê este arquivo.
+#
+# Os números deste arquivo saíram da medição de 26/12/2026 na fonte oficial (docs/medicoes/resultados/sinisa.json).
+versao: 1
+
+# O pipeline recusa true: faltam as páginas e a publicação isolada (docs/plano/fases.md).
+publicacao: { site: false }
+
+# Onde o site guardaria o que publica. O limite é o do que um celular baixa inteiro (docs/plano/limites-de-tamanho.md).
+superficie: { pasta: dados/sinisa, maximo_bytes_por_arquivo: 5000000 }
+
+base:
+  id: mcid_sinisa
+  nome: "Sistema Nacional de Informações em Saneamento Básico (SINISA)"
+  orgao: Ministério das Cidades, Secretaria Nacional de Saneamento
+  # Nenhuma planilha traz licença. O que existe são duas frases, que não dizem a mesma coisa: a dos relatórios em PDF da mesma edição e
+  # a do rodapé do site. Falta resolver antes de publicar.
+  licenca:
+    id: nao-declarada-na-planilha
+    atribuicao: "Ministério das Cidades, Sistema Nacional de Informações em Saneamento Básico (SINISA)"
+    nos_relatorios: "É permitida a reprodução de dados e de informações contidos nesta publicação, desde que citada a fonte."
+    no_rodape_do_site: "Creative Commons Atribuição-SemDerivações 3.0 Não Adaptada, para todo o conteúdo do site"
+  # Sem supressão, e o motivo fica escrito: sem ele, o catálogo não valida.
+  supressao:
+    aplica: false
+    motivo: "São indicadores institucionais de saneamento por município, já publicados assim pelo Ministério das Cidades. Nenhum valor sai de registro de pessoa. Nome de prestador, de secretaria e de conselho, CNPJ, link e texto livre não são lidos."
+
+coleta:
+  # O menu do SINISA aponta para a página de cada edição. Edição mais nova que a última daqui reprova a coleta: ela pode mudar colunas e
+  # o jeito de marcar quem não respondeu, e isso se decide neste arquivo, não em silêncio.
+  indice: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa"
+  # Ano de referência: a edição que o traz e a página dela. A edição leva o ano em que saiu, um a mais que o do dado.
+  # O ano de 2023 fica fora: resíduos e águas pluviais só existem em .rar, que a biblioteca padrão não abre.
+  edicoes:
+    2024: { edicao: 2025, pagina: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/resultados-sinisa-2025" }
+    2025: { edicao: 2026, pagina: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026" }
+
+# Município que ainda não existia: não é falta de resposta.
+municipios_novos:
+  "5101837": { nome: Boa Esperança do Norte, desde: 2025 }
+
+# O que a origem escreve no lugar do número, em quem respondeu. Cada texto é exato: outro qualquer reprova a coleta. Célula vazia é
+# em_branco: em 2025, a origem deixou de escrever o motivo em água e esgoto.
+sem_valor:
+  "Não calculado (divisão por zero)": divisao_por_zero
+  "Não calculado (condições não atendidas)": condicao_nao_atendida
+  "Não calculado (campos obrigatórios vazios: [gte0019])": campo_vazio
+  "Não Calc.- Dados Não Inf.": campo_vazio
+
+# Em gestão, resíduos e águas pluviais, a planilha tem todos os municípios e uma coluna que diz quem respondeu; em quem não
+# respondeu, toda informação vale "null" (`lista: todos`). Em água e esgoto, a planilha só tem quem entrou no módulo, e a ausência não
+# diz por quê: pode ser falta de rede ou falta de resposta (`lista: so_quem_entrou`).
+#
+# `cabecalho` é o que se confere em cada arquivo: a primeira linha com dado, o título com o ano e o nome das colunas de identificação.
+# `oficial` é o que o relatório em PDF da mesma edição diz: quantos municípios e quantas pessoas moram neles.
+modulos:
+  gestao:
+    rotulo: Gestão municipal
+    lista: todos
+    # A população de cada município, por este código, só serve para conferir o total do relatório. Não sai em arquivo nenhum.
+    populacao: DFE0001
+    arquivos:
+      2024:
+        url: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/copy_of_SINISA_GESTAO_MUNICIPAL_Informacoes_2024.xlsx"
+        membros: []
+        cabecalho: { primeira_linha: 15, titulo: "Diagnóstico de Gestão Municipal - 2024", codigo: "Cod_IBGE", uf: UF, resposta: "Respondeu ao Módulo Gestão Municipal do SINISA 2024" }
+        oficial: { municipios: 4707, populacao: 194746443 }
+      2025:
+        url: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/planilha-de-informacoes-gm_2026.zip"
+        membros: ["Planilha de Informa*GM_2026.xlsx"]
+        cabecalho: { primeira_linha: 16, titulo: "Módulo de Gestão Municipal - 2025", codigo: "Código IBGE", uf: UF, resposta: "Respondeu ao Módulo Gestão Municipal do SINISA 2025" }
+        oficial: { municipios: 4716, populacao: 192200126 }
+    respostas: { Sim: true, Não: false }
+    metricas:
+      gestao_tem_servico_agua:
+        rotulo: Tem serviço público de abastecimento de água com rede
+        coluna: OGM1001
+        unidade: sim ou não
+        nomes:
+          2024: "Existência de prestação de serviço público de abastecimento de água com rede de distribuição no município. [No caso de empresa(s) terceirizada(s), é cadastrado o próprio município]"
+          2025: "Existe prestação do serviço público de abastecimento de água com rede de distribuição no município? [No caso de empresa(s) terceirizada(s), deve-se cadastrar o próprio município]"
+      gestao_tem_servico_esgoto:
+        rotulo: Tem serviço público de esgotamento sanitário com rede coletora
+        coluna: OGM1101
+        unidade: sim ou não
+        nomes:
+          2024: "Existência de prestação de serviço público de esgotamento sanitário com rede coletora (independentemente de existir tratamento de esgoto). [No caso de empresa(s) terceirizada(s), é cadastrado o próprio município]"
+          2025: "Existe prestação do serviço público de esgotamento sanitário com rede coletora no município (independentemente de existir tratamento de esgoto)? [No caso de empresa(s) terceirizada(s), deve-se cadastrar o próprio município]"
+      gestao_tem_servico_residuos:
+        rotulo: Tem serviço público de limpeza urbana e manejo de resíduos sólidos
+        coluna: OGM1201
+        unidade: sim ou não
+        nomes:
+          2024: "Existência de prestação de serviço público de limpeza urbana e manejo de resíduos sólidos no município. [No caso de empresa(s) terceirizada(s), é cadastrado o próprio município]"
+          2025: "Existe prestação do serviço público de limpeza urbana e manejo de resíduos sólidos no município? [No caso de empresa(s) terceirizada(s), deve-se cadastrar o próprio município]"
+      gestao_tem_servico_drenagem:
+        rotulo: Tem serviço público de drenagem e manejo das águas pluviais urbanas
+        coluna: OGM1301
+        unidade: sim ou não
+        nomes:
+          2024: "Existência de prestação de serviço público de drenagem e manejo das águas pluviais urbanas no município. [No caso de empresa(s) terceirizada(s), é cadastrado o próprio município]"
+          2025: "Existe prestação do serviço público de drenagem e manejo das águas pluviais urbanas no município? [No caso de empresa(s) terceirizada(s), deve-se cadastrar o próprio município]"
+      gestao_tem_politica:
+        rotulo: Tem lei com a política municipal de saneamento básico
+        coluna: OGM3001
+        unidade: sim ou não
+        nomes:
+          2024: "Existência de Lei que institui a Política Municipal de Saneamento Básico, conforme a Lei Federal nº 11.445/2007"
+          2025: "O município possui Lei que institui a Política Municipal de Saneamento Básico?"
+      gestao_tem_plano:
+        rotulo: Tem plano de saneamento básico, municipal ou regional
+        coluna: OGM3004
+        unidade: sim ou não
+        nomes:
+          2024: "Existência de Plano de Saneamento Básico (municipal e/ou regional), conforme a Lei Federal nº 11.445/2007"
+          2025: "O município possui Plano de Saneamento Básico (municipal e/ou regional)?"
+      gestao_tem_conselho:
+        rotulo: Tem conselho municipal específico para o saneamento
+        coluna: OGM3201
+        unidade: sim ou não
+        nomes:
+          2024: "Existência de Conselho Municipal com atuação específica para os serviços de saneamento básico"
+          2025: "O município possui Conselho Municipal com atuação específica para os serviços de saneamento básico?"
+      gestao_em_consorcio:
+        rotulo: Participa de consórcio público de saneamento
+        coluna: OGM3301
+        unidade: sim ou não
+        nomes:
+          2024: "Participação do município em Consórcio Público com atuação em Saneamento Básico"
+          2025: "O Município participa de Consórcio Público com atuação em Saneamento Básico?"
+
+  agua:
+    rotulo: Abastecimento de água
+    lista: so_quem_entrou
+    arquivos:
+      2024:
+        url: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/SINISA_Resultados_Ref2024.zip"
+        membros: ["SINISA_AGUA_Indicadores_Base Municipal_2024*.xlsx"]
+        cabecalho: { primeira_linha: 13, titulo: "Ano de referência 2024", codigo: "Codigo do IBGE", uf: UF }
+        oficial: { municipios: 5144, populacao: 206818783 }
+      2025:
+        url: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/SINISA_Planilhas_Agua_2025.zip"
+        membros: ["SINISA_AGUA_Indicadores_Base Municipal_2025*.xlsx"]
+        cabecalho: { primeira_linha: 13, titulo: "Ano de referência 2025", codigo: "Codigo do IBGE", uf: UF }
+        oficial: { municipios: 5272, populacao: 208918641 }
+    metricas:
+      agua_atendimento_total_pct:
+        rotulo: População atendida com rede de água
+        coluna: IAG0001
+        unidade: "%"
+        nome: "Atendimento da população total com rede de abastecimento de água"
+      agua_atendimento_urbano_pct:
+        rotulo: População urbana atendida com rede de água
+        coluna: IAG0002
+        unidade: "%"
+        nome: "Atendimento da população urbana com rede de abastecimento de água"
+      agua_atendimento_rural_pct:
+        rotulo: População rural atendida com rede de água
+        coluna: IAG0003
+        unidade: "%"
+        nome: "Atendimento da população rural com rede de abastecimento de água"
+      agua_perdas_distribuicao_pct:
+        rotulo: Água perdida na distribuição
+        coluna: IAG2013
+        unidade: "%"
+        nome: "Perdas totais de água na distribuição"
+
+  esgoto:
+    rotulo: Esgotamento sanitário
+    lista: so_quem_entrou
+    arquivos:
+      2024:
+        url: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/SINISA_ESGOTO_Planilhas_2024.zip"
+        membros: ["SINISA_ESGOTO_Indicadores_Base Municipal_2024*.xlsx"]
+        cabecalho: { primeira_linha: 12, titulo: "Ano de referência 2024", codigo: "Codigo do IBGE", uf: UF }
+        oficial: { municipios: 2749, populacao: 173640502 }
+      2025:
+        url: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/SINISA_Planilhas_Esgoto_20252.zip"
+        membros: ["SINISA_ESGOTO_Indicadores_Base Municipal_2025*.xlsx"]
+        cabecalho: { primeira_linha: 12, titulo: "Ano de referência 2025", codigo: "Codigo do IBGE", uf: UF }
+        # A única das dez planilhas que não bate com o relatório. `na_planilha` é o que ela tem de fato.
+        oficial:
+          municipios: 2866
+          populacao: 176462929
+          na_planilha: { municipios: 2856, populacao: 176351077 }
+          motivo: "O relatório conta 10 municípios a mais que a planilha de indicadores da mesma edição. A origem não explica."
+    metricas:
+      esgoto_atendimento_total_pct:
+        rotulo: População atendida com rede coletora de esgoto
+        coluna: IES0001
+        unidade: "%"
+        nome: "Atendimento da população total com rede coletora de esgoto"
+      esgoto_atendimento_urbano_pct:
+        rotulo: População urbana atendida com rede coletora de esgoto
+        coluna: IES0002
+        unidade: "%"
+        nome: "Atendimento da população urbana com rede coletora de esgoto"
+      esgoto_atendimento_rural_pct:
+        rotulo: População rural atendida com rede coletora de esgoto
+        coluna: IES0003
+        unidade: "%"
+        nome: "Atendimento da população rural com rede coletora de esgoto"
+      esgoto_domicilios_com_tratamento_pct:
+        rotulo: Domicílios com coleta e tratamento de esgoto
+        coluna: IES0007
+        unidade: "%"
+        nome: "Atendimento dos domicílios totais com coleta e tratamento de esgoto"
+
+  residuos:
+    rotulo: Limpeza urbana e manejo de resíduos sólidos
+    lista: todos
+    arquivos:
+      2024:
+        url: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/SINISA_RESIDUOS_planilhas_2024.zip"
+        membros: ["SINISA_RESIDUOS_Indicadores_2024.xlsx"]
+        cabecalho: { primeira_linha: 14, titulo: "Diagnóstico do Manejo de Resíduos Sólidos Urbanos - 2024", codigo: "CÓDIGO DO IBGE", uf: UF, resposta: "RESPONDEU AO MÓDULO DE MANEJO DE RESÍDUOS SÓLIDOS 2024" }
+        oficial: { municipios: 4854, populacao: 201110435 }
+      2025:
+        url: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/sinisa_residuos_planilhas_2025.zip"
+        membros: ["SINISA_RESIDUOS_Indicadores_2025.xlsx"]
+        cabecalho: { primeira_linha: 14, titulo: "Relatório dos Serviços de Limpeza Urbana e Manejo de Resíduos Sólidos - Ano de referência 2025", codigo: "CÓDIGO DO IBGE", uf: UF, resposta: "RESPONDEU AO MÓDULO DE MANEJO DE RESÍDUOS SÓLIDOS EM 2026, REFERENTE AO ANO DE 2025" }
+        oficial: { municipios: 4863, populacao: 201122022 }
+    respostas: { Sim: true, Não: false }
+    metricas:
+      residuos_cobertura_total_pct:
+        rotulo: População atendida com coleta de lixo domiciliar
+        coluna: IRS0001
+        unidade: "%"
+        nome: "Cobertura da população total com coleta de resíduos sólidos domiciliares"
+      residuos_cobertura_urbana_pct:
+        rotulo: População urbana atendida com coleta de lixo domiciliar
+        coluna: IRS0002
+        unidade: "%"
+        nome: "Cobertura da população urbana com coleta de resíduos sólidos domiciliares"
+      residuos_cobertura_rural_pct:
+        rotulo: População rural atendida com coleta de lixo domiciliar
+        coluna: IRS0003
+        unidade: "%"
+        nome: "Cobertura da população rural com coleta de resíduos sólidos domiciliares"
+      residuos_coleta_seletiva_pct:
+        rotulo: População atendida com coleta seletiva
+        coluna: IRS0005
+        unidade: "%"
+        nomes:
+          2024: "Cobertura da população total com coleta seletiva de resíduos sólidos domiciliares"
+          2025: "Cobertura da população total com coleta seletiva direta de resíduos sólidos domiciliares"
+      residuos_massa_kg_hab_dia:
+        rotulo: Resíduos sólidos urbanos coletados por habitante
+        coluna: IRS1004
+        unidade: kg/hab.dia
+        maximo: 20                      # medido: até 16,96
+        nome: "Massa média per capita de resíduos sólidos urbanos coletados"
+      residuos_disposicao_inadequada_pct:
+        rotulo: Resíduos com disposição final inadequada
+        coluna: IRS3002
+        unidade: "%"
+        nome: "Disposição final inadequada de resíduos sólidos urbanos"
+      residuos_recuperados_pct:
+        rotulo: Recicláveis recuperados, secos e orgânicos, sobre o total coletado
+        coluna: IRS3010
+        unidade: "%"
+        nome: "Recuperação de resíduos recicláveis secos e orgânicos em relação à quantidade total coletada"
+
+  pluviais:
+    rotulo: Drenagem e manejo das águas pluviais urbanas
+    lista: todos
+    arquivos:
+      2024:
+        url: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/SINISA_AGUASPLUVIAIS_Informacoes_Indicadores_2025.zip"
+        # Um .zip dentro do outro.
+        membros: ["SINISA_AGUASPLUVIAIS_Indicadores_2024.zip", "SINISA_AGUASPLUVIAIS_Indicadores_AP2024.xlsx"]
+        cabecalho: { primeira_linha: 12, titulo: "Diagnóstico de Drenagem e Manejo das Águas Pluviais Urbanas - 2024", codigo: "Código IBGE", uf: UF, resposta: "Município participante?" }
+        oficial: { municipios: 4845, populacao: 197796894 }
+      2025:
+        url: "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/SINISA_Planilhas_DrenagemAguasPluviais_2025.zip"
+        membros: ["SINISA_AGUAS_PLUVIAIS_Indicadores_2025.xlsx"]
+        cabecalho: { primeira_linha: 12, titulo: "Diagnóstico de Drenagem e Manejo das Águas Pluviais Urbanas - 2025", codigo: "Código IBGE", uf: UF, resposta: "Município participante?" }
+        oficial: { municipios: 4802, populacao: 198311407 }
+    respostas: { Participante: true, "Não participante": false }
+    metricas:
+      pluviais_vias_pavimentadas_pct:
+        rotulo: Vias urbanas pavimentadas
+        coluna: IAP0001
+        unidade: "%"
+        nome: "Parcela de vias públicas pavimentadas na área urbana"
+        # Mais de 100% das vias, por erro de quem declarou. Não sai: vira sem valor, com o motivo, e sinisa.json diz quais são. Outro caso
+        # que apareça, ou um destes que suma, para a coleta.
+        acima_do_limite: { 2025: ["2202752", "2611507"] }
+      pluviais_vias_com_rede_pct:
+        rotulo: Vias urbanas com rede subterrânea de águas pluviais
+        coluna: IAP0002
+        unidade: "%"
+        nome: "Parcela de vias públicas com redes de águas pluviais subterrâneas na área urbana"
+      pluviais_domicilios_em_risco_pct:
+        rotulo: Domicílios urbanos sujeitos a risco de inundação
+        coluna: IGR0001
+        unidade: "%"
+        nome: "Parcela de domicílios sujeitos a risco de inundação na área urbana"
+
+ressalvas:
+  - "As informações são declaradas pelas prefeituras e pelos prestadores do serviço. O projeto não corrige nem completa declaração."
+  - "Município que não respondeu aparece como sem dado, e não como zero. Zero só aparece quando a origem publica zero."
+  - "Zero da origem pode ser erro de quem declarou: em 2025, 33 municípios que estão na planilha de água, onde só entra quem tem rede, aparecem com 0% da população atendida."
+  - "A resposta é por módulo: o mesmo município pode ter respondido resíduos e não ter respondido gestão."
+  - "As planilhas de água e de esgoto só têm quem entrou no módulo, e o SINISA só registra nelas municípios com rede. A ausência pode ser falta de rede ou falta de resposta, e a planilha não diz qual."
+  - "Em esgoto, parte dos ausentes tem contrato com um prestador que ainda não atende o município. O percentual oficial do Brasil e dos estados conta a população deles como não atendida."
+  - "Quando o número de atendidos declarado passa da população, a origem deixa o indicador de água ou de esgoto sem valor."
+  - "O percentual de atendimento com rede não inclui poço, cisterna, fossa nem outra solução individual."
+  - "De 2024 para 2025 muda o conjunto de municípios que responderam: a diferença entre os totais dos dois anos mistura quem entrou, quem saiu e o que mudou."
+  - "O ano é o de referência do dado. A edição do SINISA leva o ano seguinte: a de 2026 traz 2025."
+  - "A origem troca arquivos depois de publicar: a edição de 2025 teve a planilha de água retificada em 25/05/2026."

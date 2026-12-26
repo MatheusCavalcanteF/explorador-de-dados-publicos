@@ -6,7 +6,7 @@ Site estático e gratuito para consultar, cruzar e visualizar dados públicos do
 
 **A proposta.** Uma página por município, um construtor de dashboards e uma busca em português, todos sobre a mesma especificação de consulta. Cada número mostra fonte, período, data da coleta e ressalvas. Sem servidor, sem login, sem custo de operação.
 
-Este documento parte do que os dados mostraram. As medições foram feitas entre 06 e 08/11/2026; os scripts e os resultados estão em [`docs/medicoes/`](medicoes/README.md). Estimativa, quando há, está escrita como estimativa.
+Este documento parte do que os dados mostraram. As medições da Etapa 0 foram feitas entre 06 e 08/11/2026, e as das bases que vieram depois trazem a data ao lado, até a das finanças municipais, de 26/12/2026; os scripts e os resultados estão em [`docs/medicoes/`](medicoes/README.md). Estimativa, quando há, está escrita como estimativa.
 
 ## Índice
 

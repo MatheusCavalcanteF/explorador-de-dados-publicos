@@ -13,7 +13,8 @@ Os limites valem para o que é publicado. O orçamento total deixa margem no 1 G
 | JavaScript do site | Leitor: 18,6 KB com gzip. Página de consulta, em 18/11/2026: 49,0 KB em gzip -9, com o leitor (19,3 KB). Em 24/12/2026, com vários painéis e a busca em português: 71,1 KB, com o leitor (19,6 KB) e a busca (14,7 KB) | | Até 2 MB | 5 MB |
 | Novo CAGED, agregados Parquet | Medido em 25/12/2026: 1,7 MB sem compressão, com o total por município, ano e mês, de 2021 a 2024. O maior arquivo tem 1,42 MB | 2021 em diante (fora da v1) | ~0,4 MB a mais por ano fechado | 100 MB |
 | Siconfi, agregados Parquet | Medido em 26/12/2026: 8,9 MB sem compressão (5,0 MB em gzip -9), com receita, despesa e função de 2024 e 2025. O maior arquivo, o de função, tem 2,78 MB (1,51 MB) | 2024 e 2025 (fora da v1) | ~4,5 MB a mais por ano | 60 MB |
-| **Total** | | | | **595 MB** |
+| SINISA, agregado Parquet | Medido em 26/12/2026: um arquivo de 0,74 MB sem compressão (0,38 MB em gzip -9), com 26 indicadores e a situação em cinco módulos, de 2024 e 2025 | 2024 e 2025 (fora da v1) | ~0,4 MB a mais por ano | 5 MB |
+| **Total** | | | | **600 MB** |
 
 As páginas HTML não entraram neste orçamento. Em 08/11/2026, com o JSON-LD, o build local do site inteiro tem 58,1 MB, quase todo em páginas de município (mediana de 10,1 KB).
 

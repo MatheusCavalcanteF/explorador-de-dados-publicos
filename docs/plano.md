@@ -6,9 +6,11 @@ Site estático e gratuito para consultar, cruzar e visualizar dados públicos do
 
 **A proposta.** Uma página por município, um construtor de dashboards e uma busca em português, todos sobre a mesma especificação de consulta. Cada número mostra fonte, período, data da coleta e ressalvas. Sem servidor, sem login, sem custo de operação.
 
-Este documento parte do que os dados mostraram. As medições da Etapa 0 foram feitas entre 06 e 08/11/2026, e as das bases que vieram depois trazem a data ao lado, até a das finanças municipais, de 26/12/2026; os scripts e os resultados estão em [`docs/medicoes/`](medicoes/README.md). Estimativa, quando há, está escrita como estimativa.
+Este documento parte do que os dados mostraram. As medições da Etapa 0 foram feitas entre 06 e 08/11/2026, e as das bases que vieram depois trazem a data ao lado, até as das finanças municipais e do saneamento, de 26/12/2026; os scripts e os resultados estão em [`docs/medicoes/`](medicoes/README.md). Estimativa, quando há, está escrita como estimativa.
 
 **Finanças e impressão, em 26/12/2026.** As finanças municipais já têm página, só no build local: mediana de 22,5 KB e máximo de 24,3 KB, ou 70,6 KB e 77,0 KB com as outras cinco bases em preparo na mesma página, para um limite de 100 KB. As 607.812 células com número são iguais às dos arquivos de origem. E a página de município agora se imprime como relatório em A4. Os detalhes estão em [Depois da v1](plano/fases.md#depois-da-v1).
+
+**Saneamento, em 26/12/2026.** O SINISA está medido, com coleta e contrato prontos e desligados: 26 indicadores por município, de 2024 e 2025. O código do município está na planilha mesmo de quem não respondeu, e por isso cada valor sai com a situação ao lado. Faltam a medida no runner, as páginas e a licença (ver [Fases](plano/fases.md)).
 
 ## Índice
 

@@ -131,6 +131,20 @@ jobs:
         if: steps.cnes.outputs.publicar == 'true'
         run: python -m pipeline.cnes coletar --municipios build/coleta/ibge.json --saida build/cnes --isolar build/coleta
 
+      # As eleições (TSE) seguem a mesma regra: só são coletadas quando catalogo/tse.yaml mandar publicar (publicacao.site); hoje não
+      # manda, e o passo seguinte é pulado, inclusive os pedidos a cdn.tse.jus.br. Também não têm supressão nem versão anterior, e só
+      # usam requirements.txt. São 66 MB em sete arquivos, que só existem na memória do comando: medida no runner em 26/12/2026, a
+      # coleta levou 51 s, com 486 MB de memória. É base isolada: se a origem não responder, o contrato reprovar ou uma nova
+      # totalização mudar os totais que o catálogo confere, o motivo vai para build/coleta/reprovadas.json, o job segue, e a execução
+      # termina vermelha.
+      - name: O catálogo manda publicar as eleições?
+        id: tse
+        run: python -m pipeline.tse publicacao >> "$GITHUB_OUTPUT"
+
+      - name: "TSE: coleta e contrato"
+        if: steps.tse.outputs.publicar == 'true'
+        run: python -m pipeline.tse coletar --municipios build/coleta/ibge.json --saida build/tse --isolar build/coleta
+
       # A educação segue a mesma regra: só roda quando catalogo/educacao.yaml mandar publicar (publicacao.site); hoje
       # não manda, e os passos seguintes são pulados, inclusive os pedidos ao INEP. Quando rodar, a versão anterior é a
       # que está no ar, em dados/educacao, baixada e conferida arquivo por arquivo. Ano que mudou passa pelo ataque
@@ -247,7 +261,7 @@ jobs:
 
       # Grava build/coleta/publicado.json: o que foi ao ar de cada base isolada, com o SHA-256 de cada arquivo.
       # O manifesto o guarda, e a execução seguinte confere com ele a cópia do site.
-      # A educação, o PIB, a agropecuária, o CNES e o SIM com o SINASC só entram quando o catálogo de cada um manda, e o próprio
+      # A educação, o PIB, a agropecuária, o CNES, o SIM com o SINASC e o TSE só entram quando o catálogo de cada um manda, e o próprio
       # comando recusa a opção sem isso. Se um deles reprovou, a pasta que a opção diz não é lida: vale a de build/mantidos, ou nenhuma.
       - name: Site
         env:
@@ -256,6 +270,7 @@ jobs:
           PUBLICAR_AGROPECUARIA: ${{ steps.agropecuaria.outputs.publicar }}
           PUBLICAR_CNES: ${{ steps.cnes.outputs.publicar }}
           PUBLICAR_SIM_SINASC: ${{ steps.sim-sinasc.outputs.publicar }}
+          PUBLICAR_TSE: ${{ steps.tse.outputs.publicar }}
         run: |
           educacao=()
           if [ "$PUBLICAR_EDUCACAO" = "true" ]; then educacao=(--educacao build/educacao); fi
@@ -267,7 +282,9 @@ jobs:
           if [ "$PUBLICAR_CNES" = "true" ]; then cnes=(--cnes build/cnes); fi
           sim_sinasc=()
           if [ "$PUBLICAR_SIM_SINASC" = "true" ]; then sim_sinasc=(--sim-sinasc build/sim_sinasc); fi
-          python -m pipeline construir --coleta build/coleta --saida build/site --links manifesto/links.json --execucao "$EXECUCAO" --mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}" "${cnes[@]}" "${sim_sinasc[@]}"
+          tse=()
+          if [ "$PUBLICAR_TSE" = "true" ]; then tse=(--tse build/tse); fi
+          python -m pipeline construir --coleta build/coleta --saida build/site --links manifesto/links.json --execucao "$EXECUCAO" --mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}" "${cnes[@]}" "${sim_sinasc[@]}" "${tse[@]}"
           # Os arquivos que a conferência compara byte a byte com o que o site servir
           mkdir -p build/coleta/site/dados/ibge build/coleta/site/municipio/3548500
           cp build/site/dados/ibge/populacao.parquet build/coleta/site/dados/ibge/

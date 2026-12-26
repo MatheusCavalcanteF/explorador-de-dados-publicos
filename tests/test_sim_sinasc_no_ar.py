@@ -953,7 +953,8 @@ def test_o_site_a_recebe_pela_variavel_e_so_com_a_decisao(passos):
     assert passo["env"]["PUBLICAR_SIM_SINASC"] == "${{ steps.sim-sinasc.outputs.publicar }}" and "${{" not in passo["run"] and "if" not in passo
     linhas = passo["run"].splitlines()
     assert linhas[8:10] == ["sim_sinasc=()", 'if [ "$PUBLICAR_SIM_SINASC" = "true" ]; then sim_sinasc=(--sim-sinasc build/sim_sinasc); fi']
-    assert linhas[10].startswith("python -m pipeline construir ") and linhas[10].endswith(' "${sim_sinasc[@]}"') and passo["run"].count("--sim-sinasc") == 1
+    (comando,) = [l for l in linhas if l.startswith("python -m pipeline construir ")]
+    assert ' "${sim_sinasc[@]}"' in comando and passo["run"].count("--sim-sinasc") == 1
 
 
 def test_nenhum_registro_pode_ir_para_cache_artefato_ou_release():

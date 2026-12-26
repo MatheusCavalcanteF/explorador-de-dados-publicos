@@ -14,11 +14,15 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 import yaml
+from conftest import catalogo_com_chave
 from test_site import coleta, ler
 from test_site_educacao import educacao_sintetica
 
 from pipeline import __main__ as cli
 from pipeline import catalogo, educacao_no_ar, pib, site, site_pib
+
+# Cada teste liga só a base de que precisa: as seis partem desligadas, qualquer que seja a chave no repositório.
+pytestmark = pytest.mark.usefixtures("desligadas")
 
 RAIZ = Path(__file__).resolve().parent.parent
 REGRAS = yaml.safe_load((RAIZ / "catalogo" / "pib.yaml").read_text(encoding="utf-8"))
@@ -202,7 +206,6 @@ def test_opcao_local_para_no_ci_sem_criar_saida_nem_tocar_catalogo(tmp_path, mon
     with pytest.raises(site.ErroBuildLocal, match="--pib-local é só para build local: no CI, o PIB segue publicacao.site de catalogo/pib.yaml"):
         site.construir(coleta(), catalogo.carregar(), tmp_path / "site", pib_local=pasta)
     assert not (tmp_path / "site").exists() and [c.read_bytes() for c in catalogos] == antes
-    assert REGRAS["publicacao"] == {"site": False}
 
 
 def test_nenhum_workflow_usa_a_opcao():
@@ -508,11 +511,7 @@ def arquivos(pasta):
 
 def ligar(tmp_path, monkeypatch, modulo, nome):
     """O catálogo com publicacao.site: true, só para o teste."""
-    texto = (RAIZ / "catalogo" / nome).read_text(encoding="utf-8")
-    assert texto.count("publicacao: { site: false }") == 1
-    caminho = tmp_path / f"ligado-{nome}"
-    caminho.write_text(texto.replace("publicacao: { site: false }", "publicacao: { site: true }"), encoding="utf-8")
-    monkeypatch.setattr(modulo, "CATALOGO", caminho)
+    monkeypatch.setattr(modulo, "CATALOGO", catalogo_com_chave(nome, True, tmp_path))
 
 
 @pytest.fixture

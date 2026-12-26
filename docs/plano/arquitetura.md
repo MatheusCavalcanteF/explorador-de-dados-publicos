@@ -98,13 +98,38 @@ Feita em 24/12/2026, em [`web/pergunta.js`](../../web/pergunta.js), sem dependê
 
 ### Dados abertos e caminhos estáveis
 
-Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes três caminhos são estáveis, a partir de `https://matheuscavalcantef.github.io/explorador-de-dados-publicos/`:
+Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes caminhos são estáveis, a partir de `https://matheuscavalcantef.github.io/explorador-de-dados-publicos/`. Os de `dados/ibge/` estão no ar. Os das outras seis bases foram ligados no catálogo em 26/12/2026 e passam a existir na primeira execução do `Publicar` que as incluir: até lá, respondem 404.
 
 | Caminho | Conteúdo | Uma linha por |
 |---|---|---|
 | `dados/ibge/populacao.parquet` | Estimativa de população mais recente e Censo 2022 | Município |
 | `dados/ibge/populacao_por_ano.parquet` | Série das estimativas, de 2013 em diante | Município e ano |
 | `dados/ibge/populacao_por_ano.json` | Ficha da série: fonte, coleta de cada ano, quebras e notas | (não é tabela) |
+| `dados/educacao/educacao.json` | Ficha da educação: Censo Escolar e Ideb, do INEP | (não é tabela) |
+| `dados/educacao/ano=AAAA/censo_mun_rede.parquet` | Escolas, matrículas, docentes e turmas, um arquivo por ano, de 2019 em diante | Município e rede |
+| `dados/educacao/ano=AAAA/censo_mun_rede_etapa.parquet` | Matrículas por etapa de ensino, um arquivo por ano, de 2019 em diante | Município, rede e etapa |
+| `dados/educacao/ideb.parquet` | Ideb, nos anos ímpares de 2019 em diante | Município, etapa, rede e ano |
+| `dados/pib/pib.json` | Ficha do PIB dos Municípios, do IBGE | (não é tabela) |
+| `dados/pib/pib.parquet` | PIB, PIB per capita, valor adicionado e impostos, de 2010 em diante | Município e ano |
+| `dados/agropecuaria/agropecuaria.json` | Ficha das lavouras (PAM) e dos rebanhos (PPM), do IBGE | (não é tabela) |
+| `dados/agropecuaria/pam/PRODUTO.parquet` | Área, quantidade e valor da produção, um arquivo por lavoura, de 2013 em diante | Município e ano |
+| `dados/agropecuaria/ppm/REBANHO.parquet` | Efetivo, um arquivo por rebanho, de 2013 em diante | Município e ano |
+| `dados/cnes/cnes.json` | Ficha dos leitos e estabelecimentos de saúde, do Ministério da Saúde | (não é tabela) |
+| `dados/cnes/leitos.parquet` | Leitos existentes, do SUS e de UTI, em dezembro de cada ano fechado e no último mês do ano aberto | Município e competência |
+| `dados/cnes/estabelecimentos.parquet` | Estabelecimentos de saúde ativos no dia da cópia do cadastro | Município |
+| `dados/sim_sinasc/sim_sinasc.json` | Ficha dos óbitos (SIM) e dos nascidos vivos (SINASC), do Ministério da Saúde | (não é tabela) |
+| `dados/sim_sinasc/obitos.parquet` | Óbitos por município de residência, de 2016 em diante | Município e ano |
+| `dados/sim_sinasc/nascidos_vivos.parquet` | Nascidos vivos por município de residência da mãe, de 2016 em diante | Município e ano |
+| `dados/tse/tse.json` | Ficha das eleições de 2022, 2024 e 2026, do TSE | (não é tabela) |
+| `dados/tse/votacao.parquet` | Aptos, comparecimento e votos | Município, eleição, turno e cargo |
+| `dados/tse/partidos_2022.parquet` | Votos válidos por partido nas eleições gerais de 2022 | Município, turno, cargo e partido |
+| `dados/tse/partidos_2024.parquet` | Votos válidos por partido nas eleições municipais de 2024 | Município, turno, cargo e partido |
+| `dados/tse/partidos_2026.parquet` | Votos válidos por partido nas eleições gerais de 2026 | Município, turno, cargo e partido |
+
+`AAAA` é o ano, com quatro dígitos.
+
+- `PRODUTO`: `soja`, `milho`, `cana`, `cafe`, `algodao`, `laranja`, `arroz`, `mandioca`, `banana`, `fumo`, `cacau`, `tomate`, `feijao`, `uva`, `acai`, `trigo`.
+- `REBANHO`: `bovinos`, `bubalinos`, `equinos`, `suinos`, `suinos_matrizes`, `caprinos`, `ovinos`, `galinaceos`, `galinhas`, `codornas`.
 
 **`populacao.parquet`**
 
@@ -127,20 +152,173 @@ Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes tr
 
 **`populacao_por_ano.json`**: `cruzamento`, `metrica`, `rotulo`, `unidade`, `arquivo`, `colunas`, `fonte`, `coletado_em`, `anos` (de cada ano, o endereço do arquivo do IBGE, a coleta, o SHA-256 e quantos municípios têm valor), `sem_dado`, `quebras` (com os documentos do IBGE), `notas` e `supressao`.
 
+**`censo_mun_rede.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `ano` | int16 | Ano do Censo Escolar |
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `uf` | string | Sigla da UF |
+| `rede` | string | `federal`, `estadual`, `municipal` ou `privada`. Rede sem escola no cadastro do município não tem linha |
+| `escolas` | int32 | Escolas com matrícula |
+| `matriculas` | int32 | Matrículas na educação básica. Nula é contagem oculta |
+| `docentes` | int32 | Docentes, somados por escola: quem leciona em duas conta duas vezes. Nula é contagem oculta |
+| `turmas` | int32 | Turmas |
+
+**`censo_mun_rede_etapa.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `ano` | int16 | Ano do Censo Escolar |
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `uf` | string | Sigla da UF |
+| `rede` | string | Como em `censo_mun_rede.parquet` |
+| `etapa` | string | `infantil`, `fund_iniciais`, `fund_finais`, `medio` ou `eja`. Não se sobrepõem, e a soma delas pode ficar abaixo do total da rede |
+| `matriculas` | int32 | Matrículas na etapa. Nula é contagem oculta |
+
+**`ideb.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `uf` | string | Sigla da UF |
+| `etapa` | string | `anos_iniciais`, `anos_finais` ou `ensino_medio` |
+| `rede` | string | `federal`, `estadual`, `municipal` ou `publica`, que reúne as três |
+| `ano` | int16 | Ano da edição |
+| `ideb` | double | Ideb observado, de 0 a 10. Nulo é município e rede sem Ideb divulgado |
+
+**`pib.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `ano` | int16 | Ano de referência |
+| `pib_mil_reais` | double | PIB a preços correntes, em R$ mil |
+| `pib_per_capita_reais` | double | PIB per capita a preços correntes, em R$. As quebras da população usada estão em `pib.json` |
+| `vab_agropecuaria_mil_reais` | double | Valor adicionado bruto da agropecuária, em R$ mil. Esta coluna e as seguintes são nulas em 2022 e 2023, que o IBGE divulgou só com o PIB e o per capita |
+| `vab_industria_mil_reais` | double | Valor adicionado bruto da indústria, em R$ mil |
+| `vab_servicos_mil_reais` | double | Valor adicionado bruto dos serviços, exceto administração pública, em R$ mil |
+| `vab_administracao_mil_reais` | double | Valor adicionado bruto da administração, defesa, educação e saúde públicas e seguridade social, em R$ mil |
+| `vab_total_mil_reais` | double | Valor adicionado bruto total, em R$ mil |
+| `impostos_mil_reais` | double | Impostos sobre produtos, líquidos de subsídios, em R$ mil |
+
+**`PRODUTO.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `produto` | string | A lavoura, igual ao nome do arquivo |
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `ano` | int16 | Ano de referência |
+| `area_plantada_ha` | int32 | Área plantada ou destinada à colheita, em hectares |
+| `area_colhida_ha` | int32 | Área colhida, em hectares |
+| `quantidade_t` | int32 | Quantidade produzida, em toneladas. Não se soma entre lavouras |
+| `valor_mil_reais` | int32 | Valor da produção a preços correntes, em R$ mil |
+| `sinal` | string | Por que a linha não tem número, como o IBGE escreve: `-` é zero, `..` não se aplica, `...` não disponível e `X` é sigilo. Nulo quando há número |
+
+**`REBANHO.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `rebanho` | string | O rebanho, igual ao nome do arquivo. `suinos_matrizes` é parte de `suinos`, e `galinhas`, de `galinaceos` |
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `ano` | int16 | Ano de referência |
+| `cabecas` | int32 | Efetivo no último dia do ano, em cabeças |
+| `sinal` | string | Como em `PRODUTO.parquet` |
+
+**`leitos.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `competencia` | int32 | Ano e mês, como `202512`. Leito é estoque: competências não se somam |
+| `unidades_com_leito` | int32 | Hospitais, unidades mistas e prontos-socorros com leito |
+| `leitos_existentes` | int32 | Leitos existentes nessas unidades |
+| `leitos_sus` | int32 | Parte dos existentes que atende o SUS |
+| `leitos_uti` | int32 | Parte dos existentes que é de UTI |
+| `leitos_uti_sus` | int32 | Parte dos de UTI que atende o SUS |
+
+**`estabelecimentos.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `estabelecimentos` | int32 | Estabelecimentos de saúde ativos, de todos os tipos, públicos e privados. As colunas seguintes são partes deste total. A data da cópia está em `cnes.json` |
+| `unidades_basicas` | int32 | Postos e centros de saúde |
+| `hospitalares` | int32 | Hospitais, unidades mistas e prontos-socorros |
+| `pronto_atendimento` | int32 | Unidades de pronto atendimento |
+| `caps` | int32 | Centros de atenção psicossocial |
+
+**`obitos.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código, com 7 dígitos, do município onde morava quem morreu |
+| `ano` | int16 | Ano do óbito. Só anos que o DATASUS dá como definitivos |
+| `obitos` | int32 | Óbitos de residentes, sem os fetais. Nula é contagem oculta |
+
+**`nascidos_vivos.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código, com 7 dígitos, do município onde mora a mãe |
+| `ano` | int16 | Ano do nascimento. Só anos que o DATASUS dá como definitivos |
+| `nascidos_vivos` | int32 | Nascidos vivos de mães residentes. Nula é contagem oculta |
+
+**`votacao.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `ano` | int16 | Ano da eleição |
+| `turno` | int8 | Turno, 1 ou 2. Turnos não se somam |
+| `cargo` | string | `presidente`, `governador`, `senador`, `deputado_federal`, `deputado_estadual`, `deputado_distrital`, `prefeito` ou `vereador`. Cargos não se somam |
+| `votos_por_eleitor` | int8 | Quantos votos cada eleitor deu para o cargo: 2 para senador em 2026, e 1 nos outros |
+| `aptos` | int32 | Eleitores aptos a votar |
+| `aptos_sem_secao` | int32 | Aptos de seções que não foram instaladas |
+| `comparecimento` | int32 | Eleitores que votaram |
+| `abstencoes` | int32 | Eleitores que faltaram |
+| `votos` | int32 | Total de votos, que é o comparecimento vezes `votos_por_eleitor` |
+| `votos_validos` | int32 | Votos nominais e de legenda válidos |
+| `votos_nominais` | int32 | Votos válidos dados a candidato |
+| `votos_legenda` | int32 | Votos válidos dados à legenda |
+| `votos_brancos` | int32 | Votos em branco |
+| `votos_nulos` | int32 | Votos nulos |
+| `votos_anulados` | int32 | Votos anulados pela Justiça Eleitoral |
+| `votos_sub_judice` | int32 | Votos anulados que ainda dependem de recurso |
+| `votos_em_separado` | int32 | Votos apurados em separado |
+| `partidos_completos` | bool | Falso onde o arquivo do TSE por partido está incompleto. Ali, o arquivo de partidos do ano não tem linha do cargo |
+
+**`partidos_AAAA.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `ano` | int16 | Ano da eleição |
+| `turno` | int8 | Turno, 1 ou 2 |
+| `cargo` | string | Como em `votacao.parquet` |
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `partido` | int16 | Número do partido. O número muda de dono entre eleições: compare pela sigla |
+| `sigla` | string | Sigla do partido naquela eleição |
+| `votos_nominais` | int32 | Votos válidos dados a candidatos do partido |
+| `votos_legenda` | int32 | Votos válidos dados à legenda |
+
+**As fichas das seis bases** (`educacao.json`, `pib.json`, `agropecuaria.json`, `cnes.json`, `sim_sinasc.json` e `tse.json`) dizem de onde veio cada número, as ressalvas e a supressão. Nelas, é estável o campo `arquivos`: para cada Parquet da base, com o caminho a partir da pasta dela, `linhas`, `bytes` e `sha256`. É por ele que se descobre que anos e tabelas existem. Os outros campos descrevem a coleta e podem mudar.
+
 **O que não muda:**
 - O caminho, o formato (Parquet ou JSON) e a chave de cada linha.
 - O nome, o tipo, a unidade e o sentido de cada coluna e de cada campo listado acima. Uma mudança assim sai em caminho novo, nunca neste.
 - Ausência é nula, nunca zero.
+- Contagem oculta pela [regra de privacidade](privacidade-e-supressao.md#onde-a-regra-se-aplica) também é nula, em educação, óbitos e nascidos vivos. O arquivo não diz quais são de 1 a 4 e quais só as protegem.
 
 **O que pode mudar sem aviso:**
 - **Colunas e campos novos.** Leia pelo nome, não pela posição.
-- **Linhas novas**, com o ano que o IBGE publicar ou um município novo na DTB.
-- **Valores**, quando o IBGE revisa uma estimativa.
+- **Linhas e arquivos novos**, com o ano ou a eleição que a origem publicar, ou um município novo na DTB. Nos leitos, a competência do ano aberto é trocada pela mais recente.
+- **Valores**, quando a origem revisa um número. Uma contagem que estava à vista pode ficar oculta, para que a diferença entre as duas versões não entregue uma de 1 a 4.
+- **Uma tabela do Censo Escolar pode faltar num ano**, se não passar no critério de publicação. O motivo fica em `educacao.json`.
 - **A ordem das linhas e a compressão.** Hoje o arquivo não é comprimido por dentro, e o host manda em gzip.
 
-**Disponibilidade.** Os arquivos são refeitos toda semana. A série por ano é [base isolada](ci-e-historico.md#falha-isolada-por-base): se ela reprovar, ficam os arquivos anteriores; se eles também não puderem ser conferidos, ela sai do site, e os dois caminhos respondem 404 até a publicação seguinte. O SHA-256 dos dois está em [`manifesto/publicado.json`](../../manifesto/publicado.json). O host aceita pedidos de outros sites (`Access-Control-Allow-Origin: *`) e guarda cópia por 10 minutos, conferido em 24/12/2026.
+**Disponibilidade.** Os arquivos são refeitos toda semana. A série por ano e as seis bases são [isoladas](ci-e-historico.md#falha-isolada-por-base): se a fonte de uma falhar, ficam os arquivos anteriores dela; se eles também não puderem ser conferidos, ela sai do site, e os caminhos dela respondem 404 até uma publicação seguinte. O SHA-256 de cada arquivo está em [`manifesto/publicado.json`](../../manifesto/publicado.json). O host aceita pedidos de outros sites (`Access-Control-Allow-Origin: *`) e guarda cópia por 10 minutos, conferido em 24/12/2026.
 
-**Só entra nesta lista o que está no ar.** SIH, educação, PIB, agropecuária, CNES, óbitos e nascidos vivos e eleições estão com `publicacao: {site: false}`: os caminhos previstos para eles não existem no site e não são contrato. Cada um entra aqui quando for ligado, com as colunas dele. `dados/municipios.json` alimenta a busca do site e pode mudar. Um teste ([`tests/test_dados_abertos.py`](../../tests/test_dados_abertos.py)) compara estas tabelas com os arquivos que o build grava.
+**Só entra nesta lista o que o catálogo manda publicar.** SIH, emprego formal, finanças municipais, saneamento e segurança pública estão com `publicacao: {site: false}`: os caminhos previstos para eles não existem no site e não são contrato. Cada um entra aqui quando for ligado, com as colunas dele. `dados/municipios.json` alimenta a busca do site e pode mudar. Um teste ([`tests/test_dados_abertos.py`](../../tests/test_dados_abertos.py)) compara estas tabelas com os arquivos que o build grava.
 
 ### Por que leitor em JavaScript, e não motor
 

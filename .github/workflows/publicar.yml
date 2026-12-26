@@ -26,7 +26,9 @@ env:
 jobs:
   construir:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Com as seis bases ligadas, a conta do pior caso passa de 30 min: cache do INEP vazio e API do IBGE lenta no mesmo dia
+    # (docs/plano/ci-e-historico.md, "As seis bases no Publicar"). Passou do limite, o job é cancelado e o site fica como está.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -89,8 +91,8 @@ jobs:
           python -m pipeline sih --coleta build/coleta --trabalho build/sih --saida build/sih-medicao
           --no-ar build/no-ar
 
-      # O PIB dos Municípios só é coletado quando catalogo/pib.yaml mandar publicar (publicacao.site); hoje não manda, e o
-      # passo seguinte é pulado, inclusive os pedidos ao IBGE. Não tem supressão nem versão anterior, e só usa
+      # O PIB dos Municípios só é coletado quando catalogo/pib.yaml manda publicar (publicacao.site), como hoje. Com ele desligado,
+      # o passo seguinte é pulado, inclusive os pedidos ao IBGE. Não tem supressão nem versão anterior, e só usa
       # requirements.txt. São 21 MB de ftp.ibge.gov.br. É base isolada: se a fonte não responder, o contrato reprovar ou
       # houver edição mais nova que a do catálogo, o motivo vai para build/coleta/reprovadas.json, e o job segue. O passo
       # que mantém as bases reprovadas busca a versão dele que está no ar, e a execução termina vermelha.
@@ -103,10 +105,10 @@ jobs:
         run: python -m pipeline.pib coletar --municipios build/coleta/ibge.json --saida build/pib --isolar build/coleta
 
       # A agropecuária (lavouras da PAM e rebanhos da PPM) segue a mesma regra: só é coletada quando
-      # catalogo/agropecuaria.yaml mandar publicar (publicacao.site); hoje não manda, e o passo seguinte é pulado, inclusive
-      # os pedidos ao IBGE. Também não tem supressão nem versão anterior, e só usa requirements.txt. São 65 pedidos à API de
-      # agregados do IBGE: medida em 24/12/2026, a coleta levou 118 s aqui. É base isolada: se a API recusar o runner, como
-      # em 23/12/2026, o contrato reprovar ou houver um ano que o catálogo não tem, o motivo vai para
+      # catalogo/agropecuaria.yaml manda publicar (publicacao.site), como hoje. Com ela desligada, o passo seguinte é pulado,
+      # inclusive os pedidos ao IBGE. Também não tem supressão nem versão anterior, e só usa requirements.txt. São 65 pedidos à
+      # API de agregados do IBGE: medida em 24/12/2026, a coleta levou 118 s aqui. É base isolada: se a API recusar o runner, como
+      # em 23/12/2026, a coleta passar de 20 min, o contrato reprovar ou houver um ano que o catálogo não tem, o motivo vai para
       # build/coleta/reprovadas.json, o job segue, e a execução termina vermelha.
       - name: O catálogo manda publicar a agropecuária?
         id: agropecuaria
@@ -116,8 +118,8 @@ jobs:
         if: steps.agropecuaria.outputs.publicar == 'true'
         run: python -m pipeline.agropecuaria coletar --municipios build/coleta/ibge.json --saida build/agropecuaria --isolar build/coleta
 
-      # O CNES (leitos e estabelecimentos de saúde) segue a mesma regra: só é coletado quando catalogo/cnes.yaml mandar
-      # publicar (publicacao.site); hoje não manda, e o passo seguinte é pulado, inclusive os pedidos ao S3 do OpenDataSUS.
+      # O CNES (leitos e estabelecimentos de saúde) segue a mesma regra: só é coletado quando catalogo/cnes.yaml manda publicar
+      # (publicacao.site), como hoje. Com ele desligado, o passo seguinte é pulado, inclusive os pedidos ao S3 do OpenDataSUS.
       # Também não tem supressão nem versão anterior, e só usa requirements.txt. São 70 MB em três arquivos: medida em
       # 25/12/2026, a coleta levou 16 s aqui. O cadastro tem nome e contato de quem atende como pessoa física: sem --cache,
       # ele só existe na memória do comando. É base isolada: se a origem não responder, o contrato reprovar ou sair o
@@ -131,12 +133,12 @@ jobs:
         if: steps.cnes.outputs.publicar == 'true'
         run: python -m pipeline.cnes coletar --municipios build/coleta/ibge.json --saida build/cnes --isolar build/coleta
 
-      # As eleições (TSE) seguem a mesma regra: só são coletadas quando catalogo/tse.yaml mandar publicar (publicacao.site); hoje não
-      # manda, e o passo seguinte é pulado, inclusive os pedidos a cdn.tse.jus.br. Também não têm supressão nem versão anterior, e só
-      # usam requirements.txt. São 66 MB em sete arquivos, que só existem na memória do comando: medida no runner em 26/12/2026, a
-      # coleta levou 51 s, com 486 MB de memória. É base isolada: se a origem não responder, o contrato reprovar ou uma nova
-      # totalização mudar os totais que o catálogo confere, o motivo vai para build/coleta/reprovadas.json, o job segue, e a execução
-      # termina vermelha.
+      # As eleições (TSE) seguem a mesma regra: só são coletadas quando catalogo/tse.yaml manda publicar (publicacao.site), como
+      # hoje. Com elas desligadas, o passo seguinte é pulado, inclusive os pedidos a cdn.tse.jus.br. Também não têm supressão nem
+      # versão anterior, e só usam requirements.txt. São 66 MB em sete arquivos, que só existem na memória do comando: medida no
+      # runner em 26/12/2026, a coleta levou 51 s, com 486 MB de memória. É base isolada: se a origem não responder, o contrato
+      # reprovar ou uma nova totalização mudar os totais que o catálogo confere, o motivo vai para build/coleta/reprovadas.json,
+      # o job segue, e a execução termina vermelha.
       - name: O catálogo manda publicar as eleições?
         id: tse
         run: python -m pipeline.tse publicacao >> "$GITHUB_OUTPUT"
@@ -145,10 +147,10 @@ jobs:
         if: steps.tse.outputs.publicar == 'true'
         run: python -m pipeline.tse coletar --municipios build/coleta/ibge.json --saida build/tse --isolar build/coleta
 
-      # A educação segue a mesma regra: só roda quando catalogo/educacao.yaml mandar publicar (publicacao.site); hoje
-      # não manda, e os passos seguintes são pulados, inclusive os pedidos ao INEP. Quando rodar, a versão anterior é a
-      # que está no ar, em dados/educacao, baixada e conferida arquivo por arquivo. Ano que mudou passa pelo ataque
-      # conjunto com ela, e os outros são reaproveitados.
+      # A educação segue a mesma regra: só roda quando catalogo/educacao.yaml manda publicar (publicacao.site), como hoje. Com
+      # ela desligada, os passos seguintes são pulados, inclusive os pedidos ao INEP. A versão anterior é a que está no ar, em
+      # dados/educacao, baixada e conferida arquivo por arquivo. Ano que mudou passa pelo ataque conjunto com ela, e os outros
+      # são reaproveitados.
       # É base isolada só na consulta e na coleta: INEP que não responde, certificado que não fecha ou contrato reprovado
       # vão para build/coleta/reprovadas.json, os passos seguintes dela são pulados (segue=false), o passo que mantém as
       # bases reprovadas busca a versão que está no ar, e a execução termina vermelha. Da versão no ar em diante, com a
@@ -214,8 +216,8 @@ jobs:
           python -m pipeline.educacao construir --cache "$HOME/inep-cache" --municipios build/coleta/ibge.json
           --saida build/educacao --no-ar build/educacao-no-ar --exigir-programacao-linear
 
-      # Os óbitos (SIM) e nascidos vivos (SINASC) seguem a mesma regra: só rodam quando catalogo/sim_sinasc.yaml mandar publicar
-      # (publicacao.site); hoje não manda, e os passos seguintes são pulados, sem nenhum pedido ao S3 nem ao FTP e sem
+      # Os óbitos (SIM) e nascidos vivos (SINASC) seguem a mesma regra: só rodam quando catalogo/sim_sinasc.yaml manda publicar
+      # (publicacao.site), como hoje. Com eles desligados, os passos seguintes são pulados, sem nenhum pedido ao S3 nem ao FTP e sem
       # requirements-sih.txt por causa deles. A versão anterior é a que está no ar, em dados/sim_sinasc, baixada e conferida com o
       # manifesto. São 2,2 GB: medidas no runner em 25/12/2026, a coleta, a supressão e os motores levaram 268 s, com 3,8 GB de memória.
       # Cada arquivo da origem tem um registro por pessoa. Eles só existem na memória do comando: não vão para o disco, para artefato

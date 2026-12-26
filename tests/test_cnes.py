@@ -20,7 +20,7 @@ from pathlib import Path
 import pyarrow.parquet as pq
 import pytest
 import yaml
-from conftest import resposta
+from conftest import catalogo_com_chave, resposta
 
 from pipeline import catalogo, cnes, dtb, rede
 from pipeline.contrato import ErroDeContrato
@@ -153,12 +153,12 @@ def arquivos(pasta):
 # --- Catálogo -------------------------------------------------------------------------------------------------
 
 
-def test_catalogo_fica_fora_do_site_e_sem_supressao_com_o_motivo():
-    assert REAIS["publicacao"] == {"site": False} and cnes.publicar_no_site(REAIS) is False
+def test_catalogo_manda_publicar_fica_fora_do_geral_e_sem_supressao_com_o_motivo():
+    assert REAIS["publicacao"] == {"site": True} and cnes.publicar_no_site(REAIS) is True
     geral = (RAIZ / "catalogo" / "catalogo.yaml").read_text(encoding="utf-8")
     assert "cnes.yaml" not in geral and cnes.BASE not in geral and not [b for b in catalogo.carregar()["bases"] if "cnes" in b]
     # Desligado, não é base isolada, e o Publicar pula a coleta (test_cnes_isolada.py).
-    assert cnes.isolada(REAIS) == {}
+    assert list(cnes.isolada(REAIS)) == [cnes.BASE] and cnes.isolada(REAIS | {"publicacao": {"site": False}}) == {}
     supressao = REAIS["base"]["supressao"]
     assert supressao["aplica"] is False and "pessoa física" in supressao["motivo"] and "não de pessoas" in supressao["motivo"]
 
@@ -567,7 +567,7 @@ def test_parquets_sem_compressao_com_sha256_e_resumo_com_a_fonte(tmp_path):
         assert pq.ParquetFile(io.BytesIO(bruto)).metadata.row_group(0).column(0).compression == "UNCOMPRESSED"
     assert set(resumo["fontes"]) == {"leitos_2025", "leitos_2026", "estabelecimentos"}
     assert all(re.fullmatch(r"[0-9a-f]{64}", f["sha256"]) and f["bytes"] and f["last_modified"] and f["url"].startswith(cnes.S3) for f in resumo["fontes"].values())
-    assert resumo["coletado_em"] == "2026-12-25T06:00:00Z" and resumo["publicacao"] == {"site": False} and resumo["base"]["licenca"]["id"] == "cc-by"
+    assert resumo["coletado_em"] == "2026-12-25T06:00:00Z" and resumo["publicacao"] == REGRAS["publicacao"] and resumo["base"]["licenca"]["id"] == "cc-by"
     assert resumo["tabelas"]["leitos"]["metricas"]["leitos_sus"]["parte_de"] == "leitos_existentes" and resumo["ressalvas"] == REAIS["ressalvas"]
 
 
@@ -634,11 +634,11 @@ def test_cache_so_vale_enquanto_a_origem_e_a_copia_forem_as_mesmas(tmp_path):
 
 
 def test_comando_publicacao_segue_o_catalogo_e_erro_nao_vira_false(tmp_path, monkeypatch, capsys):
-    assert cnes.main(["publicacao"]) == 0 and capsys.readouterr().out == "publicar=false\n"
+    for ligada in (True, False):
+        monkeypatch.setattr(cnes, "CATALOGO", catalogo_com_chave("cnes.yaml", ligada, tmp_path))
+        assert cnes.main(["publicacao"]) == 0 and capsys.readouterr().out == f"publicar={str(ligada).lower()}\n"
     caminho = tmp_path / "cnes.yaml"
     monkeypatch.setattr(cnes, "CATALOGO", caminho)
-    caminho.write_text(yaml.safe_dump(REAIS | {"publicacao": {"site": True}}, allow_unicode=True, sort_keys=False), encoding="utf-8")
-    assert cnes.main(["publicacao"]) == 0 and capsys.readouterr().out == "publicar=true\n"
     for texto in ("publicacao: [", "versao: 1"):
         caminho.write_text(texto, encoding="utf-8")
         assert cnes.main(["publicacao"]) == 1

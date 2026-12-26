@@ -17,6 +17,9 @@ from conftest import FonteFalsa, ods_censo_2022, resposta
 from test_populacao_por_ano import LISTA, REGRA, coleta_com_serie, fonte, url_ano, valores_padrao
 from test_site import coleta as coleta_do_site
 
+# Cada teste liga só a base de que precisa: as seis partem desligadas, qualquer que seja a chave no repositório.
+pytestmark = pytest.mark.usefixtures("desligadas")
+
 SERIE = ["dados/ibge/populacao_por_ano.parquet", "dados/ibge/populacao_por_ano.json"]
 REPROVACAO = {"ibge_pop_ano": {"erro": "ErroDeContrato", "motivo": "População por ano, 2021: a soma dos municípios "
                                                                     "(10) difere do total do Brasil da própria tabela (11)."}}

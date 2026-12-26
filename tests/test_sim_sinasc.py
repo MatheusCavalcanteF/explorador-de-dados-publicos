@@ -25,7 +25,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 import yaml
-from conftest import resposta
+from conftest import catalogo_com_chave, resposta
 
 from pipeline import catalogo, dtb, rede, sim_sinasc
 from pipeline.contrato import ErroDeContrato
@@ -201,14 +201,14 @@ def sem_registro(texto):
 # --- Catálogo e medição ---------------------------------------------------------------------------------------
 
 
-def test_catalogo_nao_manda_publicar_e_a_base_fica_fora_do_catalogo_geral():
-    assert REAIS["publicacao"] == {"site": False} and sim_sinasc.publicar_no_site(REAIS) is False
+def test_catalogo_manda_publicar_e_a_base_fica_fora_do_catalogo_geral():
+    assert REAIS["publicacao"] == {"site": True} and sim_sinasc.publicar_no_site(REAIS) is True
     geral = (RAIZ / "catalogo" / "catalogo.yaml").read_text(encoding="utf-8")
     assert "sim_sinasc" not in geral and not [b for b in catalogo.carregar()["bases"] if "sinasc" in b]
-    # Ligar é uma decisão, e não falta mais nada para o catálogo a aceitar.
-    ligado = copy.deepcopy(REAIS) | {"publicacao": {"site": True}}
-    sim_sinasc.validar(ligado)
-    assert sim_sinasc.publicar_no_site(ligado) is True and sim_sinasc.pasta_no_site(ligado) == "dados/sim_sinasc"
+    # Desligar também é aceito, e a pasta não muda.
+    for regras in (REAIS, copy.deepcopy(REAIS) | {"publicacao": {"site": False}}):
+        sim_sinasc.validar(regras)
+        assert sim_sinasc.publicar_no_site(regras) is regras["publicacao"]["site"] and sim_sinasc.pasta_no_site(regras) == "dados/sim_sinasc"
 
 
 @pytest.mark.parametrize("estragar, mensagem", [
@@ -455,7 +455,7 @@ assert sim_sinasc.main(["coletar", "--municipios", {str(tmp_path / "ibge.json")!
     (tmp_path / "ibge.json").write_text(json.dumps({"municipios": [{"codigo": SANTOS, "uf": "SP"}]}), encoding="utf-8")
     r = subprocess.run([sys.executable, "-X", "utf8", "-c", codigo], cwd=RAIZ, capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
-    assert "publicar=false" in r.stdout and "tabnet: HTTP 200" in r.stdout and "ErroDeDeducao::SIM e SINASC: falta" in r.stdout and "requirements-sih.txt" in r.stdout
+    assert "publicar=true" in r.stdout and "tabnet: HTTP 200" in r.stdout and "ErroDeDeducao::SIM e SINASC: falta" in r.stdout and "requirements-sih.txt" in r.stdout
     assert (tmp_path / "a.json").exists() and not (tmp_path / "s").exists()
 
 
@@ -901,7 +901,7 @@ def test_parquets_sem_compressao_com_sha256_e_resumo_com_a_fonte(tmp_path):
     assert fontes["2024"] == {"url": "ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/DOBR2024.dbc", "bytes": len(Ftp().corpo),
                               "last_modified": "Tue, 23 Dec 2025 18:47:40 GMT", "sha256": rede.sha256(Ftp().corpo)}
     assert fontes["2023"]["url"] == sim_sinasc.S3 + CAMINHO and fontes["2023"]["last_modified"] == DATA_S3
-    assert (resumo["publicacao"], resumo["supressao"]["k"], resumo["coletado_em"]) == ({"site": False}, 5, "2026-12-25T06:00:00Z")
+    assert (resumo["publicacao"], resumo["supressao"]["k"], resumo["coletado_em"]) == (REGRAS["publicacao"], 5, "2026-12-25T06:00:00Z")
 
 
 @precisa_dos_motores
@@ -948,12 +948,12 @@ def test_cache_so_vale_enquanto_a_origem_e_a_copia_forem_as_mesmas(tmp_path):
 
 
 def test_comando_publicacao_diz_o_que_o_catalogo_manda_e_erro_nao_vira_false(tmp_path, monkeypatch, capsys):
-    assert sim_sinasc.main(["publicacao"]) == 0 and capsys.readouterr().out == "publicar=false\n"
+    for ligada in (True, False):
+        monkeypatch.setattr(sim_sinasc, "CATALOGO", catalogo_com_chave("sim_sinasc.yaml", ligada, tmp_path))
+        assert sim_sinasc.main(["publicacao"]) == 0 and capsys.readouterr().out == f"publicar={str(ligada).lower()}\n"
     caminho = tmp_path / "sim_sinasc.yaml"
     monkeypatch.setattr(sim_sinasc, "CATALOGO", caminho)
-    ligado = (RAIZ / "catalogo" / "sim_sinasc.yaml").read_text(encoding="utf-8").replace("publicacao: { site: false }", "publicacao: { site: true }")
-    caminho.write_text(ligado, encoding="utf-8")
-    assert sim_sinasc.main(["publicacao"]) == 0 and capsys.readouterr().out == "publicar=true\n"
+    ligado = (RAIZ / "catalogo" / "sim_sinasc.yaml").read_text(encoding="utf-8")
     for texto in ("publicacao: [", "versao: 1", ligado.replace("{ site: true }", "{ site: sim }")):
         caminho.write_text(texto, encoding="utf-8")
         assert sim_sinasc.main(["publicacao"]) == 1

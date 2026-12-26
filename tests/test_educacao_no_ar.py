@@ -15,12 +15,15 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import resposta
+from conftest import catalogo_com_chave, resposta
 from test_site import coleta
 from test_site_educacao import educacao_sintetica
 
 from pipeline import __main__ as cli
 from pipeline import catalogo, educacao_no_ar, projeto, rede, site, site_educacao
+
+# Cada teste liga só a base de que precisa: as seis partem desligadas, qualquer que seja a chave no repositório.
+pytestmark = pytest.mark.usefixtures("desligadas")
 
 RAIZ = Path(__file__).resolve().parent.parent
 REGRAS = educacao_no_ar.carregar_regras()
@@ -71,23 +74,23 @@ def publicado(tmp_path):
 @pytest.fixture
 def ligada(tmp_path, monkeypatch):
     """O catálogo da educação com publicacao.site: true, só para o teste."""
-    texto = (RAIZ / "catalogo" / "educacao.yaml").read_text(encoding="utf-8")
-    assert texto.count("publicacao: { site: false }") == 1
-    caminho = tmp_path / "educacao-ligada.yaml"
-    caminho.write_text(texto.replace("publicacao: { site: false }", "publicacao: { site: true }"), encoding="utf-8")
-    monkeypatch.setattr(educacao_no_ar, "CATALOGO", caminho)
+    monkeypatch.setattr(educacao_no_ar, "CATALOGO", catalogo_com_chave("educacao.yaml", True, tmp_path))
 
 
 # --- Regras ---------------------------------------------------------------------------------------------------
 
 
-def test_o_catalogo_nao_manda_publicar_a_educacao(capsys):
-    assert REGRAS["publicacao"] == {"site": False} and REGRAS["superficie"] == {"pasta": "dados/educacao"}
-    assert educacao_no_ar.publicar_no_site(REGRAS) is False
-    assert educacao_no_ar.main(["publicacao"]) == 0
-    assert capsys.readouterr().out == "publicar=false\n"
+def test_o_catalogo_manda_publicar_a_educacao():
+    assert REGRAS["publicacao"] == {"site": True} and REGRAS["superficie"] == {"pasta": "dados/educacao"}
+    assert educacao_no_ar.publicar_no_site(REGRAS) is True
     # A educação continua fora do catálogo do site.
     assert not [b for b in catalogo.carregar()["bases"] if b.startswith("inep")]
+
+
+def test_catalogo_desligado_nao_manda_publicar(capsys):
+    assert educacao_no_ar.publicar_no_site(educacao_no_ar.carregar_regras()) is False
+    assert educacao_no_ar.main(["publicacao"]) == 0
+    assert capsys.readouterr().out == "publicar=false\n"
 
 
 def test_catalogo_ligado_manda_publicar(ligada, capsys):

@@ -1,8 +1,8 @@
-"""A publicação das eleições (TSE), desligada no catálogo, e elas como base isolada: se a coleta reprova, o resto do site é publicado, elas
+"""A publicação das eleições (TSE), e elas como base isolada: se a coleta reprova, o resto do site é publicado, elas
 ficam com a versão que está no ar, e a execução termina vermelha.
 
 As execuções seguem o próprio publicar.yml, com o executor de test_educacao_isolada.py: os passos são lidos dele, com as condições e os
-comandos. O cdn.tse.jus.br e o site no ar são falsos. O catálogo do repositório tem a publicação desligada; os testes a ligam numa cópia,
+comandos. O cdn.tse.jus.br e o site no ar são falsos. Aqui as seis bases partem desligadas, em cópias do catálogo, e os testes ligam as que usam,
 com os totais do país de nove municípios de test_site_tse.py. Sem rede e sem requirements-sih.txt.
 """
 import copy
@@ -30,7 +30,9 @@ from test_site_tse import tse_sintetico
 from pipeline import __main__ as cli
 from pipeline import agropecuaria, catalogo, cnes, educacao_no_ar, isoladas, pib, projeto, rede, site, site_tse, tse
 
-RAIZ = Path(__file__).resolve().parent.parent
+# Cada teste liga só a base de que precisa: as seis partem desligadas, qualquer que seja a chave no repositório.
+pytestmark = pytest.mark.usefixtures("desligadas")
+
 BASE, PASTA = "tse_resultados", "dados/tse/"
 OS_CINCO = sorted(PASTA + n for n in ("tse.json", "votacao.parquet", "partidos_2022.parquet", "partidos_2024.parquet", "partidos_2026.parquet"))
 REGRAS = tse.carregar_regras()
@@ -142,10 +144,14 @@ def sem_ele(execucao):
 # --- Desligada: nada muda -------------------------------------------------------------------------------------
 
 
-def test_desligada_no_repositorio_e_fora_das_bases_isoladas():
-    cat = catalogo.carregar()
-    assert REGRAS["publicacao"] == {"site": False} and tse.isolada(REGRAS) == {} and isoladas.bases(cat) == cat["isoladas"]
+def test_ligada_no_repositorio():
+    assert REGRAS["publicacao"] == {"site": True} and list(tse.isolada(REGRAS)) == [BASE]
     assert REGRAS["base"]["id"] == tse.BASE == BASE and sorted(f"{tse.pasta_no_site(REGRAS)}/{n}" for n in tse.nomes_dos_arquivos(REGRAS)) == OS_CINCO
+
+
+def test_desligada_fica_fora_das_bases_isoladas():
+    cat, regras = catalogo.carregar(), tse.carregar_regras()
+    assert regras["publicacao"] == {"site": False} and tse.isolada(regras) == {} and isoladas.bases(cat) == cat["isoladas"]
 
 
 def test_ligada_entra_nas_isoladas_com_os_cinco_arquivos(ligada, capsys):
@@ -439,10 +445,10 @@ def test_pib_e_tse_reprovam_cada_um_por_si(ligada, publicar, tmp_path, monkeypat
     assert set(e.reprovadas()) == {"ibge_pib_municipios", BASE} and e.registro[BASE]["situacao"] == "mantida" and len(e.erros) == 2
 
 
-def test_desligar_depois_de_publicado_o_tira_e_guarda_o_registro(ligada, publicar, monkeypatch):
+def test_desligar_depois_de_publicado_o_tira_e_guarda_o_registro(ligada, publicar, monkeypatch, desligadas):
     publicar()
     ligado = tse.CATALOGO
-    monkeypatch.setattr(tse, "CATALOGO", RAIZ / "catalogo" / "tse.yaml")
+    monkeypatch.setattr(tse, "CATALOGO", desligadas["tse.yaml"])
     e = publicar(recusa)
     assert (e.codigo, e.erros) == (0, []) and sem_ele(e) and PASSO not in e.rodaram
     assert (e.registro[BASE]["situacao"], e.registro[BASE]["porque"]) == ("fora", "o catálogo não a publica mais")

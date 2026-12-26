@@ -1,13 +1,13 @@
 # Regras das eleições (TSE), F10a: de onde vem, o código de município, o que se soma e o que não se soma, o contrato e as ressalvas.
-# Fica fora de catalogo.yaml enquanto não vai ao site: até lá, o Publicar só lê daqui a chave publicacao.
+# Fica fora de catalogo.yaml: tem catálogo próprio, e o Publicar decide pela chave publicacao daqui.
 #
 # Os números deste arquivo saíram da medição de 26/12/2026 na fonte oficial (docs/medicoes/resultados/tse.json).
 versao: 1
 
-# Enquanto site for false, nada daqui vai para o site nem é coletado no Publicar: o passo do TSE em publicar.yml é pulado, e
-# `python -m pipeline construir --tse` para com erro. Ligar é uma decisão à parte. Ligado, o TSE é base isolada (pipeline/isoladas.py):
+# Ligado em 26/12/2026. Com site: false, nada daqui vai para o site nem é coletado no Publicar: o passo do TSE em publicar.yml é
+# pulado, e `python -m pipeline construir --tse` para com erro. Ligado, o TSE é base isolada (pipeline/isoladas.py):
 # se a coleta reprovar, o resto do site é publicado, e ele fica com a versão que está no ar.
-publicacao: { site: false }
+publicacao: { site: true }
 
 # Onde o site guarda o que publica: tse.json e os quatro Parquets, os mesmos das páginas. O limite é o do que um celular baixa inteiro
 # (docs/plano/limites-de-tamanho.md).

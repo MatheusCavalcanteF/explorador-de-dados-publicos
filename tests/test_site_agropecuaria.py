@@ -232,7 +232,6 @@ def test_opcao_local_para_no_ci_sem_criar_saida_nem_tocar_catalogo(tmp_path, mon
     with pytest.raises(site.ErroBuildLocal, match="--agropecuaria-local é só para build local: no CI, a agropecuária segue publicacao.site de catalogo/agropecuaria.yaml"):
         site.construir(coleta(), catalogo.carregar(), tmp_path / "site", agropecuaria_local=pasta)
     assert not (tmp_path / "site").exists() and [c.read_bytes() for c in catalogos] == antes
-    assert REGRAS["publicacao"] == {"site": False}
 
 
 def test_nenhum_workflow_usa_a_opcao():

@@ -1,8 +1,8 @@
 """O PIB como base isolada: se a coleta dele reprova, o resto do site é publicado, e a execução termina vermelha.
 
 Cada execução passa pela linha de comando na ordem do Publicar (pib coletar --isolar, manter, construir, manifesto, exigir),
-com ftp.ibge.gov.br e o site no ar trocados por falsos. O catálogo do repositório tem a publicação desligada; os testes a
-ligam numa cópia. Sem rede e sem requirements-sih.txt.
+com ftp.ibge.gov.br e o site no ar trocados por falsos. Aqui as seis bases partem desligadas, em cópias do catálogo, e os testes ligam
+as que usam. Sem rede e sem requirements-sih.txt.
 """
 import functools
 import json
@@ -20,6 +20,9 @@ from test_site_pib import SANTOS, ligar, pib_sintetico, secao_de
 
 from pipeline import __main__ as cli
 from pipeline import catalogo, isoladas, manifesto, pib, projeto, rede, site, site_pib
+
+# Cada teste liga só a base de que precisa: as seis partem desligadas, qualquer que seja a chave no repositório.
+pytestmark = pytest.mark.usefixtures("desligadas")
 
 RAIZ = Path(__file__).resolve().parent.parent
 BASE = "ibge_pib_municipios"

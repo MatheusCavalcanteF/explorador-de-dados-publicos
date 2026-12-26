@@ -1,14 +1,17 @@
 """Dados sintéticos no formato das fontes do IBGE (DTB e SIDRA). Nenhum teste usa rede: o socket é bloqueado."""
 import functools
+import importlib
 import importlib.util
 import io
 import json
 import lzma
 import os
+import re
 import socket
 import struct
 import zipfile
 import zlib
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 import pytest
@@ -39,6 +42,37 @@ def sem_rede(monkeypatch):
         raise AssertionError("Teste tentou usar a rede")
     monkeypatch.setattr(socket.socket, "connect", recusar)
     monkeypatch.setattr(socket, "create_connection", recusar)
+
+
+# --- A chave de publicação das bases com catálogo próprio ------------------------------------------------------
+
+CATALOGOS = Path(__file__).resolve().parent.parent / "catalogo"
+# O módulo em que o pipeline lê a chave de cada uma.
+COM_CHAVE = {"educacao.yaml": "educacao_no_ar", "pib.yaml": "pib", "agropecuaria.yaml": "agropecuaria", "cnes.yaml": "cnes",
+             "sim_sinasc.yaml": "sim_sinasc", "tse.yaml": "tse"}
+
+
+def catalogo_com_chave(nome, ligada, pasta):
+    """Uma cópia de catalogo/`nome` em `pasta`, com publicacao.site como `ligada` manda e o resto igual, esteja a base ligada ou
+    não no repositório."""
+    texto, quantas = re.subn(r"^publicacao: \{ site: (?:true|false) \}$", f"publicacao: {{ site: {'true' if ligada else 'false'} }}",
+                             (CATALOGOS / nome).read_text(encoding="utf-8"), flags=re.M)
+    assert quantas == 1, nome
+    caminho = Path(pasta) / f"{'ligado' if ligada else 'desligado'}-{nome}"
+    caminho.write_text(texto, encoding="utf-8", newline="\n")
+    return caminho
+
+
+@pytest.fixture(scope="module")
+def desligadas(tmp_path_factory):
+    """As seis bases desligadas em cópias do catálogo, até o fim do módulo de teste. Quem precisa de uma ligada a liga por cima.
+    Devolve {nome do catálogo: caminho da cópia}."""
+    pasta = tmp_path_factory.mktemp("desligadas")
+    caminhos = {nome: catalogo_com_chave(nome, False, pasta) for nome in COM_CHAVE}
+    with pytest.MonkeyPatch.context() as mp:
+        for nome, modulo in COM_CHAVE.items():
+            mp.setattr(importlib.import_module(f"pipeline.{modulo}"), "CATALOGO", caminhos[nome])
+        yield caminhos
 
 
 @functools.lru_cache(maxsize=4)

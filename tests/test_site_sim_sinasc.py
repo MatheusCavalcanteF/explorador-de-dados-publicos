@@ -163,7 +163,7 @@ def test_opcao_local_para_no_ci_sem_criar_saida_nem_tocar_catalogo(tmp_path, mon
     monkeypatch.setenv(variavel, "true")
     with pytest.raises(site.ErroBuildLocal, match="--sim-sinasc-local é só para build local: no CI, os óbitos e nascidos vivos seguem publicacao.site de catalogo/sim_sinasc.yaml"):
         site.construir(coleta(), catalogo.carregar(), tmp_path / "site", sim_sinasc_local=pasta)
-    assert not (tmp_path / "site").exists() and [c.read_bytes() for c in catalogos] == antes and REAIS["publicacao"] == {"site": False}
+    assert not (tmp_path / "site").exists() and [c.read_bytes() for c in catalogos] == antes
 
 
 def test_nenhum_workflow_usa_a_opcao_local(capsys):

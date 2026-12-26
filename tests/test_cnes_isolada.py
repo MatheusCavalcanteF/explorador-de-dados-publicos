@@ -1,9 +1,9 @@
-"""A publicação do CNES, desligada no catálogo, e ele como base isolada: se a coleta reprova, o resto do site é publicado, ele fica
+"""A publicação do CNES, e ele como base isolada: se a coleta reprova, o resto do site é publicado, ele fica
 com a versão que está no ar, e a execução termina vermelha.
 
 As execuções seguem o próprio publicar.yml, com o executor de test_educacao_isolada.py: os passos são lidos dele, com as
-condições e os comandos. O OpenDataSUS e o site no ar são falsos. O catálogo do repositório tem a publicação desligada; os testes
-a ligam numa cópia. Sem rede e sem requirements-sih.txt.
+condições e os comandos. O OpenDataSUS e o site no ar são falsos. Aqui as seis bases partem desligadas, em cópias do catálogo, e os testes
+ligam as que usam. Sem rede e sem requirements-sih.txt.
 """
 import copy
 import functools
@@ -29,6 +29,9 @@ from test_site_pib import Pagina, ligar, pib_sintetico
 
 from pipeline import __main__ as cli
 from pipeline import agropecuaria, catalogo, cnes, educacao_no_ar, isoladas, pib, projeto, rede, site, site_cnes
+
+# Cada teste liga só a base de que precisa: as seis partem desligadas, qualquer que seja a chave no repositório.
+pytestmark = pytest.mark.usefixtures("desligadas")
 
 RAIZ = Path(__file__).resolve().parent.parent
 BASE, PASTA = "ms_cnes", "dados/cnes/"
@@ -161,10 +164,14 @@ def sem_ele(execucao):
 # --- Desligada: nada muda -------------------------------------------------------------------------------------
 
 
-def test_desligada_no_repositorio_e_fora_das_bases_isoladas():
-    cat = catalogo.carregar()
-    assert REGRAS["publicacao"] == {"site": False} and cnes.isolada(REGRAS) == {} and isoladas.bases(cat) == cat["isoladas"]
-    assert BASE not in isoladas.bases(cat) and REGRAS["base"]["id"] == cnes.BASE == BASE and cnes.pasta_no_site(REGRAS) + "/" == PASTA
+def test_ligada_no_repositorio():
+    assert REGRAS["publicacao"] == {"site": True} and list(cnes.isolada(REGRAS)) == [BASE]
+    assert REGRAS["base"]["id"] == cnes.BASE == BASE and cnes.pasta_no_site(REGRAS) + "/" == PASTA
+
+
+def test_desligada_fica_fora_das_bases_isoladas():
+    cat, regras = catalogo.carregar(), cnes.carregar_regras()
+    assert regras["publicacao"] == {"site": False} and cnes.isolada(regras) == {} and isoladas.bases(cat) == cat["isoladas"]
 
 
 def test_comando_publicacao_diz_o_que_o_catalogo_manda(ligada, capsys):
@@ -477,10 +484,10 @@ def test_pib_e_cnes_reprovam_cada_um_por_si(ligada, publicar, tmp_path, monkeypa
     assert len(e.erros) == 2 and sorted(BASE in linha for linha in e.erros) == [False, True]
 
 
-def test_desligar_depois_de_publicado_o_tira_e_guarda_o_registro(ligada, publicar, monkeypatch):
+def test_desligar_depois_de_publicado_o_tira_e_guarda_o_registro(ligada, publicar, monkeypatch, desligadas):
     publicar()
     ligado = cnes.CATALOGO
-    monkeypatch.setattr(cnes, "CATALOGO", RAIZ / "catalogo" / "cnes.yaml")
+    monkeypatch.setattr(cnes, "CATALOGO", desligadas["cnes.yaml"])
     e = publicar(recusa)
     assert (e.codigo, e.erros) == (0, []) and sem_ele(e) and PASSO not in e.rodaram
     assert (e.registro[BASE]["situacao"], e.registro[BASE]["porque"]) == ("fora", "o catálogo não a publica mais")

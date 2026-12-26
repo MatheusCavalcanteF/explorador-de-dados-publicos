@@ -1,13 +1,13 @@
 # Regras das tabelas da educação (F1c): o que sai do Censo Escolar e do Ideb, a supressão e o critério de publicação.
-# A coleta e o contrato dos arquivos estão em inep.yaml. Fica fora de catalogo.yaml enquanto a educação não vai ao
-# site: o Publicar só lê daqui a chave publicacao.
+# A coleta e o contrato dos arquivos estão em inep.yaml. Fica fora de catalogo.yaml: a educação tem catálogo próprio, e o
+# Publicar decide pela chave publicacao daqui.
 versao: 1
 
-# Enquanto site for false, nada da educação vai para o site nem roda no Publicar, como o SIH em catalogo.yaml: os passos
-# dela em publicar.yml são pulados, e `python -m pipeline construir --educacao` para com erro. Ligar é uma decisão à parte.
+# Ligada em 26/12/2026. Com site: false, nada da educação vai para o site nem roda no Publicar, como o SIH em catalogo.yaml:
+# os passos dela em publicar.yml são pulados, e `python -m pipeline construir --educacao` para com erro.
 # Ligada, a educação é base isolada (pipeline/isoladas.py) só na consulta e na coleta do INEP: se ele falhar, o resto do site é
 # publicado, e ela fica com a versão que está no ar. Falha de supressão, de dedução ou de regra para tudo.
-publicacao: { site: false }
+publicacao: { site: true }
 
 # Onde o site guarda o que publica da educação: educacao.json e os Parquets que ele lista, os mesmos das páginas. É dessa
 # pasta, no ar, que a execução seguinte baixa a versão anterior (`python -m pipeline.educacao_no_ar consultar`).

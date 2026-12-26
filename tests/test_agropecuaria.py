@@ -17,7 +17,7 @@ from urllib.parse import unquote
 import pyarrow.parquet as pq
 import pytest
 import yaml
-from conftest import codigos, resposta
+from conftest import catalogo_com_chave, codigos, resposta
 
 from pipeline import agropecuaria as agro
 from pipeline import catalogo, dtb, rede
@@ -143,8 +143,8 @@ def com(tabela, categoria, ano, codigo, *textos):
 # --- Catálogo -------------------------------------------------------------------------------------------------
 
 
-def test_catalogo_fica_fora_do_site_e_sem_supressao_com_o_motivo():
-    assert REAIS["publicacao"] == {"site": False} and agro.publicar_no_site(REAIS) is False
+def test_catalogo_manda_publicar_fica_fora_do_geral_e_sem_supressao_com_o_motivo():
+    assert REAIS["publicacao"] == {"site": True} and agro.publicar_no_site(REAIS) is True
     supressao = REAIS["base"]["supressao"]
     assert supressao["aplica"] is False and "X" in supressao["motivo"]
     assert not [b for b in catalogo.carregar()["bases"] if "agro" in b]
@@ -268,8 +268,9 @@ def test_data_de_modificacao_que_a_pagina_nao_leria_reprova_na_coleta(tmp_path, 
 
 
 def test_comando_publicacao_segue_o_catalogo_e_erro_nao_vira_false(tmp_path, monkeypatch, capsys):
-    assert agro.main(["publicacao"]) == 0
-    assert capsys.readouterr().out == "publicar=false\n"
+    for ligada in (True, False):
+        monkeypatch.setattr(agro, "CATALOGO", catalogo_com_chave("agropecuaria.yaml", ligada, tmp_path))
+        assert agro.main(["publicacao"]) == 0 and capsys.readouterr().out == f"publicar={str(ligada).lower()}\n"
     caminho = tmp_path / "agropecuaria.yaml"
     monkeypatch.setattr(agro, "CATALOGO", caminho)
     for texto in ("publicacao: [", "versao: 1"):
@@ -683,7 +684,7 @@ def test_resumo_diz_fonte_cobertura_sinais_e_total_do_brasil(tmp_path):
     origem = Origem()
     resumo = coletar(tmp_path, origem)
     assert json.loads((tmp_path / "agro" / agro.RESUMO).read_text(encoding="utf-8")) == resumo
-    assert resumo["coletado_em"] == "2026-12-24T05:00:00Z" and resumo["publicacao"] == {"site": False} and resumo["sinais"] == REAIS["sinais"]
+    assert resumo["coletado_em"] == "2026-12-24T05:00:00Z" and resumo["publicacao"] == REGRAS["publicacao"] and resumo["sinais"] == REAIS["sinais"]
     assert [p["url"] for p in resumo["pedidos"]] == [u for u in origem.pedidos if not u.endswith("/periodos")]
     assert all(re.fullmatch(r"[0-9a-f]{64}", p["sha256"]) and p["bytes"] and p["modificacao"] for p in resumo["pedidos"])
     pam = resumo["tabelas"]["pam"]["anos"]

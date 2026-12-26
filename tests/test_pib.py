@@ -157,8 +157,8 @@ def ler(tmp_path, linhas, **opcoes):
 # --- Catálogo -------------------------------------------------------------------------------------------------
 
 
-def test_catalogo_do_pib_fica_fora_do_site_e_sem_supressao_com_o_motivo():
-    assert REAIS["publicacao"] == {"site": False}
+def test_catalogo_do_pib_manda_publicar_fica_fora_do_geral_e_sem_supressao_com_o_motivo():
+    assert REAIS["publicacao"] == {"site": True}
     assert REAIS["base"]["supressao"]["aplica"] is False and REAIS["base"]["supressao"]["motivo"].strip()
     assert not [b for b in catalogo.carregar()["bases"] if "pib" in b]
     # A unidade está no nome da métrica, no campo unidade e no nome da coluna da origem.
@@ -230,13 +230,13 @@ def test_catalogo_que_se_contradiz_nao_valida(estragar, mensagem):
 
 
 def test_comando_publicacao_segue_o_catalogo_e_erro_nao_vira_false(tmp_path, monkeypatch, capsys):
-    assert pib.publicar_no_site(REAIS) is False and pib.pasta_no_site(REAIS) == "dados/pib"
+    assert pib.publicar_no_site(REAIS) is True and pib.pasta_no_site(REAIS) == "dados/pib"
     assert pib.main(["publicacao"]) == 0
-    assert capsys.readouterr().out == "publicar=false\n"
+    assert capsys.readouterr().out == "publicar=true\n"
     texto, caminho = (RAIZ / "catalogo" / "pib.yaml").read_text(encoding="utf-8"), tmp_path / "pib.yaml"
     monkeypatch.setattr(pib, "CATALOGO", caminho)
-    for troca, saida in (("{ site: true }", "publicar=true\n"), ('{ site: "true" }', None), ("{ site: 1 }", None), ("{ site: [ }", None)):
-        caminho.write_text(texto.replace("publicacao: { site: false }", f"publicacao: {troca}"), encoding="utf-8")
+    for troca, saida in (("{ site: true }", "publicar=true\n"), ("{ site: false }", "publicar=false\n"), ('{ site: "true" }', None), ("{ site: 1 }", None), ("{ site: [ }", None)):
+        caminho.write_text(texto.replace("publicacao: { site: true }", f"publicacao: {troca}"), encoding="utf-8")
         assert pib.main(["publicacao"]) == (1 if saida is None else 0), troca
         lido = capsys.readouterr()
         # Nada em stdout quando há erro: o workflow grava stdout em $GITHUB_OUTPUT.
@@ -553,7 +553,7 @@ def test_arquivos_gravados_com_sha256_chave_unica_e_unidade_no_nome(tmp_path):
 def test_resumo_diz_fonte_cobertura_soma_e_o_que_falta(tmp_path):
     origem = Origem(tmp_path)
     resumo, linhas = coletar(tmp_path, origem), linhas_da_origem()
-    assert resumo["publicavel"] is True and resumo["publicacao"] == {"site": False} and resumo["coletado_em"] == "2026-12-24T05:00:00Z"
+    assert resumo["publicavel"] is True and resumo["publicacao"] == REGRAS["publicacao"] and resumo["coletado_em"] == "2026-12-24T05:00:00Z"
     dados = origem.conteudo[origem.base]
     assert resumo["fonte"] == {"url": origem.base, "bytes": len(dados), "last_modified": "Tue, 23 Dec 2025 12:57:00 GMT", "coletado_em": "2026-12-24T05:00:00Z",
                                "sha256": hashlib.sha256(dados).hexdigest(), "edicao": "2022_2023", "planilha": "PIB dos Municípios - base de dados 2010-2023.xlsx"}

@@ -165,10 +165,11 @@ def test_a_opcao_so_acrescenta_dois_blocos_as_paginas_de_municipio(tmp_path, pas
 
 @pytest.mark.parametrize("variavel", ["GITHUB_ACTIONS", "CI"])
 def test_opcao_local_para_no_ci_sem_criar_saida(tmp_path, monkeypatch, variavel, pasta):
+    antes = (RAIZ / "catalogo" / "tse.yaml").read_bytes()
     monkeypatch.setenv(variavel, "true")
     with pytest.raises(site.ErroBuildLocal, match="--tse-local é só para build local: no CI, as eleições seguem publicacao.site de catalogo/tse.yaml"):
         site.construir(coleta(), catalogo.carregar(), tmp_path / "site", tse_local=pasta)
-    assert not (tmp_path / "site").exists() and REGRAS["publicacao"] == {"site": False}
+    assert not (tmp_path / "site").exists() and (RAIZ / "catalogo" / "tse.yaml").read_bytes() == antes
 
 
 def test_nenhum_workflow_usa_a_opcao_local(capsys):

@@ -3,7 +3,7 @@ termina vermelha. Supressão, teste de dedução e comparação com a versão no
 
 As execuções seguem o próprio publicar.yml: os passos são lidos dele, com as condições e os comandos, e rodam em sequência, com o
 INEP, o site no ar e o cache do Actions trocados por falsos. Só a construção das tabelas é de mentira, porque precisa do numpy.
-O catálogo do repositório tem a publicação desligada; os testes a ligam numa cópia. Sem rede e sem requirements-sih.txt.
+Aqui as seis bases partem desligadas, em cópias do catálogo, e os testes a ligam numa cópia. Sem rede e sem requirements-sih.txt.
 """
 import ast
 import functools
@@ -27,6 +27,9 @@ from test_site_educacao import _secao_educacao, educacao_sintetica
 from pipeline import __main__ as cli
 from pipeline import (agropecuaria, catalogo, cnes, educacao_no_ar, inep, inep_cliente, isoladas, pib, rede, sim_sinasc, sim_sinasc_no_ar, site,
                       site_educacao, tse)
+
+# Cada teste liga só a base de que precisa: as seis partem desligadas, qualquer que seja a chave no repositório.
+pytestmark = pytest.mark.usefixtures("desligadas")
 
 RAIZ = Path(__file__).resolve().parent.parent
 WORKFLOWS = RAIZ / ".github" / "workflows"
@@ -463,7 +466,7 @@ def test_manifesto_com_outra_lista_de_arquivos_tira_a_educacao(mudar, porque, li
 # --- Uma vez publicada, nunca mais é a primeira ------------------------------------------------------------------
 
 
-def test_educacao_que_saiu_do_site_nao_volta_como_primeira_publicacao(ligada, publicar, tmp_path, monkeypatch):
+def test_educacao_que_saiu_do_site_nao_volta_como_primeira_publicacao(ligada, publicar, tmp_path, monkeypatch, desligadas):
     """Quem guardou a versão que saiu a compararia com a nova: sem os arquivos dela não há ataque conjunto, e o job para."""
     from conftest import resposta
     publicar()
@@ -477,7 +480,7 @@ def test_educacao_que_saiu_do_site_nao_volta_como_primeira_publicacao(ligada, pu
     assert publicar.reprovadas() == {} and not (publicar.pasta / "build" / "site").exists() and not Path("build/educacao-no-ar").exists()
     # Desligar deixa o resto do site sair e não apaga a lembrança: ligada de novo, continua parando.
     ligado = educacao_no_ar.CATALOGO
-    monkeypatch.setattr(educacao_no_ar, "CATALOGO", RAIZ / "catalogo" / "educacao.yaml")
+    monkeypatch.setattr(educacao_no_ar, "CATALOGO", desligadas["educacao.yaml"])
     for _ in range(2):
         e = publicar()
         assert (e.codigo, e.erros) == (0, []) and not e.da_educacao()
@@ -488,9 +491,9 @@ def test_educacao_que_saiu_do_site_nao_volta_como_primeira_publicacao(ligada, pu
         publicar()
 
 
-def test_desligar_a_educacao_publicada_guarda_que_ela_ja_foi_ao_ar(ligada, publicar, monkeypatch):
+def test_desligar_a_educacao_publicada_guarda_que_ela_ja_foi_ao_ar(ligada, publicar, monkeypatch, desligadas):
     arquivos_da_primeira = publicar().registro[BASE]["arquivos"]
-    monkeypatch.setattr(educacao_no_ar, "CATALOGO", RAIZ / "catalogo" / "educacao.yaml")
+    monkeypatch.setattr(educacao_no_ar, "CATALOGO", desligadas["educacao.yaml"])
     item = publicar().registro[BASE]
     assert item["situacao"] == "fora" and item["ultima_publicada"]["arquivos"] == arquivos_da_primeira
 

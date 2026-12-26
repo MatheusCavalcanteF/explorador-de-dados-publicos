@@ -12,6 +12,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 import yaml
+from conftest import catalogo_com_chave
 
 from pipeline import rede, tse
 from pipeline.contrato import ErroDeContrato
@@ -161,8 +162,10 @@ def achar(linhas, cargo, municipio, turno=1, zona="1"):
 
 
 def test_catalogo_nao_manda_publicar_e_aceita_true():
-    assert tse.publicar_no_site(REGRAS) is False and tse.isolada(REGRAS) == {}
     ligado = copy.deepcopy(REGRAS)
+    ligado["publicacao"]["site"] = False
+    tse.validar(ligado)
+    assert tse.publicar_no_site(ligado) is False and tse.isolada(ligado) == {}
     ligado["publicacao"]["site"] = True
     tse.validar(ligado)
     assert tse.publicar_no_site(ligado) is True and list(tse.isolada(ligado)) == [tse.BASE]
@@ -564,7 +567,7 @@ def test_arquivos_ordenados_repetiveis_e_descritos(tmp_path):
 
 def test_resumo_traz_fonte_licenca_ressalvas_e_datas(tmp_path):
     resumo = coletar(tmp_path)
-    assert resumo["publicacao"] == {"site": False} and resumo["supressao"]["aplica"] is False
+    assert resumo["publicacao"] == REGRAS["publicacao"] and resumo["supressao"]["aplica"] is False
     assert resumo["base"]["licenca"]["id"] == "cc-by" and resumo["ressalvas"] == REGRAS["ressalvas"]
     ano = resumo["anos"]["2026"]
     fonte = ano["fontes"]["detalhe"]
@@ -583,11 +586,12 @@ def test_arquivo_acima_do_limite_reprova_sem_gravar(tmp_path):
 # --- Linha de comando ---------------------------------------------------------------------------------------------------------------
 
 
-def test_publicacao_diz_false_e_erro_de_regra_vai_para_stderr(tmp_path, monkeypatch, capsys):
-    assert tse.main(["publicacao"]) == 0
-    assert capsys.readouterr().out == "publicar=false\n"
+def test_publicacao_diz_o_que_o_catalogo_manda_e_erro_de_regra_vai_para_stderr(tmp_path, monkeypatch, capsys):
+    for ligada in (True, False):
+        monkeypatch.setattr(tse, "CATALOGO", catalogo_com_chave("tse.yaml", ligada, tmp_path))
+        assert tse.main(["publicacao"]) == 0 and capsys.readouterr().out == f"publicar={str(ligada).lower()}\n"
     ruim = tmp_path / "tse.yaml"
-    ruim.write_text((RAIZ / "catalogo" / "tse.yaml").read_text(encoding="utf-8").replace("{ site: false }", "{ site: sim }"), encoding="utf-8")
+    ruim.write_text((RAIZ / "catalogo" / "tse.yaml").read_text(encoding="utf-8").replace("{ site: true }", "{ site: sim }"), encoding="utf-8")
     monkeypatch.setattr(tse, "CATALOGO", ruim)
     assert tse.main(["publicacao"]) == 1
     saida = capsys.readouterr()

@@ -1,10 +1,10 @@
-"""A publicação do SIM e do SINASC, desligada no catálogo: a versão no ar (pipeline/sim_sinasc_no_ar.py), `construir --sim-sinasc`, os passos
+"""A publicação do SIM e do SINASC: a versão no ar (pipeline/sim_sinasc_no_ar.py), `construir --sim-sinasc`, os passos
 do Publicar e a base isolada. Falha do DATASUS mantém a versão que está no ar, e a execução termina vermelha. Falha de supressão, de dedução,
 do ataque conjunto ou da versão no ar para o job antes do site.
 
 As execuções seguem o próprio publicar.yml, com o executor de test_educacao_isolada.py: os passos são lidos dele, com as condições e os
 comandos. A coleta, a supressão, os dois motores, a consulta e o site são os de verdade; só o DATASUS e o site no ar são falsos, com registros
-inventados. O catálogo do repositório tem a publicação desligada, e os testes a ligam numa cópia. Sem rede. Os testes que coletam precisam de
+inventados. Aqui as seis bases partem desligadas, em cópias do catálogo, e os testes a ligam numa cópia. Sem rede. Os testes que coletam precisam de
 requirements-sih.txt; os outros, só de requirements.txt.
 """
 import ast
@@ -40,6 +40,9 @@ from pipeline import __main__ as cli
 from pipeline import (agropecuaria, catalogo, cnes, educacao_no_ar, isoladas, pib, projeto, rede, sim_sinasc, sim_sinasc_no_ar, site,
                       site_sim_sinasc)
 from pipeline.contrato import ErroDeContrato
+
+# Cada teste liga só a base de que precisa: as seis partem desligadas, qualquer que seja a chave no repositório.
+pytestmark = pytest.mark.usefixtures("desligadas")
 
 RAIZ = Path(__file__).resolve().parent.parent
 REGRAS = sim_sinasc.carregar_regras()
@@ -92,12 +95,16 @@ def manifesto_de(raiz, caminho, **mudar):
 # --- Regras ---------------------------------------------------------------------------------------------------
 
 
-def test_desligada_no_repositorio_e_fora_das_bases_isoladas(capsys):
-    cat = catalogo.carregar()
-    assert REGRAS["publicacao"] == {"site": False} and sim_sinasc_no_ar.isolada(REGRAS) == {} and isoladas.bases(cat) == cat["isoladas"]
+def test_ligada_no_repositorio():
+    assert REGRAS["publicacao"] == {"site": True} and list(sim_sinasc_no_ar.isolada(REGRAS)) == [BASE]
     assert sim_sinasc.pasta_no_site(REGRAS) + "/" == PASTA and sorted(PASTA + n for n in sim_sinasc_no_ar.ARQUIVOS) == OS_TRES
     # Os nomes fixos são os do catálogo.
     assert set(sim_sinasc_no_ar.PARQUETS) == {t["arquivo"] for t in REGRAS["tabelas"].values()}
+
+
+def test_desligada_fica_fora_das_bases_isoladas(capsys):
+    cat, regras = catalogo.carregar(), sim_sinasc.carregar_regras()
+    assert regras["publicacao"] == {"site": False} and sim_sinasc_no_ar.isolada(regras) == {} and isoladas.bases(cat) == cat["isoladas"]
     assert sim_sinasc_no_ar.main(["publicacao"]) == 0 and capsys.readouterr().out == "publicar=false\n"
 
 
@@ -110,7 +117,7 @@ def test_ligada_manda_publicar_e_entra_nas_isoladas(ligada, capsys):
 def test_regra_mal_escrita_para_e_nao_vira_false(texto, tmp_path, monkeypatch, capsys):
     caminho = tmp_path / "ruim.yaml"
     certo = (RAIZ / "catalogo" / "sim_sinasc.yaml").read_text(encoding="utf-8")
-    caminho.write_text(certo.replace("publicacao: { site: false }", texto) if "sim" in texto else texto, encoding="utf-8")
+    caminho.write_text(certo.replace("publicacao: { site: true }", texto) if "sim" in texto else texto, encoding="utf-8")
     monkeypatch.setattr(sim_sinasc, "CATALOGO", caminho)
     for comando in (["publicacao"], ["segue", "--coleta", str(tmp_path)]):
         assert sim_sinasc_no_ar.main(comando) == 1
@@ -119,7 +126,7 @@ def test_regra_mal_escrita_para_e_nao_vira_false(texto, tmp_path, monkeypatch, c
         assert saida.out == "" and "::error title=SIM e SINASC no ar::" in saida.err
 
 
-def test_segue_diz_se_a_base_reprovou_e_precisa_do_registro_da_coleta(ligada, tmp_path, monkeypatch, capsys):
+def test_segue_diz_se_a_base_reprovou_e_precisa_do_registro_da_coleta(ligada, tmp_path, monkeypatch, capsys, desligadas):
     segue = lambda: (sim_sinasc_no_ar.main(["segue", "--coleta", str(tmp_path)]), capsys.readouterr())
     codigo, saida = segue()
     assert codigo == 1 and saida.out == "" and "reprovadas.json não existe" in saida.err
@@ -128,7 +135,7 @@ def test_segue_diz_se_a_base_reprovou_e_precisa_do_registro_da_coleta(ligada, tm
         codigo, saida = segue()
         assert (codigo, saida.out, saida.err) == (0, f"segue={esperado}\n", "")
     # Desligada, ela não segue, com reprovação ou sem.
-    monkeypatch.setattr(sim_sinasc, "CATALOGO", RAIZ / "catalogo" / "sim_sinasc.yaml")
+    monkeypatch.setattr(sim_sinasc, "CATALOGO", desligadas["sim_sinasc.yaml"])
     isoladas.registrar(tmp_path, "coleta", {}, "agora")
     assert segue()[1].out == "segue=false\n"
 
@@ -562,7 +569,7 @@ def usar(regras, tmp_path, monkeypatch, ligado=True):
 
 @pytest.fixture
 def publicar(tmp_path, monkeypatch, capsys):
-    """Com o catálogo do repositório, desligado."""
+    """Com as seis bases desligadas."""
     return Execucoes(tmp_path / "execucoes", monkeypatch, capsys)
 
 

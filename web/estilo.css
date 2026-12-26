@@ -414,3 +414,7 @@ a:hover { text-decoration-thickness: 2px; }
   .grafico .listra { fill: Canvas; }
   .grafico .hachura { stroke: CanvasText; }
 }
+
+/* Finanças públicas (build local com --siconfi-local): o rótulo quebra de linha, para os três estágios caberem lado a lado. */
+.siconfi .tabela tbody th { min-width: 8.5rem; max-width: 22rem; white-space: normal; }
+.siconfi .tabela .total th, .siconfi .tabela .total td { font-weight: 800; }

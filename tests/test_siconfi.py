@@ -138,11 +138,13 @@ def test_catalogo_que_se_contradiz_nao_valida(estragar, mensagem):
         siconfi.validar(regras)
 
 
-def test_a_pasta_e_so_desta_base_e_o_publicar_nao_a_conhece():
+def test_a_pasta_e_so_desta_base_e_o_site_nao_sabe_publica_la():
     for caminho in (RAIZ / "catalogo").glob("*.yaml"):
         if caminho.name != "siconfi.yaml":
             assert "dados/siconfi" not in caminho.read_text(encoding="utf-8"), caminho.name
-    assert "siconfi.yaml" not in (RAIZ / "pipeline" / "site.py").read_text(encoding="utf-8")
+    # O site só a conhece pelo build local: nem a pasta de publicação nem o módulo da coleta aparecem nele.
+    texto = (RAIZ / "pipeline" / "site.py").read_text(encoding="utf-8")
+    assert "dados/siconfi" not in texto and "pipeline_siconfi" not in texto and texto.count("siconfi.yaml") == 1
 
 
 def test_catalogo_diz_o_que_a_medicao_da_fonte_real_achou():

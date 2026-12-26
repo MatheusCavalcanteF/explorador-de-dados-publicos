@@ -1,5 +1,5 @@
 """Finanças dos municípios (Siconfi, Declaração das Contas Anuais): receita, despesa por natureza e despesa por função. Coleta, contrato e os
-arquivos agregados. Fora do site: o catálogo ainda não aceita publicar.
+arquivos agregados. Fora do site publicado: o catálogo ainda não aceita publicar, e as páginas só saem no build local (site_siconfi.py).
 
     python -m pipeline.siconfi coletar --municipios build/coleta/ibge.json --saida build/siconfi [--anos 2025] [--cache PASTA]
         Uma consulta por município e ano à API do Tesouro Nacional, no ritmo que ela pede: uma por segundo, ou cerca de 95 minutos por ano.
@@ -110,7 +110,7 @@ def validar(regras: dict) -> None:
     exigir(isinstance(regras, dict) and regras.get("versao") == 1, "versão 1")
     publicacao, superficie = regras.get("publicacao"), regras.get("superficie")
     exigir(isinstance(publicacao, dict) and set(publicacao) == {"site"} and type(publicacao["site"]) is bool, "publicacao só aceita site, como true ou false")
-    exigir(publicacao["site"] is False, "publicacao.site ainda não pode ser true: faltam as páginas e a publicação isolada")
+    exigir(publicacao["site"] is False, "publicacao.site ainda não pode ser true: falta a publicação isolada")
     exigir(isinstance(superficie, dict) and set(superficie) == {"pasta", "maximo_bytes_por_arquivo"} and superficie["pasta"] == PASTA
            and type(superficie["maximo_bytes_por_arquivo"]) is int, f"superficie só aceita pasta, que é {PASTA} por causa da licença, e maximo_bytes_por_arquivo")
 

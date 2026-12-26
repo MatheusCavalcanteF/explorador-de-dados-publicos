@@ -4,7 +4,7 @@
 # Os números deste arquivo saíram da medição de 26/12/2026 na fonte oficial (docs/medicoes/resultados/siconfi.json).
 versao: 1
 
-# O pipeline recusa true: faltam as páginas de município e a publicação isolada (docs/plano/fases.md).
+# O pipeline recusa true: falta a publicação isolada. As páginas de município só saem no build local, com --siconfi-local (docs/plano/fases.md).
 publicacao: { site: false }
 
 # Onde o site guardaria o que publica. A pasta é só desta base, por causa da licença: nenhum outro dado do projeto entra nela, e nenhum

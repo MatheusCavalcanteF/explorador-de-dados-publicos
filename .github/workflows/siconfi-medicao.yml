@@ -1,0 +1,96 @@
+# Finanças dos municípios (Siconfi) no runner, só para medir: se a API do Tesouro responde daqui, quanto tempo leva o Brasil inteiro no ritmo
+# que ela pede, quanta memória usa, quanto pesam os Parquets e se o contrato passa. Disparo manual apenas, fora do Publicar. Não publica nada,
+# nem no site nem em Release, e não escreve no repositório.
+# A API pede no máximo uma consulta por segundo, e é uma por município e ano: cerca de 95 minutos por ano do catálogo, um ano depois do outro.
+# Disparar duas vezes ao mesmo tempo dobraria o ritmo, e por isso há uma fila só.
+# O artefato é o alcance, o siconfi.json, os Parquets e o aviso da licença deles, que é a ODbL. As respostas da API ficam na memória.
+name: Siconfi (medição)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: siconfi-medicao
+  cancel-in-progress: false
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    # Dois anos dão perto de 190 minutos numa máquina local. O runner para em 360.
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # Só requirements.txt: o Siconfi não usa as dependências do SIH.
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      # Sai no resumo mesmo quando a coleta não passa.
+      - name: Alcance da API
+        run: python -m pipeline.siconfi alcance --saida build/medicao/alcance.json
+
+      # A lista de municípios vem da DTB, como no Publicar.
+      - name: Lista de municípios
+        run: python -m pipeline coletar --saida build/coleta --anterior manifesto/ibge.json
+
+      # Contrato que reprova, ou API que não responde depois das repetições, deixa a execução vermelha, com o motivo.
+      - name: "Siconfi: coleta e contrato"
+        run: |
+          mkdir -p build/medicao
+          SECONDS=0
+          medir=(); if [ -x /usr/bin/time ]; then medir=(/usr/bin/time -v -o build/medicao/time.txt); fi
+          "${medir[@]}" python -m pipeline.siconfi coletar --municipios build/coleta/ibge.json --saida build/siconfi
+          echo "$SECONDS" > build/medicao/segundos.txt
+
+      - name: Resumo
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, platform, re
+          from pathlib import Path
+          def ler(caminho):
+              return Path(caminho).read_text(encoding="utf-8") if Path(caminho).exists() else ""
+          rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", ler("build/medicao/time.txt"))
+          alcance = json.loads(ler("build/medicao/alcance.json") or "{}")
+          linhas = [("Máquina", f"{platform.platform()}, Python {platform.python_version()}"),
+                    ("API do Siconfi", f"{alcance.get('responderam', 0)} de {len(alcance.get('pedidos', []))} declarações: "
+                                       + ", ".join(i.get("erro") or f"{i['bytes']} bytes em {i['segundos']} s" for i in alcance.get("pedidos", []))),
+                    ("Coleta e contrato (s)", ler("build/medicao/segundos.txt").strip() or "não terminou"),
+                    ("Pico de memória (MB)", round(int(rss.group(1)) / 1024) if rss else "não medido")]
+          resumo = json.loads(ler("build/siconfi/siconfi.json") or "null")
+          if resumo is None:
+              linhas.append(("Resultado", "sem siconfi.json: a coleta não passou"))
+          else:
+              linhas.append(("Pedidos", resumo["fonte"]["pedidos_nesta_execucao"]))
+              for ano, item in resumo["anos"].items():
+                  r, d = item["tabelas"]["receitas"], item["tabelas"]["despesas"]
+                  linhas.append((ano, f"{r['municipios_com_dado']} municípios ({r['pct_dos_que_tem_prefeitura']}%), {item['bytes_lidos']} bytes, de {item['coletado_de']} a "
+                                      f"{item['coletado_ate']}; receita total de R$ {r['brasil']['receita_total_reais'] / 1e9:.1f} bilhões e despesa empenhada de "
+                                      f"R$ {d['brasil']['despesa_total_empenhada_reais'] / 1e9:.1f} bilhões"))
+              for nome, item in resumo["arquivos"].items():
+                  linhas.append((nome, f"{item['linhas']} linhas, {item['bytes']} bytes, SHA-256 {item['sha256']}"))
+          texto = "\n".join(["### Siconfi (medição)", "", "| Item | Valor |", "|---|---|", *(f"| {a} | {b} |" for a, b in linhas)]) + "\n"
+          print(texto)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as arquivo:
+              arquivo.write(texto)
+          PY
+
+      # Mesmo com a coleta reprovada, o alcance é o que se veio medir.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: siconfi-medicao
+          path: |
+            build/medicao/alcance.json
+            build/siconfi/
+          if-no-files-found: error
+          retention-days: 30

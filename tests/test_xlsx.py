@@ -36,6 +36,16 @@ def test_arquivo_que_nao_e_planilha(tmp_path):
         list(xlsx.linhas(tmp_path / "b.xlsx"))
 
 
+def test_coluna_que_nao_foi_pedida_nem_chega_a_ser_convertida(tmp_path, monkeypatch):
+    arquivo = xlsx_de_teste(tmp_path / "a.xlsx", {1: ["código", "contato", "valor"], 2: [1100015, "fulano@exemplo.org", 5.9], 3: [1100023, "outro", 7]})
+    lidos, original = [], xlsx._valor
+    monkeypatch.setattr(xlsx, "_valor", lambda celula, textos: lidos.append(original(celula, textos)) or lidos[-1])
+    # Tudo no cabeçalho; dali em diante, só o código e o valor. A posição das colunas não muda.
+    assert list(xlsx.linhas(arquivo, colunas=lambda numero: None if numero == 1 else {0, 2})) == [
+        (1, ["código", "contato", "valor"]), (2, [1100015, None, 5.9]), (3, [1100023, None, 7])]
+    assert lidos == ["código", "contato", "valor", 1100015, 5.9, 1100023, 7]
+
+
 def test_colunas_de_letras():
     assert [xlsx.coluna(c) for c in ("A", "Z", "AA", "AZ", "DR")] == [0, 25, 26, 51, 121]
     assert [coluna_xlsx(i) for i in (0, 25, 26, 51, 121)] == ["A", "Z", "AA", "AZ", "DR"]

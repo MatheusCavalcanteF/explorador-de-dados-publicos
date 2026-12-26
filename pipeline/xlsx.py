@@ -11,7 +11,7 @@ import posixpath
 import re
 import zipfile
 import xml.etree.ElementTree as ET
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 PRINCIPAL = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -78,8 +78,12 @@ def _valor(celula: ET.Element, textos: list[str]):
     return _numero(v.text)
 
 
-def linhas(caminho: Path | io.IOBase, nome: str | None = None) -> Iterator[tuple[int, list]]:
-    """(número da linha no Excel, valores da linha), na ordem do arquivo. Linha sem célula não aparece."""
+def linhas(caminho: Path | io.IOBase, nome: str | None = None,
+           colunas: Callable[[int], set[int] | None] | None = None) -> Iterator[tuple[int, list]]:
+    """(número da linha no Excel, valores da linha), na ordem do arquivo. Linha sem célula não aparece.
+
+    `colunas` diz, pelo número da linha, que posições ler (None são todas). As outras saem None sem ser convertidas: é como
+    uma coleta deixa de fora a coluna com nome, contato ou texto livre."""
     rotulo = nome or (Path(caminho).name if isinstance(caminho, (str, Path)) else "planilha.xlsx")
     try:
         z = zipfile.ZipFile(caminho)
@@ -99,12 +103,14 @@ def linhas(caminho: Path | io.IOBase, nome: str | None = None) -> Iterator[tuple
                     continue
                 numero = int(elemento.get("r") or anterior + 1)
                 valores: list = []
+                pedidas = colunas(numero) if colunas else None
                 for posicao, celula in enumerate(elemento.findall(f"{PRINCIPAL}c")):
                     referencia = _REFERENCIA.fullmatch(celula.get("r") or "")
                     indice = coluna(referencia.group(1)) if referencia else posicao
                     if indice >= len(valores):
                         valores.extend([None] * (indice + 1 - len(valores)))
-                    valores[indice] = _valor(celula, textos)
+                    if pedidas is None or indice in pedidas:
+                        valores[indice] = _valor(celula, textos)
                 elemento.clear()
                 anterior = numero
                 yield numero, valores

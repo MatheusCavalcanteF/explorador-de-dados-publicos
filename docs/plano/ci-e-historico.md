@@ -32,7 +32,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 
 ### Falha isolada por base
 
-**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB, a agropecuária, o CNES, o TSE, a educação e o SIM com o SINASC, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml`, `catalogo/agropecuaria.yaml`, `catalogo/cnes.yaml`, `catalogo/tse.yaml`, `catalogo/educacao.yaml` e `catalogo/sim_sinasc.yaml` mandarem publicar.
+**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB, a agropecuária, o CNES, o TSE, a educação e o SIM com o SINASC, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml`, `catalogo/agropecuaria.yaml`, `catalogo/cnes.yaml`, `catalogo/tse.yaml`, `catalogo/educacao.yaml` e `catalogo/sim_sinasc.yaml` mandam publicar. Os seis mandam desde 26/12/2026 (ver [As seis bases no `Publicar`](#as-seis-bases-no-publicar)).
 
 - **A coleta segue sem a base.** Contrato reprovado (`ErroDeContrato`) ou fonte sem resposta (`ErroDeRede`) na série tiram só a série da coleta, e o motivo vai para `build/coleta/reprovadas.json`, que a coleta grava mesmo vazio e começa do zero a cada execução. Qualquer outro erro sobe e para o job.
 - **A base que reprovou fica com o que está no ar** (`python -m pipeline manter`, logo antes do site). Cada arquivo dela é baixado do site, com uma marca de consulta no endereço, e o SHA-256 e o tamanho são conferidos com `manifesto/publicado.json`, o registro da última publicação. Batendo todos, eles entram no site novo como estão, byte a byte, e o manifesto continua com o registro da série que descreve esses arquivos: é com ele que a coleta seguinte compara.
@@ -50,7 +50,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **SIH: uma vez publicado, nunca é tratado como primeira publicação.** A consulta à versão no ar lê o `publicado.json`. Se ele diz que o SIH já foi ao ar e a cópia do site não confere ou não responde, só o SIH bloqueia, e o resto do site publica. Hoje, um `404` com o site respondendo é lido como primeira publicação, sem o ataque conjunto com a versão que esteve no ar; com a regra, isso só vale quando o manifesto não registra publicação anterior do SIH. Fica para o passo que leva o SIH ao site; não foi implementado agora.
 - **Série de população:** cópia que não confere com o manifesto sai do site, e o job fica vermelho, como já faz o mecanismo de 16/11/2026.
 
-**Educação, em 24/12/2026** (desligada; vale quando `catalogo/educacao.yaml` mandar publicar):
+**Educação, em 24/12/2026** (ligada em 26/12/2026):
 
 - **Só o INEP é isolado.** INEP que não responde, certificado que não fecha e arquivo que não passa no contrato, na consulta ou na coleta (`--isolar`), vão para `reprovadas.json` com o id `inep_educacao`. O `Publicar` pula os passos seguintes dela, inclusive o que guarda o cache, que ficaria pela metade com a chave de um inteiro.
 - **Privacidade nunca é.** Supressão, teste de dedução, ataque conjunto, consulta à versão no ar e regra errada param tudo, e o site anterior continua no ar. `ErroDeVersoes`, do ataque conjunto, é um `ErroDeContrato`: por isso o isolamento fica em volta dos pedidos ao INEP, e não de um comando inteiro.
@@ -58,15 +58,15 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **A cópia que o catálogo de hoje não descreve sai do site:** outro `k`, critério, ressalva ou unidade, ou arquivo do INEP que o catálogo não lista mais. Um ano novo no catálogo não a tira: a página mostra os anos que ela tem.
 - **Uma vez publicada, nunca mais é a primeira publicação.** É a regra decidida para o SIH em 18/11/2026. Quem guardou a versão que saiu do site a compararia com a nova, então um `404` com registro no `publicado.json` para o job, em vez de publicar sem o ataque conjunto. O registro fica mesmo se a educação for desligada. A diferença para o SIH: aqui a trava para o `Publicar` inteiro, e o resto do site volta a sair com `publicacao: {site: false}`.
 
-**Agropecuária, em 25/12/2026** (desligada; vale quando `catalogo/agropecuaria.yaml` mandar publicar):
+**Agropecuária, em 25/12/2026** (ligada em 26/12/2026):
 
 - **Só a fonte é isolada.** API que não responde ou recusa o runner, resposta que não passa no contrato e ano que o catálogo ainda não tem vão para `reprovadas.json` com o id `ibge_agropecuaria` (`--isolar`). Regra errada no catálogo, lista de municípios ruim e erro de programação param tudo. Não há supressão nem ataque conjunto: é agregado oficial, e voltar depois de uma falha é só publicar de novo.
 - **São 27 arquivos:** o `agropecuaria.json` e os 26 Parquets do catálogo, em `dados/agropecuaria/`. `manter` só pede ao site o que está nessa lista: um caminho a mais no manifesto tira a base, sem nenhum pedido.
 - **A versão mantida é a mesma, byte a byte**, e as páginas dizem a data em que ela foi coletada. A que o catálogo de hoje não descreve mais, por um produto, um ano ou uma ressalva que mudou, sai do site.
 - **Duas falhas da fonte escapavam do isolamento** e foram corrigidas antes de ligar: resposta em gzip que não abre, que agora é falha de rede, com nova tentativa; e data de modificação ausente ou em outro formato, que a coleta aceitava e só quebrava na construção do site.
-- **O limite de tempo é do job, e não da base.** `construir` tem 30 min e usou menos de 2 nas três últimas execuções que passaram; a coleta da agropecuária levou 118 s no runner e cerca de 10 min no pior caso medido, numa máquina local. Se um dia ela passar do limite, o job é cancelado, e o site inteiro fica como está.
+- **O limite de tempo é do job, e não da base.** `construir` tem 60 min desde 26/12/2026. A coleta da agropecuária levou 118 s no runner e 894 s no pior caso medido, numa máquina local. Com mais de 20 min, ela reprova como falha da fonte (ver [As seis bases no `Publicar`](#as-seis-bases-no-publicar)).
 
-**CNES, em 25/12/2026** (desligada; vale quando `catalogo/cnes.yaml` mandar publicar):
+**CNES, em 25/12/2026** (ligado em 26/12/2026):
 
 - **Só a fonte é isolada.** S3 que não responde ou recusa o runner, arquivo que não passa no contrato e arquivo de leitos de um ano que o catálogo ainda não tem vão para `reprovadas.json` com o id `ms_cnes` (`--isolar`). Regra errada no catálogo, lista de municípios ruim e erro de programação param tudo. Não há supressão nem ataque conjunto: a contagem é de leitos e de estabelecimentos.
 - **São três arquivos:** `cnes.json`, `leitos.parquet` e `estabelecimentos.parquet`, em `dados/cnes/`. `manter` só pede ao site o que está nessa lista, e a cópia para o site só leva os três, com o SHA-256 que as páginas usaram, mesmo que haja outro arquivo na pasta.
@@ -75,7 +75,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **Uma falha da fonte escapava do isolamento** e foi corrigida antes de ligar: `.zip` estragado de um jeito que o leitor não chama de `.zip` ruim, como o que perdeu o começo ou o marcado como cifrado, pararia o `Publicar` inteiro. O teste troca cada bit de um `.zip` pequeno e o corta em cada ponto.
 - **A data das páginas anda a cada publicação.** O cadastro é refeito todo dia, e a data dele é a que a página mostra: ligado, o CNES muda o `lastmod` das 5.571 páginas de município em cada execução que passa.
 
-**TSE, em 26/12/2026** (desligado; vale quando `catalogo/tse.yaml` mandar publicar):
+**TSE, em 26/12/2026** (ligado no mesmo dia):
 
 - **Só a fonte é isolada.** CDN que não responde ou recusa o runner e arquivo que não passa no contrato vão para `reprovadas.json` com o id `tse_resultados` (`--isolar`). Regra errada no catálogo, lista de municípios ruim e erro de programação param tudo. Não há supressão nem ataque conjunto: são totais oficiais de apuração.
 - **São cinco arquivos:** `tse.json`, `votacao.parquet`, `partidos_2022.parquet`, `partidos_2024.parquet` e `partidos_2026.parquet`, em `dados/tse/`. `manter` só pede ao site o que está nessa lista, e a cópia para o site só leva os cinco, com o SHA-256 que as páginas usaram, mesmo que haja outro arquivo na pasta.
@@ -83,9 +83,38 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **Três falhas da fonte escapavam do isolamento** e foram corrigidas antes de ligar: `.zip` que perdeu o começo; data de modificação ou de geração ausente, que a coleta aceitava e só quebrava na construção do site; e partido sem sigla. O teste troca cada bit de um `.zip` pequeno e o corta em cada ponto.
 - **A data das páginas anda a cada publicação,** como no CNES. O TSE gera os arquivos de novo quase todo dia, mesmo sem mudar voto nenhum, e a página mostra quando cada um foi gerado.
 
+### As seis bases no Publicar
+
+**Ligadas em 26/12/2026:** educação, PIB, agropecuária, CNES, SIM com SINASC e eleições, com `publicacao: {site: true}` no catálogo de cada uma. Entram no site na próxima execução do `Publicar`. **Ainda não foram ao ar,** e a sequência das seis no mesmo job nunca rodou no runner. SIH, Novo CAGED, Siconfi, SINISA e SINESP continuam desligados.
+
+**O job `construir` passou de 30 para 60 minutos.** A conta soma medições feitas à parte no runner, e não é uma execução medida:
+
+| Etapa | Dia comum | Pior caso somado |
+|---|---:|---:|
+| Testes sem rede, medidos no CI em 26/12/2026 | 230 a 310 s | 310 s |
+| Lista de municípios, população, alcance e o resto do job de antes, medido em 23/12/2026 | 73 s | 73 s |
+| PIB, CNES e TSE | 84 s | 84 s |
+| Agropecuária | 118 s | 20 min, o prazo da coleta |
+| Educação: consulta e coleta | 54 s, com o cache do INEP | 14 min, com o cache vazio |
+| Educação: tabelas, supressão e motores | 220 s | 220 s |
+| SIM e SINASC, com a supressão e os motores | 268 s | 268 s |
+| Dependências dos motores e construção do site | cerca de 1 min 30 s | cerca de 1 min 30 s |
+| **Soma** | **cerca de 20 min** | **cerca de 51 min** |
+
+- **A agropecuária tem prazo.** Em 26/12/2026, com a API do IBGE lenta, a coleta levou 894 s numa máquina local, contra 118 s no runner dois dias antes. Servidor lento não é falha, então nada o isolava: se ele fosse mais lento, o job estouraria o limite, e nenhuma base seria publicada. Desde então, a coleta com `--isolar` que passa de 20 min (`PRAZO_S`, em `pipeline/agropecuaria.py`) é falha da fonte: a agropecuária fica com a versão que está no ar, e o resto segue.
+- **Com 30 minutos, o pior caso não cabia.** Com 60, sobram uns 9, que cobrem um ano republicado no ataque conjunto (de 48 a 95 s na educação e até 147 s no SIM, numa máquina local). Se o limite estourar, o job é cancelado, e o site inteiro fica como está.
+- **O cache pode estar vazio numa execução comum.** O GitHub apaga a entrada que passa de 7 dias sem uso, e o `Publicar` roda uma vez por semana, com atraso que varia. Uma execução que comece mais tarde que a anterior pode não achar o cache.
+- **Memória e disco cabem.** O maior pico é o do SIM e SINASC, 3,8 GB, num runner de 16 GB. As etapas rodam uma de cada vez.
+
+**Na primeira publicação,** `manifesto/publicado.json` só registra a população por ano. As duas bases com supressão perguntam ao site pela versão no ar. O `404` com o site respondendo e sem registro no manifesto é a primeira publicação, e a coleta segue sem ataque conjunto, porque não há versão anterior. Conferido em 26/12/2026 contra o site de verdade, com o manifesto de hoje: as duas consultas responderam "primeira publicação". Se uma fonte falhar justo nessa execução, a base dela fica fora, sem registro, e a seguinte ainda é a primeira. `tests/test_seis_bases_ligadas.py` roda os passos do próprio `publicar.yml` com as seis ligadas: a primeira publicação, a seguinte, cada fonte fora do ar e todas de uma vez.
+
+**Tamanho, no ensaio local com as fontes de verdade:** 5.672 arquivos e 426,0 MB, para um limite de 1 GB no GitHub Pages. As páginas de município são quase tudo, e os arquivos de dados somam 27,4 MB. A mediana da página é de 71,4 KB (17,0 KB com gzip), e a maior tem 78,1 KB. Construir o site levou 42 s, e a sequência inteira, sem os testes, 26 min 42 s, com o cache do INEP vazio e a API do IBGE lenta. As medidas anteriores da página, base a base, usavam a educação até 2024: com 2025, a maior ganha 1,6 KB. **Não medido:** quanto tempo o Pages leva para publicar esse tamanho. O deploy de 23/12/2026, sem nenhuma das seis, levou 9 s; o job tem 15 min, e o Pages desiste em 10.
+
+**As conferências depois do deploy não mudam.** Endereço, gzip, `Range`, `HEAD`, a página de Santos, o sitemap, o leitor e os links oficiais continuam sobre a população e uma página, que agora é maior. Nada confere no ar os Parquets das seis bases logo depois do deploy: na execução seguinte, os da educação e os do SIM com SINASC são baixados e conferidos com o SHA-256, e os das outras, só se a fonte falhar.
+
 ### O que é isolado no SIM e no SINASC
 
-Em 25/12/2026. Desligada: vale quando `catalogo/sim_sinasc.yaml` mandar publicar. A coleta lê registros de pessoas e o resultado tem supressão, então a linha entre falha da fonte e falha de privacidade está no código (`pipeline/sim_sinasc.py`), e não só na lista de erros:
+Em 25/12/2026, e ligada em 26/12/2026. A coleta lê registros de pessoas e o resultado tem supressão, então a linha entre falha da fonte e falha de privacidade está no código (`pipeline/sim_sinasc.py`), e não só na lista de erros:
 
 | O que falha | O que acontece |
 |---|---|
@@ -301,11 +330,11 @@ Os do microdados e do Ideb são os mesmos da coleta de 07/11/2026 em `fontes.jso
 
 - **Resultado publicável:** os sete anos passaram nos dois motores, sem tabela reprovada no critério. São 15 arquivos, 3.652.374 bytes.
 - **Memória:** o pico da máquina inteira foi de 1.710 MB.
-- **O limite de 30 minutos do `Publicar` basta para a primeira publicação.** Com os arquivos no cache, a educação acrescenta cerca de 5 minutos (consulta, coleta, dependências e tabelas) a um job que hoje leva de 1 a 2. Com só o arquivo de 2025 por baixar, como na execução 51499781295, a coleta leva 532 s, e a educação, cerca de 13 minutos.
+- **A educação sozinha cabia no limite de 30 minutos que o `Publicar` tinha.** Com os arquivos no cache, a educação acrescenta cerca de 5 minutos (consulta, coleta, dependências e tabelas) a um job que hoje leva de 1 a 2. Com só o arquivo de 2025 por baixar, como na execução 51499781295, a coleta leva 532 s, e a educação, cerca de 13 minutos.
 - **O pior caso é uma conta, não uma medição.** Com o cache vazio, os 228,7 MB dos outros nove arquivos somam uns 5 minutos na menor velocidade já vista (0,8 MB/s). A coleta iria a 14 minutos, a educação a 18, e o job inteiro a cerca de 22, contando 4 para o resto.
 - **O que essa conta não cobre:** ano republicado passa pelo ataque conjunto com a versão no ar, de 48 a 95 s por ano numa máquina local. Um ou dois anos cabem. Os sete de uma vez, que é o caso de uma mudança de regra, levariam até 11 minutos, e só cabem com o cache.
 
-**Educação no `Publicar`, desligada.** Os passos estão em `publicar.yml`, no mesmo desenho dos do SIH: consulta ao INEP, cache, coleta, versão no ar (`pipeline/educacao_no_ar.py`), tabelas com `--no-ar` e site com `--educacao`. Enquanto `catalogo/educacao.yaml` tiver `publicacao: {site: false}`, todos são pulados, e `construir --educacao` é recusado. Quando ligada, o site também publica `dados/educacao/`, com o `educacao.json` e os Parquets, que a execução seguinte baixa e confere pelo SHA-256 antes do ataque conjunto. **Não medido:** a sequência inteira dentro do `Publicar`, com a versão no ar; a consulta, a coleta e as tabelas foram medidas à parte, acima. Numa máquina local, as tabelas levam 5 minutos nas duas primeiras execuções, porque a primeira publicação não registra as regras e a segunda refaz os anos para conferir, e menos de 1 quando todos são reaproveitados.
+**Educação no `Publicar`, ligada em 26/12/2026.** Os passos estão em `publicar.yml`, no mesmo desenho dos do SIH: consulta ao INEP, cache, coleta, versão no ar (`pipeline/educacao_no_ar.py`), tabelas com `--no-ar` e site com `--educacao`. Com `publicacao: {site: false}` em `catalogo/educacao.yaml`, todos são pulados, e `construir --educacao` é recusado. Ligada, o site também publica `dados/educacao/`, com o `educacao.json` e os Parquets, que a execução seguinte baixa e confere pelo SHA-256 antes do ataque conjunto. **Não medido:** a sequência inteira dentro do `Publicar`, com a versão no ar; a consulta, a coleta e as tabelas foram medidas à parte, acima. Numa máquina local, as tabelas levam 5 minutos nas duas primeiras execuções, porque a primeira publicação não registra as regras e a segunda refaz os anos para conferir, e menos de 1 quando todos são reaproveitados.
 
 ### PIB no runner
 
@@ -350,7 +379,7 @@ Medido em 24/12/2026 com o workflow `Agropecuária (medição)`, só de disparo 
 
 - **Não há outra rota oficial para os anos recentes.** `ftp.ibge.gov.br` responde ao runner, mas as planilhas param em 2016 na PAM e em 2012 na PPM. A API de agregados e a da SIDRA leem o mesmo banco, recusaram o runner no mesmo dia e voltaram no mesmo dia. O motivo da recusa não foi achado.
 - **O que o workflow mede:** primeiro, se cada rota responde (API de agregados, API da SIDRA, FTP e Ipeadata), o que sai no resumo mesmo se a coleta falhar; depois, o tempo, a memória, o tamanho e o SHA-256 de cada Parquet. O artefato tem só o alcance e o `agropecuaria.json`, e nada vai para o site nem para Release.
-- **Se a API recusar o runner, a coleta para com o motivo**, e não tenta contornar o bloqueio. Por isso a publicação dela, pronta e ainda desligada, é isolada, como a do PIB: uma recusa mantém no site a versão que já está no ar (ver [Falha isolada por base](#falha-isolada-por-base)). Coletar uma vez por ano numa máquina local e guardar o resultado numa Release, como no Censo 2022, fica de reserva, sem implementação, para o caso de a recusa virar regra.
+- **Se a API recusar o runner, a coleta para com o motivo**, e não tenta contornar o bloqueio. Por isso a publicação dela é isolada, como a do PIB: uma recusa mantém no site a versão que já está no ar (ver [Falha isolada por base](#falha-isolada-por-base)). Coletar uma vez por ano numa máquina local e guardar o resultado numa Release, como no Censo 2022, fica de reserva, sem implementação, para o caso de a recusa virar regra.
 - **O tempo depende da origem.** Na madrugada de 25/12/2026, a mesma coleta levou cerca de 10 min numa máquina local, contra 92 e 157 s na véspera.
 
 Coleta numa máquina local, em 24/12/2026, sem cache. Nos 60 municípios sorteados da medição, as 57.720 células dos Parquets são iguais às da SIDRA:
@@ -408,10 +437,10 @@ Medido em 25/12/2026 com o workflow `SIM e SINASC (medição)`, só de disparo m
 
 - **O S3 e o FTP respondem ao runner, e a coleta inteira passa no contrato.** Os 22 arquivos da origem têm o mesmo SHA-256 dos de uma coleta local do mesmo dia, e as contagens por ano são as mesmas. Os Parquets têm o mesmo tamanho e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
 - **A API e a página do catálogo recusam a conexão do runner,** como no CNES. O pipeline não usa nenhuma das duas.
-- **Cabe no job de publicação, com folga menor que a das outras bases.** O `construir` do `Publicar` tem 30 min e usa menos de 2. Esta coleta levaria mais 4 min e meio, e é a que mais usa memória: 3,8 GB. Um ano recalculado contra a versão no ar soma até 147 s, medidos numa máquina local.
+- **Cabe no job de publicação.** Esta coleta leva 4 min e meio do `construir`, e é a que mais usa memória: 3,8 GB. Um ano recalculado contra a versão no ar soma até 147 s, medidos numa máquina local.
 - **Nenhum registro individual saiu de lá.** O artefato tem só o alcance e o `sim_sinasc.json`, com totais do país e SHA-256.
 
-**SIM e SINASC no `Publicar`, desligados.** Os passos estão em `publicar.yml`, depois dos da educação: decisão, consulta ao DATASUS, versão no ar, dependências, se o SIH e a educação não as instalaram, coleta com supressão e ataque conjunto, e site com `--sim-sinasc`. Enquanto `catalogo/sim_sinasc.yaml` tiver `publicacao: {site: false}`, só a decisão roda, sem nenhum pedido de rede, e `construir --sim-sinasc` é recusado (ver [O que é isolado no SIM e no SINASC](#o-que-é-isolado-no-sim-e-no-sinasc)). **Não medido:** a sequência dentro do `Publicar`.
+**SIM e SINASC no `Publicar`, ligados em 26/12/2026.** Os passos estão em `publicar.yml`, depois dos da educação: decisão, consulta ao DATASUS, versão no ar, dependências, se o SIH e a educação não as instalaram, coleta com supressão e ataque conjunto, e site com `--sim-sinasc`. Com `publicacao: {site: false}` em `catalogo/sim_sinasc.yaml`, só a decisão roda, sem nenhum pedido de rede, e `construir --sim-sinasc` é recusado (ver [O que é isolado no SIM e no SINASC](#o-que-é-isolado-no-sim-e-no-sinasc)). **Não medido:** a sequência dentro do `Publicar`.
 
 ### TSE no runner
 
@@ -430,9 +459,9 @@ Medido em 26/12/2026 com o workflow `TSE (medição)`, só de disparo manual, no
 | `partidos_2026.parquet` | 434.338 linhas, 1.937.786 bytes, SHA-256 `cffbea1ab99b8b27f85954e6523e194a1cc27a2947e86c2a8f666f47cd430e8d` |
 
 - **O CDN responde ao runner, e a coleta inteira passa no contrato.** As linhas dos quatro Parquets são as mesmas de uma coleta local do mesmo dia. O tamanho é igual e o SHA-256 não, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
-- **Cabe no job de publicação.** O `construir` do `Publicar` tem 30 min, e esta coleta leva menos de um.
+- **Cabe no job de publicação.** Esta coleta leva menos de um minuto do `construir`.
 
-**TSE no `Publicar`, desligado.** São dois passos em `publicar.yml`, depois dos do CNES, a decisão e a coleta com `--isolar`, e o site com `--tse`. Enquanto `catalogo/tse.yaml` tiver `publicacao: {site: false}`, só a decisão roda, sem nenhum pedido de rede, e `construir --tse` é recusado. **Não medido:** a sequência dentro do `Publicar`.
+**TSE no `Publicar`, ligado em 26/12/2026.** São dois passos em `publicar.yml`, depois dos do CNES, a decisão e a coleta com `--isolar`, e o site com `--tse`. Com `publicacao: {site: false}` em `catalogo/tse.yaml`, só a decisão roda, sem nenhum pedido de rede, e `construir --tse` é recusado. **Não medido:** a sequência dentro do `Publicar`.
 
 ### Novo CAGED no runner
 
@@ -458,7 +487,7 @@ Medido em 25/12/2026 com o workflow `Novo CAGED (medição)`, só de disparo man
 
 - **O FTP responde ao runner, e a coleta inteira passa no contrato.** Os 210 arquivos da origem têm o mesmo SHA-256 dos de uma coleta local do mesmo dia, e os totais do país e a supressão são os mesmos. Os dois Parquets têm as mesmas linhas e o mesmo tamanho, e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
 - **No runner, leva mais tempo e usa menos memória que na máquina local.** A coleta local levou 22 min, com outra medição rodando junto, e teve pico de 1,2 GB. Por causa dessa outra medição, os tempos não se comparam com rigor.
-- **Não cabe no `construir` do `Publicar`.** Ele tem 30 min e hoje usa menos de 2. Só esta coleta leva 29 min 2 s numa execução, e o job ainda faz o resto. Ligar o Novo CAGED pede outro limite ou um job à parte: uma decisão que fica para quando ele for ligado.
+- **Não cabe no `construir` do `Publicar`.** Ele tem 60 min, e as seis bases ligadas já somam cerca de 20 num dia comum e 51 no pior caso. Esta coleta leva mais 29 min 2 s. Ligar o Novo CAGED pede outro limite ou um job à parte: uma decisão que fica para quando ele for ligado.
 - **Nenhum registro individual saiu de lá.** O artefato tem só o alcance, o `caged.json` e os dois Parquets, que são agregados.
 
 ### Siconfi no runner
@@ -484,7 +513,7 @@ Medido em 26/12/2026 com o workflow `Siconfi (medição)`, só de disparo manual
 
 - **A API responde ao runner, e a coleta inteira passa no contrato.** Os bytes lidos e o SHA-256 dos valores de cada tabela e ano são os da coleta local do mesmo dia, que também levou 93 min por ano. Os seis Parquets têm as mesmas linhas e o mesmo tamanho, e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
 - **O ritmo de uma consulta por segundo se confirma no runner:** 92,8 e 92,9 min por ano, contra os 93 previstos.
-- **Não cabe no `Publicar`.** São 3 h 6 min 44 s, para um `construir` de 30 min. Cabe no limite de 6 h do runner e no de 300 min do próprio workflow. De quanto em quanto tempo coletar continua sem decisão.
+- **Não cabe no `Publicar`.** São 3 h 6 min 44 s, para um `construir` de 60 min. Cabe no limite de 6 h do runner e no de 300 min do próprio workflow. De quanto em quanto tempo coletar continua sem decisão.
 - **Os 11.201 pedidos são 62 a mais que as 11.139 consultas** (5.569 de 2024 e 5.570 de 2025). Não foi verificado de onde vem a diferença.
 - **Nada de pessoa saiu de lá.** O artefato tem o alcance, o `siconfi.json`, os Parquets e o aviso da licença, a ODbL.
 
@@ -509,7 +538,7 @@ Medido em 26/12/2026 com o workflow `SINISA (medição)`, só de disparo manual,
 - **O `www.gov.br` responde ao runner, e a coleta inteira passa no contrato,** inclusive a conferência com os relatórios oficiais da mesma edição. Os números por módulo e ano e o conteúdo do Parquet são os de uma coleta local do mesmo dia. O tamanho é igual e o SHA-256 não, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
 - **O painel recusa o runner com HTTP 403.** A coleta não usa o painel: só o menu, a página da edição e as planilhas. O endereço está na lista do alcance e fica fora do contrato.
 - **No runner, leva mais tempo e usa mais memória que na máquina local,** que levou 35 s, 24 deles de rede, com pico de 156 MB. Não foi medido quanto dos 146 s é rede.
-- **Cabe no `Publicar`.** O `construir` tem 30 min e usa menos de 2; esta coleta leva menos de 3.
+- **Cabe no `Publicar`.** O `construir` tem 60 min, e as seis bases ligadas somam cerca de 20 num dia comum e 51 no pior caso; esta coleta leva menos de 3.
 - **O artefato tem só o alcance, o `sinisa.json` e o Parquet.** As planilhas, com nome de prestador e texto livre, não estão nele.
 
 ### SINESP no runner
@@ -550,7 +579,7 @@ Contra o Mapa da Segurança Pública e a PRF, o país fica assim (o primeiro nú
 
 - **O `www.gov.br` responde ao runner, e a coleta inteira passa no contrato,** com todas as diferenças abaixo do limite de 2%. As cinco planilhas têm o mesmo SHA-256 das de uma coleta local do mesmo dia, e as contagens e a supressão são as mesmas. Os dois Parquets têm as mesmas linhas e o mesmo tamanho, e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
 - **No runner, leva mais tempo e usa mais memória que na máquina local,** que levou 392 s, com pico de 577 MB.
-- **Cabe no `Publicar`, com folga menor que a do TSE.** O `construir` tem 30 min e usa menos de 2; esta coleta leva 7 min 47 s. Os 69 s da lista de municípios e os 17 s das dependências dos motores ficam fora desse tempo.
+- **Cabe no `Publicar`, com pouca folga.** O `construir` tem 60 min, e as seis bases ligadas somam cerca de 20 num dia comum e 51 no pior caso; esta coleta leva 7 min 47 s. Os 69 s da lista de municípios e os 17 s das dependências dos motores ficam fora desse tempo.
 - **Não cobre o ataque entre versões.** A origem revê todos os anos a cada mês, e a virada de um mês para o outro, com duas versões, ainda não rodou. É a pendência que `fases.md` mantém.
 - **Nenhum registro de ocorrência saiu de lá.** O artefato tem o alcance, o `sinesp.json` e os dois Parquets.
 

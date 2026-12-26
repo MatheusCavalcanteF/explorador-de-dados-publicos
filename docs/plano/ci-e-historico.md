@@ -434,6 +434,126 @@ Medido em 26/12/2026 com o workflow `TSE (medição)`, só de disparo manual, no
 
 **TSE no `Publicar`, desligado.** São dois passos em `publicar.yml`, depois dos do CNES, a decisão e a coleta com `--isolar`, e o site com `--tse`. Enquanto `catalogo/tse.yaml` tiver `publicacao: {site: false}`, só a decisão roda, sem nenhum pedido de rede, e `construir --tse` é recusado. **Não medido:** a sequência dentro do `Publicar`.
 
+### Novo CAGED no runner
+
+Medido em 25/12/2026 com o workflow `Novo CAGED (medição)`, só de disparo manual, no commit `37099d5` ([51862631120](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51862631120)). O job passou em 30 min 27 s, e 29 min 2 s (1.742 s) deles são a coleta, a supressão e os dois motores. Uma execução só.
+
+| Item | Medido |
+|---|---|
+| Máquina | `ubuntu-latest`: Linux 7.0.0-1024-azure, glibc 2.43, Python 3.14.11 |
+| FTP do ministério (`ftp.mtps.gov.br`) | Responde em 8,34 s; última competência 202610, com os arquivos modificados em 30/11/2026: `MOV` com 48.303.420 bytes, `FOR` com 1.996.265 e `EXC` com 20.674 |
+| Coleta, supressão e motores | 1.742 s, com pico de memória de 937 MB |
+| Origem | 210 arquivos, 3.460.740.290 bytes |
+| Registros lidos, até 202610 | `MOV` 268.033.879, `FOR` 7.443.259 e `EXC` 618.236 |
+| 2021 | 20.950.053 admissões, 18.173.320 desligamentos, saldo 2.776.733 |
+| 2022 | 22.728.893 admissões, 20.715.632 desligamentos, saldo 2.013.261 |
+| 2023 | 23.301.488 admissões, 21.847.364 desligamentos, saldo 1.454.124 |
+| 2024 | 25.607.493 admissões, 23.929.918 desligamentos, saldo 1.677.575 |
+| Dedução, nos quatro anos | Zero por subtração e zero nos dois motores, com as duas tabelas juntas |
+| Células ocultas, por ano e município | De 0,84% a 1,46% nas admissões, de 1,11% a 2,12% nos desligamentos e de 1,47% a 2,59% no saldo |
+| Células ocultas, por mês e município | De 13,83% a 15,76% nas admissões, de 14,08% a 18,2% nos desligamentos e de 19,81% a 23,66% no saldo |
+| 2025 e 2026, preliminares e fora das tabelas | 12 meses e 10 meses, com arquivos até 202610 |
+| `municipio_ano.parquet` | 22.280 linhas, 260.898 bytes, SHA-256 `5b19167f06175345fbf1079e3d871acc5cd761cb32695e59fd7baf19f780baad` |
+| `municipio_mes.parquet` | 267.360 linhas, 1.418.780 bytes, SHA-256 `ee9d6b0c7dd1579e43d9b2c075058f0aad1dee0fb9df604c49efed8933dee7aa` |
+
+- **O FTP responde ao runner, e a coleta inteira passa no contrato.** Os 210 arquivos da origem têm o mesmo SHA-256 dos de uma coleta local do mesmo dia, e os totais do país e a supressão são os mesmos. Os dois Parquets têm as mesmas linhas e o mesmo tamanho, e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
+- **No runner, leva mais tempo e usa menos memória que na máquina local.** A coleta local levou 22 min, com outra medição rodando junto, e teve pico de 1,2 GB. Por causa dessa outra medição, os tempos não se comparam com rigor.
+- **Não cabe no `construir` do `Publicar`.** Ele tem 30 min e hoje usa menos de 2. Só esta coleta leva 29 min 2 s numa execução, e o job ainda faz o resto. Ligar o Novo CAGED pede outro limite ou um job à parte: uma decisão que fica para quando ele for ligado.
+- **Nenhum registro individual saiu de lá.** O artefato tem só o alcance, o `caged.json` e os dois Parquets, que são agregados.
+
+### Siconfi no runner
+
+Medido em 26/12/2026 com o workflow `Siconfi (medição)`, só de disparo manual, no commit `63cd8ef` ([51893317599](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51893317599)). O job passou em 3 h 7 min 26 s, e 3 h 6 min 44 s (11.204 s) deles são a coleta e o contrato. Uma execução só. Foi a única destas quatro num runner da AWS: o kernel é `7.0.0-1021-aws`, e não `azure`.
+
+| Item | Medido |
+|---|---|
+| Máquina | `ubuntu-latest`: Linux 7.0.0-1021-aws, glibc 2.43, Python 3.14.11 |
+| API do Tesouro (`apidatalake.tesouro.gov.br`) | 3 de 3 declarações de 2025 responderam, com HTTP 200: 1.063.733 bytes em 1,46 s, 663.770 em 1,19 s e 202.319 em 0,67 s |
+| Coleta e contrato | 11.204 s, com pico de memória de 361 MB |
+| Pedidos | 11.201, pelo contador do coletor |
+| 2024 | 5.569 consultas, em 5.570 s (92,8 min); 1.851.006.393 bytes lidos |
+| 2025 | 5.570 consultas, em 5.571 s (92,9 min); 1.792.562.249 bytes lidos |
+| 2024, com dado | 5.551 municípios na receita (99,68%) e 5.553 na despesa (99,71%); receita total de R$ 1.333,0 bilhões e despesa empenhada de R$ 1.404,3 bilhões |
+| 2025, com dado | 5.521 municípios na receita (99,12%) e 5.522 na despesa; receita total de R$ 1.437,2 bilhões e despesa empenhada de R$ 1.461,9 bilhões |
+| `receitas_2024.parquet` | 5.571 linhas, 754.466 bytes, SHA-256 `f54ec7f92d59696b84a71e9396984329dde0f0c0009b86bcb324ff9caa84fb64` |
+| `despesas_2024.parquet` | 5.571 linhas, 968.912 bytes, SHA-256 `ae98b1867986f4d6f43f4f9f368a557f8a9df800849bfc8ed9983865e4e2cdd9` |
+| `funcoes_2024.parquet` | 5.571 linhas, 2.771.689 bytes, SHA-256 `e73ff31a55ddf1a2ec7e07fb83b49e23f24bc23a4130bd18777ae6c2f836c14f` |
+| `receitas_2025.parquet` | 5.571 linhas, 745.692 bytes, SHA-256 `9a890464497633f37717887d432a5df0e4f3ad4021f3100bb4519546e226f97a` |
+| `despesas_2025.parquet` | 5.571 linhas, 924.177 bytes, SHA-256 `4ddf061e6b176e7d7fe12f2a96255eac3f6184c06dddd9d4b5161ac88c00dfcf` |
+| `funcoes_2025.parquet` | 5.571 linhas, 2.782.965 bytes, SHA-256 `06aa7be1ae7765372678846950dc4f37bd3f0594b92acd916238db1f727235d6` |
+
+- **A API responde ao runner, e a coleta inteira passa no contrato.** Os bytes lidos e o SHA-256 dos valores de cada tabela e ano são os da coleta local do mesmo dia, que também levou 93 min por ano. Os seis Parquets têm as mesmas linhas e o mesmo tamanho, e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
+- **O ritmo de uma consulta por segundo se confirma no runner:** 92,8 e 92,9 min por ano, contra os 93 previstos.
+- **Não cabe no `Publicar`.** São 3 h 6 min 44 s, para um `construir` de 30 min. Cabe no limite de 6 h do runner e no de 300 min do próprio workflow. De quanto em quanto tempo coletar continua sem decisão.
+- **Os 11.201 pedidos são 62 a mais que as 11.139 consultas** (5.569 de 2024 e 5.570 de 2025). Não foi verificado de onde vem a diferença.
+- **Nada de pessoa saiu de lá.** O artefato tem o alcance, o `siconfi.json`, os Parquets e o aviso da licença, a ODbL.
+
+### SINISA no runner
+
+Medido em 26/12/2026 com o workflow `SINISA (medição)`, só de disparo manual, no commit `62ca271` ([51904830229](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51904830229)). O job passou em 3 min 7 s, e 146 s deles são a coleta e o contrato. Uma execução só.
+
+| Item | Medido |
+|---|---|
+| Máquina | `ubuntu-latest`: Linux 7.0.0-1024-azure, glibc 2.43, Python 3.14.11 |
+| Menu do SINISA, em `www.gov.br` | HTTP 200 em 1,54 s |
+| Página da edição de 2026 | HTTP 200 em 1,2 s |
+| Planilha da gestão municipal | HTTP 206 em 0,41 s, pedindo só o primeiro KB |
+| Painel de indicadores, em `indicadores-sinisa-2025.cidades.gov.br` | HTTP 403 em 0,9 s |
+| Coleta e contrato | 146 s, com pico de memória de 221 MB |
+| Dez planilhas, 2024 e 2025 | 127.685.740 bytes |
+| Responderam, em 2024 e em 2025 | Gestão municipal 4.707 e 4.716; água 5.144 e 5.272; esgoto 2.749 e 2.856; limpeza urbana 4.854 e 4.863; drenagem 4.845 e 4.802 |
+| Não responderam, em 2024 e em 2025 | Gestão municipal 863 e 855; limpeza urbana 716 e 708; drenagem 725 e 769 |
+| Fora da planilha, em 2024 e em 2025 | Água 426 e 299; esgoto 2.821 e 2.715 |
+| `sinisa.parquet` | 11.142 linhas, 735.339 bytes, SHA-256 `889a338f950ae3c0f8adb3e9541288dba620357f706e7b2a0e3bb5d40eeaf1dc` |
+
+- **O `www.gov.br` responde ao runner, e a coleta inteira passa no contrato,** inclusive a conferência com os relatórios oficiais da mesma edição. Os números por módulo e ano e o conteúdo do Parquet são os de uma coleta local do mesmo dia. O tamanho é igual e o SHA-256 não, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
+- **O painel recusa o runner com HTTP 403.** A coleta não usa o painel: só o menu, a página da edição e as planilhas. O endereço está na lista do alcance e fica fora do contrato.
+- **No runner, leva mais tempo e usa mais memória que na máquina local,** que levou 35 s, 24 deles de rede, com pico de 156 MB. Não foi medido quanto dos 146 s é rede.
+- **Cabe no `Publicar`.** O `construir` tem 30 min e usa menos de 2; esta coleta leva menos de 3.
+- **O artefato tem só o alcance, o `sinisa.json` e o Parquet.** As planilhas, com nome de prestador e texto livre, não estão nele.
+
+### SINESP no runner
+
+Medido em 26/12/2026 com o workflow `SINESP (medição)`, só de disparo manual, no commit `68d86b6` ([51987939566](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/51987939566)). O job passou em 9 min 30 s, e 467 s deles são a coleta, a supressão e os dois motores. Uma execução só.
+
+| Item | Medido |
+|---|---|
+| Máquina | `ubuntu-latest`: Linux 7.0.0-1024-azure, glibc 2.43, Python 3.14.11 |
+| Página das planilhas, em `www.gov.br` | HTTP 200 em 1,64 s |
+| Planilha de 2025 | HTTP 206 em 0,41 s, pedindo só o primeiro KB |
+| Mapa da Segurança Pública, em PDF | HTTP 206 em 0,41 s, pedindo só o primeiro KB |
+| Coleta, supressão e motores | 467 s, com pico de memória de 676 MB |
+| Cinco planilhas, de 2021 a 2025 | 124.115.042 bytes, todas geradas em 17/12/2026 |
+| Correspondência | 5.570 municípios: 5.564 pelo nome da DTB e 6 por exceção |
+| Dedução, nos quatro indicadores de vítimas e nos mandados | Zero nos intervalos e zero na programação linear, em todos |
+| Homicídio doloso, 2021 a 2025 | 181.930 no país; 33,08% das células e 2,074% do total ocultos |
+| Tentativa de homicídio | 178.667 no país; 28,74% das células e 1,94% do total ocultos |
+| Morte no trânsito | 122.559 no país; 29,12% das células e 2,877% do total ocultos |
+| Morte em rodovia federal | 28.637 no país; 24,17% das células e 3,576% do total ocultos |
+| Mandados cumpridos, por ano | De 210.183 (2021) a 294.560 (2025) no país; de 25,89% a 31,76% das células e de 0,878% a 1,201% do total ocultos |
+| `vitimas.parquet` | 5.570 linhas, 96.323 bytes, SHA-256 `152cdfb197906d1684c8348f91145e5bb6892b239c6c71cfa176327c6b4a0fb2` |
+| `mandados.parquet` | 27.850 linhas, 149.096 bytes, SHA-256 `7d1536be38b350ebd3a6a450a795995aba0f12424805416f020d9c9fe8e4818d` |
+
+Contra o Mapa da Segurança Pública e a PRF, o país fica assim (o primeiro número é o desta coleta, o segundo é o oficial):
+
+| Indicador e ano | Coleta | Oficial | Diferença |
+|---|---|---|---|
+| Homicídio doloso, 2024 | 35.136 | 35.138 | −0,006% |
+| Homicídio doloso, 2025 | 31.601 | 31.448 | 0,487% |
+| Tentativa de homicídio, 2024 | 36.974 | 37.359 | −1,031% |
+| Tentativa de homicídio, 2025 | 33.881 | 34.199 | −0,93% |
+| Morte no trânsito, 2024 | 26.219 | 26.200 | 0,073% |
+| Morte no trânsito, 2025 | 25.074 | 25.030 | 0,176% |
+| Morte em rodovia federal, 2021 a 2025 | 5.398; 5.440; 5.596; 6.160; 6.043 | 5.397; 5.441; 5.627; 6.160; 6.043 | 0,019%; −0,018%; −0,551%; 0%; 0% |
+| Mandados cumpridos, 2024 | 278.192 | 278.192 | 0% |
+| Mandados cumpridos, 2025 | 294.560 | 294.568 | −0,003% |
+
+- **O `www.gov.br` responde ao runner, e a coleta inteira passa no contrato,** com todas as diferenças abaixo do limite de 2%. As cinco planilhas têm o mesmo SHA-256 das de uma coleta local do mesmo dia, e as contagens e a supressão são as mesmas. Os dois Parquets têm as mesmas linhas e o mesmo tamanho, e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
+- **No runner, leva mais tempo e usa mais memória que na máquina local,** que levou 392 s, com pico de 577 MB.
+- **Cabe no `Publicar`, com folga menor que a do TSE.** O `construir` tem 30 min e usa menos de 2; esta coleta leva 7 min 47 s. Os 69 s da lista de municípios e os 17 s das dependências dos motores ficam fora desse tempo.
+- **Não cobre o ataque entre versões.** A origem revê todos os anos a cada mês, e a virada de um mês para o outro, com duas versões, ainda não rodou. É a pendência que `fases.md` mantém.
+- **Nenhum registro de ocorrência saiu de lá.** O artefato tem o alcance, o `sinesp.json` e os dois Parquets.
+
 ### Trava de queda
 
 Medido entre as versões de setembro e outubro de 2026, só em SP, porque é a única UF com as duas versões guardadas. Queda de 30% ou mais, com pelo menos 100 internações:

@@ -1,0 +1,2425 @@
+{
+ "medido_em": "2026-12-26T05:05:08Z",
+ "paginas": {
+  "menu": {
+   "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa",
+   "atualizada_em": null,
+   "licenca_no_rodape": "Todo o conteúdo deste site está publicado sob a licença Creative Commons Atribuição-SemDerivações 3.0 Não Adaptada",
+   "planilhas_que_aponta": []
+  },
+  "edicao_2024": {
+   "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa",
+   "atualizada_em": "02/07/2026 17h54",
+   "licenca_no_rodape": "Todo o conteúdo deste site está publicado sob a licença Creative Commons Atribuição-SemDerivações 3.0 Não Adaptada",
+   "planilhas_que_aponta": [
+    "SINISA_AGUASPLUVIAIS_PLANILHAS_2023_V224042025.rar",
+    "SINISA_GESTAOMUNICIPAL_Informacoes_2023.xlsx",
+    "SINISA_RESIDUOS_Planilhas_2023.rar",
+    "SINISA_Resultados_Ref2023.zip"
+   ]
+  },
+  "edicao_2025": {
+   "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/resultados-sinisa-2025",
+   "atualizada_em": "22/07/2026 16h13",
+   "licenca_no_rodape": "Todo o conteúdo deste site está publicado sob a licença Creative Commons Atribuição-SemDerivações 3.0 Não Adaptada",
+   "planilhas_que_aponta": [
+    "SINISA_AGUASPLUVIAIS_Informacoes_Indicadores_2025.zip",
+    "SINISA_ESGOTO_Planilhas_2024.zip",
+    "SINISA_RESIDUOS_planilhas_2024.zip",
+    "SINISA_Resultados_Ref2024.zip",
+    "copy_of_SINISA_GESTAO_MUNICIPAL_Informacoes_2024.xlsx"
+   ]
+  },
+  "edicao_2026": {
+   "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026",
+   "atualizada_em": "21/12/2026 15h17",
+   "licenca_no_rodape": "Todo o conteúdo deste site está publicado sob a licença Creative Commons Atribuição-SemDerivações 3.0 Não Adaptada",
+   "planilhas_que_aponta": [
+    "AGUA_adimplentes_2026_2025.zip",
+    "AP_adimplentes_2026_2025.zip",
+    "ESGOTO_adimplentes_2026_2025.zip",
+    "GM_adimplentes_2026_2025.zip",
+    "RS_adimplentes_2026_2025.zip",
+    "SINISA_Planilhas_Agua_2025.zip",
+    "SINISA_Planilhas_DrenagemAguasPluviais_2025.zip",
+    "SINISA_Planilhas_Esgoto_20252.zip",
+    "planilha-de-informacoes-gm_2026.zip",
+    "sinisa_residuos_planilhas_2025.zip"
+   ]
+  }
+ },
+ "arquivos": {
+  "2023": {
+   "gestao": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/SINISA_GESTAOMUNICIPAL_Informacoes_2023.xlsx",
+    "bytes": 6865966,
+    "tipo": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "b08c6fc8fd1f2c3853da21ee7d62a35bcb4df3028f819b9aba59d4b2d63b7457",
+    "planilhas": 1
+   },
+   "agua": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/arquivos/SINISA_Resultados_Ref2023.zip",
+    "bytes": 19854365,
+    "tipo": "application/zip",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "1af66e823f534d5f2e513de5c4484cf5c12e8feb727ae602427af1a559bf9fea",
+    "planilhas": 9
+   },
+   "residuos": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/SINISA_RESIDUOS_Planilhas_2023.rar",
+    "bytes": 16515043,
+    "tipo": "application/vnd.rar",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "70fa4250b3e107d821175781428d5ef9b3c5c3ca0f47d1adccf3886cf1bc57be",
+    "observacao": "formato .rar, que a biblioteca padrão não abre: não foi lido"
+   },
+   "pluviais": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/SINISA_AGUASPLUVIAIS_PLANILHAS_2023_V224042025.rar",
+    "bytes": 6993866,
+    "tipo": "application/vnd.rar",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "94b3d15564ca8cc6ff3a9b0e63186dac5b6312899fb6af7fcebe8f4e90f371b6",
+    "observacao": "formato .rar, que a biblioteca padrão não abre: não foi lido"
+   }
+  },
+  "2024": {
+   "gestao": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/copy_of_SINISA_GESTAO_MUNICIPAL_Informacoes_2024.xlsx",
+    "bytes": 6048522,
+    "tipo": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "1401ae309e5171f2f686456563001eceec09b88653e6f7b34a4442c12431d99e",
+    "planilhas": 1
+   },
+   "agua": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/SINISA_Resultados_Ref2024.zip",
+    "bytes": 19078026,
+    "tipo": "application/zip",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "777eb5f8dcd1483df76823a3bede1d77f40b177adac1c330c5a611b4c4ab6d74",
+    "planilhas": 12
+   },
+   "esgoto": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/SINISA_ESGOTO_Planilhas_2024.zip",
+    "bytes": 8656342,
+    "tipo": "application/zip",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "66cd24d0abbc81a95da4e41d2b89e287aafcd2c18f1c3ad2b7d7cf9ee011ca67",
+    "planilhas": 12
+   },
+   "residuos": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/SINISA_RESIDUOS_planilhas_2024.zip",
+    "bytes": 18338617,
+    "tipo": "application/zip",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "caa7a0fe02219368a26c1c65a718dfe14b5bd06ddc6da95f89b9eddbbadbf4c1",
+    "planilhas": 9
+   },
+   "pluviais": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/SINISA_AGUASPLUVIAIS_Informacoes_Indicadores_2025.zip",
+    "bytes": 9580895,
+    "tipo": "application/zip",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "3b9eb2d28e66db7d93a2e1cf7504be13ca70916cbac9cf01305cab87655cc07b",
+    "planilhas": 4
+   }
+  },
+  "2025": {
+   "gestao": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/planilha-de-informacoes-gm_2026.zip",
+    "bytes": 5654006,
+    "tipo": "application/zip",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "482575056df81a9aa5f1ecd47baa60ec8bb528878c711d065e33168f6fb0f73e",
+    "planilhas": 1
+   },
+   "agua": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/SINISA_Planilhas_Agua_2025.zip",
+    "bytes": 23601054,
+    "tipo": "application/zip",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "6fcc50e0c50b7729eda0c7707e1cd615aa1ac6123fd4dda57f651485280a748d",
+    "planilhas": 14
+   },
+   "esgoto": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/SINISA_Planilhas_Esgoto_20252.zip",
+    "bytes": 9478718,
+    "tipo": "application/zip",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "90a4225efed129ec551e1e59084947db5a5cef5d6ed5f1b1bd995c202a860ea0",
+    "planilhas": 12
+   },
+   "residuos": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/sinisa_residuos_planilhas_2025.zip",
+    "bytes": 18808873,
+    "tipo": "application/zip",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "fe64c0f6b718ccfb1441298b5e5699060ace1f8b33bf9e9d3118fe820352e20c",
+    "planilhas": 9
+   },
+   "pluviais": {
+    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/SINISA_Planilhas_DrenagemAguasPluviais_2025.zip",
+    "bytes": 8440687,
+    "tipo": "application/zip",
+    "last_modified": null,
+    "etag": null,
+    "sha256": "bfd0b8a3f944a2f4ef39f1fe606522b8df9ffad844f8b83ffad01e18ff128776",
+    "planilhas": 1
+   }
+  }
+ },
+ "identificacao": {
+  "2023": {
+   "gestao": [
+    "CNPJ",
+    "Nome da mesorregião geográfica (IBGE)",
+    "Nome da microrregião geográfica (IBGE)",
+    "Nome oficial (RM, RIDE, Aglomeração Urbana ou Microrregião) (IBGE)"
+   ],
+   "agua": [
+    "Nome do Prestador",
+    "Observações, esclarecimentos ou sugestões",
+    "Sigla"
+   ]
+  },
+  "2024": {
+   "gestao": [
+    "CNPJ",
+    "CNPJ do Consórcio Público",
+    "Link para acesso ao Plano de Saneamento Básico disponível na internet",
+    "Nome da mesorregião geográfica (IBGE)",
+    "Nome da microrregião geográfica (IBGE)",
+    "Nome do Conselho Municipal com atuação em áreas afins",
+    "Nome do Conselho Municipal com atuação específica para os serviços de saneamento básico",
+    "Nome do Consórcio Público",
+    "Nome oficial (RM, RIDE, Aglomeração Urbana ou Microrregião) (IBGE)",
+    "Sigla do Consórcio Público"
+   ],
+   "agua": [
+    "Nome da Prefeitura / Prestador",
+    "Nome da unidade de tratamento de água",
+    "Nome do Prestador",
+    "Observações, esclarecimentos ou sugestões",
+    "Sigla"
+   ],
+   "esgoto": [
+    "Nome da Estação de tratamento de esgoto (ETE)",
+    "Nome da Prefeitura / Prestador",
+    "Nome da Prestador",
+    "Nome do Prestador",
+    "Nome do corpo receptor do efluente líquido da ETE",
+    "Observações, Esclarecimentos ou Sugestões",
+    "Observações, esclarecimentos ou sugestões",
+    "Sigla"
+   ],
+   "residuos": [
+    "CNPJ",
+    "Nome da unidade de disposição final",
+    "Nome da unidade de processamento ou tratamento",
+    "Nome da unidade de transbordo",
+    "Outro nome (especificar)"
+   ],
+   "pluviais": [
+    "Nome",
+    "Nome da Secretaria ou Setor responsável"
+   ]
+  },
+  "2025": {
+   "gestao": [
+    "CNPJ",
+    "Link para acesso ao Plano de Saneamento Básico disponível na internet",
+    "Nome da mesorregião geográfica",
+    "Nome da microrregião geográfica",
+    "Nome do Conselho Municipal com atuação em áreas afins",
+    "Nome do Conselho Municipal com atuação específica para os serviços de saneamento básico",
+    "Nome do Consórcio Público",
+    "Nome do Prestador",
+    "Nome oficial (RM, RIDE, Aglomeração Urbana ou Microrregião)",
+    "Número do CNPJ do Consórcio Público",
+    "Sigla do Consórcio Público"
+   ],
+   "agua": [
+    "CNPJ do Prestador",
+    "Nome da Prefeitura / Prestador",
+    "Nome da unidade de tratamento de água",
+    "Nome do Prestador",
+    "Observações, esclarecimentos ou sugestões",
+    "Sigla"
+   ],
+   "esgoto": [
+    "CNPJ",
+    "Nome da Estação de tratamento de esgoto (ETE)",
+    "Nome da Prefeitura / Prestador",
+    "Nome da Prestador",
+    "Nome do Prestador",
+    "Nome do corpo receptor do efluente líquido da ETE",
+    "Observações, Esclarecimentos ou Sugestões",
+    "Observações, esclarecimentos ou sugestões",
+    "Sigla"
+   ],
+   "residuos": [
+    "CNPJ DA SECRETARIA OU SETOR RESPONSÁVEL",
+    "Nome da unidade de disposição final",
+    "Nome da unidade de processamento ou tratamento",
+    "Nome da unidade de transbordo",
+    "Outro nome (especificar)"
+   ],
+   "pluviais": [
+    "Nome",
+    "Nome da Secretaria ou Setor responsável"
+   ]
+  }
+ },
+ "colunas_de_telefone_email_cpf_ou_responsavel_pelo_preenchimento": 0,
+ "cobertura": {
+  "2024": {
+   "gestao": {
+    "linhas": 5570,
+    "responderam": 4707,
+    "nao_responderam": 863,
+    "municipios_da_dtb_fora": 1,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {
+     "Não": 863,
+     "Sim": 4707
+    },
+    "por_uf": {
+     "AC": 19,
+     "AL": 73,
+     "AM": 56,
+     "AP": 12,
+     "BA": 300,
+     "CE": 155,
+     "DF": 1,
+     "ES": 71,
+     "GO": 210,
+     "MA": 134,
+     "MG": 745,
+     "MS": 78,
+     "MT": 126,
+     "PA": 112,
+     "PB": 165,
+     "PE": 128,
+     "PI": 150,
+     "PR": 378,
+     "RJ": 88,
+     "RN": 116,
+     "RO": 46,
+     "RR": 10,
+     "RS": 465,
+     "SC": 290,
+     "SE": 59,
+     "SP": 610,
+     "TO": 110
+    },
+    "boa_esperanca_do_norte": "fora",
+    "fernando_de_noronha": "não responde",
+    "populacao": 194746443,
+    "relatorio": {
+     "municipios": 4707,
+     "populacao": 194746443,
+     "igual": true
+    }
+   },
+   "agua": {
+    "linhas": 5144,
+    "responderam": 5144,
+    "nao_responderam": 0,
+    "municipios_da_dtb_fora": 427,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {},
+    "por_uf": {
+     "AC": 22,
+     "AL": 97,
+     "AM": 47,
+     "AP": 16,
+     "BA": 406,
+     "CE": 182,
+     "DF": 1,
+     "ES": 78,
+     "GO": 241,
+     "MA": 175,
+     "MG": 824,
+     "MS": 79,
+     "MT": 122,
+     "PA": 110,
+     "PB": 214,
+     "PE": 180,
+     "PI": 36,
+     "PR": 397,
+     "RJ": 91,
+     "RN": 163,
+     "RO": 49,
+     "RR": 15,
+     "RS": 471,
+     "SC": 290,
+     "SE": 75,
+     "SP": 629,
+     "TO": 134
+    },
+    "boa_esperanca_do_norte": "fora",
+    "fernando_de_noronha": "responde",
+    "populacao": 206818783,
+    "relatorio": {
+     "municipios": 5144,
+     "populacao": 206818783,
+     "igual": true
+    }
+   },
+   "esgoto": {
+    "linhas": 2749,
+    "responderam": 2749,
+    "nao_responderam": 0,
+    "municipios_da_dtb_fora": 2822,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {},
+    "por_uf": {
+     "AC": 1,
+     "AL": 28,
+     "AM": 4,
+     "AP": 2,
+     "BA": 180,
+     "CE": 106,
+     "DF": 1,
+     "ES": 74,
+     "GO": 85,
+     "MA": 14,
+     "MG": 696,
+     "MS": 67,
+     "MT": 40,
+     "PA": 18,
+     "PB": 74,
+     "PE": 85,
+     "PI": 8,
+     "PR": 244,
+     "RJ": 67,
+     "RN": 65,
+     "RO": 15,
+     "RR": 4,
+     "RS": 113,
+     "SC": 92,
+     "SE": 23,
+     "SP": 624,
+     "TO": 19
+    },
+    "boa_esperanca_do_norte": "fora",
+    "fernando_de_noronha": "responde",
+    "populacao": 173640502,
+    "relatorio": {
+     "municipios": 2749,
+     "populacao": 173640502,
+     "igual": true
+    }
+   },
+   "residuos": {
+    "linhas": 5570,
+    "responderam": 4854,
+    "nao_responderam": 716,
+    "municipios_da_dtb_fora": 1,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {
+     "Sim": 4854,
+     "Não": 716
+    },
+    "por_uf": {
+     "AC": 18,
+     "AL": 83,
+     "AM": 57,
+     "AP": 13,
+     "BA": 310,
+     "CE": 161,
+     "DF": 1,
+     "ES": 76,
+     "GO": 219,
+     "MA": 138,
+     "MG": 777,
+     "MS": 79,
+     "MT": 125,
+     "PA": 118,
+     "PB": 175,
+     "PE": 143,
+     "PI": 151,
+     "PR": 385,
+     "RJ": 89,
+     "RN": 117,
+     "RO": 48,
+     "RR": 10,
+     "RS": 468,
+     "SC": 291,
+     "SE": 63,
+     "SP": 616,
+     "TO": 123
+    },
+    "boa_esperanca_do_norte": "fora",
+    "fernando_de_noronha": "responde",
+    "populacao": 201110435,
+    "relatorio": {
+     "municipios": 4854,
+     "populacao": 201110435,
+     "igual": true
+    }
+   },
+   "pluviais": {
+    "linhas": 5570,
+    "responderam": 4845,
+    "nao_responderam": 725,
+    "municipios_da_dtb_fora": 1,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {
+     "Participante": 4845,
+     "Não participante": 725
+    },
+    "por_uf": {
+     "AC": 21,
+     "AL": 78,
+     "AM": 55,
+     "AP": 15,
+     "BA": 313,
+     "CE": 159,
+     "DF": 1,
+     "ES": 71,
+     "GO": 217,
+     "MA": 138,
+     "MG": 771,
+     "MS": 77,
+     "MT": 124,
+     "PA": 115,
+     "PB": 185,
+     "PE": 149,
+     "PI": 155,
+     "PR": 376,
+     "RJ": 90,
+     "RN": 119,
+     "RO": 46,
+     "RR": 9,
+     "RS": 473,
+     "SC": 294,
+     "SE": 63,
+     "SP": 619,
+     "TO": 112
+    },
+    "boa_esperanca_do_norte": "fora",
+    "fernando_de_noronha": "responde",
+    "populacao": 197796894,
+    "relatorio": {
+     "municipios": 4845,
+     "populacao": 197796894,
+     "igual": true
+    }
+   }
+  },
+  "2025": {
+   "gestao": {
+    "linhas": 5571,
+    "responderam": 4716,
+    "nao_responderam": 855,
+    "municipios_da_dtb_fora": 0,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {
+     "Sim": 4716,
+     "Não": 855
+    },
+    "por_uf": {
+     "AC": 19,
+     "AL": 69,
+     "AM": 50,
+     "AP": 11,
+     "BA": 295,
+     "CE": 153,
+     "DF": 1,
+     "ES": 75,
+     "GO": 207,
+     "MA": 149,
+     "MG": 740,
+     "MS": 78,
+     "MT": 121,
+     "PA": 107,
+     "PB": 160,
+     "PE": 130,
+     "PI": 198,
+     "PR": 364,
+     "RJ": 86,
+     "RN": 110,
+     "RO": 46,
+     "RR": 9,
+     "RS": 471,
+     "SC": 289,
+     "SE": 61,
+     "SP": 602,
+     "TO": 115
+    },
+    "boa_esperanca_do_norte": "responde",
+    "fernando_de_noronha": "não responde",
+    "populacao": 192200126,
+    "relatorio": {
+     "municipios": 4716,
+     "populacao": 192200126,
+     "igual": true
+    }
+   },
+   "agua": {
+    "linhas": 5272,
+    "responderam": 5272,
+    "nao_responderam": 0,
+    "municipios_da_dtb_fora": 299,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {},
+    "por_uf": {
+     "AC": 22,
+     "AL": 98,
+     "AM": 33,
+     "AP": 16,
+     "BA": 405,
+     "CE": 184,
+     "DF": 1,
+     "ES": 75,
+     "GO": 242,
+     "MA": 178,
+     "MG": 823,
+     "MS": 77,
+     "MT": 119,
+     "PA": 104,
+     "PB": 213,
+     "PE": 178,
+     "PI": 209,
+     "PR": 398,
+     "RJ": 91,
+     "RN": 164,
+     "RO": 49,
+     "RR": 15,
+     "RS": 476,
+     "SC": 292,
+     "SE": 75,
+     "SP": 635,
+     "TO": 100
+    },
+    "boa_esperanca_do_norte": "responde",
+    "fernando_de_noronha": "responde",
+    "populacao": 208918641,
+    "relatorio": {
+     "municipios": 5272,
+     "populacao": 208918641,
+     "igual": true
+    }
+   },
+   "esgoto": {
+    "linhas": 2856,
+    "responderam": 2856,
+    "nao_responderam": 0,
+    "municipios_da_dtb_fora": 2715,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {},
+    "por_uf": {
+     "AC": 1,
+     "AL": 30,
+     "AM": 5,
+     "AP": 2,
+     "BA": 177,
+     "CE": 106,
+     "DF": 1,
+     "ES": 72,
+     "GO": 88,
+     "MA": 14,
+     "MG": 697,
+     "MS": 69,
+     "MT": 41,
+     "PA": 18,
+     "PB": 74,
+     "PE": 86,
+     "PI": 29,
+     "PR": 250,
+     "RJ": 68,
+     "RN": 68,
+     "RO": 15,
+     "RR": 3,
+     "RS": 123,
+     "SC": 94,
+     "SE": 73,
+     "SP": 636,
+     "TO": 16
+    },
+    "boa_esperanca_do_norte": "fora",
+    "fernando_de_noronha": "responde",
+    "populacao": 176351077,
+    "relatorio": {
+     "municipios": 2866,
+     "populacao": 176462929,
+     "igual": false
+    }
+   },
+   "residuos": {
+    "linhas": 5571,
+    "responderam": 4863,
+    "nao_responderam": 708,
+    "municipios_da_dtb_fora": 0,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {
+     "Sim": 4863,
+     "Não": 708
+    },
+    "por_uf": {
+     "AC": 17,
+     "AL": 83,
+     "AM": 51,
+     "AP": 15,
+     "BA": 305,
+     "CE": 164,
+     "DF": 1,
+     "ES": 78,
+     "GO": 208,
+     "MA": 150,
+     "MG": 771,
+     "MS": 79,
+     "MT": 120,
+     "PA": 117,
+     "PB": 165,
+     "PE": 142,
+     "PI": 186,
+     "PR": 369,
+     "RJ": 90,
+     "RN": 118,
+     "RO": 49,
+     "RR": 11,
+     "RS": 473,
+     "SC": 290,
+     "SE": 67,
+     "SP": 622,
+     "TO": 122
+    },
+    "boa_esperanca_do_norte": "responde",
+    "fernando_de_noronha": "responde",
+    "populacao": 201122022,
+    "relatorio": {
+     "municipios": 4863,
+     "populacao": 201122022,
+     "igual": true
+    }
+   },
+   "pluviais": {
+    "linhas": 5571,
+    "responderam": 4802,
+    "nao_responderam": 769,
+    "municipios_da_dtb_fora": 0,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {
+     "Participante": 4802,
+     "Não participante": 769
+    },
+    "por_uf": {
+     "AC": 19,
+     "AL": 74,
+     "AM": 49,
+     "AP": 14,
+     "BA": 301,
+     "CE": 160,
+     "DF": 1,
+     "ES": 75,
+     "GO": 210,
+     "MA": 144,
+     "MG": 766,
+     "MS": 78,
+     "MT": 119,
+     "PA": 114,
+     "PB": 165,
+     "PE": 126,
+     "PI": 192,
+     "PR": 369,
+     "RJ": 87,
+     "RN": 115,
+     "RO": 47,
+     "RR": 10,
+     "RS": 476,
+     "SC": 290,
+     "SE": 65,
+     "SP": 626,
+     "TO": 110
+    },
+    "boa_esperanca_do_norte": "responde",
+    "fernando_de_noronha": "responde",
+    "populacao": 198311407,
+    "relatorio": {
+     "municipios": 4802,
+     "populacao": 198311407,
+     "igual": true
+    }
+   }
+  },
+  "2023": {
+   "gestao": {
+    "linhas": 5570,
+    "responderam": 4533,
+    "nao_responderam": 1037,
+    "municipios_da_dtb_fora": 1,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {
+     "Não": 1037,
+     "Sim": 4533
+    },
+    "por_uf": {
+     "AC": 17,
+     "AL": 72,
+     "AM": 54,
+     "AP": 15,
+     "BA": 286,
+     "CE": 159,
+     "DF": 1,
+     "ES": 75,
+     "GO": 208,
+     "MA": 134,
+     "MG": 711,
+     "MS": 76,
+     "MT": 123,
+     "PA": 107,
+     "PB": 155,
+     "PE": 119,
+     "PI": 132,
+     "PR": 348,
+     "RJ": 82,
+     "RN": 110,
+     "RO": 46,
+     "RR": 12,
+     "RS": 453,
+     "SC": 286,
+     "SE": 63,
+     "SP": 584,
+     "TO": 105
+    },
+    "boa_esperanca_do_norte": "fora",
+    "fernando_de_noronha": "responde"
+   },
+   "agua": {
+    "linhas": 5241,
+    "responderam": 5241,
+    "nao_responderam": 0,
+    "municipios_da_dtb_fora": 330,
+    "fora_da_dtb": 0,
+    "uf_diferente": 0,
+    "situacao_na_origem": {},
+    "por_uf": {
+     "AC": 22,
+     "AL": 99,
+     "AM": 51,
+     "AP": 16,
+     "BA": 404,
+     "CE": 183,
+     "DF": 1,
+     "ES": 77,
+     "GO": 240,
+     "MA": 179,
+     "MG": 821,
+     "MS": 77,
+     "MT": 122,
+     "PA": 116,
+     "PB": 209,
+     "PE": 177,
+     "PI": 181,
+     "PR": 397,
+     "RJ": 92,
+     "RN": 161,
+     "RO": 51,
+     "RR": 15,
+     "RS": 468,
+     "SC": 292,
+     "SE": 75,
+     "SP": 625,
+     "TO": 90
+    },
+    "boa_esperanca_do_norte": "fora",
+    "fernando_de_noronha": "responde"
+   }
+  }
+ },
+ "planilhas": {
+  "2024": {
+   "gestao": {
+    "primeira_linha": 15,
+    "datas_no_cabecalho": [
+     "Data de Geração:"
+    ]
+   },
+   "agua": {
+    "primeira_linha": 13,
+    "datas_no_cabecalho": [
+     "Data de publicação: 18/12/2025",
+     "Data de retificação: 25/05/2026"
+    ]
+   },
+   "esgoto": {
+    "primeira_linha": 12,
+    "datas_no_cabecalho": [
+     "Data de publicação: 18/12/2025"
+    ]
+   },
+   "residuos": {
+    "primeira_linha": 14,
+    "datas_no_cabecalho": [
+     "Data de Geração: 18/12/2025"
+    ]
+   },
+   "pluviais": {
+    "primeira_linha": 12,
+    "datas_no_cabecalho": [
+     "Data de Geração: 18 / 12 / 2025"
+    ]
+   }
+  },
+  "2025": {
+   "gestao": {
+    "primeira_linha": 16,
+    "datas_no_cabecalho": [
+     "Gerado em 17/12/2026"
+    ]
+   },
+   "agua": {
+    "primeira_linha": 13,
+    "datas_no_cabecalho": [
+     "Data de publicação: 18/12/2026"
+    ]
+   },
+   "esgoto": {
+    "primeira_linha": 12,
+    "datas_no_cabecalho": [
+     "Data de publicação: 18/12/2026"
+    ]
+   },
+   "residuos": {
+    "primeira_linha": 14,
+    "datas_no_cabecalho": [
+     "Data de Geração: 17/12/2026"
+    ]
+   },
+   "pluviais": {
+    "primeira_linha": 12,
+    "datas_no_cabecalho": [
+     "Data de Geração: 17/12/2026"
+    ]
+   }
+  }
+ },
+ "valores": {
+  "2024": {
+   "OGM1001": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 4682,
+     "Não": 25
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 863
+    }
+   },
+   "OGM1101": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 3622,
+     "Não": 1085
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 863
+    }
+   },
+   "OGM1201": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 4707
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 863
+    }
+   },
+   "OGM1301": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 4453,
+     "Não": 254
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 863
+    }
+   },
+   "OGM3001": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 2673,
+     "Não": 2034
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 863
+    }
+   },
+   "OGM3004": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 3561,
+     "Não": 1146
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 863
+    }
+   },
+   "OGM3201": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 1255,
+     "Não": 3452
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 863
+    }
+   },
+   "OGM3301": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Não": 3783,
+     "Sim": 924
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 863
+    }
+   },
+   "IAG0001": {
+    "com_numero": 5118,
+    "zeros": 33,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 73.2,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "Não calculado (condições não atendidas)": 26
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IAG0002": {
+    "com_numero": 5095,
+    "zeros": 42,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 98.52,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "Não calculado (condições não atendidas)": 49
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IAG0003": {
+    "com_numero": 5089,
+    "zeros": 2076,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 2.8,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "Não calculado (condições não atendidas)": 18,
+     "Não calculado (divisão por zero)": 37
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IAG2013": {
+    "com_numero": 5110,
+    "zeros": 4,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 29.15,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "Não calculado (condições não atendidas)": 28,
+     "Não calculado (divisão por zero)": 6
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IES0001": {
+    "com_numero": 2728,
+    "zeros": 5,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 59.88,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "Não calculado (condições não atendidas)": 21
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IES0002": {
+    "com_numero": 2724,
+    "zeros": 18,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 82.08,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "Não calculado (condições não atendidas)": 25
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IES0003": {
+    "com_numero": 2698,
+    "zeros": 1710,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 0,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "Não calculado (condições não atendidas)": 15,
+     "Não calculado (divisão por zero)": 36
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IES0007": {
+    "com_numero": 1584,
+    "zeros": 125,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 47.17,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "Não calculado (campos obrigatórios vazios: [gte0019])": 959,
+     "Não calculado (condições não atendidas)": 184,
+     "Não calculado (divisão por zero)": 22
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IRS0001": {
+    "com_numero": 4854,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 7.68,
+    "mediana": 89.08,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 716
+    }
+   },
+   "IRS0002": {
+    "com_numero": 4854,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 50,
+    "mediana": 100,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 716
+    }
+   },
+   "IRS0003": {
+    "com_numero": 4818,
+    "zeros": 1667,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 47.91,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "vazio": 36
+    },
+    "em_quem_nao_respondeu": {
+     "null": 716
+    }
+   },
+   "IRS0005": {
+    "com_numero": 4854,
+    "zeros": 3439,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 0,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 716
+    }
+   },
+   "IRS1004": {
+    "com_numero": 4854,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0.05,
+    "mediana": 0.7,
+    "maximo": 12.43,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 716
+    }
+   },
+   "IRS3002": {
+    "com_numero": 4854,
+    "zeros": 3057,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 0,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 716
+    }
+   },
+   "IRS3010": {
+    "com_numero": 4854,
+    "zeros": 3331,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 0,
+    "maximo": 99.73,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 716
+    }
+   },
+   "IAP0001": {
+    "com_numero": 4842,
+    "zeros": 16,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 83.87,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "Não Calc.- Dados Não Inf.": 3
+    },
+    "em_quem_nao_respondeu": {
+     "null": 725
+    }
+   },
+   "IAP0002": {
+    "com_numero": 3468,
+    "zeros": 2,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 33.33,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "Não Calc.- Dados Não Inf.": 1377
+    },
+    "em_quem_nao_respondeu": {
+     "null": 725
+    }
+   },
+   "IGR0001": {
+    "com_numero": 4845,
+    "zeros": 2610,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 0,
+    "maximo": 92.58,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 725
+    }
+   }
+  },
+  "2025": {
+   "OGM1001": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 4625,
+     "Não": 91
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 855
+    }
+   },
+   "OGM1101": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 3436,
+     "Não": 1280
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 855
+    }
+   },
+   "OGM1201": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 4541,
+     "Não": 175
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 855
+    }
+   },
+   "OGM1301": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 4234,
+     "Não": 482
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 855
+    }
+   },
+   "OGM3001": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 2779,
+     "Não": 1937
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 855
+    }
+   },
+   "OGM3004": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 4044,
+     "Não": 672
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 855
+    }
+   },
+   "OGM3201": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Sim": 1172,
+     "Não": 3544
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 855
+    }
+   },
+   "OGM3301": {
+    "com_numero": 0,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "acima_do_limite": [],
+    "respostas": {
+     "Não": 3663,
+     "Sim": 1053
+    },
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 855
+    }
+   },
+   "IAG0001": {
+    "com_numero": 5196,
+    "zeros": 33,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 73.79,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "vazio": 76
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IAG0002": {
+    "com_numero": 5231,
+    "zeros": 49,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 99.77,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "vazio": 41
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IAG0003": {
+    "com_numero": 5168,
+    "zeros": 2438,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 0.92,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "vazio": 104
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IAG2013": {
+    "com_numero": 5174,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0.01,
+    "mediana": 28.74,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "vazio": 98
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IES0001": {
+    "com_numero": 2830,
+    "zeros": 49,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 60.82,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "vazio": 26
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IES0002": {
+    "com_numero": 2827,
+    "zeros": 56,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 82.66,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "vazio": 29
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IES0003": {
+    "com_numero": 2795,
+    "zeros": 1809,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 0,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "vazio": 61
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IES0007": {
+    "com_numero": 1820,
+    "zeros": 188,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 40.1,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "vazio": 1036
+    },
+    "em_quem_nao_respondeu": {}
+   },
+   "IRS0001": {
+    "com_numero": 4863,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 7.68,
+    "mediana": 90.7,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 708
+    }
+   },
+   "IRS0002": {
+    "com_numero": 4863,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 50,
+    "mediana": 100,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 708
+    }
+   },
+   "IRS0003": {
+    "com_numero": 4828,
+    "zeros": 1166,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 64.47,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "vazio": 35
+    },
+    "em_quem_nao_respondeu": {
+     "null": 708
+    }
+   },
+   "IRS0005": {
+    "com_numero": 4863,
+    "zeros": 3453,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 0,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 708
+    }
+   },
+   "IRS1004": {
+    "com_numero": 4863,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0.04,
+    "mediana": 0.71,
+    "maximo": 16.96,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 708
+    }
+   },
+   "IRS3002": {
+    "com_numero": 4863,
+    "zeros": 3236,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 0,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 708
+    }
+   },
+   "IRS3010": {
+    "com_numero": 4863,
+    "zeros": 3200,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 0,
+    "maximo": 67.46,
+    "numero_como_texto": 0,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 708
+    }
+   },
+   "IAP0001": {
+    "com_numero": 4801,
+    "zeros": 15,
+    "negativos": 0,
+    "acima_de_100": 2,
+    "minimo": 0.0,
+    "mediana": 84.57,
+    "maximo": 8226.85,
+    "numero_como_texto": 4801,
+    "acima_do_limite": [
+     "2202752",
+     "2611507"
+    ],
+    "respostas": {},
+    "sem_numero": {
+     "Não Calc.- Dados Não Inf.": 1
+    },
+    "em_quem_nao_respondeu": {
+     "null": 769
+    }
+   },
+   "IAP0002": {
+    "com_numero": 3566,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0.01,
+    "mediana": 33.33,
+    "maximo": 100.0,
+    "numero_como_texto": 3566,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {
+     "Não Calc.- Dados Não Inf.": 1236
+    },
+    "em_quem_nao_respondeu": {
+     "null": 769
+    }
+   },
+   "IGR0001": {
+    "com_numero": 4802,
+    "zeros": 2544,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0.0,
+    "mediana": 0.0,
+    "maximo": 100.0,
+    "numero_como_texto": 4802,
+    "acima_do_limite": [],
+    "respostas": {},
+    "sem_numero": {},
+    "em_quem_nao_respondeu": {
+     "null": 769
+    }
+   }
+  }
+ },
+ "fora_do_catalogo": {
+  "2024": {
+   "IAG1003": {
+    "com_numero": 5116,
+    "zeros": 202,
+    "negativos": 0,
+    "acima_de_100": 29,
+    "minimo": 0,
+    "mediana": 99.96,
+    "maximo": 54400,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "Não calculado (divisão por zero)": 28
+    }
+   },
+   "IAG2006": {
+    "com_numero": 5116,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 4640,
+    "minimo": 0.06,
+    "mediana": 155.07,
+    "maximo": 33994.52,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "Não calculado (divisão por zero)": 28
+    }
+   },
+   "IAG2015": {
+    "com_numero": 5088,
+    "zeros": 2,
+    "negativos": 0,
+    "acima_de_100": 3554,
+    "minimo": 0,
+    "mediana": 151.7,
+    "maximo": 125095.89,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "Não calculado (condições não atendidas)": 28,
+     "Não calculado (divisão por zero)": 28
+    }
+   },
+   "IFA1001": {
+    "com_numero": 4912,
+    "zeros": 2,
+    "negativos": 0,
+    "acima_de_100": 4,
+    "minimo": 0,
+    "mediana": 6.23,
+    "maximo": 466.08,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "Não calculado (condições não atendidas)": 49,
+     "Não calculado (divisão por zero)": 183
+    }
+   },
+   "IES2003": {
+    "com_numero": 2729,
+    "zeros": 584,
+    "negativos": 0,
+    "acima_de_100": 267,
+    "minimo": 0,
+    "mediana": 41.28,
+    "maximo": 2897.79,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "Não calculado (condições não atendidas)": 17,
+     "Não calculado (divisão por zero)": 3
+    }
+   },
+   "IES2004": {
+    "com_numero": 2728,
+    "zeros": 580,
+    "negativos": 0,
+    "acima_de_100": 5,
+    "minimo": 0,
+    "mediana": 100,
+    "maximo": 200,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "Não calculado (condições não atendidas)": 14,
+     "Não calculado (divisão por zero)": 7
+    }
+   },
+   "IFR1006": {
+    "com_numero": 4854,
+    "zeros": 2474,
+    "negativos": 0,
+    "acima_de_100": 368,
+    "minimo": 0,
+    "mediana": 0,
+    "maximo": 26912.33,
+    "numero_como_texto": 0,
+    "sem_numero": {}
+   },
+   "IRS3009": {
+    "com_numero": 316,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0.01,
+    "mediana": 12,
+    "maximo": 51.57,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "vazio": 4538
+    }
+   },
+   "IGR0002": {
+    "com_numero": 4845,
+    "zeros": 3794,
+    "negativos": 0,
+    "acima_de_100": 6,
+    "minimo": 0,
+    "mediana": 0,
+    "maximo": 280.2,
+    "numero_como_texto": 0,
+    "sem_numero": {}
+   },
+   "IFD0008": {
+    "com_numero": 4007,
+    "zeros": 1599,
+    "negativos": 0,
+    "acima_de_100": 324,
+    "minimo": 0,
+    "mediana": 3.35,
+    "maximo": 3044.27,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "Não Calc.- Dados Não Inf.": 838
+    }
+   }
+  },
+  "2025": {
+   "IAG1003": {
+    "com_numero": 5200,
+    "zeros": 283,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0,
+    "mediana": 99.77,
+    "maximo": 100,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "vazio": 72
+    }
+   },
+   "IAG2006": {
+    "com_numero": 5181,
+    "zeros": 3,
+    "negativos": 0,
+    "acima_de_100": 4599,
+    "minimo": 0,
+    "mediana": 153.75,
+    "maximo": 288136.99,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "vazio": 91
+    }
+   },
+   "IAG2015": {
+    "com_numero": 5220,
+    "zeros": 3,
+    "negativos": 83,
+    "acima_de_100": 3596,
+    "minimo": -5253.19,
+    "mediana": 151.02,
+    "maximo": 154164.38,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "vazio": 52
+    }
+   },
+   "IFA1001": {
+    "com_numero": 5016,
+    "zeros": 4,
+    "negativos": 0,
+    "acima_de_100": 1,
+    "minimo": 0,
+    "mediana": 6.33,
+    "maximo": 108.54,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "vazio": 256
+    }
+   },
+   "IES2003": {
+    "com_numero": 2821,
+    "zeros": 550,
+    "negativos": 0,
+    "acima_de_100": 195,
+    "minimo": 0,
+    "mediana": 42.84,
+    "maximo": 36337.21,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "vazio": 35
+    }
+   },
+   "IES2004": {
+    "com_numero": 2785,
+    "zeros": 504,
+    "negativos": 0,
+    "acima_de_100": 108,
+    "minimo": 0,
+    "mediana": 100,
+    "maximo": 4346.15,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "vazio": 71
+    }
+   },
+   "IFR1006": {
+    "com_numero": 2480,
+    "zeros": 8,
+    "negativos": 0,
+    "acima_de_100": 375,
+    "minimo": 0,
+    "mediana": 36.95,
+    "maximo": 20192.36,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "vazio": 2383
+    }
+   },
+   "IRS3009": {
+    "com_numero": 304,
+    "zeros": 0,
+    "negativos": 0,
+    "acima_de_100": 0,
+    "minimo": 0.05,
+    "mediana": 11.98,
+    "maximo": 62.5,
+    "numero_como_texto": 0,
+    "sem_numero": {
+     "vazio": 4559
+    }
+   },
+   "IGR0002": {
+    "com_numero": 4802,
+    "zeros": 3430,
+    "negativos": 0,
+    "acima_de_100": 1,
+    "minimo": 0.0,
+    "mediana": 0.0,
+    "maximo": 299.8,
+    "numero_como_texto": 4802,
+    "sem_numero": {}
+   },
+   "IFD0008": {
+    "com_numero": 4065,
+    "zeros": 1761,
+    "negativos": 0,
+    "acima_de_100": 262,
+    "minimo": 0.0,
+    "mediana": 2.13,
+    "maximo": 3654.3,
+    "numero_como_texto": 4065,
+    "sem_numero": {
+     "Não Calc.- Dados Não Inf.": 737
+    }
+   }
+  }
+ },
+ "refeito_por_municipio": {
+  "2024": {
+   "agua": {
+    "IAG0001": {
+     "iguais": 5118,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 26
+     }
+    },
+    "IAG0002": {
+     "iguais": 5095,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 49
+     }
+    },
+    "IAG0003": {
+     "iguais": 5089,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 18,
+      "populacao_zero": 37
+     }
+    }
+   },
+   "esgoto": {
+    "IES0001": {
+     "iguais": 2728,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 7,
+      "outro_motivo": 14
+     }
+    },
+    "IES0002": {
+     "iguais": 2724,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 11,
+      "outro_motivo": 14
+     }
+    },
+    "IES0003": {
+     "iguais": 2698,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 1,
+      "outro_motivo": 14,
+      "populacao_zero": 36
+     }
+    }
+   },
+   "residuos": {
+    "IRS0001": {
+     "iguais": 4854,
+     "diferentes": 0,
+     "sem_valor_na_origem": {}
+    },
+    "IRS0002": {
+     "iguais": 4854,
+     "diferentes": 0,
+     "sem_valor_na_origem": {}
+    }
+   }
+  },
+  "2025": {
+   "agua": {
+    "IAG0001": {
+     "iguais": 5196,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 18,
+      "atendidos_nao_informados": 58
+     }
+    },
+    "IAG0002": {
+     "iguais": 5231,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 35,
+      "atendidos_nao_informados": 6
+     }
+    },
+    "IAG0003": {
+     "iguais": 5168,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 9,
+      "atendidos_nao_informados": 58,
+      "populacao_zero": 37
+     }
+    }
+   },
+   "esgoto": {
+    "IES0001": {
+     "iguais": 2830,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 6,
+      "atendidos_nao_informados": 2,
+      "outro_motivo": 18
+     }
+    },
+    "IES0002": {
+     "iguais": 2827,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 10,
+      "atendidos_nao_informados": 1,
+      "outro_motivo": 18
+     }
+    },
+    "IES0003": {
+     "iguais": 2795,
+     "diferentes": 0,
+     "sem_valor_na_origem": {
+      "atendidos_acima_da_populacao": 5,
+      "atendidos_nao_informados": 2,
+      "outro_motivo": 18,
+      "populacao_zero": 36
+     }
+    }
+   },
+   "residuos": {
+    "IRS0001": {
+     "iguais": 4863,
+     "diferentes": 0,
+     "sem_valor_na_origem": {}
+    },
+    "IRS0002": {
+     "iguais": 4863,
+     "diferentes": 0,
+     "sem_valor_na_origem": {}
+    }
+   }
+  }
+ },
+ "refeito_por_uf": {
+  "2024": {
+   "agua": {
+    "IAG0001": {
+     "so_com_indicador": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 84.14,
+      "brasil_oficial": 84.14,
+      "maior_diferenca_pontos": 0.0
+     },
+     "todos_da_planilha_de_atendidos": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 84.14,
+      "brasil_oficial": 84.14,
+      "maior_diferenca_pontos": 0.0
+     }
+    },
+    "IAG0002": {
+     "so_com_indicador": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 92.32,
+      "brasil_oficial": 92.32,
+      "maior_diferenca_pontos": 0.0
+     },
+     "todos_da_planilha_de_atendidos": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 92.32,
+      "brasil_oficial": 92.32,
+      "maior_diferenca_pontos": 0.0
+     }
+    }
+   },
+   "esgoto": {
+    "IES0001": {
+     "so_com_indicador": {
+      "lugares": 28,
+      "iguais": 8,
+      "brasil": 67.54,
+      "brasil_oficial": 62.3,
+      "maior_diferenca_pontos": 22.68
+     },
+     "todos_da_planilha_de_atendidos": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 62.3,
+      "brasil_oficial": 62.3,
+      "maior_diferenca_pontos": 0.0
+     }
+    },
+    "IES0002": {
+     "so_com_indicador": {
+      "lugares": 28,
+      "iguais": 8,
+      "brasil": 72.5,
+      "brasil_oficial": 68.44,
+      "maior_diferenca_pontos": 15.97
+     },
+     "todos_da_planilha_de_atendidos": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 68.44,
+      "brasil_oficial": 68.44,
+      "maior_diferenca_pontos": 0.0
+     }
+    }
+   }
+  },
+  "2025": {
+   "agua": {
+    "IAG0001": {
+     "so_com_indicador": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 84.53,
+      "brasil_oficial": 84.53,
+      "maior_diferenca_pontos": 0.0
+     },
+     "todos_da_planilha_de_atendidos": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 84.53,
+      "brasil_oficial": 84.53,
+      "maior_diferenca_pontos": 0.0
+     }
+    },
+    "IAG0002": {
+     "so_com_indicador": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 93.1,
+      "brasil_oficial": 93.1,
+      "maior_diferenca_pontos": 0.0
+     },
+     "todos_da_planilha_de_atendidos": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 93.1,
+      "brasil_oficial": 93.1,
+      "maior_diferenca_pontos": 0.0
+     }
+    }
+   },
+   "esgoto": {
+    "IES0001": {
+     "so_com_indicador": {
+      "lugares": 28,
+      "iguais": 5,
+      "brasil": 68.35,
+      "brasil_oficial": 61.43,
+      "maior_diferenca_pontos": 25.02
+     },
+     "todos_da_planilha_de_atendidos": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 61.43,
+      "brasil_oficial": 61.43,
+      "maior_diferenca_pontos": 0.0
+     }
+    },
+    "IES0002": {
+     "so_com_indicador": {
+      "lugares": 28,
+      "iguais": 5,
+      "brasil": 73.46,
+      "brasil_oficial": 68.11,
+      "maior_diferenca_pontos": 17.1
+     },
+     "todos_da_planilha_de_atendidos": {
+      "lugares": 28,
+      "iguais": 28,
+      "brasil": 68.11,
+      "brasil_oficial": 68.11,
+      "maior_diferenca_pontos": 0.0
+     }
+    }
+   }
+  }
+ },
+ "ausencias": {
+  "2024": {
+   "agua": {
+    "na_planilha": {
+     "diz_nao_ter_rede": 1,
+     "diz_ter_rede": 4450,
+     "nao_respondeu_gestao": 693
+    },
+    "fora": {
+     "diz_nao_ter_rede": 24,
+     "diz_ter_rede": 232,
+     "nao_respondeu_gestao": 170
+    }
+   },
+   "esgoto": {
+    "na_planilha": {
+     "diz_nao_ter_rede": 1,
+     "diz_ter_rede": 2503,
+     "nao_respondeu_gestao": 245
+    },
+    "fora": {
+     "diz_nao_ter_rede": 1084,
+     "diz_ter_rede": 1119,
+     "nao_respondeu_gestao": 618
+    },
+    "fora_mas_com_ficha_de_prestador": 1154,
+    "sem_nada": 1667
+   }
+  },
+  "2025": {
+   "agua": {
+    "na_planilha": {
+     "diz_nao_ter_rede": 63,
+     "diz_ter_rede": 4455,
+     "nao_respondeu_gestao": 754
+    },
+    "fora": {
+     "diz_nao_ter_rede": 28,
+     "diz_ter_rede": 170,
+     "nao_respondeu_gestao": 101
+    }
+   },
+   "esgoto": {
+    "na_planilha": {
+     "diz_nao_ter_rede": 11,
+     "diz_ter_rede": 2557,
+     "nao_respondeu_gestao": 288
+    },
+    "fora": {
+     "diz_nao_ter_rede": 1269,
+     "diz_ter_rede": 879,
+     "nao_respondeu_gestao": 567
+    },
+    "fora_mas_com_ficha_de_prestador": 1629,
+    "sem_nada": 1086
+   }
+  }
+ },
+ "percentuais_do_relatorio_2025": {
+  "IAG0001": {
+   "relatorio": 84.5,
+   "refeito": 84.5
+  },
+  "IAG0002": {
+   "relatorio": 93.1,
+   "refeito": 93.1
+  },
+  "IES0001": {
+   "relatorio": 61.4,
+   "refeito": 61.4
+  },
+  "IES0002": {
+   "relatorio": 68.1,
+   "refeito": 68.1
+  },
+  "IRS0001": {
+   "relatorio": 93.6,
+   "refeito": 93.6
+  },
+  "IRS0002": {
+   "relatorio": 98.5,
+   "refeito": 98.5
+  },
+  "OGM3001": {
+   "relatorio": 2779,
+   "refeito": 2779
+  }
+ },
+ "parquet_contra_as_planilhas": {
+  "linhas": 11142,
+  "municipios": 5571,
+  "nulos_iguais": 58851,
+  "situacoes_iguais": 55710,
+  "valores_iguais": 230841
+ },
+ "licenca": {
+  "nas_planilhas": "nenhuma",
+  "no_rodape_do_site": "Todo o conteúdo deste site está publicado sob a licença Creative Commons Atribuição-SemDerivações 3.0 Não Adaptada",
+  "nos_relatorios": "Todos os direitos reservados. É permitida a reprodução de dados e de informações contidos nesta publicação, desde que citada a fonte.",
+  "relatorios": {
+   "2024": {
+    "gestao": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/007_RELATORIO_SINISA_GESTAO_MUNICIPAL_2025_defeso.pdf",
+    "agua": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/008_RELATORIO_SINISA_ABASTECIMENTO_AGUA_2025_defeso.pdf",
+    "esgoto": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/009_RELATORIO_SINISA_ESGOTAMENTO_SANITARIO_2025_defeso.pdf",
+    "residuos": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/010_RELATORIO_SINISA_RESIDUOS_SOLIDOS_2025_defeso.pdf",
+    "pluviais": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/011_RELATORIO_SINISA_AGUAS_PLUVIAIS_2025_defeso.pdf"
+   },
+   "2025": {
+    "gestao": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/relatorio_gm_2026_final.pdf",
+    "agua": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/relatorio_agua_2026_final.pdf",
+    "esgoto": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/relatorio_esgoto_2026_final.pdf",
+    "residuos": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/relatorio_rsu_2026_final.pdf",
+    "pluviais": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/resultados-sinisa/2026/relatorio_dren_2026_final.pdf"
+   }
+  }
+ }
+}

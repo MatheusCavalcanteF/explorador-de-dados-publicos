@@ -1,9 +1,9 @@
 {
- "conferido_em": "2026-12-23T23:18:54Z",
+ "conferido_em": "2026-12-26T23:20:09Z",
  "site": "https://matheuscavalcantef.github.io/explorador-de-dados-publicos/",
- "execucao": "51461692533-1",
- "segundos_ate_a_versao_nova": 0.0,
- "parquet_bytes_reais": 225932,
+ "execucao": "52020404742-1",
+ "segundos_ate_a_versao_nova": 0.1,
+ "parquet_bytes_reais": 225942,
  "testes": {
   "endereco": {
    "publicado_em": "https://matheuscavalcantef.github.io/explorador-de-dados-publicos/",
@@ -13,10 +13,10 @@
   "gzip": {
    "status": 200,
    "content_encoding": "gzip",
-   "content_length": "116787",
+   "content_length": "116791",
    "content_range": null,
    "cache_control": "max-age=600",
-   "bytes_recebidos": 116787,
+   "bytes_recebidos": 116791,
    "esperado": "200 em gzip, com o mesmo conteúdo do build",
    "bate_com_o_plano": true
   },
@@ -24,27 +24,27 @@
    "status": 206,
    "content_encoding": null,
    "content_length": "1024",
-   "content_range": "bytes 0-1023/225932",
+   "content_range": "bytes 0-1023/225942",
    "cache_control": "max-age=600",
    "bytes_recebidos": 1024,
-   "esperado": "206, bytes crus, Content-Range bytes 0-1023/225932",
+   "esperado": "206, bytes crus, Content-Range bytes 0-1023/225942",
    "bate_com_o_plano": true
   },
   "head": {
    "status": 200,
    "content_encoding": "gzip",
-   "content_length": "116787",
+   "content_length": "116791",
    "content_range": null,
    "cache_control": "max-age=600",
    "bytes_recebidos": 0,
-   "esperado": "Content-Length com o tamanho comprimido (116787), não o real (225932)",
+   "esperado": "Content-Length com o tamanho comprimido (116791), não o real (225942)",
    "bate_com_o_plano": true
   },
   "range_pedindo_gzip": {
    "status": 206,
    "content_encoding": "gzip",
    "content_length": "1024",
-   "content_range": "bytes 0-1023/116787",
+   "content_range": "bytes 0-1023/116791",
    "cache_control": "max-age=600",
    "bytes_recebidos": 1024,
    "esperado": "não medido no plano",
@@ -53,20 +53,20 @@
   "pagina": {
    "status": 200,
    "content_encoding": "gzip",
-   "content_length": "3188",
+   "content_length": "15820",
    "content_range": null,
    "cache_control": "max-age=600",
-   "bytes_recebidos": 3188,
+   "bytes_recebidos": 15820,
    "esperado": "200 em gzip, igual ao HTML do build",
    "bate_com_o_plano": true
   },
   "sitemap": {
    "status": 200,
    "content_encoding": "gzip",
-   "content_length": "22848",
+   "content_length": "22861",
    "content_range": null,
    "cache_control": "max-age=600",
-   "bytes_recebidos": 22848,
+   "bytes_recebidos": 22861,
    "esperado": "200, igual ao sitemap do build",
    "bate_com_o_plano": true
   }

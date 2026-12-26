@@ -1,14 +1,14 @@
 {
- "conferido_em": "2026-12-23T23:18:54Z",
- "url": "https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao.parquet?conferencia=51461692533-1",
+ "conferido_em": "2026-12-26T23:20:09Z",
+ "url": "https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao.parquet?conferencia=52020404742-1",
  "leitor": "hyparquet 1.32.0, sem descompressor",
  "status": 200,
  "content_encoding": "gzip",
- "bytes_lidos": 225932,
+ "bytes_lidos": 225942,
  "linhas": 5571,
  "esperadas": 5571,
  "divergentes": 0,
  "exemplos": [],
- "segundos": 0.14,
+ "segundos": 0.11,
  "ok": true
 }

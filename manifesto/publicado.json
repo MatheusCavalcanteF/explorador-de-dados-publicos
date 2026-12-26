@@ -1,20 +1,298 @@
 {
- "execucao": "51461692533-1",
- "coletado_em": "2026-12-23T23:17:03Z",
+ "execucao": "52020404742-1",
+ "coletado_em": "2026-12-26T22:50:25Z",
  "bases": {
   "ibge_pop_ano": {
    "rotulo": "População por município e ano",
    "situacao": "publicada",
-   "coletado_em": "2026-12-23T23:17:03Z",
-   "execucao": "51461692533-1",
+   "coletado_em": "2026-12-26T22:50:25Z",
+   "execucao": "52020404742-1",
    "arquivos": {
     "dados/ibge/populacao_por_ano.parquet": {
-     "sha256": "9c3b0339be21d7039914ccb4962184977fe113de3a361415a48d913457389f15",
-     "bytes": 389393
+     "sha256": "ccdc035a150545a518dc6db68cf14639b779afe53ce62d0b59f45020f36b6e19",
+     "bytes": 389437
     },
     "dados/ibge/populacao_por_ano.json": {
-     "sha256": "2d9b47354520ee123873df43ca82cd3320b40aa7567f04938b1f7e098664c7c2",
+     "sha256": "a69bd308979602ddb08409743d42a243091f80d017769e4db2bfb08285baec04",
      "bytes": 8738
+    }
+   },
+   "reprovada": null
+  },
+  "ibge_pib_municipios": {
+   "rotulo": "PIB dos Municípios",
+   "situacao": "publicada",
+   "coletado_em": "2026-12-26T22:50:25Z",
+   "execucao": "52020404742-1",
+   "arquivos": {
+    "dados/pib/pib.json": {
+     "sha256": "4679dadc6477da9b115db4453165af7d7a655245bb5d356a8aa4c2accfda10be",
+     "bytes": 14189
+    },
+    "dados/pib/pib.parquet": {
+     "sha256": "11fd1145c222303dfddec7d3dc826adc953e558f2c784e9a33e11efedbb048f4",
+     "bytes": 4661369
+    }
+   },
+   "reprovada": null
+  },
+  "ibge_agropecuaria": {
+   "rotulo": "Agropecuária municipal",
+   "situacao": "publicada",
+   "coletado_em": "2026-12-26T22:50:25Z",
+   "execucao": "52020404742-1",
+   "arquivos": {
+    "dados/agropecuaria/agropecuaria.json": {
+     "sha256": "67651f52ad85a2315c23731d563ff07b05d75d1e7faf93100cb095e48167f214",
+     "bytes": 113879
+    },
+    "dados/agropecuaria/pam/soja.parquet": {
+     "sha256": "fa4f84a0030aef7dd4c992cd7ee0106d7585e83555a080bff833d101ce001c46",
+     "bytes": 605087
+    },
+    "dados/agropecuaria/pam/milho.parquet": {
+     "sha256": "e544e2bebe7ae4cdfbfb01c75cd0f53f9be6c1005a5c078df0acc321cb69008c",
+     "bytes": 818625
+    },
+    "dados/agropecuaria/pam/cana.parquet": {
+     "sha256": "74fc513cf8cfa63e514b5e6fc35349d38da5f4e51b17dabcf8108ffaed5fbaa4",
+     "bytes": 635877
+    },
+    "dados/agropecuaria/pam/cafe.parquet": {
+     "sha256": "fe08ede5dd8a3d1ea0672647ccc44c3397822a99f13a752cbc81d474829d08b8",
+     "bytes": 400164
+    },
+    "dados/agropecuaria/pam/algodao.parquet": {
+     "sha256": "a5976326cdf882812f3c6489cbade771dc4b7d300077d4df940d702b96757ea9",
+     "bytes": 256540
+    },
+    "dados/agropecuaria/pam/laranja.parquet": {
+     "sha256": "9c38fc971ed9c7a3ce89d4a6c986e4ea95c4036084bb7d0f45a24624cc1ed75a",
+     "bytes": 470442
+    },
+    "dados/agropecuaria/pam/arroz.parquet": {
+     "sha256": "ceff0489d29b1558d52a28fc1b1f4ddb5a046684918249523f9293448f2ffb58",
+     "bytes": 431610
+    },
+    "dados/agropecuaria/pam/mandioca.parquet": {
+     "sha256": "925583bf8f729af376247b8995544b0c2ef9a97a95a41a2542806589bca09aef",
+     "bytes": 668653
+    },
+    "dados/agropecuaria/pam/banana.parquet": {
+     "sha256": "2ccb9f043b0b10bf55a08d8caa661446e29043a4e9e692d0638e97d2d044b7d8",
+     "bytes": 530953
+    },
+    "dados/agropecuaria/pam/fumo.parquet": {
+     "sha256": "c6b117f51fd01224f12e896e034ac753937fb42a21778e78fe0708e37853f815",
+     "bytes": 276545
+    },
+    "dados/agropecuaria/pam/cacau.parquet": {
+     "sha256": "a25c3f661ec863dcefd13e9424c0c8759df0b42fee9ca736918aced99816a43b",
+     "bytes": 240203
+    },
+    "dados/agropecuaria/pam/tomate.parquet": {
+     "sha256": "9362964b9d4974d7dc3afb8cc9f6f381329f76d9a449f5d5a043e0f5af810108",
+     "bytes": 384173
+    },
+    "dados/agropecuaria/pam/feijao.parquet": {
+     "sha256": "3a928abb90a78cbf27f894377c671c3939964efd8541ba384b50c18414a726f9",
+     "bytes": 632118
+    },
+    "dados/agropecuaria/pam/uva.parquet": {
+     "sha256": "aa850378f44d6acc11ab5de729f100886e65d775945f081bb9ca26f6ac9fffd3",
+     "bytes": 318840
+    },
+    "dados/agropecuaria/pam/acai.parquet": {
+     "sha256": "8279f741b3c80b66f8eae6922177418f3d85ed0f92a79933bd37d4579de0e687",
+     "bytes": 216413
+    },
+    "dados/agropecuaria/pam/trigo.parquet": {
+     "sha256": "232f46954f4335952c4d05ff59b6c5de02131a5b783b06a6242f14001f850857",
+     "bytes": 325860
+    },
+    "dados/agropecuaria/ppm/bovinos.parquet": {
+     "sha256": "0ed424843ce89b10bc4be47219a7d89f43b6cd768092958a0018bce1f112b631",
+     "bytes": 466397
+    },
+    "dados/agropecuaria/ppm/bubalinos.parquet": {
+     "sha256": "717c2c296aad440a166fb70cb301a95b92098b29f17a6858f72284ade82e16fe",
+     "bytes": 261840
+    },
+    "dados/agropecuaria/ppm/equinos.parquet": {
+     "sha256": "678726e8bcd17e4418994d0d90bef0cc8d6b53843cbcdabb146134ceff507e6e",
+     "bytes": 322634
+    },
+    "dados/agropecuaria/ppm/suinos.parquet": {
+     "sha256": "e74afa3ec1281098e9354b576dfec30fccb209f726d6b9cddd12bfdaeb1b87c9",
+     "bytes": 366691
+    },
+    "dados/agropecuaria/ppm/suinos_matrizes.parquet": {
+     "sha256": "7df9a151c054217f7b8aa4fc55978af96d969df45def599019d6cae2f8b2ffae",
+     "bytes": 319315
+    },
+    "dados/agropecuaria/ppm/caprinos.parquet": {
+     "sha256": "b4fff62e4ca2744d054dc33244f313c7c83364de236dedbcb6197e7b557e1d78",
+     "bytes": 331477
+    },
+    "dados/agropecuaria/ppm/ovinos.parquet": {
+     "sha256": "3285d4a5f17c8d52e77b93805160cd8d8e3ed8c138c8bbc9932c01538d4056db",
+     "bytes": 351409
+    },
+    "dados/agropecuaria/ppm/galinaceos.parquet": {
+     "sha256": "7e302bcf83c32137a1d27646aba0e15aac9b0a7c67eae9c140191d542cf6828b",
+     "bytes": 457895
+    },
+    "dados/agropecuaria/ppm/galinhas.parquet": {
+     "sha256": "5ad10ae25db02cddfd93ca06dd18f5f2ce8c4fba609954b8cf2392b7245b65d5",
+     "bytes": 400386
+    },
+    "dados/agropecuaria/ppm/codornas.parquet": {
+     "sha256": "1eaaab1f453ed38fa6d5bdcc3df9f71e1f16b5d4ac37e66a7fe1c73a07cd94e1",
+     "bytes": 228205
+    }
+   },
+   "reprovada": null
+  },
+  "ms_cnes": {
+   "rotulo": "Leitos e estabelecimentos de saúde",
+   "situacao": "publicada",
+   "coletado_em": "2026-12-26T22:50:25Z",
+   "execucao": "52020404742-1",
+   "arquivos": {
+    "dados/cnes/cnes.json": {
+     "sha256": "439f64d1d87589164e536955303b1587e71917addb41c2d73c7f540bb63fd88e",
+     "bytes": 8301
+    },
+    "dados/cnes/leitos.parquet": {
+     "sha256": "e8008a4ffae3c25921e5cc65ec0d008494424d804c5c27ff6da3d854da92d9f4",
+     "bytes": 139298
+    },
+    "dados/cnes/estabelecimentos.parquet": {
+     "sha256": "5591216f00430463e0fd0b19b9f5948b4038e0322187c7541a9dbe263763cea8",
+     "bytes": 96461
+    }
+   },
+   "reprovada": null
+  },
+  "tse_resultados": {
+   "rotulo": "Eleições",
+   "situacao": "publicada",
+   "coletado_em": "2026-12-26T22:50:25Z",
+   "execucao": "52020404742-1",
+   "arquivos": {
+    "dados/tse/tse.json": {
+     "sha256": "812cb30511b67671377aaaf2af5a66ff1ab81725d4c7e05a8fdd54a13a093ff7",
+     "bytes": 34235
+    },
+    "dados/tse/votacao.parquet": {
+     "sha256": "c7ca21761aec38291c9d845eae7d1cd70efb0c7e90c7ac038906a8367fa0a1e3",
+     "bytes": 2143918
+    },
+    "dados/tse/partidos_2022.parquet": {
+     "sha256": "e1e2d3f8dce108fe271e4fe16c3838036334f119b9961707f7bc0f79f752b491",
+     "bytes": 2134034
+    },
+    "dados/tse/partidos_2024.parquet": {
+     "sha256": "a4431ecd5f472a3fa34d6cde18e7c20a1724309418339099a8377db6b6304a13",
+     "bytes": 440677
+    },
+    "dados/tse/partidos_2026.parquet": {
+     "sha256": "c9acc55a66b98aba47c799cb8f9fd4dc425600d839aedbbbd40c3affe803759b",
+     "bytes": 1938314
+    }
+   },
+   "reprovada": null
+  },
+  "inep_educacao": {
+   "rotulo": "Educação",
+   "situacao": "publicada",
+   "coletado_em": "2026-12-26T22:50:25Z",
+   "execucao": "52020404742-1",
+   "arquivos": {
+    "dados/educacao/educacao.json": {
+     "sha256": "78fdd3d8aa7020ad218cd2e1e3fc96118b0d82f30cbd96e1c2ece438a8b9883e",
+     "bytes": 25961
+    },
+    "dados/educacao/ano=2019/censo_mun_rede.parquet": {
+     "sha256": "261f47dba8ae00db92f4413d62f3d5d04cc3f6c989381b02edda5a5a3b65fb9c",
+     "bytes": 203766
+    },
+    "dados/educacao/ano=2019/censo_mun_rede_etapa.parquet": {
+     "sha256": "68d3e1a1d3ea4e57ea55fa2545ad4eb649f61fc2b79c910f80d3f00082cb5f2d",
+     "bytes": 268656
+    },
+    "dados/educacao/ano=2020/censo_mun_rede.parquet": {
+     "sha256": "227c1de3ea52d35bba19c9afefae6ff6cf90f4b600f5cff4f4c1e45af832626f",
+     "bytes": 205599
+    },
+    "dados/educacao/ano=2020/censo_mun_rede_etapa.parquet": {
+     "sha256": "022e50f5538430f97bb5bd48250e9ad3005293c3bff6071fb67a794b6a6e48a9",
+     "bytes": 268319
+    },
+    "dados/educacao/ano=2021/censo_mun_rede.parquet": {
+     "sha256": "781498c74a8d684c59852f5190918b13e26cbad110ebabeaa08c70f567e4e310",
+     "bytes": 205673
+    },
+    "dados/educacao/ano=2021/censo_mun_rede_etapa.parquet": {
+     "sha256": "199ef9b036f2e0b832cbc01ecce79564acca67c94fdc7b69bbe411c4e1f2daae",
+     "bytes": 268422
+    },
+    "dados/educacao/ano=2022/censo_mun_rede.parquet": {
+     "sha256": "d568a2cb8e66d917b67ce92918fd1eabee5cfe2fa4f3fb961c0a8ad45cf7d4ad",
+     "bytes": 206162
+    },
+    "dados/educacao/ano=2022/censo_mun_rede_etapa.parquet": {
+     "sha256": "8d81e137b5308883c6015a39ab9832c35998f7bc7f9d2935b2e8cf3e56e973b4",
+     "bytes": 268845
+    },
+    "dados/educacao/ano=2023/censo_mun_rede.parquet": {
+     "sha256": "725dcdda0e5acbd6109908e5e3fb5684e44cafecd837cb3a9803427a0f87e2f8",
+     "bytes": 205870
+    },
+    "dados/educacao/ano=2023/censo_mun_rede_etapa.parquet": {
+     "sha256": "009986a726a7750aeb5db22ad31cf97c2bceb38a701dd1e2abdc20961f0efe0d",
+     "bytes": 268406
+    },
+    "dados/educacao/ano=2024/censo_mun_rede.parquet": {
+     "sha256": "e0f594a01fc3c6d1db9f7fc80fe616d1077963bc068ade54f201144754ae3c2f",
+     "bytes": 205955
+    },
+    "dados/educacao/ano=2024/censo_mun_rede_etapa.parquet": {
+     "sha256": "dff28f9c0308b4817fc173453dedb5b7d451486df6dd30281948fe89345a8961",
+     "bytes": 268386
+    },
+    "dados/educacao/ano=2025/censo_mun_rede.parquet": {
+     "sha256": "59f40b804d2ae7e433292a99c334856d8d1b81c33f8e31213a8bbfe757dc3593",
+     "bytes": 205803
+    },
+    "dados/educacao/ano=2025/censo_mun_rede_etapa.parquet": {
+     "sha256": "6599a94d2abebdb8ec2ff30f7e1f348de58b300a62a9c43ed305b9886a905875",
+     "bytes": 268363
+    },
+    "dados/educacao/ideb.parquet": {
+     "sha256": "58c0bf82c28270acb0a3adf7366eca3ead234575734f572af86b6d87c7cb7ad1",
+     "bytes": 335074
+    }
+   },
+   "reprovada": null
+  },
+  "ms_sim_sinasc": {
+   "rotulo": "Óbitos e nascidos vivos",
+   "situacao": "publicada",
+   "coletado_em": "2026-12-26T22:50:25Z",
+   "execucao": "52020404742-1",
+   "arquivos": {
+    "dados/sim_sinasc/sim_sinasc.json": {
+     "sha256": "cc9c81ab0f6ad38b7194a6d64a52b7cc7e0fd3e5a87c94c4d5a474b058561ec9",
+     "bytes": 22412
+    },
+    "dados/sim_sinasc/obitos.parquet": {
+     "sha256": "f92bd5eafedc33615284d46a45c9cbd4302d358ada6f5a82b7f9c878c36beb43",
+     "bytes": 244684
+    },
+    "dados/sim_sinasc/nascidos_vivos.parquet": {
+     "sha256": "df234f3edcb8783529ad6f8e552a030690ae7ab93d4da418a51fb7ccb9c16077",
+     "bytes": 251290
     }
    },
    "reprovada": null

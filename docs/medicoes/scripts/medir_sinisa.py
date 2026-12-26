@@ -70,6 +70,9 @@ FORA_DO_CATALOGO = {"agua": "IAG1003 IAG2006 IAG2015 IFA1001", "esgoto": "IES200
 CONTAS = {"agua": {"IAG0001": (("GTA0001", "GTA0002"), "DFE0001"), "IAG0002": (("GTA0001",), "DFE0002"), "IAG0003": (("GTA0002",), "DFE0003")},
           "esgoto": {"IES0001": (("GTE0001", "GTE0002"), "DFE0001"), "IES0002": (("GTE0001",), "DFE0002"), "IES0003": (("GTE0002",), "DFE0003")},
           "residuos": {"IRS0001": (("GTR0201",), "DFE0001"), "IRS0002": (("GTR0202",), "DFE0002")}}
+USADAS = {c for lista in (*METRICAS.values(), *FORA_DO_CATALOGO.values()) for c in lista.split()} | {"DFE0001"} | {
+    c for contas in CONTAS.values() for partes, denominador in contas.values() for c in (*partes, denominador)}
+MAX_CABECALHO = 25
 # Municípios que responderam e a população total deles, como estão no capítulo "Abrangência" de cada relatório.
 RELATORIO = {
     2024: {"gestao": (4707, 194746443), "agua": (5144, 206818783), "esgoto": (2749, 173640502), "residuos": (4854, 201110435), "pluviais": (4845, 197796894)},
@@ -85,6 +88,7 @@ PDFS = {2024: {"gestao": "007_RELATORIO_SINISA_GESTAO_MUNICIPAL_2025_defeso.pdf"
 NOVO, NORONHA = "5101837", "2605459"
 RESPONDEU = ("Sim", "Participante")
 CODIGO_DE_COLUNA = re.compile(r"([A-Z]{3}\d{4})\*?")
+IBGE = re.compile(r"(?i)c[oó]d(igo)?[ _](do )?ibge")
 CADASTRO = re.compile(r"(?i)\bnome\b|\bcnpj\b|\bcpf\b|telefone|celular|e-?mail|contato|\blink\b|observaç|esclareciment|\bsigla\b|respons[aá]vel (pel[ao] )?(preench|inform)")
 CONTATO = re.compile(r"(?i)telefone|celular|e-?mail|\bcontato|\bcpf\b|respons[aá]vel (pel[ao] )?(preench|inform)")
 
@@ -126,33 +130,46 @@ def planilhas(corpo: bytes) -> dict[str, bytes]:
 
 
 def cabecalho(planilha: bytes) -> tuple[int, list[list[str]]]:
-    """(primeira linha com município, as linhas acima dela). Para antes de ler qualquer município além do código."""
-    linhas = []
-    # Nas 9 primeiras linhas e nas que não começam com código, tudo é título: só as 3 primeiras células decidem.
-    for numero, valores in xlsx.linhas(io.BytesIO(planilha), colunas=lambda n: {0, 1, 2}):
-        if any(re.fullmatch(r"\d{7}", str(v)) for v in valores):
+    """(primeira linha com dado, as linhas acima dela), ou (0, []) se o cabeçalho não foi localizado.
+
+    Toda planilha tem uma linha com o código das colunas, e nenhum dado vem antes dela. Depois dela ainda pode vir a dos nomes: só para
+    achar o primeiro município, as três primeiras colunas são lidas, menos as que já se sabe que têm nome ou contato."""
+    titulos, codigos = [], 0
+    for numero, valores in xlsx.linhas(io.BytesIO(planilha)):
+        if numero > MAX_CABECALHO:
             break
-        linhas.append(numero)
-    else:
+        titulos.append([" ".join(str(v).split()) if v is not None else "" for v in valores])
+        if sum(bool(CODIGO_DE_COLUNA.fullmatch(c)) for c in titulos[-1]) >= 3:
+            codigos = numero
+            break
+    if not codigos:
         return 0, []
-    titulos = xlsx.linhas(io.BytesIO(planilha), colunas=lambda n: None if n < numero else set())
-    return numero, [[" ".join(str(v).split()) if v is not None else "" for v in valores] for n, valores in titulos if n < numero]
+    olhar = {0, 1, 2} - {i for linha in titulos for i, c in enumerate(linha) if CADASTRO.search(c)}
+    primeira = next((n for n, valores in xlsx.linhas(io.BytesIO(planilha), colunas=lambda n: olhar if codigos < n <= MAX_CABECALHO else set())
+                     if any(re.fullmatch(r"\d{7}", str(v)) for v in valores)), codigos + 1)
+    for numero, valores in xlsx.linhas(io.BytesIO(planilha), colunas=lambda n: None if codigos < n < primeira else set()):
+        if numero >= primeira:
+            break
+        if numero > codigos:
+            titulos.append([" ".join(str(v).split()) if v is not None else "" for v in valores])
+    return primeira, titulos
 
 
 def ler(planilha: bytes) -> dict:
-    """{colunas: {código: título}, linhas: {município: {código: valor}}, ...}. Só código, UF, resposta, população e indicadores."""
+    """{linhas: {município: {código: valor}}, ...}. Só código, UF, resposta e as colunas de USADAS: link, conselho e consórcio também têm
+    código de coluna, e ficam de fora."""
     primeira, titulos = cabecalho(planilha)
     posicao = {}
     for linha in titulos:
         for i, texto in enumerate(linha):
             if m := CODIGO_DE_COLUNA.fullmatch(texto):
-                if not m[1].startswith("CAD0"):
+                if m[1] in USADAS:
                     posicao.setdefault(m[1], i)
             elif re.match(r"(?i)respondeu ao m|município participante", texto):
                 posicao["resposta"] = i
             elif texto == "UF":
                 posicao["UF"] = i
-            elif re.fullmatch(r"(?i)c[oó]d(igo)?[ _](do )?ibge", texto):
+            elif IBGE.fullmatch(texto):
                 posicao["codigo"] = i
     pedidas, linhas = set(posicao.values()), {}
     for numero, valores in xlsx.linhas(io.BytesIO(planilha), colunas=lambda n: pedidas if n >= primeira else set()):
@@ -297,7 +314,11 @@ def conferir_parquet(caminho: Path, lidos: dict[tuple[int, str], dict], municipi
 
 
 def identificacao(titulos: list[list[str]]) -> list[str]:
-    return sorted({t for linha in titulos for t in linha if CADASTRO.search(t) and len(t) < 160})
+    return sorted({t for linha in titulos for t in linha if CADASTRO.search(t)})
+
+
+def colunas_de_contato(titulos: list[list[str]]) -> list[str]:
+    return sorted({t for linha in titulos for t in linha if CONTATO.search(t)})
 
 
 # --- Tudo ---------------------------------------------------------------------------------------------------------
@@ -327,7 +348,7 @@ def main() -> int:
                                       "planilhas_que_aponta": sorted(u.rsplit("/", 1)[-1] for u in links if "sinisa" in u.lower() and u.endswith((".xlsx", ".zip", ".rar")))}
 
     corpos, resultado["arquivos"], resultado["identificacao"] = {}, {}, {}
-    contato = 0
+    contato, cabecalhos = set(), {"planilhas": 0, "nao_localizados": []}
     for (ano, modulo), url in ARQUIVOS.items():
         nome = f"{ano}_{modulo}.{url.rsplit('.', 1)[-1]}"
         corpo, ficha = fonte(nome, url), fonte.fichas[nome]
@@ -338,12 +359,16 @@ def main() -> int:
         corpos[ano, modulo] = {url.rsplit("/", 1)[-1]: corpo} if nome.endswith(".xlsx") else planilhas(corpo)
         resultado["arquivos"][str(ano)][modulo]["planilhas"] = len(corpos[ano, modulo])
         colunas = set()
-        for planilha in corpos[ano, modulo].values():
-            _, titulos = cabecalho(planilha)
+        for arquivo, planilha in corpos[ano, modulo].items():
+            primeira, titulos = cabecalho(planilha)
+            cabecalhos["planilhas"] += 1
+            if not primeira:
+                cabecalhos["nao_localizados"].append(f"{ano}, {modulo}: {arquivo}")
             colunas |= set(identificacao(titulos))
-        contato += sum(bool(CONTATO.search(c)) for c in colunas)
+            contato |= set(colunas_de_contato(titulos))
         resultado["identificacao"].setdefault(str(ano), {})[modulo] = sorted(colunas)
-    resultado["colunas_de_telefone_email_cpf_ou_responsavel_pelo_preenchimento"] = contato
+    resultado["colunas_de_telefone_email_cpf_ou_responsavel_pelo_preenchimento"] = sorted(contato)
+    resultado["cabecalhos"] = cabecalhos
 
     def achar(ano, modulo, padrao):
         achadas = [p for n, p in corpos[ano, modulo].items() if re.search(padrao, n)]

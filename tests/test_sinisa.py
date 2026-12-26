@@ -1,6 +1,7 @@
 """SINISA: quem respondeu, ausência que não é zero, colunas de contato que não são lidas, contrato e linha de comando. As planilhas são
 sintéticas, no formato das reais: nenhum teste usa rede."""
 import copy
+import importlib.util
 import io
 import json
 import re
@@ -547,6 +548,53 @@ def test_catalogo_e_o_que_a_medicao_achou():
 def test_resultado_da_medicao_nao_tem_contato():
     texto = json.dumps(MEDICAO, ensure_ascii=False)
     assert not re.search(r"[\w.]+@[\w.]+\.\w+", texto) and not re.search(r"\(\d{2}\)\s?\d{4,5}-\d{4}", texto) and not re.search(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}", texto)
+
+
+def _medir():
+    spec = importlib.util.spec_from_file_location("medir_sinisa", RAIZ / "docs" / "medicoes" / "scripts" / "medir_sinisa.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def _convertidas(medir, monkeypatch):
+    lidos, original = [], medir.xlsx._valor
+    monkeypatch.setattr(medir.xlsx, "_valor", lambda celula, textos: lidos.append(original(celula, textos)) or lidos[-1])
+    return lidos
+
+
+def test_medicao_ve_o_titulo_de_contato_em_planilha_sem_codigo_de_municipio(tmp_path, monkeypatch):
+    """As consolidadas por estado e por prestador não têm código do IBGE: o cabeçalho delas acaba na linha dos códigos de coluna."""
+    medir = _medir()
+    planilha = xlsx_de_teste(tmp_path / "p.xlsx", {1: ["Título"], 5: ["Nome do Prestador", "E-mail", "a", "b", "c"], 6: ["CAD0005", "CAD0099", "IAG0001", "IAG0002", "IAG0003"],
+                                                   7: [PESSOA, EMAIL, 1, 2, 3]}).read_bytes()
+    lidos = _convertidas(medir, monkeypatch)
+    primeira, titulos = medir.cabecalho(planilha)
+    assert primeira == 7 and medir.identificacao(titulos) == ["E-mail", "Nome do Prestador"] and medir.colunas_de_contato(titulos) == ["E-mail"]
+    sem_contato(" ".join(map(str, lidos)))
+    # Sem nenhuma das duas marcas, a planilha é apontada, e não contada como limpa.
+    assert medir.cabecalho(xlsx_de_teste(tmp_path / "q.xlsx", {1: ["Título"]}).read_bytes()) == (0, [])
+
+
+def test_medicao_ve_contato_em_titulo_longo():
+    medir = _medir()
+    titulo = "Telefone de quem responde pelo serviço no município. " + "No caso de empresa terceirizada, informar o do próprio município. " * 3
+    assert len(titulo) > 200 and medir.colunas_de_contato([[titulo]]) == [titulo] and medir.identificacao([[titulo]]) == [titulo]
+
+
+def test_medicao_so_converte_as_colunas_que_usa(tmp_path, monkeypatch):
+    """O link do plano e o nome do conselho têm código de coluna, como os indicadores."""
+    medir = _medir()
+    planilha = xlsx_de_teste(tmp_path / "g.xlsx", {1: ["Código IBGE", "UF", "Link", "Conselho", "Lei"], 2: [None, None, "OGM3010", "OGM3202", "OGM3001*"],
+                                                   3: [RO, "RO", f"http://exemplo.org/{EMAIL}", PESSOA, "Sim"]}).read_bytes()
+    lidos = _convertidas(medir, monkeypatch)
+    assert medir.ler(planilha)["linhas"] == {RO: {"codigo": RO, "UF": "RO", "OGM3001": "Sim"}}
+    sem_contato(" ".join(map(str, lidos)))
+
+
+def test_medicao_achou_o_cabecalho_de_toda_planilha():
+    assert MEDICAO["cabecalhos"] == {"planilhas": 85, "nao_localizados": []}
+    assert MEDICAO["colunas_de_telefone_email_cpf_ou_responsavel_pelo_preenchimento"] == []
 
 
 def test_medicao_no_runner_e_manual_so_le_e_nao_guarda_planilha():

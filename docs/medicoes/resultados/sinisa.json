@@ -1,5 +1,5 @@
 {
- "medido_em": "2026-12-26T05:05:08Z",
+ "medido_em": "2026-12-26T05:28:46Z",
  "paginas": {
   "menu": {
    "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa",
@@ -191,6 +191,7 @@
     "Nome oficial (RM, RIDE, Aglomeração Urbana ou Microrregião) (IBGE)"
    ],
    "agua": [
+    "Nome da Prefeitura / Prestador",
     "Nome do Prestador",
     "Observações, esclarecimentos ou sugestões",
     "Sigla"
@@ -253,6 +254,7 @@
     "Sigla do Consórcio Público"
    ],
    "agua": [
+    "CNPJ",
     "CNPJ do Prestador",
     "Nome da Prefeitura / Prestador",
     "Nome da unidade de tratamento de água",
@@ -284,7 +286,11 @@
    ]
   }
  },
- "colunas_de_telefone_email_cpf_ou_responsavel_pelo_preenchimento": 0,
+ "colunas_de_telefone_email_cpf_ou_responsavel_pelo_preenchimento": [],
+ "cabecalhos": {
+  "planilhas": 85,
+  "nao_localizados": []
+ },
  "cobertura": {
   "2024": {
    "gestao": {
@@ -1440,8 +1446,8 @@
     "acima_de_100": 0,
     "acima_do_limite": [],
     "respostas": {
-     "Sim": 1172,
-     "Não": 3544
+     "Não": 3544,
+     "Sim": 1172
     },
     "sem_numero": {},
     "em_quem_nao_respondeu": {

@@ -83,7 +83,7 @@ Medido de novo em 26/12/2026, com o Brasil inteiro em 2024 e em 2025 ([`siconfi.
 - **Igual aos relatórios oficiais em nove dos dez casos.** Os municípios que responderam e a soma da população deles são exatamente os do PDF da mesma edição. A exceção é o esgoto de 2025: 2.866 no relatório e 2.856 na planilha, sem explicação.
 - **Os percentuais se refazem.** Com as pessoas atendidas, que vêm em outra planilha, e a população, os 66.933 percentuais de água, esgoto e coleta de lixo conferidos nos dois anos são iguais. Os do Brasil e das 27 UFs, em água e esgoto, também.
 - **O percentual oficial de esgoto conta quem não tem serviço.** O do Brasil em 2025, 61,43%, só sai com a população de 1.629 municípios que têm prestador cadastrado e não estão na planilha de indicadores. Só com os da planilha, daria 68,35%.
-- **Sem coluna de contato, mas com identificação.** Nenhuma coluna de telefone, e-mail, CPF ou responsável pelo preenchimento nas planilhas abertas. Há nome de prestador, secretaria e conselho, CNPJ, link e texto livre: nada disso é lido.
+- **Sem coluna de contato, mas com identificação.** Nenhuma coluna de telefone, e-mail, CPF ou responsável pelo preenchimento na primeira aba das 85 planilhas abertas. Há nome de prestador, secretaria e conselho, CNPJ, link e texto livre: nada disso é lido.
 
 **PIB dos Municípios**, medido em 24/12/2026 ([`pib_municipios.json`](../medicoes/resultados/pib_municipios.json), `medir_pib.py`)
 - **Duas unidades na mesma planilha:** o PIB, o valor adicionado e os impostos vêm em R$ 1.000, e o per capita, em R$ 1,00. O PIB dividido pelo per capita devolve uma população inteira em todas as linhas, a menos do arredondamento, e é assim que o contrato confere a unidade.

@@ -1,5 +1,5 @@
 {
- "medido_em": "2026-12-26T06:01:51Z",
+ "medido_em": "2026-12-26T06:24:33Z",
  "conjuntos": {
   "resultados-2022": {
    "licenca": "cc-by",
@@ -211,7 +211,7 @@
     },
     "sinais_no_lugar_de_numero": 0,
     "ultima_totalizacao": "2026-12-03",
-    "zonas_totalizadas_no_mes_da_coleta": 1594,
+    "zonas_totalizadas_no_mes_em_que_o_arquivo_foi_gerado": 1594,
     "ordinarias": [
      {
       "turno": 1,
@@ -595,6 +595,7 @@
     },
     "partidos": {
      "linhas": 482933,
+     "linhas_unicas": true,
      "mesmas_chaves": true,
      "valores_iguais": 965866,
      "linhas_diferentes": 0
@@ -630,7 +631,7 @@
     },
     "sinais_no_lugar_de_numero": 0,
     "ultima_totalizacao": "2026-12-18",
-    "zonas_totalizadas_no_mes_da_coleta": 24,
+    "zonas_totalizadas_no_mes_em_que_o_arquivo_foi_gerado": 24,
     "ordinarias": [
      {
       "turno": 1,
@@ -758,6 +759,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 43,
+      "suplementar": false,
       "validos_no_detalhe": 93358,
       "validos_por_partido": 2535
      },
@@ -766,6 +768,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 72,
+      "suplementar": false,
       "validos_no_detalhe": 91376,
       "validos_por_partido": 2473
      },
@@ -774,6 +777,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 107,
+      "suplementar": false,
       "validos_no_detalhe": 90409,
       "validos_por_partido": 2282
      },
@@ -782,6 +786,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 103,
+      "suplementar": false,
       "validos_no_detalhe": 24555,
       "validos_por_partido": 793
      },
@@ -790,6 +795,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 68,
+      "suplementar": false,
       "validos_no_detalhe": 12672,
       "validos_por_partido": 361
      },
@@ -798,6 +804,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 68,
+      "suplementar": false,
       "validos_no_detalhe": 16866,
       "validos_por_partido": 490
      },
@@ -806,6 +813,7 @@
       "turno": 1,
       "cargo": "prefeito",
       "zona": 109,
+      "suplementar": false,
       "validos_no_detalhe": 16880,
       "validos_por_partido": 0
      },
@@ -814,6 +822,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 30,
+      "suplementar": false,
       "validos_no_detalhe": 6191,
       "validos_por_partido": 188
      },
@@ -822,6 +831,7 @@
       "turno": 1,
       "cargo": "prefeito",
       "zona": 30,
+      "suplementar": false,
       "validos_no_detalhe": 5315,
       "validos_por_partido": 0
      },
@@ -830,6 +840,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 16,
+      "suplementar": false,
       "validos_no_detalhe": 37090,
       "validos_por_partido": 1284
      },
@@ -838,6 +849,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 80,
+      "suplementar": false,
       "validos_no_detalhe": 11227,
       "validos_por_partido": 342
      },
@@ -846,6 +858,7 @@
       "turno": 1,
       "cargo": "prefeito",
       "zona": 51,
+      "suplementar": false,
       "validos_no_detalhe": 5177,
       "validos_por_partido": 0
      },
@@ -854,6 +867,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 73,
+      "suplementar": false,
       "validos_no_detalhe": 11183,
       "validos_por_partido": 336
      },
@@ -862,6 +876,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 35,
+      "suplementar": false,
       "validos_no_detalhe": 14085,
       "validos_por_partido": 562
      },
@@ -870,6 +885,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 9,
+      "suplementar": false,
       "validos_no_detalhe": 13767,
       "validos_por_partido": 353
      },
@@ -878,6 +894,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 49,
+      "suplementar": false,
       "validos_no_detalhe": 18252,
       "validos_por_partido": 664
      },
@@ -886,6 +903,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 33,
+      "suplementar": false,
       "validos_no_detalhe": 4278,
       "validos_por_partido": 173
      },
@@ -894,6 +912,7 @@
       "turno": 1,
       "cargo": "prefeito",
       "zona": 1,
+      "suplementar": false,
       "validos_no_detalhe": 102794,
       "validos_por_partido": 0
      },
@@ -902,6 +921,7 @@
       "turno": 1,
       "cargo": "prefeito",
       "zona": 2,
+      "suplementar": false,
       "validos_no_detalhe": 102524,
       "validos_por_partido": 0
      },
@@ -910,6 +930,7 @@
       "turno": 1,
       "cargo": "prefeito",
       "zona": 27,
+      "suplementar": false,
       "validos_no_detalhe": 98201,
       "validos_por_partido": 0
      },
@@ -918,6 +939,7 @@
       "turno": 1,
       "cargo": "prefeito",
       "zona": 2,
+      "suplementar": false,
       "validos_no_detalhe": 23188,
       "validos_por_partido": 0
      },
@@ -926,6 +948,7 @@
       "turno": 1,
       "cargo": "prefeito",
       "zona": 3,
+      "suplementar": false,
       "validos_no_detalhe": 3258,
       "validos_por_partido": 0
      },
@@ -934,6 +957,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 16,
+      "suplementar": false,
       "validos_no_detalhe": 17009,
       "validos_por_partido": 507
      },
@@ -942,6 +966,7 @@
       "turno": 1,
       "cargo": "prefeito",
       "zona": 34,
+      "suplementar": false,
       "validos_no_detalhe": 68412,
       "validos_por_partido": 0
      },
@@ -950,6 +975,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 28,
+      "suplementar": false,
       "validos_no_detalhe": 89930,
       "validos_por_partido": 2420
      },
@@ -958,6 +984,7 @@
       "turno": 1,
       "cargo": "prefeito",
       "zona": 34,
+      "suplementar": false,
       "validos_no_detalhe": 4888,
       "validos_por_partido": 0
      },
@@ -966,6 +993,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 5,
+      "suplementar": false,
       "validos_no_detalhe": 6496,
       "validos_por_partido": 209
      },
@@ -974,6 +1002,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 99,
+      "suplementar": false,
       "validos_no_detalhe": 6288,
       "validos_por_partido": 225
      },
@@ -982,6 +1011,7 @@
       "turno": 1,
       "cargo": "prefeito",
       "zona": 53,
+      "suplementar": false,
       "validos_no_detalhe": 16383,
       "validos_por_partido": 0
      },
@@ -990,6 +1020,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 53,
+      "suplementar": false,
       "validos_no_detalhe": 20041,
       "validos_por_partido": 654
      },
@@ -998,6 +1029,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 18,
+      "suplementar": false,
       "validos_no_detalhe": 48778,
       "validos_por_partido": 1934
      },
@@ -1006,6 +1038,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 24,
+      "suplementar": false,
       "validos_no_detalhe": 34747,
       "validos_por_partido": 990
      },
@@ -1014,6 +1047,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 47,
+      "suplementar": false,
       "validos_no_detalhe": 5775,
       "validos_por_partido": 285
      },
@@ -1022,6 +1056,7 @@
       "turno": 1,
       "cargo": "vereador",
       "zona": 33,
+      "suplementar": false,
       "validos_no_detalhe": 65840,
       "validos_por_partido": 2087
      }
@@ -1175,6 +1210,7 @@
     },
     "partidos": {
      "linhas": 64567,
+     "linhas_unicas": true,
      "mesmas_chaves": true,
      "valores_iguais": 129134,
      "linhas_diferentes": 0
@@ -1209,7 +1245,7 @@
     },
     "sinais_no_lugar_de_numero": 0,
     "ultima_totalizacao": "2026-12-18",
-    "zonas_totalizadas_no_mes_da_coleta": 6544,
+    "zonas_totalizadas_no_mes_em_que_o_arquivo_foi_gerado": 6544,
     "ordinarias": [
      {
       "turno": 1,
@@ -1575,6 +1611,7 @@
     },
     "partidos": {
      "linhas": 434338,
+     "linhas_unicas": true,
      "mesmas_chaves": true,
      "valores_iguais": 868676,
      "linhas_diferentes": 0

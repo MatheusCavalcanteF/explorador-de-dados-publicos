@@ -1,12 +1,14 @@
 """TSE: código de município, turnos e cargos que não se somam, contas da apuração, voto por partido, contrato e linha de comando. Os arquivos
 são sintéticos, no formato dos reais: nenhum teste usa rede."""
 import copy
+import importlib.util
 import io
 import json
 import re
 import zipfile
 from pathlib import Path
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 import yaml
@@ -612,11 +614,33 @@ def test_catalogo_e_o_que_a_medicao_achou():
         assert medido["por_partido"]["municipios_com_validos_a_menos"] <= eleicao["partidos_incompletos"] and medido["por_partido"]["zonas_com_validos_a_mais"] == 0
         assert all(n["mesmas_linhas"] for n in medido["nacional_contra_os_outros_csv"].values())
         assert not any(medido["por_secao"]["diferentes"].values())
+        assert all(medido["parquet"][t]["linhas_unicas"] and medido["parquet"][t]["mesmas_chaves"] for t in ("votacao", "partidos"))
         assert medido["parquet"]["votacao"]["valores_diferentes"] == medido["parquet"]["partidos"]["linhas_diferentes"] == 0
     assert all(o["diferentes"] == {} for o in MEDICAO["contra_outras_publicacoes"])
     assert MEDICAO["anos"]["2024"]["comparecimento_e_abstencao"]["aptos"] == {str(t): r["oficial"]["aptos"] for t, r in REGRAS["eleicoes"][2024]["turnos"].items()}
     assert all(c["licenca"] == REGRAS["base"]["licenca"]["id"] for c in MEDICAO["conjuntos"].values())
     assert all(t["bytes"] <= REGRAS["superficie"]["maximo_bytes_por_arquivo"] for t in MEDICAO["tamanhos"].values())
+
+
+def test_medicao_ve_linha_repetida_e_separa_o_que_nao_vai_para_a_tabela(tmp_path):
+    """Falta de voto numa suplementar ou no exterior não é município incompleto, e linha repetida no Parquet aparece."""
+    spec = importlib.util.spec_from_file_location("medir_tse", RAIZ / "docs" / "medicoes" / "scripts" / "medir_tse.py")
+    medir = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(medir)
+    fonte = Fonte()
+    tse.coletar(MUNICIPIOS, tmp_path / "saida", fonte.regras, fonte)
+    detalhe, partidos = (fonte.corpos[url(n, 2026)] for n in ("detalhe", "partidos"))
+    detalhe = medir.linhas(detalhe, "_BRASIL.csv")
+    codigos = {int(t): c for c, t in CODIGO_TSE.items()} | {int(PAIS_FORA): f"ZZ{PAIS_FORA}"}
+    falta = {"turno": 1, "zona": 1}
+    a_menos = [falta | {"municipio": SP, "cargo": "governador", "suplementar": True}, falta | {"municipio": f"ZZ{PAIS_FORA}", "cargo": "presidente", "suplementar": False}]
+    conferir = lambda: medir.conferir_parquet(tmp_path / "saida", 2026, detalhe, partidos, a_menos, codigos)  # noqa: E731
+    certo = conferir()
+    assert certo["votacao"]["marca_de_partidos_incompletos_certa"] and certo["partidos"]["mesmas_chaves"] and certo["partidos"]["linhas_unicas"]
+    caminho = tmp_path / "saida" / "partidos_2026.parquet"
+    tabela = pq.read_table(caminho)
+    pq.write_table(pa.concat_tables([tabela, tabela.slice(0, 1)]), caminho)
+    assert conferir()["partidos"]["linhas_unicas"] is False
 
 
 def test_resultado_da_medicao_nao_tem_dado_de_pessoa():

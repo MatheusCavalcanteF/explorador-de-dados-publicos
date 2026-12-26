@@ -211,10 +211,15 @@ def eleicoes(detalhe: list[dict]) -> dict:
     return {"tipos": dict(collections.Counter(l["NM_TIPO_ELEICAO"] for l in detalhe)), "voto_em_transito": dict(collections.Counter(l["ST_VOTO_EM_TRANSITO"] for l in detalhe)),
             "sinais_no_lugar_de_numero": sum(v in ("-1", "-3") or v.startswith("#N") for l in detalhe for v in l.values()),
             "ultima_totalizacao": max("-".join(reversed(l["DT_ULTIMA_TOTALIZACAO"].split("/"))) for l in detalhe),
-            "zonas_totalizadas_no_mes_da_coleta": sum(l["DT_ULTIMA_TOTALIZACAO"].endswith("/12/2026") for l in detalhe),
+            "zonas_totalizadas_no_mes_em_que_o_arquivo_foi_gerado": sum(l["DT_ULTIMA_TOTALIZACAO"][3:] == l["DT_GERACAO"][3:] for l in detalhe),
             "ordinarias": [{"turno": t, "cargo": CARGOS[c], "eleicao": e["eleicao"], "data": e["data"], "zonas": e["zonas"], "lugares": len(e["lugares"]), "ufs": len(e["ufs"]),
                             "com_o_exterior": dict(e["somas"])} for (t, c), e in sorted(ordinarias.items())],
             "suplementares": {"eleicoes": len(suplementares), "municipios": len(set().union(*suplementares.values())) if suplementares else 0}}
+
+
+def na_tabela(falta: dict) -> bool:
+    """Só eleição ordinária e município brasileiro entram nos Parquets."""
+    return not falta["suplementar"] and not falta["municipio"].startswith("ZZ")
 
 
 def partido_contra_detalhe(ano: int, corpo: bytes, detalhe: list[dict], codigos: dict[int, str]) -> dict:
@@ -238,7 +243,7 @@ def partido_contra_detalhe(ano: int, corpo: bytes, detalhe: list[dict], codigos:
         s = somas[chave]
         diferencas = [int(l[c]) - s[c] for c in usar]
         if any(d > 0 for d in diferencas):
-            menos.append({"municipio": codigos[chave[2]], "turno": int(l["NR_TURNO"]), "cargo": CARGOS[int(chave[1])], "zona": int(chave[3]), "validos_no_detalhe": int(l["QT_TOTAL_VOTOS_VALIDOS"]),
+            menos.append({"municipio": codigos[chave[2]], "turno": int(l["NR_TURNO"]), "cargo": CARGOS[int(chave[1])], "zona": int(chave[3]), "suplementar": l["CD_TIPO_ELEICAO"] != "2", "validos_no_detalhe": int(l["QT_TOTAL_VOTOS_VALIDOS"]),
                           "validos_por_partido": sum(s[c] for c in usar)})
         if any(d < 0 for d in diferencas):
             mais.append(chave)
@@ -246,7 +251,7 @@ def partido_contra_detalhe(ano: int, corpo: bytes, detalhe: list[dict], codigos:
         convertidos += s["QT_VOTOS_NOM_CONVR_LEG_VALIDOS"]
     menos.sort(key=lambda x: (x["municipio"], x["turno"], x["cargo"], x["zona"]))
     return {"linhas": total, "zona_e_partido_em_mais_de_uma_linha": sum(n > 1 for n in chaves.values()), "votos_nominais_convertidos_em_legenda": convertidos,
-            "zonas_com_validos_a_menos": len(menos), "municipios_com_validos_a_menos": len({x["municipio"] for x in menos}), "zonas_com_validos_a_mais": len(mais),
+            "zonas_com_validos_a_menos": len(menos), "municipios_com_validos_a_menos": len({x["municipio"] for x in menos if na_tabela(x)}), "zonas_com_validos_a_mais": len(mais),
             "zonas_em_que_o_total_de_concorrentes_difere": concorrentes, "a_menos": menos, "siglas": {str(n): sorted(s) for n, s in sorted(siglas.items())}}
 
 
@@ -314,16 +319,17 @@ def conferir_parquet(pasta: Path, ano: int, detalhe: list[dict], corpo_partidos:
     publicadas = [l for l in pq.read_table(pasta / "votacao.parquet").to_pylist() if l["ano"] == ano]
     chaves = {(l["codigo"], l["turno"], l["cargo"]) for l in publicadas}
     contagem = collections.Counter("iguais" if l[m] == somas[l["codigo"], l["turno"], l["cargo"]][m] else "diferentes" for l in publicadas for m in D)
-    incompletos = {(x["municipio"], x["turno"], x["cargo"]) for x in a_menos}
+    incompletos = {(x["municipio"], x["turno"], x["cargo"]) for x in a_menos if na_tabela(x)}
     marcados = {(l["codigo"], l["turno"], l["cargo"]) for l in publicadas if not l["partidos_completos"]}
     usar = ["QT_VOTOS_NOMINAIS_VALIDOS", "QT_TOTAL_VOTOS_LEG_VALIDOS"]
     esperado, _ = somar(corpo_partidos, "_BRASIL.csv", [*CHAVE, "NR_PARTIDO"], usar)
     esperado = {(codigos[k[5]], k[2], CARGOS[k[3]], k[6]): (v[usar[0]], v[usar[1]]) for k, v in esperado.items() if k[0] == 2 and k[4] != "ZZ"}
     esperado = {k: v for k, v in esperado.items() if k[:3] not in incompletos}
-    achado = {(l["codigo"], l["turno"], l["cargo"], l["partido"]): (l["votos_nominais"], l["votos_legenda"]) for l in pq.read_table(pasta / f"partidos_{ano}.parquet").to_pylist()}
+    por_partido = pq.read_table(pasta / f"partidos_{ano}.parquet").to_pylist()
+    achado = {(l["codigo"], l["turno"], l["cargo"], l["partido"]): (l["votos_nominais"], l["votos_legenda"]) for l in por_partido}
     return {"votacao": {"linhas": len(publicadas), "linhas_unicas": len(chaves) == len(publicadas), "mesmas_chaves": chaves == set(somas), "valores_iguais": contagem["iguais"],
                         "valores_diferentes": contagem["diferentes"], "marca_de_partidos_incompletos_certa": marcados == incompletos},
-            "partidos": {"linhas": len(achado), "mesmas_chaves": achado.keys() == esperado.keys(), "valores_iguais": 2 * sum(achado[k] == esperado.get(k) for k in achado),
+            "partidos": {"linhas": len(por_partido), "linhas_unicas": len(achado) == len(por_partido), "mesmas_chaves": achado.keys() == esperado.keys(), "valores_iguais": 2 * sum(achado[k] == esperado.get(k) for k in achado),
                          "linhas_diferentes": sum(achado[k] != esperado.get(k) for k in achado)}}
 
 

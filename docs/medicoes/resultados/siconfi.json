@@ -1,0 +1,993 @@
+{
+ "medido_em": "2026-12-26T03:23:37Z",
+ "rotas": {
+  "api": {
+   "url": "https://apidatalake.tesouro.gov.br/docs/siconfi/",
+   "serve": true,
+   "achado": "Um município e um ano por consulta: sem id_ente, a resposta vem vazia. A especificação pede no máximo uma requisição por segundo."
+  },
+  "finbra": {
+   "url": "https://siconfi.tesouro.gov.br/siconfi/pages/public/consulta_finbra/finbra_list.jsf",
+   "serve": false,
+   "achado": "Oferece todos os municípios numa consulta, de 2013 em diante, mas o botão de consultar exige hCaptcha. É uma barreira contra acesso automático, e o projeto não a contorna."
+  },
+  "tesouro_transparente": {
+   "url": "https://www.tesourotransparente.gov.br/ckan/dataset/api-dca-entes",
+   "serve": false,
+   "achado": "O conjunto da DCA no catálogo de dados abertos só tem o endereço da API e um PDF de metadados, sem arquivo com os valores."
+  },
+  "finbra_ate_2012": {
+   "url": "https://www.tesourotransparente.gov.br/publicacoes/finbra-dados-contabeis-dos-municipios-1989-a-2012",
+   "serve": false,
+   "achado": "O título da publicação vai de 1989 a 2012, antes da DCA."
+  },
+  "capag": {
+   "url": "https://www.tesourotransparente.gov.br/ckan/dataset/capag-municipios",
+   "serve": false,
+   "achado": "Planilha nacional e aberta, sob ODbL, com só algumas contas da declaração: receita corrente, deduções e despesa corrente empenhada. Serve para conferir, e não para substituir a API."
+  }
+ },
+ "licenca": {
+  "id": "odc-odbl",
+  "nome": "Open Data Commons Open Database License (ODbL)",
+  "onde": "metadados dos conjuntos api-dca-entes, api-extrato-entes, api-tabela-entes e capag-municipios, no Tesouro Transparente"
+ },
+ "api": {
+  "pedidos": 13720,
+  "por_status": {
+   "200": 13720
+  },
+  "falhas": {},
+  "maior_numero_de_tentativas": 1,
+  "itens_por_declaracao": {
+   "minimo": 10,
+   "mediana": 951,
+   "p95": 1591,
+   "p99": 1966,
+   "maximo": 3276
+  },
+  "bytes_por_declaracao": {
+   "minimo": 3583,
+   "mediana": 305811,
+   "p95": 519002,
+   "p99": 646419,
+   "maximo": 1078613
+  },
+  "segundos_com_dado": {
+   "minimo": 0.05,
+   "mediana": 1.02,
+   "p95": 1.41,
+   "p99": 1.76,
+   "maximo": 22.27
+  },
+  "segundos_vazia": {
+   "minimo": 0.05,
+   "mediana": 0.34,
+   "p95": 0.62,
+   "p99": 1.34,
+   "maximo": 1.34
+  },
+  "ano_inteiro": {
+   "2024": {
+    "pedidos": 5571,
+    "minutos": 92.9,
+    "segundos_entre_pedidos": 1.0,
+    "gigabytes": 1.85
+   },
+   "2025": {
+    "pedidos": 5571,
+    "minutos": 93.0,
+    "segundos_entre_pedidos": 1.002,
+    "gigabytes": 1.79
+   }
+  }
+ },
+ "cobertura": {
+  "completa": {
+   "2024": {
+    "consultados": 5571,
+    "com_os_tres_anexos": 5550,
+    "sem_algum_dos_tres": [
+     "2929750",
+     "2930808",
+     "3153905",
+     "5200852"
+    ],
+    "sem_declaracao": 17,
+    "sem_declaracao_por_uf": {
+     "PA": 3,
+     "TO": 2,
+     "RN": 2,
+     "PR": 2,
+     "SC": 2,
+     "MT": 2,
+     "AP": 1,
+     "PB": 1,
+     "PE": 1,
+     "BA": 1
+    },
+    "sem_declaracao_codigos": [
+     "1506609",
+     "1507466",
+     "1508209",
+     "1600105",
+     "1702158",
+     "1713957",
+     "2410256",
+     "2410504",
+     "2510907",
+     "2605459",
+     "2905206",
+     "4108908",
+     "4115903",
+     "4200200",
+     "4219150",
+     "5101837",
+     "5106273"
+    ],
+    "sem_declaracao_conferidos_no_extrato": 15,
+    "extrato_diz_entregue_e_a_api_nao_tem": []
+   },
+   "2025": {
+    "consultados": 5571,
+    "com_os_tres_anexos": 5521,
+    "sem_algum_dos_tres": [
+     "3306305",
+     "4100806"
+    ],
+    "sem_declaracao": 48,
+    "sem_declaracao_por_uf": {
+     "PA": 10,
+     "PR": 9,
+     "TO": 5,
+     "PB": 4,
+     "BA": 4,
+     "RJ": 4,
+     "AM": 2,
+     "AP": 2,
+     "MA": 2,
+     "SC": 2,
+     "MT": 2,
+     "RN": 1,
+     "PE": 1
+    },
+    "sem_declaracao_codigos": [
+     "1300805",
+     "1303106",
+     "1500206",
+     "1500859",
+     "1501303",
+     "1501576",
+     "1504059",
+     "1504406",
+     "1504604",
+     "1506351",
+     "1506609",
+     "1508209",
+     "1600105",
+     "1600279",
+     "1701309",
+     "1702158",
+     "1704600",
+     "1706258",
+     "1713957",
+     "2102374",
+     "2105963",
+     "2404002",
+     "2500908",
+     "2509057",
+     "2511509",
+     "2512747",
+     "2605459",
+     "2901205",
+     "2901809",
+     "2905206",
+     "2916005",
+     "3301207",
+     "3302809",
+     "3303005",
+     "3304755",
+     "4104709",
+     "4108908",
+     "4110078",
+     "4113809",
+     "4114500",
+     "4115903",
+     "4119103",
+     "4119301",
+     "4121901",
+     "4205191",
+     "4210209",
+     "5106273",
+     "5107800"
+    ],
+    "sem_declaracao_conferidos_no_extrato": 47,
+    "extrato_diz_entregue_e_a_api_nao_tem": []
+   }
+  },
+  "amostra": {
+   "2013": {
+    "sorteados": 150,
+    "com_declaracao": 149,
+    "pct": 99.3,
+    "intervalo_95_pct": [
+     96.3,
+     99.9
+    ],
+    "com_anexo_sem_o_prefixo_dca": 149
+   },
+   "2014": {
+    "sorteados": 150,
+    "com_declaracao": 141,
+    "pct": 94.0,
+    "intervalo_95_pct": [
+     89.0,
+     96.8
+    ],
+    "com_anexo_sem_o_prefixo_dca": 0
+   },
+   "2015": {
+    "sorteados": 150,
+    "com_declaracao": 149,
+    "pct": 99.3,
+    "intervalo_95_pct": [
+     96.3,
+     99.9
+    ],
+    "com_anexo_sem_o_prefixo_dca": 0
+   },
+   "2016": {
+    "sorteados": 150,
+    "com_declaracao": 149,
+    "pct": 99.3,
+    "intervalo_95_pct": [
+     96.3,
+     99.9
+    ],
+    "com_anexo_sem_o_prefixo_dca": 0
+   },
+   "2017": {
+    "sorteados": 150,
+    "com_declaracao": 150,
+    "pct": 100.0,
+    "intervalo_95_pct": [
+     97.5,
+     100.0
+    ],
+    "com_anexo_sem_o_prefixo_dca": 0
+   },
+   "2018": {
+    "sorteados": 150,
+    "com_declaracao": 150,
+    "pct": 100.0,
+    "intervalo_95_pct": [
+     97.5,
+     100.0
+    ],
+    "com_anexo_sem_o_prefixo_dca": 0
+   },
+   "2019": {
+    "sorteados": 150,
+    "com_declaracao": 149,
+    "pct": 99.3,
+    "intervalo_95_pct": [
+     96.3,
+     99.9
+    ],
+    "com_anexo_sem_o_prefixo_dca": 0
+   },
+   "2020": {
+    "sorteados": 150,
+    "com_declaracao": 150,
+    "pct": 100.0,
+    "intervalo_95_pct": [
+     97.5,
+     100.0
+    ],
+    "com_anexo_sem_o_prefixo_dca": 0
+   },
+   "2021": {
+    "sorteados": 150,
+    "com_declaracao": 150,
+    "pct": 100.0,
+    "intervalo_95_pct": [
+     97.5,
+     100.0
+    ],
+    "com_anexo_sem_o_prefixo_dca": 0
+   },
+   "2022": {
+    "sorteados": 150,
+    "com_declaracao": 150,
+    "pct": 100.0,
+    "intervalo_95_pct": [
+     97.5,
+     100.0
+    ],
+    "com_anexo_sem_o_prefixo_dca": 0
+   },
+   "2023": {
+    "sorteados": 150,
+    "com_declaracao": 150,
+    "pct": 100.0,
+    "intervalo_95_pct": [
+     97.5,
+     100.0
+    ],
+    "com_anexo_sem_o_prefixo_dca": 0
+   }
+  }
+ },
+ "contas": {
+  "2024": {
+   "municipios": 5554,
+   "contas_repetidas": 0,
+   "valores_lidos": 2286947,
+   "zeros_escritos": 5,
+   "fracoes_de_centavo": 0,
+   "liquidada_maior_que_empenhada": 6,
+   "paga_maior_que_liquidada": 5,
+   "funcoes": 28,
+   "identidades": {
+    "despesa: categoria = soma dos grupos": {
+     "conferidas": 33324,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "despesa: grupo = soma das modalidades, com a intra": {
+     "conferidas": 99972,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "despesa: total = correntes + capital": {
+     "conferidas": 16662,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "despesa: total por natureza = total por função": {
+     "conferidas": 16662,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "função = soma das subfunções": {
+     "conferidas": 250550,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "função: sem intra = soma das funções": {
+     "conferidas": 16662,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "intra por natureza = intra por função (não é regra)": {
+     "conferidas": 16662,
+     "que_nao_fecham": 659,
+     "municipios": 226,
+     "maior_diferenca_reais": 140386764.51
+    },
+    "receita: 1.1 e 1.7 = soma das espécies": {
+     "conferidas": 27024,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "receita: categoria = soma das origens": {
+     "conferidas": 54048,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "receita: intra = contas 7 + 8": {
+     "conferidas": 13512,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "receita: sem intra = correntes + capital": {
+     "conferidas": 13512,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "receita: total = sem intra + intra": {
+     "conferidas": 13512,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    }
+   },
+   "soma_de_todas_as_linhas": {
+    "I-C": {
+     "total_certo_bilhoes": 1498.3,
+     "somando_tudo_bilhoes": 10830.1,
+     "vezes": 7.23
+    },
+    "I-D": {
+     "total_certo_bilhoes": 1404.3,
+     "somando_tudo_bilhoes": 7073.8,
+     "vezes": 5.04
+    },
+    "I-E": {
+     "total_certo_bilhoes": 1404.3,
+     "somando_tudo_bilhoes": 4076.8,
+     "vezes": 2.9
+    }
+   },
+   "negativos": {
+    "I-C, Deduções - FUNDEB": {
+     "valores": 240,
+     "municipios": 29
+    },
+    "I-C, Deduções - Transferências Constitucionais": {
+     "valores": 29,
+     "municipios": 4
+    },
+    "I-C, Outras Deduções da Receita": {
+     "valores": 159,
+     "municipios": 20
+    },
+    "I-C, Receitas Brutas Realizadas": {
+     "valores": 181,
+     "municipios": 55
+    },
+    "I-D, Despesas Empenhadas": {
+     "valores": 80,
+     "municipios": 46
+    },
+    "I-D, Despesas Liquidadas": {
+     "valores": 67,
+     "municipios": 39
+    },
+    "I-D, Despesas Pagas": {
+     "valores": 60,
+     "municipios": 35
+    },
+    "I-E, Despesas Empenhadas": {
+     "valores": 120,
+     "municipios": 46
+    },
+    "I-E, Despesas Liquidadas": {
+     "valores": 112,
+     "municipios": 43
+    },
+    "I-E, Despesas Pagas": {
+     "valores": 105,
+     "municipios": 37
+    }
+   },
+   "receita_total_zero_ou_negativa": [
+    "2702504",
+    "4113809",
+    "4116000",
+    "4128534",
+    "4213351"
+   ],
+   "despesa_menor_que_a_metade_ou_maior_que_o_dobro_da_receita": [
+    "1100338",
+    "1701903",
+    "1717008",
+    "2904902",
+    "2909109",
+    "2910503",
+    "3105301",
+    "3146404",
+    "3204302",
+    "4110953",
+    "4121109",
+    "4209508"
+   ],
+   "receita_total_por_pessoa": {
+    "minimo": -4439.66,
+    "mediana": 6920.47,
+    "p95": 14641.91,
+    "p99": 20353.46,
+    "maximo": 69413.33,
+    "menores": [
+     [
+      -4439.66,
+      "2702504"
+     ],
+     [
+      -1574.15,
+      "4213351"
+     ],
+     [
+      0.0,
+      "4113809"
+     ],
+     [
+      0.0,
+      "4116000"
+     ],
+     [
+      0.0,
+      "4128534"
+     ]
+    ],
+    "maiores": [
+     [
+      34534.73,
+      "3305505"
+     ],
+     [
+      38126.12,
+      "3161908"
+     ],
+     [
+      40392.16,
+      "3109808"
+     ],
+     [
+      43561.07,
+      "3155009"
+     ],
+     [
+      69413.33,
+      "4110953"
+     ]
+    ]
+   }
+  },
+  "2025": {
+   "municipios": 5522,
+   "contas_repetidas": 0,
+   "valores_lidos": 2303964,
+   "zeros_escritos": 0,
+   "fracoes_de_centavo": 0,
+   "liquidada_maior_que_empenhada": 7,
+   "paga_maior_que_liquidada": 5,
+   "funcoes": 28,
+   "identidades": {
+    "despesa: categoria = soma dos grupos": {
+     "conferidas": 33132,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "despesa: grupo = soma das modalidades, com a intra": {
+     "conferidas": 99396,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "despesa: total = correntes + capital": {
+     "conferidas": 16566,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "despesa: total por natureza = total por função": {
+     "conferidas": 16566,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "função = soma das subfunções": {
+     "conferidas": 251141,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "função: sem intra = soma das funções": {
+     "conferidas": 16566,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "intra por natureza = intra por função (não é regra)": {
+     "conferidas": 16566,
+     "que_nao_fecham": 525,
+     "municipios": 179,
+     "maior_diferenca_reais": 153154240.29
+    },
+    "receita: 1.1 e 1.7 = soma das espécies": {
+     "conferidas": 27038,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "receita: categoria = soma das origens": {
+     "conferidas": 54076,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "receita: intra = contas 7 + 8": {
+     "conferidas": 13519,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "receita: sem intra = correntes + capital": {
+     "conferidas": 13519,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    },
+    "receita: total = sem intra + intra": {
+     "conferidas": 13519,
+     "que_nao_fecham": 0,
+     "municipios": 0,
+     "maior_diferenca_reais": 0
+    }
+   },
+   "soma_de_todas_as_linhas": {
+    "I-C": {
+     "total_certo_bilhoes": 1612.9,
+     "somando_tudo_bilhoes": 11686.9,
+     "vezes": 7.25
+    },
+    "I-D": {
+     "total_certo_bilhoes": 1461.9,
+     "somando_tudo_bilhoes": 7326.6,
+     "vezes": 5.01
+    },
+    "I-E": {
+     "total_certo_bilhoes": 1461.9,
+     "somando_tudo_bilhoes": 4240.7,
+     "vezes": 2.9
+    }
+   },
+   "negativos": {
+    "I-C, Deduções - FUNDEB": {
+     "valores": 118,
+     "municipios": 12
+    },
+    "I-C, Deduções - Transferências Constitucionais": {
+     "valores": 28,
+     "municipios": 4
+    },
+    "I-C, Outras Deduções da Receita": {
+     "valores": 165,
+     "municipios": 11
+    },
+    "I-C, Receitas Brutas Realizadas": {
+     "valores": 69,
+     "municipios": 25
+    },
+    "I-D, Despesas Empenhadas": {
+     "valores": 59,
+     "municipios": 38
+    },
+    "I-D, Despesas Liquidadas": {
+     "valores": 5,
+     "municipios": 5
+    },
+    "I-E, Despesas Empenhadas": {
+     "valores": 142,
+     "municipios": 71
+    },
+    "I-E, Despesas Liquidadas": {
+     "valores": 144,
+     "municipios": 70
+    },
+    "I-E, Despesas Pagas": {
+     "valores": 154,
+     "municipios": 68
+    }
+   },
+   "receita_total_zero_ou_negativa": [
+    "3544004",
+    "4116000",
+    "4117057",
+    "4123824"
+   ],
+   "despesa_menor_que_a_metade_ou_maior_que_o_dobro_da_receita": [
+    "1200252",
+    "1200385",
+    "3117876",
+    "3204302",
+    "4102505",
+    "4107504",
+    "4209508",
+    "4316105"
+   ],
+   "receita_total_por_pessoa": {
+    "minimo": -6195.06,
+    "mediana": 7687.97,
+    "p95": 16326.5,
+    "p99": 22456.58,
+    "maximo": 64751.22,
+    "menores": [
+     [
+      -6195.06,
+      "3544004"
+     ],
+     [
+      -61.07,
+      "4116000"
+     ],
+     [
+      0.0,
+      "4117057"
+     ],
+     [
+      0.0,
+      "4123824"
+     ],
+     [
+      0.01,
+      "1200252"
+     ]
+    ],
+    "maiores": [
+     [
+      37886.21,
+      "5101209"
+     ],
+     [
+      38942.86,
+      "3161908"
+     ],
+     [
+      38952.19,
+      "3300258"
+     ],
+     [
+      42895.0,
+      "3305505"
+     ],
+     [
+      64751.22,
+      "3155009"
+     ]
+    ]
+   }
+  }
+ },
+ "parquets": {
+  "2024": {
+   "receitas": {
+    "linhas": 5571,
+    "codigos_iguais_aos_da_dtb": true,
+    "bytes": 754466,
+    "iguais": 122122,
+    "diferentes": 0,
+    "nulos_dos_dois_lados": 440
+   },
+   "despesas": {
+    "linhas": 5571,
+    "codigos_iguais_aos_da_dtb": true,
+    "bytes": 968912,
+    "iguais": 133272,
+    "diferentes": 0,
+    "nulos_dos_dois_lados": 432
+   },
+   "funcoes": {
+    "linhas": 5571,
+    "codigos_iguais_aos_da_dtb": true,
+    "bytes": 2771689,
+    "iguais": 499770,
+    "diferentes": 0,
+    "nulos_dos_dois_lados": 1620
+   }
+  },
+  "2025": {
+   "receitas": {
+    "linhas": 5571,
+    "codigos_iguais_aos_da_dtb": true,
+    "bytes": 745692,
+    "iguais": 121462,
+    "diferentes": 0,
+    "nulos_dos_dois_lados": 1100
+   },
+   "despesas": {
+    "linhas": 5571,
+    "codigos_iguais_aos_da_dtb": true,
+    "bytes": 924177,
+    "iguais": 132528,
+    "diferentes": 0,
+    "nulos_dos_dois_lados": 1176
+   },
+   "funcoes": {
+    "linhas": 5571,
+    "codigos_iguais_aos_da_dtb": true,
+    "bytes": 2782965,
+    "iguais": 496980,
+    "diferentes": 0,
+    "nulos_dos_dois_lados": 4410
+   }
+  }
+ },
+ "capag": {
+  "planilha": "capag-municipios-posicao-2026-set-1.xlsx",
+  "bytes": 24531439,
+  "sha256": "e6ea1ec8a472060200243d054b1fe16b4f457c4bf4da17493475c71e18829294",
+  "processada_em": "2026-08-31",
+  "marcados_com_deducao_negativa": 33,
+  "anos": {
+   "2021": {
+    "municipios_comparados": 150,
+    "valores_iguais": 566,
+    "valores_diferentes": 0,
+    "municipios_que_diferem": [],
+    "deles_com_entrega_conhecida": 0,
+    "deles_mudados_no_dia_da_planilha_ou_depois": 0,
+    "maior_diferenca_reais": 0.0,
+    "presenca": {},
+    "entregues_no_dia_da_planilha_ou_depois": 0,
+    "so_na_planilha": []
+   },
+   "2022": {
+    "municipios_comparados": 150,
+    "valores_iguais": 563,
+    "valores_diferentes": 0,
+    "municipios_que_diferem": [],
+    "deles_com_entrega_conhecida": 0,
+    "deles_mudados_no_dia_da_planilha_ou_depois": 0,
+    "maior_diferenca_reais": 0.0,
+    "presenca": {},
+    "entregues_no_dia_da_planilha_ou_depois": 0,
+    "so_na_planilha": []
+   },
+   "2023": {
+    "municipios_comparados": 150,
+    "valores_iguais": 571,
+    "valores_diferentes": 2,
+    "municipios_que_diferem": [
+     "3151909"
+    ],
+    "deles_com_entrega_conhecida": 0,
+    "deles_mudados_no_dia_da_planilha_ou_depois": 0,
+    "maior_diferenca_reais": 2750133.6,
+    "presenca": {},
+    "entregues_no_dia_da_planilha_ou_depois": 0,
+    "so_na_planilha": []
+   },
+   "2024": {
+    "municipios_comparados": 5546,
+    "valores_iguais": 21117,
+    "valores_diferentes": 6,
+    "municipios_que_diferem": [
+     "2409100",
+     "2900702",
+     "4206207",
+     "4301875",
+     "5206206"
+    ],
+    "deles_com_entrega_conhecida": 5,
+    "deles_mudados_no_dia_da_planilha_ou_depois": 5,
+    "maior_diferenca_reais": 44938951.56,
+    "presenca": {
+     "API com, planilha: Sim": 5546,
+     "API com, planilha: Não": 7,
+     "API sem, planilha: Não": 14,
+     "API sem, planilha: fora da lista": 2,
+     "API sem, planilha: Sim": 1,
+     "API com, planilha: fora da lista": 1
+    },
+    "entregues_no_dia_da_planilha_ou_depois": 7,
+    "so_na_planilha": [
+     "4200200"
+    ]
+   },
+   "2025": {
+    "municipios_comparados": 5488,
+    "valores_iguais": 21000,
+    "valores_diferentes": 45,
+    "municipios_que_diferem": [
+     "1505650",
+     "1709500",
+     "2102309",
+     "2111003",
+     "2516003",
+     "2909901",
+     "2923605",
+     "2932101",
+     "3106705",
+     "3127107",
+     "3143104",
+     "3301009",
+     "3303708",
+     "3507902",
+     "4200200",
+     "4208450",
+     "4300877",
+     "4301875",
+     "4312203",
+     "5000609",
+     "5002001",
+     "5004403",
+     "5106653",
+     "5107941",
+     "5206206",
+     "5214507",
+     "5221007",
+     "5221577"
+    ],
+    "deles_com_entrega_conhecida": 28,
+    "deles_mudados_no_dia_da_planilha_ou_depois": 28,
+    "maior_diferenca_reais": 214708886.61,
+    "presenca": {
+     "API com, planilha: Sim": 5488,
+     "API com, planilha: Não": 33,
+     "API sem, planilha: Não": 46,
+     "API sem, planilha: fora da lista": 1,
+     "API sem, planilha: Sim": 1,
+     "API com, planilha: fora da lista": 2
+    },
+    "entregues_no_dia_da_planilha_ou_depois": 33,
+    "so_na_planilha": [
+     "4119103"
+    ]
+   }
+  },
+  "poupanca_corrente_refeita": {
+   "municipios": 5436,
+   "iguais": 5409,
+   "diferentes": 27,
+   "diferentes_com_deducao_negativa": 0,
+   "codigos_diferentes": [
+    "1505650",
+    "1709500",
+    "2102309",
+    "2111003",
+    "2409100",
+    "2516003",
+    "2900702",
+    "2909901",
+    "2932101",
+    "3106705",
+    "3127107",
+    "3301009",
+    "3303708",
+    "3507902",
+    "4206207",
+    "4208450",
+    "4300877",
+    "4301875",
+    "4312203",
+    "5000609",
+    "5002001",
+    "5004403",
+    "5106653",
+    "5107941",
+    "5206206",
+    "5221007",
+    "5221577"
+   ]
+  }
+ },
+ "retificacao": {
+  "2024": {
+   "sorteados_com_entrega": 398,
+   "linhas_por_municipio": {
+    "1": 398
+   },
+   "situacao": {
+    "HO": 355,
+    "RE": 43
+   },
+   "ultima_mudanca": {
+    "primeira": "2025-01-16",
+    "mediana": "2025-04-26",
+    "ultima": "2026-11-26"
+   },
+   "mudaram_depois_de_30_de_abril": 121,
+   "mudaram_nos_90_dias_antes_da_medicao": 1
+  },
+  "2025": {
+   "sorteados_com_entrega": 396,
+   "linhas_por_municipio": {
+    "1": 396
+   },
+   "situacao": {
+    "HO": 371,
+    "RE": 25
+   },
+   "ultima_mudanca": {
+    "primeira": "2026-01-16",
+    "mediana": "2026-04-27",
+    "ultima": "2026-11-26"
+   },
+   "mudaram_depois_de_30_de_abril": 95,
+   "mudaram_nos_90_dias_antes_da_medicao": 3
+  }
+ }
+}

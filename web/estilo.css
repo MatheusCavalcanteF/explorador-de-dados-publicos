@@ -418,3 +418,64 @@ a:hover { text-decoration-thickness: 2px; }
 /* Finanças públicas (build local com --siconfi-local): o rótulo quebra de linha, para os três estágios caberem lado a lado. */
 .siconfi .tabela tbody th { min-width: 8.5rem; max-width: 22rem; white-space: normal; }
 .siconfi .tabela .total th, .siconfi .tabela .total td { font-weight: 800; }
+
+/* No papel, ou em PDF: a página vira um relatório, sempre com tinta escura no branco, mesmo com o tema escuro ligado. Tabela recolhida
+   sai só com o título, e quem quer imprimi-la a abre antes. Fonte e método sai sempre, porque sem ela o número fica sem origem. */
+@media print {
+  @page { size: A4; margin: 15mm 14mm; }
+  :root {
+    color-scheme: light;
+    --chao: #ffffff; --tinta: #000000; --tinta-suave: #333333; --linha: #999999; --link: #000000; --falha: #000000;
+    --placa: #ffffff; --placa-tinta: #000000; --placa-suave: #333333; --placa-fio: #999999;
+    --margem: 0; --largura: none;
+  }
+  body { font-size: 10pt; line-height: 1.4; }
+  .barra, .pular, .trilha, .seta, .busca, .exportar, .anos, .dica { display: none; }
+  a { text-decoration: none; }
+
+  .placa { margin: 0; padding: 0; border-radius: 0; }
+  .placa__face { padding: 0 0 0.5rem; border: 0; border-bottom: 2px solid var(--tinta); border-radius: 0; }
+  .placa__nome { margin: 0 0 0.2em; font-size: 24pt; }
+  .placa__titulo { margin-top: 0.75rem; padding-top: 0.5rem; font-size: 12pt; }
+  .placa__linha { padding: 0.25rem 0; }
+  .placa__linha dt { font-size: 10pt; }
+  .placa__linha dd, .placa__linha--principal dd { font-size: 13pt; letter-spacing: 0; }
+
+  .coluna { padding: 0.5rem 0 0; }
+  .coluna p { max-width: none; orphans: 3; widows: 3; }
+  .coluna h2 { margin-top: 1.25rem; font-size: 14pt; }
+  .coluna h3 { margin: 0.9rem 0 0.4rem; font-size: 11pt; }
+  h1, h2, h3, h4, h5, summary { break-after: avoid; }
+  /* O parágrafo logo acima de uma tabela a acompanha: sem isto, o título ficaria com ele numa folha e a tabela na outra. */
+  p:has(+ .rolagem), p:has(+ .tabela) { break-after: avoid; }
+  .placa, .nota, .estado, tr, figure { break-inside: avoid; }
+
+  /* Nada rola no papel: a tabela cabe na largura da folha, e o rótulo quebra de linha. A que não cabe numa folha quebra entre as linhas,
+     com o cabeçalho repetido. */
+  .rolagem { overflow: visible; }
+  .tabela { max-width: 100%; font-size: 8.5pt; break-inside: avoid; }
+  .tabela thead { display: table-header-group; }
+  .tabela thead th { font-size: 8pt; }
+  .tabela th, .tabela td { padding: 0.15rem 0.5rem 0.1rem 0; }
+  .tabela tbody th, .tabela .situacao { white-space: normal; }
+
+  .detalhe summary, .tabela-sih summary { list-style: none; }
+  .detalhe summary::-webkit-details-marker, .tabela-sih summary::-webkit-details-marker { display: none; }
+  .detalhe:not([open]) > summary, .tabela-sih:not([open]) > summary { padding: 0.1rem 0; font-size: 8.5pt; font-weight: 400; color: var(--tinta-suave); }
+  .detalhe:not([open]) > summary::after, .tabela-sih:not([open]) > summary::after { content: " (tabela recolhida: abra na página antes de imprimir)"; }
+
+  .fonte { margin-top: 1rem; border-bottom: 0; font-size: 8pt; }
+  .fonte::details-content { content-visibility: visible; block-size: auto; }
+  .fonte summary { padding: 0.5rem 0 0; font-size: 14pt; }
+  .fonte__bloco { padding: 0 0 0.5rem; }
+  .fonte[open] .fonte__bloco { animation: none; }
+  .fonte__bloco h3 { margin: 0.6rem 0 0.4rem; font-size: 10pt; }
+  .ficha { grid-template-columns: 7rem minmax(0, 1fr); gap: 0.15rem 1rem; }
+  .ficha dt { font-size: 8pt; }
+  .ficha dd { max-width: none; }
+  .hash { font-size: 7pt; }
+  /* No papel, o link só serve se o endereço aparecer. */
+  .fonte__bloco a[href^="http"]::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; }
+
+  .rodape { padding: 0.5rem 0 0; font-size: 8pt; }
+}

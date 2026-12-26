@@ -1,4 +1,4 @@
-"""Página do município com as finanças públicas, no build local (--siconfi-local).
+"""Página do município com as finanças públicas, no build local (--siconfi-local), e a impressão da página.
 
 Os arquivos saem da própria coleta (pipeline.siconfi), com a API sintética de test_siconfi e números inventados. Sem rede.
 """
@@ -30,6 +30,7 @@ REAIS = siconfi.carregar_regras()
 SANTOS, HERVAL, NOVO, NORONHA, DF = "3548500", "4206504", "5101837", "2605459", "5300108"
 ESTOURADO, ENTREGUE, SEM_RECEITA, SEM_ANEXOS, AUSENTE = "4116000", "3500105", "4100806", "3306305", "1506609"
 MUNICIPIOS = {SANTOS: "SP", HERVAL: "SC", NOVO: "MT", NORONHA: "PE", DF: "DF", ESTOURADO: "PR", ENTREGUE: "SP", SEM_RECEITA: "PR", SEM_ANEXOS: "RJ", AUSENTE: "PA"}
+CSS = (RAIZ / "web" / "estilo.css").read_text(encoding="utf-8")
 
 
 def de(ano, codigo, **partes):
@@ -514,3 +515,59 @@ def test_a_secao_e_pequena_no_pior_caso(dados):
     for (tabela, _), valores in grande.valores.items():
         valores[SANTOS] = (-12_345_678_901_234,) * len(dados.colunas[tabela])
     assert len(secao(SANTOS, grande, "N" * 60).encode()) < 13_000 and len(site_siconfi.fonte({"codigo": SANTOS}, grande).encode()) < 4_000
+
+
+# --- Impressão ------------------------------------------------------------------------------------------------
+
+
+def _impressao():
+    """O bloco @media print de estilo.css, com as chaves contadas."""
+    assert CSS.count("@media print") == 1
+    inicio = fim = CSS.index("@media print")
+    abertas = 0
+    for fim in range(inicio, len(CSS)):
+        abertas += (CSS[fim] == "{") - (CSS[fim] == "}")
+        if CSS[fim] == "}" and not abertas:
+            break
+    return CSS[inicio:fim + 1], CSS[fim + 1:]
+
+
+def test_impressao_em_a4_com_tinta_escura_no_branco_mesmo_no_tema_escuro():
+    bloco, depois = _impressao()
+    # É a última regra do arquivo: com a mesma especificidade, ela vence as cores do tema escuro.
+    assert not depois.strip() and CSS.rindex("prefers-color-scheme: dark") < CSS.index("@media print")
+    assert re.search(r"@page \{ size: A4; margin: \d+mm \d+mm; \}", bloco)
+    raiz = re.search(r":root \{(.*?)\}", bloco, re.S)[1]
+    cores = dict(re.findall(r"(--[a-z-]+): (#[0-9a-f]{6});", raiz))
+    assert "color-scheme: light" in raiz and cores["--chao"] == cores["--placa"] == "#ffffff" and cores["--tinta"] == cores["--placa-tinta"] == "#000000"
+
+    def luminancia(cor):
+        canais = [int(cor[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        return sum(p * (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4) for p, c in zip((0.2126, 0.7152, 0.0722), canais))
+    for nome in ("--tinta", "--tinta-suave", "--link", "--falha", "--placa-tinta", "--placa-suave"):
+        assert 1.05 / (luminancia(cores[nome]) + 0.05) >= 7, nome
+    # Toda cor que o tema escuro troca, e que aparece no papel, é trocada de volta.
+    escuro = set(re.findall(r"(--[a-z-]+):", re.search(r"@media \(prefers-color-scheme: dark\) \{\s*:root \{(.*?)\}", CSS, re.S)[1]))
+    assert escuro - set(cores) == {"--foco", "--selecao"}
+
+
+def test_impressao_esconde_a_navegacao_e_cuida_das_quebras():
+    bloco, _ = _impressao()
+    escondidos = {s.strip() for seletor in re.findall(r"([^{};]+)\{ display: none; \}", bloco) for s in seletor.split(",")}
+    assert {".barra", ".pular", ".trilha", ".busca", ".exportar", ".anos"} <= escondidos
+    # O que não pode sumir do papel: os números, os avisos e as fontes.
+    assert not {".tabela", ".nota", ".fonte", ".rodape", ".placa", ".detalhe"} & escondidos
+    regra = lambda seletor: re.search(re.escape(seletor) + r" \{(.*?)\}", bloco, re.S)[1]
+    assert "break-after: avoid" in regra("h1, h2, h3, h4, h5, summary") and "break-inside: avoid" in regra("tr, figure") and "break-inside: avoid" in regra("\n  .tabela")
+    assert "break-after: avoid" in regra("p:has(+ .rolagem), p:has(+ .tabela)")
+    assert "overflow: visible" in regra(".rolagem") and "white-space: normal" in regra(".tabela tbody th, .tabela .situacao")
+    # A fonte sai mesmo recolhida, e a tabela recolhida diz que ficou de fora.
+    assert "content-visibility: visible" in regra(".fonte::details-content") and "tabela recolhida" in bloco
+
+
+def test_impressao_nao_pede_script_nem_muda_o_html(sites):
+    html = sites[1][f"municipio/{SANTOS}/index.html"].decode("utf-8")
+    assert "window.print" not in html and "onclick" not in html and "<script src" not in html
+    # No papel, só o que tem classe conhecida some: a barra e o atalho de teclado existem na página.
+    assert 'class="barra"' in html and 'class="pular"' in html and 'class="trilha"' in html
+    assert _impressao()[0] in sites[0]["estilo.css"].decode("utf-8")

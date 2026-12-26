@@ -5,3 +5,4 @@
 .serie-link { margin: 0.25rem 0 1.25rem; }
 .serie-link a { font-size: 1.1rem; font-weight: 700; }
 .serie-link .seta { width: 1em; height: 1em; margin-left: 0.3em; vertical-align: -0.15em; }
+@media print { .serie-link { display: none; } }

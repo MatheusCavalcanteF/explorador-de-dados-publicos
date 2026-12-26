@@ -9,5 +9,5 @@ scipy==1.18.1
 # Descompressão .dbc -> .dbf. Sem wheel para o Python 3.14: o pip compila do código-fonte, em Rust.
 datasus-dbc==0.1.3
 # Referência e teste de propriedade do leitor DBF, como no projeto de origem.
-hypothesis==6.177.1
+hypothesis==6.177.3
 dbfread==2.0.7

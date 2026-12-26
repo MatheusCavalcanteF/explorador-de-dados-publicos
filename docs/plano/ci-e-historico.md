@@ -64,7 +64,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **São 27 arquivos:** o `agropecuaria.json` e os 26 Parquets do catálogo, em `dados/agropecuaria/`. `manter` só pede ao site o que está nessa lista: um caminho a mais no manifesto tira a base, sem nenhum pedido.
 - **A versão mantida é a mesma, byte a byte**, e as páginas dizem a data em que ela foi coletada. A que o catálogo de hoje não descreve mais, por um produto, um ano ou uma ressalva que mudou, sai do site.
 - **Duas falhas da fonte escapavam do isolamento** e foram corrigidas antes de ligar: resposta em gzip que não abre, que agora é falha de rede, com nova tentativa; e data de modificação ausente ou em outro formato, que a coleta aceitava e só quebrava na construção do site.
-- **O limite de tempo é do job, e não da base.** `construir` tem 60 min desde 26/12/2026. A coleta da agropecuária levou 118 s no runner e 894 s no pior caso medido, numa máquina local. Com mais de 20 min, ela reprova como falha da fonte (ver [As seis bases no `Publicar`](#as-seis-bases-no-publicar)).
+- **A coleta tem prazo de 20 min, dentro dos 60 do job.** A coleta da agropecuária levou 118 s no runner e 894 s no pior caso medido, numa máquina local. Com mais de 20 min, ela reprova como falha da fonte (ver [As seis bases no `Publicar`](#as-seis-bases-no-publicar)).
 
 **CNES, em 25/12/2026** (ligado em 26/12/2026):
 
@@ -103,6 +103,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 
 - **A agropecuária tem prazo.** Em 26/12/2026, com a API do IBGE lenta, a coleta levou 894 s numa máquina local, contra 118 s no runner dois dias antes. Servidor lento não é falha, então nada o isolava: se ele fosse mais lento, o job estouraria o limite, e nenhuma base seria publicada. Desde então, a coleta com `--isolar` que passa de 20 min (`PRAZO_S`, em `pipeline/agropecuaria.py`) é falha da fonte: a agropecuária fica com a versão que está no ar, e o resto segue.
 - **Com 30 minutos, o pior caso não cabia.** Com 60, sobram uns 9, que cobrem um ano republicado no ataque conjunto (de 48 a 95 s na educação e até 147 s no SIM, numa máquina local). Se o limite estourar, o job é cancelado, e o site inteiro fica como está.
+- **Fora da conta:** empacotar e enviar o artefato do Pages, com 426,0 MB, que nunca foi medido e sai da mesma folga. A primeira execução diz se 60 min bastam.
 - **O cache pode estar vazio numa execução comum.** O GitHub apaga a entrada que passa de 7 dias sem uso, e o `Publicar` roda uma vez por semana, com atraso que varia. Uma execução que comece mais tarde que a anterior pode não achar o cache.
 - **Memória e disco cabem.** O maior pico é o do SIM e SINASC, 3,8 GB, num runner de 16 GB. As etapas rodam uma de cada vez.
 

@@ -1,0 +1,159 @@
+# Regras das finanças dos municípios (Siconfi, contas anuais), F6, segunda parte: de onde vem, o que cada conta é, o contrato e as ressalvas.
+# Fica fora de catalogo.yaml enquanto não vai ao site. O Publicar não lê este arquivo.
+#
+# Os números deste arquivo saíram da medição de 26/12/2026 na fonte oficial (docs/medicoes/resultados/siconfi.json).
+versao: 1
+
+# O pipeline recusa true: faltam as páginas de município e a publicação isolada (docs/plano/fases.md).
+publicacao: { site: false }
+
+# Onde o site guardaria o que publica. A pasta é só desta base, por causa da licença: nenhum outro dado do projeto entra nela, e nenhum
+# arquivo de fora dela leva número daqui. O limite é o do que um celular baixa inteiro (docs/plano/limites-de-tamanho.md).
+superficie: { pasta: dados/siconfi, maximo_bytes_por_arquivo: 5000000 }
+
+base:
+  id: stn_siconfi_dca
+  nome: "Finanças dos municípios (Siconfi, Declaração das Contas Anuais)"
+  orgao: Secretaria do Tesouro Nacional
+  # Declarada nos metadados do conjunto da API no catálogo do Tesouro Transparente. A base derivada sai pela mesma licença, e o aviso vai
+  # em siconfi.json, em licenca.txt e dentro de cada Parquet. O código do projeto segue sob a licença dele.
+  licenca:
+    id: ODbL-1.0
+    nome: "Open Data Commons Open Database License (ODbL) v1.0"
+    url: "https://opendatacommons.org/licenses/odbl/1-0/"
+    declarada_em: "https://www.tesourotransparente.gov.br/ckan/dataset/api-dca-entes"
+    atribuicao: "Contém dados do Siconfi, da Secretaria do Tesouro Nacional, sob a Open Database License (ODbL) v1.0."
+    compartilha_igual: true
+  # Sem supressão, e o motivo fica escrito: sem ele, o catálogo não valida.
+  supressao:
+    aplica: false
+    motivo: "São as contas públicas que cada prefeitura declara ao Tesouro Nacional, por ente federativo. A origem não tem registro de pessoa, e nenhum valor conta pessoas."
+
+coleta:
+  api: "https://apidatalake.tesouro.gov.br/ords/siconfi/tt"
+  # A especificação da API pede no máximo um pedido por segundo. O coletor começa um a cada intervalo, somando todas as conexões, e as
+  # tentativas repetidas entram na mesma conta. Baixar o intervalo é desrespeitar a fonte.
+  intervalo_segundos: 1.0
+  conexoes: 3
+  tentativas: 5
+  # Uma consulta por município e ano traz todos os anexos: receita e despesa são sempre da mesma versão da declaração. Resposta partida em
+  # páginas reprova, porque uma retificação poderia entrar entre uma página e outra.
+  anexos: { receitas: "DCA-Anexo I-C", despesas: "DCA-Anexo I-D", funcoes: "DCA-Anexo I-E" }
+  # O nome da declaração no extrato de entregas, consultado para confirmar cada ausência.
+  entregavel: "Balanço Anual (DCA)"
+
+# Só anos que passaram pela medição completa. A entrega vai até 30 de abril do ano seguinte, e o município pode retificar depois.
+anos: [2024, 2025]
+
+# Na API, o Distrito Federal é o ente 53, e a declaração dele junta as contas de estado e de município.
+entes: { "5300108": "53" }
+# Distrito estadual de Pernambuco: está na lista de municípios do IBGE, e não presta contas como município.
+sem_prefeitura: { "2605459": Fernando de Noronha }
+# Primeiro ano com contas próprias. Antes dele, a falta não é zero nem atraso.
+municipios_novos: { "5101837": 2025 }
+
+# Municípios com dados, em % dos que têm prefeitura no ano. Menos que isto é falha da coleta ou ano ainda em entrega.
+cobertura_minima_pct: 95
+
+estagios: { empenhada: Despesas Empenhadas, liquidada: Despesas Liquidadas, paga: Despesas Pagas }
+
+# Uma linha por município da DTB, com ou sem dado, e um arquivo por ano. Em reais correntes.
+#
+# As colunas de `partes` não se sobrepõem, e a soma delas é a de `total`. Os totais, subtotais e subfunções da origem só servem para
+# conferir: nenhum entra como parte. Conta que a declaração não traz vale zero, porque os totais da origem fecham sem ela. Município sem
+# declaração tem todas as colunas nulas, e `situacao` diz por quê.
+tabelas:
+  receitas:
+    rotulo: Receita realizada, por origem, já sem as deduções
+    arquivo: "receitas_{ano}.parquet"
+    total: { receita_total: "Receita total, sem as deduções e sem a intraorçamentária" }
+    partes:
+      impostos: { rotulo: Impostos, contas: ["1.1.1"] }
+      taxas: { rotulo: Taxas e contribuição de melhoria, contas: ["1.1.2", "1.1.3"] }
+      contribuicoes: { rotulo: "Contribuições, como a da iluminação pública e a da previdência dos servidores", contas: ["1.2"] }
+      patrimonial: { rotulo: "Receita patrimonial, como rendimentos e concessões", contas: ["1.3"] }
+      agropecuaria: { rotulo: Receita agropecuária, contas: ["1.4"] }
+      industrial: { rotulo: Receita industrial, contas: ["1.5"] }
+      servicos: { rotulo: Receita de serviços, contas: ["1.6"] }
+      transferencias_da_uniao: { rotulo: Transferências correntes da União, contas: ["1.7.1"] }
+      transferencias_dos_estados: { rotulo: Transferências correntes dos estados, contas: ["1.7.2"] }
+      outras_transferencias: { rotulo: "Outras transferências correntes, inclusive as do Fundeb", contas: ["1.7.3", "1.7.4", "1.7.5", "1.7.6", "1.7.9"] }
+      outras_correntes: { rotulo: Outras receitas correntes, contas: ["1.9"] }
+      operacoes_de_credito: { rotulo: Operações de crédito, contas: ["2.1"] }
+      alienacao_de_bens: { rotulo: Venda de bens, contas: ["2.2"] }
+      amortizacao_de_emprestimos: { rotulo: Recebimento de empréstimos concedidos, contas: ["2.3"] }
+      transferencias_de_capital: { rotulo: Transferências de capital, contas: ["2.4"] }
+      outras_de_capital: { rotulo: Outras receitas de capital, contas: ["2.9"] }
+    # A receita de um órgão paga por outro do mesmo município (contas 7 e 8). Fica à parte: somada, contaria o mesmo dinheiro duas vezes.
+    intra: { receita_intraorcamentaria: "Receita intraorçamentária, já sem as deduções, fora do total" }
+    bruta: { receita_bruta: "Receita bruta, sem a intraorçamentária" }
+    coluna_bruta: Receitas Brutas Realizadas
+    # receita_total = receita_bruta - as três deduções. Dedução negativa sai como veio (ver as ressalvas).
+    deducoes:
+      deducao_fundeb: { rotulo: Dedução para o Fundeb, coluna: Deduções - FUNDEB }
+      deducao_transferencias: { rotulo: Dedução por transferências constitucionais, coluna: Deduções - Transferências Constitucionais }
+      outras_deducoes: { rotulo: "Outras deduções, como restituições e descontos", coluna: Outras Deduções da Receita }
+
+  despesas:
+    rotulo: Despesa por natureza, em cada estágio
+    arquivo: "despesas_{ano}.parquet"
+    # Aqui a intraorçamentária é uma das partes, e as outras vêm sem ela: a soma é o total geral da origem.
+    total: { despesa_total: "Despesa total, com a intraorçamentária" }
+    partes:
+      pessoal: { rotulo: Pessoal e encargos sociais, contas: ["3.1"] }
+      juros: { rotulo: Juros e encargos da dívida, contas: ["3.2"] }
+      outras_correntes: { rotulo: "Outras despesas correntes, como serviços e material", contas: ["3.3"] }
+      investimentos: { rotulo: Investimentos, contas: ["4.4"] }
+      inversoes: { rotulo: Inversões financeiras, contas: ["4.5"] }
+      amortizacao_da_divida: { rotulo: Amortização da dívida, contas: ["4.6"] }
+    intra: { intraorcamentaria: "Despesa intraorçamentária, como a contribuição patronal para a previdência própria" }
+
+  funcoes:
+    rotulo: Despesa por função de governo, em cada estágio
+    arquivo: "funcoes_{ano}.parquet"
+    total: { despesa_total: "Despesa total, com a intraorçamentária" }
+    # No Anexo I-E, cod_conta é TotalDespesas em todas as linhas: a função está no texto de `conta`, como "10 - Saúde". As subfunções
+    # ("10.301 - ...") e as "FU10 - Demais Subfunções" detalham a função e nunca se somam a ela.
+    partes:
+      legislativa: { rotulo: Legislativa, contas: ["01"] }
+      judiciaria: { rotulo: Judiciária, contas: ["02"] }
+      essencial_a_justica: { rotulo: Essencial à Justiça, contas: ["03"] }
+      administracao: { rotulo: Administração, contas: ["04"] }
+      defesa_nacional: { rotulo: Defesa Nacional, contas: ["05"] }
+      seguranca_publica: { rotulo: Segurança Pública, contas: ["06"] }
+      relacoes_exteriores: { rotulo: Relações Exteriores, contas: ["07"] }
+      assistencia_social: { rotulo: Assistência Social, contas: ["08"] }
+      previdencia_social: { rotulo: Previdência Social, contas: ["09"] }
+      saude: { rotulo: Saúde, contas: ["10"] }
+      trabalho: { rotulo: Trabalho, contas: ["11"] }
+      educacao: { rotulo: Educação, contas: ["12"] }
+      cultura: { rotulo: Cultura, contas: ["13"] }
+      direitos_da_cidadania: { rotulo: Direitos da Cidadania, contas: ["14"] }
+      urbanismo: { rotulo: Urbanismo, contas: ["15"] }
+      habitacao: { rotulo: Habitação, contas: ["16"] }
+      saneamento: { rotulo: Saneamento, contas: ["17"] }
+      gestao_ambiental: { rotulo: Gestão Ambiental, contas: ["18"] }
+      ciencia_e_tecnologia: { rotulo: Ciência e Tecnologia, contas: ["19"] }
+      agricultura: { rotulo: Agricultura, contas: ["20"] }
+      organizacao_agraria: { rotulo: Organização Agrária, contas: ["21"] }
+      industria: { rotulo: Indústria, contas: ["22"] }
+      comercio_e_servicos: { rotulo: Comércio e Serviços, contas: ["23"] }
+      comunicacoes: { rotulo: Comunicações, contas: ["24"] }
+      energia: { rotulo: Energia, contas: ["25"] }
+      transporte: { rotulo: Transporte, contas: ["26"] }
+      desporto_e_lazer: { rotulo: Desporto e Lazer, contas: ["27"] }
+      encargos_especiais: { rotulo: Encargos Especiais, contas: ["28"] }
+    intra: { intraorcamentaria: "Despesa intraorçamentária, que a origem não divide por função neste anexo" }
+
+ressalvas:
+  - "Os valores são os que cada prefeitura declarou ao Tesouro Nacional. O projeto não corrige nem completa declaração."
+  - "Município sem declaração na API no dia da coleta aparece como sem dado, e não como zero."
+  - "Empenhada, liquidada e paga são estágios da mesma despesa: reservar, reconhecer a entrega e pagar. Somar os três conta o mesmo gasto até três vezes."
+  - "A receita por origem já vem sem as deduções, como a parte que o município é obrigado a entregar ao Fundeb."
+  - "A receita intraorçamentária fica fora do total da receita, e a despesa intraorçamentária está dentro do total da despesa, em coluna própria. A diferença entre os dois totais não é o resultado fiscal do município."
+  - "Valor negativo existe: estorno, desconto ou erro de quem declarou. Sai como veio."
+  - "Há declaração com erro evidente, como a receita inteira lançada também como dedução, que deixa a receita total em zero ou abaixo dele. O número sai como veio, e siconfi.json lista esses municípios."
+  - "O município pode retificar a declaração a qualquer momento. O número é o da versão que estava na API no dia da coleta."
+  - "Valores correntes, sem correção pela inflação."
+  - "O Distrito Federal declara junto o que nos outros lugares é do estado e do município, e não se compara com as demais prefeituras."
+  - "A despesa por função não é o gasto mínimo em saúde ou educação que a lei exige: esse tem regras próprias de apuração."

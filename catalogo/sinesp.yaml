@@ -1,0 +1,207 @@
+# Regras da segurança pública (SINESP VDE, Ministério da Justiça) por município (F11, primeira parte): de onde vem, o que cada evento
+# conta, a ligação entre o nome do município e o código do IBGE, o contrato, a supressão e as ressalvas. Fica fora de catalogo.yaml
+# enquanto não vai ao site. O Publicar não lê este arquivo.
+#
+# A origem já é agregada por município e mês, mas quase toda contagem de vítimas dela é de 1 a 4. Daqui só saem contagens com supressão e
+# teste de dedução.
+#
+# Os números deste arquivo saíram da medição de 26/12/2026 na fonte oficial (docs/medicoes/resultados/sinesp.json).
+versao: 1
+
+# O pipeline recusa true: faltam as páginas de município, o ataque entre versões, porque a origem revê todos os anos a cada mês, e a
+# publicação isolada (docs/plano/fases.md).
+publicacao: { site: false }
+
+# Onde o site guardaria o que publica. O limite é o do que um celular baixa inteiro (docs/plano/limites-de-tamanho.md).
+superficie: { pasta: dados/sinesp, maximo_bytes_por_arquivo: 5000000 }
+
+base:
+  id: mjsp_sinesp_vde
+  nome: "Sistema Nacional de Informações de Segurança Pública, Validador de Dados Estatísticos (Sinesp VDE)"
+  orgao: Ministério da Justiça e Segurança Pública, Secretaria Nacional de Segurança Pública
+  # Nenhuma planilha traz licença, e o endereço do catálogo antigo, que declarava CC BY, não responde mais. O que há são duas frases, e
+  # nenhuma das duas libera a obra derivada sem condição. Falta resolver antes de publicar.
+  licenca:
+    id: nao-declarada-na-planilha
+    atribuicao: "Ministério da Justiça e Segurança Pública, Sinesp VDE"
+    no_mapa_da_seguranca_publica: "É permitida a reprodução total ou parcial desta obra, desde que seja citada a fonte e não seja para venda ou qualquer fim comercial."
+    no_rodape_do_site: "Creative Commons Atribuição-SemDerivações 3.0 Não Adaptada, para todo o conteúdo do site"
+
+supressao:
+  aplica: true
+  k: 5
+  regra: "Contagem de 1 a 4 sai nula, e outras saem nulas junto, para que nenhuma conta com os totais da UF e do Brasil devolva as primeiras. Zero sai como zero."
+  # Dizer quais nulas são pequenas e quais só protegem ajudaria a deduzir.
+  motivo_por_celula: false
+  # Os dois precisam dar zero, na supressão e de novo contra o arquivo pronto. A programação linear usa o scipy, de
+  # requirements-sih.txt: sem ele, a coleta para antes de baixar qualquer coisa.
+  motores: [intervalos, programacao_linear]
+  reforco_max_rodadas: 20
+  # O que o ataque supõe que quem lê já sabe. O Mapa da Segurança Pública mostra os dois.
+  margens_supostas_conhecidas: [uf, brasil]
+  # O mesmo das outras bases. Coluna que passa disto reprova a coleta.
+  criterio_publicacao: { valor_oculto_pct_max: 5, celulas_ocultas_pct_max: 50 }
+  # Medidos na fonte real, com os mesmos motores e os mesmos totais supostos conhecidos. Onde a primeira passagem da supressão, que é o
+  # mínimo a esconder, já passa do critério, os motores não rodaram: é o caso de tudo o que é por mês.
+  recortes_medidos:
+    vitimas_por_ano:
+      entra: false
+      motivo: "Nenhum evento com vítima passa, em nenhum dos cinco anos. Homicídio doloso esconde de 60,4% a 65,2% das células e de 11,2% a 14,0% das vítimas; tentativa de homicídio, de 58,6% a 60,6% e de 11,9% a 13,3%; morte no trânsito, de 63,8% a 65,7% e de 19,0% a 20,4%; e morte em rodovia federal, de 67,1% a 71,7% e de 32,9% a 37,3%. Os limites são 50% e 5%."
+    por_mes:
+      entra: false
+      motivo: "Em 2025, a primeira passagem já esconde de 66,8% das células, nos mandados, a 99,7%, no latrocínio, e de 12,8% a 98,8% do valor."
+    por_sexo:
+      entra: false
+      motivo: "Mesmo em cinco anos somados, esconde de 69,4% a 73,3% das células e de 22,3% a 44,2% das vítimas nos quatro indicadores que entram, e seria preciso supor desconhecidos de 4 a 8 totais de UF."
+    suicidio:
+      entra: false
+      motivo: "Em cinco anos, esconde 43,8% das células, dentro do limite, mas 6,6% das vítimas, acima dos 5%."
+    mortes_a_esclarecer:
+      entra: false
+      motivo: "Em cinco anos, esconde 52,4% das células e 5,5% das vítimas, um pouco acima dos dois limites. Santa Catarina ainda deixou sete meses de 2025 em branco."
+    feminicidio:
+      entra: false
+      motivo: "Em cinco anos, esconde 86,8% das células e 47,8% das vítimas. A tentativa de feminicídio, 75,9% e 25,1%, e Mato Grosso do Sul só a informa a partir de 2025."
+    latrocinio_e_lesao_seguida_de_morte:
+      entra: false
+      motivo: "Em cinco anos, o latrocínio esconde 86,8% das células e 42,6% das vítimas, e a lesão corporal seguida de morte, 90,0% e 50,0%."
+    de_2016_a_2020:
+      entra: false
+      motivo: "Os quatro indicadores passam no critério, mas três têm zeros falsos em 2016 ou 2017: Goiás deixou três meses de 2016 em branco, e Acre, Espírito Santo e Pernambuco, até dois anos inteiros. Um segundo período pede antes uma regra para eles."
+    faixa_etaria_arma_e_agente:
+      entra: false
+      motivo: "A origem só os traz por UF, em eventos sem município."
+
+coleta:
+  pagina: "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/dados-nacionais-1/base-de-dados-e-notas-metodologicas-dos-gestores-estaduais-sinesp-vde-2022-e-2023"
+  planilha: "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-{ano}.xlsx/@@download/file"
+  # Os cinco anos que entram, e o ano aberto, que fica fora. Planilha de um ano depois dele reprova: 2026 terá fechado, e alguém precisa
+  # medir de novo.
+  anos: [2021, 2022, 2023, 2024, 2025]
+  ano_aberto: 2026
+  colunas: [uf, municipio, evento, data_referencia, agente, arma, faixa_etaria, feminino, masculino, nao_informado, total_vitima, total, total_peso, abrangencia]
+  abrangencias: [Estadual, Polícia Federal, Polícia Rodoviária Federal]
+  sem_municipio: NÃO INFORMADO
+  # O Distrito Federal tem um município só, e a origem manda 33 linhas por mês para ele, sem dizer de que região administrativa é cada uma.
+  # Elas se somam, e a linha sem município de lá também é de Brasília.
+  municipio_unico: { DF: "5300108" }
+  # A página do ministério avisa que este evento pode ter duas linhas no mesmo mês, e que elas se somam. Em outro, repetição reprova.
+  linhas_somadas: [Tentativa de homicídio]
+  # Quando uma UF não informa um evento, a origem escreve 0 no total e deixa vazios os três campos de sexo de todos os municípios dela. Mais
+  # meses assim do que isto, num ano, reprova: seriam zeros falsos. Medido nas colunas que entram: um mês, Rondônia em 2024.
+  maximo_meses_da_uf_em_branco: 1
+  # Municípios com algum mês sem número de mandados num ano. O maior medido é 214, em 2025.
+  maximo_municipios_com_mes_sem_dado: 300
+  # A maior diferença medida entre o total do país na planilha e o publicado em outro lugar é de 1,03% (tentativa de homicídio, 2024).
+  desvio_maximo_do_oficial_pct: 2
+
+# A planilha não traz código: só UF e nome. Comparados sem acento, espaço e pontuação, 5.564 dos 5.570 nomes dela são os da DTB, e nenhum
+# nome se repete na mesma UF. Estes seis diferem, sempre do mesmo jeito, nos doze anos. Outro nome diferente reprova a coleta, e um destes
+# que mude ou passe a ser igual, também.
+nomes_diferentes:
+  "1400605": { sinesp: SÃO LUIZ, ibge: São Luiz do Anauá }
+  "2400208": { sinesp: AÇU, ibge: Assú }
+  "2401206": { sinesp: ARÊS, ibge: Arez }
+  "2802601": { sinesp: GRACHO CARDOSO, ibge: Graccho Cardoso }
+  "3105509": { sinesp: BARÃO DE MONTE ALTO, ibge: Barão do Monte Alto }
+  "5107800": { sinesp: SANTO ANTÔNIO DO LEVERGER, ibge: Santo Antônio de Leverger }
+
+# Município da DTB que a planilha não traz em ano nenhum. Não é zero: ele não tem linha. Se aparecer, a coleta para.
+fora_da_origem:
+  "5101837": "Boa Esperança do Norte (MT), instalada em 2025: a planilha não tem o nome dela, em ano nenhum."
+
+# Todos os eventos da planilha: o que cada um conta e se vem por município. Vítimas estão em total_vitima; ocorrências, mandados e
+# objetos, em total; e droga, em total_peso. Número na coluna errada, evento novo ou nome de município onde só havia UF reprova.
+eventos:
+  Homicídio doloso: { conta: vitimas, lugar: municipio }
+  Feminicídio: { conta: vitimas, lugar: municipio }
+  Lesão corporal seguida de morte: { conta: vitimas, lugar: municipio }
+  Roubo seguido de morte (latrocínio): { conta: vitimas, lugar: municipio }
+  Tentativa de homicídio: { conta: vitimas, lugar: municipio }
+  Tentativa de feminicídio: { conta: vitimas, lugar: municipio }
+  Suicídio: { conta: vitimas, lugar: municipio }
+  Mortes a esclarecer (sem indício de crime): { conta: vitimas, lugar: municipio }
+  Morte no trânsito ou em decorrência dele (exceto homicídio doloso): { conta: vitimas, lugar: municipio }
+  Mortes no trânsito: { conta: vitimas, lugar: municipio }
+  Mandado de prisão cumprido: { conta: ocorrencias, lugar: municipio }
+  Morte por intervenção de Agente do Estado: { conta: vitimas, lugar: uf }
+  Morte de Agente do Estado: { conta: vitimas, lugar: uf }
+  Suicídio de Agente do Estado: { conta: vitimas, lugar: uf }
+  Estupro: { conta: vitimas, lugar: uf }
+  Estupro de vulnerável: { conta: vitimas, lugar: uf }
+  Pessoa Desaparecida: { conta: vitimas, lugar: uf }
+  Pessoa Localizada: { conta: vitimas, lugar: uf }
+  Furto de veículo: { conta: ocorrencias, lugar: uf }
+  Roubo de veículo: { conta: ocorrencias, lugar: uf }
+  Roubo de carga: { conta: ocorrencias, lugar: uf }
+  Roubo a instituição financeira: { conta: ocorrencias, lugar: uf }
+  Tráfico de drogas: { conta: ocorrencias, lugar: uf }
+  Arma de Fogo Apreendida: { conta: ocorrencias, lugar: uf }
+  Apreensão de Cocaína: { conta: peso, lugar: uf }
+  Apreensão de Maconha: { conta: peso, lugar: uf }
+  Atendimento pré-hospitalar: { conta: ocorrencias, lugar: uf }
+  Busca e salvamento: { conta: ocorrencias, lugar: uf }
+  Combate a incêndios: { conta: ocorrencias, lugar: uf }
+  Emissão de Alvarás de licença: { conta: ocorrencias, lugar: uf }
+  Realização de vistorias: { conta: ocorrencias, lugar: uf }
+
+# Vítimas e mandados ficam em arquivos separados, e nada no pipeline soma um indicador com outro.
+tabelas:
+  # Uma linha por município, com os cinco anos somados: num ano só, nenhum evento com vítima passa no critério. O período é fixo. Uma janela
+  # que andasse um ano por vez entregaria, por subtração, a diferença entre o ano que entra e o que sai.
+  vitimas: { arquivo: vitimas.parquet, conta: vitimas, chave: [codigo], rotulo: "Vítimas por município, de 2021 a 2025, somadas" }
+  # Uma linha por município e ano. meses_sem_dado é quantos meses a origem deixou vazios: com 12, o nulo é falta de dado; com menos, é
+  # contagem oculta, e o número à vista é só dos meses informados.
+  mandados: { arquivo: mandados.parquet, conta: ocorrencias, chave: [codigo, ano], rotulo: "Mandados de prisão cumpridos por município e ano" }
+
+# `oficial` é o total do país em outra publicação. Os dados foram revistos depois dela, e por isso a conferência aceita um desvio.
+indicadores:
+  homicidio_doloso:
+    tabela: vitimas
+    rotulo: Homicídio doloso
+    unidade: vítimas
+    evento: Homicídio doloso
+    abrangencia: Estadual
+    oficial: { fonte: "Mapa da Segurança Pública 2026, tabela 2, extração de 25/02/2026", brasil: { 2024: 35138, 2025: 31448 } }
+  tentativa_homicidio:
+    tabela: vitimas
+    rotulo: Tentativa de homicídio
+    unidade: vítimas
+    evento: Tentativa de homicídio
+    abrangencia: Estadual
+    oficial: { fonte: "Mapa da Segurança Pública 2026, tabela 4, extração de 25/02/2026", brasil: { 2024: 37359, 2025: 34199 } }
+  morte_transito:
+    tabela: vitimas
+    rotulo: Morte no trânsito ou em decorrência dele, informada pelo estado
+    unidade: vítimas
+    evento: Morte no trânsito ou em decorrência dele (exceto homicídio doloso)
+    abrangencia: Estadual
+    oficial: { fonte: "Mapa da Segurança Pública 2026, tabela 20, extração de 25/02/2026", brasil: { 2024: 26200, 2025: 25030 } }
+  morte_transito_rodovia_federal:
+    tabela: vitimas
+    rotulo: Morte em rodovia federal, informada pela Polícia Rodoviária Federal
+    unidade: vítimas
+    evento: Mortes no trânsito
+    abrangencia: Polícia Rodoviária Federal
+    oficial: { fonte: "Anuário Estatístico da PRF 2025", brasil: { 2021: 5397, 2022: 5441, 2023: 5627, 2024: 6160, 2025: 6043 } }
+  mandados_cumpridos:
+    tabela: mandados
+    rotulo: Mandados de prisão cumpridos, informados pelo estado
+    unidade: mandados
+    evento: Mandado de prisão cumprido
+    abrangencia: Estadual
+    oficial: { fonte: "Mapa da Segurança Pública 2026, tabela 41, extração de 25/02/2026", brasil: { 2024: 278192, 2025: 294568 } }
+
+ressalvas:
+  - "Vítimas são de 2021 a 2025, somadas. Num ano só, a maioria dos municípios com alguma vítima teria o número oculto."
+  - "Contagem de 1 a 4 fica oculta, e outras ficam ocultas junto para que ela não saia por subtração. Oculto não é zero."
+  - "Vítima não é ocorrência: uma ocorrência pode ter mais de uma vítima. Mandado de prisão cumprido não conta vítima."
+  - "Os indicadores não se somam. Homicídio doloso não inclui feminicídio, latrocínio nem lesão corporal seguida de morte, que ficaram de fora porque quase tudo neles seria oculto."
+  - "A morte em rodovia federal, informada pela Polícia Rodoviária Federal, pode estar também na contagem do estado. A origem não diz quais."
+  - "São registros enviados pelos estados. Diferença entre municípios, ou de um ano para outro, pode ser do registro."
+  - "O que o estado informou sem município conta no total do país e em nenhum município, menos no Distrito Federal, em que só há Brasília."
+  - "Alguns estados deixam campos vazios onde o total é zero. Aqui vale o zero que a origem escreve."
+  - "Nos mandados, mês sem número na origem não é zero: meses_sem_dado diz quantos são."
+  - "Os estados podem rever qualquer ano, e o ministério grava todas as planilhas de novo a cada mês."
+  - "Quantidade não é taxa: município maior tem mais registros."
+  - "Boa Esperança do Norte (MT) não tem linha: a origem não traz o nome dela."

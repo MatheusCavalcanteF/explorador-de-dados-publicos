@@ -334,9 +334,35 @@ Em todos, os dois motores deram zero no fim, em até 147 s por ano. **O preço e
 
 **Não coberto:** três versões ou mais guardadas juntas, como na educação. E, numa correção mínima, a dúvida é pequena: se o país muda em 1 registro, sobram os dois municípios que a versão nova escondeu, e quem lê sabe que foi num deles, sem saber em qual.
 
+### Vítimas e mandados, por município
+
+Medido em 26/12/2026 no SINESP VDE ([`sinesp.json`](../medicoes/resultados/sinesp.json), `medir_sinesp.py`), com os dois motores e os totais de cada UF e do Brasil supostos conhecidos, porque o Mapa da Segurança Pública os mostra. A tabela traz células ocultas, sobre os municípios com alguma contagem, e a parte do total que elas somam. Os limites são 50% e 5%:
+
+| Evento | Por ano, de 2021 a 2025 | Cinco anos somados | Cinco anos, por sexo | Situação |
+|---|---:|---:|---:|---|
+| Mandado de prisão cumprido | 25,9% a 31,8% / 0,9% a 1,2% | 14,1% / 0,1% | A origem não traz | Entra, por ano |
+| Homicídio doloso | 60,4% a 65,2% / 11,2% a 14,0% | 33,1% / 2,1% | 73,3% / 30,1% | Entra, em cinco anos |
+| Tentativa de homicídio | 58,6% a 60,6% / 11,9% a 13,3% | 28,7% / 1,9% | 69,4% / 22,3% | Entra, em cinco anos |
+| Morte no trânsito, do estado | 63,8% a 65,7% / 19,0% a 20,4% | 29,1% / 2,9% | 70,9% / 29,0% | Entra, em cinco anos |
+| Morte em rodovia federal, da PRF | 67,1% a 71,7% / 32,9% a 37,3% | 24,2% / 3,6% | 71,1% / 44,2% | Entra, em cinco anos |
+| Suicídio | 77,7% a 78,7% / 29,2% a 31,3% | 43,8% / 6,6% | 78,5% / 34,4% | **Não**: passa do valor |
+| Morte a esclarecer | 72,1% a 77,4% / 16,8% a 21,6% | 52,4% / 5,5% | 81,8% / 25,3% | **Não** |
+| Tentativa de feminicídio | 88,3% a 90,8% / 50,0% a 55,0% | 75,9% / 25,1% | 79,0% / 41,1% | **Não** |
+| Feminicídio | 95,8% a 97,0% / 74,7% a 81,5% | 86,8% / 47,8% | 88,2% / 59,6% | **Não** |
+| Latrocínio | 94,6% a 96,1% / 68,2% a 75,2% | 86,8% / 42,6% | 95,2% / 75,8% | **Não** |
+| Lesão corporal seguida de morte | 96,0% a 97,1% / 73,1% a 79,1% | 90,0% / 50,0% | 95,8% / 78,3% | **Não** |
+
+- **Por mês, nada passa.** Em 2025, a primeira passagem da supressão, que é o mínimo a esconder, já tira de 66,8% das células, nos mandados, a 99,7%, no latrocínio. Os motores não rodaram nesses casos.
+- **Dar zero nos motores não basta.** Em 17 das 50 combinações de evento e ano com vítimas, eles só chegam a zero supondo desconhecido o total de alguma UF, e ele é público. Por sexo, isso acontece nos dez eventos. O pipeline não aceita essa saída: o ataque ao arquivo pronto recomeça com todos os totais conhecidos.
+- **A linha sem município é uma célula.** Roraima e Rio Grande do Norte informam algumas mortes sem dizer onde. O total da UF menos os municípios daria esse número: ele recebe a mesma regra, e sai em `sinesp.json`, nulo quando é de 1 a 4. No Distrito Federal, só pode ser de Brasília, e soma com ela. Sem isso, umas poucas mortes no trânsito sem município esconderiam o total de Brasília.
+- **O período não anda.** Dois períodos que se sobrepõem entregam, por subtração, a diferença entre o ano que entra e o que sai.
+- **Falta de dado não é oculta.** Nos mandados, `meses_sem_dado` diz quantos meses a origem deixou vazios. Com 12, o nulo é falta de dado, e o ataque confere que nenhuma contagem ficou debaixo dele.
+
+**Não coberto:** a comparação entre versões. Os estados revisam qualquer ano, e o ministério gera as doze planilhas de novo a cada mês: quem guardasse duas versões nossas veria mudanças de 1 a 4. Por isso o catálogo recusa publicar até esse ataque existir. A planilha do ministério mostra as contagens pequenas abertamente: a regra protege o que este site expõe.
+
 ### Onde a regra se aplica
 
-- **Aplica:** internações, óbitos, emprego, matrículas e docentes.
+- **Aplica:** internações, óbitos, emprego, matrículas, docentes, vítimas de crime e de trânsito e mandados de prisão cumpridos.
 - **Não aplica:** contas públicas, índices (IDEB), população e contagem de estabelecimentos. PIB e turmas também ficam fora: não são contagem de pessoas.
 - **Quem não aplica diz por quê.** No catálogo, `supressao.aplica: false` só valida com o motivo escrito. A população por município e ano é publicada sem supressão porque é um agregado oficial que o IBGE já publica por município, e o projeto não a cruza com outra dimensão. Ela fica em `cruzamentos_da_origem`, fora dos cruzamentos que a supressão e o teste de dedução percorrem.
 

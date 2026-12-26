@@ -1,0 +1,5690 @@
+{
+ "medido_em": "2026-12-26",
+ "k": 5,
+ "criterio": {
+  "valor_oculto_pct_max": 5,
+  "celulas_ocultas_pct_max": 50
+ },
+ "pagina": {
+  "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/dados-nacionais-1/base-de-dados-e-notas-metodologicas-dos-gestores-estaduais-sinesp-vde-2022-e-2023",
+  "planilhas": [
+   2015,
+   2016,
+   2017,
+   2018,
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "rodape_do_site": "Creative Commons Atribuição-SemDerivações 3.0 Não Adaptada",
+  "nota_sobre_linhas_repetidas": true
+ },
+ "licenca_do_mapa": "Todos os direitos reservados. É permitida a reprodução total ou parcial desta obra, desde que seja citada a fonte e não seja para venda ou qualquer fim comercial.",
+ "planilhas": {
+  "2015": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2015.xlsx/@@download/file",
+   "bytes": 25362179,
+   "sha256": "5b16ad9859c06e19121599df285075cbb8d6b24b1599dbde4de544a5543d4a91",
+   "gerada_em": "2026-12-17T23:06:24Z",
+   "abas": [
+    "2015"
+   ],
+   "bytes_da_folha": 336337488,
+   "linhas": 820288,
+   "ultimo_mes": 12,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  },
+  "2016": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2016.xlsx/@@download/file",
+   "bytes": 26504898,
+   "sha256": "59f7e9a867bb92dbba5039ad8c1279f9e1b3cfd4d3f8e3e3f772c2bd9b96617c",
+   "gerada_em": "2026-12-17T23:08:40Z",
+   "abas": [
+    "2016"
+   ],
+   "bytes_da_folha": 347879336,
+   "linhas": 846705,
+   "ultimo_mes": 12,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  },
+  "2017": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2017.xlsx/@@download/file",
+   "bytes": 24093591,
+   "sha256": "a9b2954a3ccf74e89921d0dc2dde985532579156996683eaf17509c9359080f9",
+   "gerada_em": "2026-12-17T23:11:00Z",
+   "abas": [
+    "2017"
+   ],
+   "bytes_da_folha": 325469781,
+   "linhas": 764705,
+   "ultimo_mes": 12,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  },
+  "2018": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2018.xlsx/@@download/file",
+   "bytes": 24187587,
+   "sha256": "57c39663330ad88e374d27a151c3687f6e2bc21882f8ba41dc58448e83595439",
+   "gerada_em": "2026-12-17T23:13:12Z",
+   "abas": [
+    "2018"
+   ],
+   "bytes_da_folha": 327051470,
+   "linhas": 764291,
+   "ultimo_mes": 12,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  },
+  "2019": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2019.xlsx/@@download/file",
+   "bytes": 24290811,
+   "sha256": "ad4335e7114e67e225c8e88a430a9c157634a505a72fb75862355656384f544c",
+   "gerada_em": "2026-12-17T23:15:23Z",
+   "abas": [
+    "2019"
+   ],
+   "bytes_da_folha": 330156668,
+   "linhas": 764700,
+   "ultimo_mes": 12,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  },
+  "2020": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2020.xlsx/@@download/file",
+   "bytes": 24285640,
+   "sha256": "fdfcadbf84a266e82fb0a09d6d57b7fcd781337c621b17f7d800da1f150beb21",
+   "gerada_em": "2026-12-17T23:17:35Z",
+   "abas": [
+    "2020"
+   ],
+   "bytes_da_folha": 330360272,
+   "linhas": 764732,
+   "ultimo_mes": 12,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  },
+  "2021": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2021.xlsx/@@download/file",
+   "bytes": 24343523,
+   "sha256": "4e899280aa399c48717b2bd230958836bd349da0316f521e85c3a342ba03f654",
+   "gerada_em": "2026-12-17T23:19:46Z",
+   "abas": [
+    "2021"
+   ],
+   "bytes_da_folha": 331149015,
+   "linhas": 764748,
+   "ultimo_mes": 12,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  },
+  "2022": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2022.xlsx/@@download/file",
+   "bytes": 24358952,
+   "sha256": "624617a927a0ae36b41a07b23a0ef37b512bfa3d4274d88dbe31a0aa15d8f470",
+   "gerada_em": "2026-12-17T23:21:58Z",
+   "abas": [
+    "2022"
+   ],
+   "bytes_da_folha": 331450612,
+   "linhas": 764660,
+   "ultimo_mes": 12,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  },
+  "2023": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2023.xlsx/@@download/file",
+   "bytes": 24378572,
+   "sha256": "24099c7ec3e524468bc18ce869fee4be11ac43090645c60a4005e3ec95f1dc35",
+   "gerada_em": "2026-12-17T23:24:10Z",
+   "abas": [
+    "2023"
+   ],
+   "bytes_da_folha": 331626552,
+   "linhas": 764860,
+   "ultimo_mes": 12,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  },
+  "2024": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2024.xlsx/@@download/file",
+   "bytes": 24388665,
+   "sha256": "f4dd1a97945c2ab030b3ec88672706083e66cfe95480b9190ab3077071484409",
+   "gerada_em": "2026-12-17T23:26:22Z",
+   "abas": [
+    "2024"
+   ],
+   "bytes_da_folha": 331856024,
+   "linhas": 764844,
+   "ultimo_mes": 12,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  },
+  "2025": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2025.xlsx/@@download/file",
+   "bytes": 26645330,
+   "sha256": "b6a06f22ba9e437bf6fadc4552583de20e182003556ee50653fa2393f71574b0",
+   "gerada_em": "2026-12-17T23:28:35Z",
+   "abas": [
+    "2025"
+   ],
+   "bytes_da_folha": 355301367,
+   "linhas": 832328,
+   "ultimo_mes": 12,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  },
+  "2026": {
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/dnsp-base-de-dados/bancovde-2026.xlsx/@@download/file",
+   "bytes": 24876483,
+   "sha256": "c05614bc1d7bb6cc4bc07ff2a2a5e7c7cf1413a34a6d3e45d23cc71fc9d86003",
+   "gerada_em": "2026-12-17T23:30:56Z",
+   "abas": [
+    "2026"
+   ],
+   "bytes_da_folha": 322587404,
+   "linhas": 756623,
+   "ultimo_mes": 11,
+   "ufs": 27,
+   "contas": {
+    "negativas_ou_quebradas": 0,
+    "sexo_completo_que_nao_soma_o_total": 0,
+    "sexo_passa_do_total": 0
+   }
+  }
+ },
+ "eventos": {
+  "Apreensão de Cocaína | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total_peso"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Apreensão de Cocaína | Polícia Federal": {
+   "municipal": false,
+   "conta": [
+    "total_peso"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Apreensão de Maconha | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total_peso"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Apreensão de Maconha | Polícia Federal": {
+   "municipal": false,
+   "conta": [
+    "total_peso"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Arma de Fogo Apreendida | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [
+    "arma"
+   ],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Arma de Fogo Apreendida | Polícia Federal": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [
+    "arma"
+   ],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Atendimento pré-hospitalar | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Busca e salvamento | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Combate a incêndios | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Emissão de Alvarás de licença | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Estupro de vulnerável | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Estupro | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Feminicídio | Estadual": {
+   "municipal": true,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Furto de veículo | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Furto de veículo | Polícia Federal": {
+   "municipal": false,
+   "conta": [],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Homicídio doloso | Estadual": {
+   "municipal": true,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Lesão corporal seguida de morte | Estadual": {
+   "municipal": true,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Mandado de prisão cumprido | Estadual": {
+   "municipal": true,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Mandado de prisão cumprido | Polícia Federal": {
+   "municipal": true,
+   "conta": [],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2025,
+    2026
+   ],
+   "mudou_em": [
+    2025,
+    2026
+   ]
+  },
+  "Morte de Agente do Estado | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [
+    "agente"
+   ],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Morte de Agente do Estado | Polícia Federal": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [
+    "agente"
+   ],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Morte de Agente do Estado | Polícia Rodoviária Federal": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [
+    "agente"
+   ],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Morte no trânsito ou em decorrência dele (exceto homicídio doloso) | Estadual": {
+   "municipal": true,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Morte por intervenção de Agente do Estado | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Morte por intervenção de Agente do Estado | Polícia Federal": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Morte por intervenção de Agente do Estado | Polícia Rodoviária Federal": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Mortes a esclarecer (sem indício de crime) | Estadual": {
+   "municipal": true,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Mortes no trânsito | Polícia Federal": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2025,
+    2026
+   ]
+  },
+  "Mortes no trânsito | Polícia Rodoviária Federal": {
+   "municipal": true,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Pessoa Desaparecida | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [
+    "faixa_etaria"
+   ],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Pessoa Localizada | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [
+    "faixa_etaria"
+   ],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Realização de vistorias | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Roubo a instituição financeira | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Roubo a instituição financeira | Polícia Federal": {
+   "municipal": false,
+   "conta": [],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Roubo de carga | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Roubo de carga | Polícia Federal": {
+   "municipal": false,
+   "conta": [],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Roubo de veículo | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Roubo de veículo | Polícia Federal": {
+   "municipal": false,
+   "conta": [],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Roubo seguido de morte (latrocínio) | Estadual": {
+   "municipal": true,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Suicídio de Agente do Estado | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [
+    "agente"
+   ],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Suicídio de Agente do Estado | Polícia Federal": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [
+    "agente"
+   ],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Suicídio de Agente do Estado | Polícia Rodoviária Federal": {
+   "municipal": false,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [
+    "agente"
+   ],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Suicídio | Estadual": {
+   "municipal": true,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Tentativa de feminicídio | Estadual": {
+   "municipal": true,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Tentativa de homicídio | Estadual": {
+   "municipal": true,
+   "conta": [
+    "total_vitima"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Tráfico de drogas | Estadual": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "Tráfico de drogas | Polícia Federal": {
+   "municipal": false,
+   "conta": [
+    "total"
+   ],
+   "recortes": [],
+   "anos": [
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  }
+ },
+ "municipios": {
+  "na_dtb": 5571,
+  "nomes_repetidos_na_mesma_uf_da_dtb": 0,
+  "pares_na_origem": 5570,
+  "achados_pelo_nome": 5564,
+  "achados_por_excecao": 6,
+  "sem_codigo": [],
+  "dois_nomes_no_mesmo_codigo": 0,
+  "excecoes": [
+   {
+    "codigo": "1400605",
+    "uf": "RR",
+    "nome_sinesp": "SÃO LUIZ",
+    "nome_ibge": "São Luiz do Anauá"
+   },
+   {
+    "codigo": "2400208",
+    "uf": "RN",
+    "nome_sinesp": "AÇU",
+    "nome_ibge": "Assú"
+   },
+   {
+    "codigo": "2401206",
+    "uf": "RN",
+    "nome_sinesp": "ARÊS",
+    "nome_ibge": "Arez"
+   },
+   {
+    "codigo": "2802601",
+    "uf": "SE",
+    "nome_sinesp": "GRACHO CARDOSO",
+    "nome_ibge": "Graccho Cardoso"
+   },
+   {
+    "codigo": "3105509",
+    "uf": "MG",
+    "nome_sinesp": "BARÃO DE MONTE ALTO",
+    "nome_ibge": "Barão do Monte Alto"
+   },
+   {
+    "codigo": "5107800",
+    "uf": "MT",
+    "nome_sinesp": "SANTO ANTÔNIO DO LEVERGER",
+    "nome_ibge": "Santo Antônio de Leverger"
+   }
+  ],
+  "da_dtb_fora_da_origem": [
+   "5101837"
+  ],
+  "por_ano": {
+   "2015": 5570,
+   "2016": 5570,
+   "2017": 5570,
+   "2018": 5570,
+   "2019": 5570,
+   "2020": 5570,
+   "2021": 5570,
+   "2022": 5570,
+   "2023": 5570,
+   "2024": 5570,
+   "2025": 5570,
+   "2026": 5570
+  }
+ },
+ "por_ano": {
+  "Feminicídio | Estadual": {
+   "2015": {
+    "brasil": 542,
+    "sem_municipio": 6,
+    "municipios": 5492,
+    "ufs_sem_linha": [
+     "ES"
+    ],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "BA": 12,
+     "GO": 12,
+     "MT": 12,
+     "PE": 11,
+     "PI": 3,
+     "PR": 12,
+     "RO": 12,
+     "SE": 12,
+     "SP": 1,
+     "TO": 12
+    },
+    "municipios_com_mes_em_branco": 2533,
+    "municipios_com_o_ano_em_branco": 1479,
+    "municipios_com_contagem": 367,
+    "pct_celulas_de_1_a_4": 97.0,
+    "pct_valor_em_celulas_de_1_a_4": 85.1
+   },
+   "2016": {
+    "brasil": 809,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "BA": 12,
+     "GO": 3,
+     "MT": 12,
+     "PR": 12,
+     "RO": 12,
+     "SE": 12,
+     "TO": 12
+    },
+    "municipios_com_mes_em_branco": 1479,
+    "municipios_com_o_ano_em_branco": 1233,
+    "municipios_com_contagem": 501,
+    "pct_celulas_de_1_a_4": 95.8,
+    "pct_valor_em_celulas_de_1_a_4": 79.5
+   },
+   "2017": {
+    "brasil": 1048,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "MT": 12,
+     "RO": 12,
+     "TO": 12
+    },
+    "municipios_com_mes_em_branco": 342,
+    "municipios_com_o_ano_em_branco": 332,
+    "municipios_com_contagem": 618,
+    "pct_celulas_de_1_a_4": 95.6,
+    "pct_valor_em_celulas_de_1_a_4": 76.5
+   },
+   "2018": {
+    "brasil": 1176,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "MT": 12,
+     "RO": 12
+    },
+    "municipios_com_mes_em_branco": 193,
+    "municipios_com_o_ano_em_branco": 193,
+    "municipios_com_contagem": 709,
+    "pct_celulas_de_1_a_4": 96.2,
+    "pct_valor_em_celulas_de_1_a_4": 78.2
+   },
+   "2019": {
+    "brasil": 1331,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "RO": 6
+    },
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 46,
+    "municipios_com_contagem": 838,
+    "pct_celulas_de_1_a_4": 97.1,
+    "pct_valor_em_celulas_de_1_a_4": 80.9
+   },
+   "2020": {
+    "brasil": 1346,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "RO": 2
+    },
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 44,
+    "municipios_com_contagem": 845,
+    "pct_celulas_de_1_a_4": 96.6,
+    "pct_valor_em_celulas_de_1_a_4": 80.0
+   },
+   "2021": {
+    "brasil": 1366,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 830,
+    "pct_celulas_de_1_a_4": 97.0,
+    "pct_valor_em_celulas_de_1_a_4": 81.5
+   },
+   "2022": {
+    "brasil": 1456,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 79,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 874,
+    "pct_celulas_de_1_a_4": 96.2,
+    "pct_valor_em_celulas_de_1_a_4": 76.0
+   },
+   "2023": {
+    "brasil": 1478,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 895,
+    "pct_celulas_de_1_a_4": 96.5,
+    "pct_valor_em_celulas_de_1_a_4": 79.6
+   },
+   "2024": {
+    "brasil": 1501,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 342,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 873,
+    "pct_celulas_de_1_a_4": 95.9,
+    "pct_valor_em_celulas_de_1_a_4": 74.8
+   },
+   "2025": {
+    "brasil": 1582,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 924,
+    "pct_celulas_de_1_a_4": 95.8,
+    "pct_valor_em_celulas_de_1_a_4": 74.7
+   },
+   "2026": {
+    "brasil": 1335,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 72,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 812,
+    "pct_celulas_de_1_a_4": 95.6,
+    "pct_valor_em_celulas_de_1_a_4": 75.1
+   }
+  },
+  "Homicídio doloso | Estadual": {
+   "2015": {
+    "brasil": 48374,
+    "sem_municipio": 94,
+    "municipios": 5492,
+    "ufs_sem_linha": [
+     "ES"
+    ],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "GO": 12
+    },
+    "municipios_com_mes_em_branco": 296,
+    "municipios_com_o_ano_em_branco": 277,
+    "municipios_com_contagem": 3383,
+    "pct_celulas_de_1_a_4": 57.9,
+    "pct_valor_em_celulas_de_1_a_4": 8.0
+   },
+   "2016": {
+    "brasil": 53655,
+    "sem_municipio": 98,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "GO": 3
+    },
+    "municipios_com_mes_em_branco": 287,
+    "municipios_com_o_ano_em_branco": 33,
+    "municipios_com_contagem": 3741,
+    "pct_celulas_de_1_a_4": 56.9,
+    "pct_valor_em_celulas_de_1_a_4": 7.8
+   },
+   "2017": {
+    "brasil": 55881,
+    "sem_municipio": 220,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 37,
+    "municipios_com_o_ano_em_branco": 16,
+    "municipios_com_contagem": 3710,
+    "pct_celulas_de_1_a_4": 55.5,
+    "pct_valor_em_celulas_de_1_a_4": 7.5
+   },
+   "2018": {
+    "brasil": 48517,
+    "sem_municipio": 342,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 21,
+    "municipios_com_o_ano_em_branco": 19,
+    "municipios_com_contagem": 3620,
+    "pct_celulas_de_1_a_4": 57.1,
+    "pct_valor_em_celulas_de_1_a_4": 8.5
+   },
+   "2019": {
+    "brasil": 39228,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 50,
+    "municipios_com_o_ano_em_branco": 5,
+    "municipios_com_contagem": 3624,
+    "pct_celulas_de_1_a_4": 60.5,
+    "pct_valor_em_celulas_de_1_a_4": 11.0
+   },
+   "2020": {
+    "brasil": 41595,
+    "sem_municipio": 7,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 49,
+    "municipios_com_o_ano_em_branco": 6,
+    "municipios_com_contagem": 3705,
+    "pct_celulas_de_1_a_4": 60.0,
+    "pct_valor_em_celulas_de_1_a_4": 10.8
+   },
+   "2021": {
+    "brasil": 39286,
+    "sem_municipio": 5,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3708,
+    "pct_celulas_de_1_a_4": 60.5,
+    "pct_valor_em_celulas_de_1_a_4": 11.2
+   },
+   "2022": {
+    "brasil": 38576,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 8,
+    "municipios_com_o_ano_em_branco": 8,
+    "municipios_com_contagem": 3670,
+    "pct_celulas_de_1_a_4": 60.4,
+    "pct_valor_em_celulas_de_1_a_4": 11.8
+   },
+   "2023": {
+    "brasil": 37331,
+    "sem_municipio": 7,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3714,
+    "pct_celulas_de_1_a_4": 61.3,
+    "pct_valor_em_celulas_de_1_a_4": 12.0
+   },
+   "2024": {
+    "brasil": 35136,
+    "sem_municipio": 5,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 48,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3632,
+    "pct_celulas_de_1_a_4": 61.9,
+    "pct_valor_em_celulas_de_1_a_4": 12.4
+   },
+   "2025": {
+    "brasil": 31601,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 50,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3513,
+    "pct_celulas_de_1_a_4": 65.2,
+    "pct_valor_em_celulas_de_1_a_4": 14.0
+   },
+   "2026": {
+    "brasil": 25936,
+    "sem_municipio": 5,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 50,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3319,
+    "pct_celulas_de_1_a_4": 67.1,
+    "pct_valor_em_celulas_de_1_a_4": 16.5
+   }
+  },
+  "Lesão corporal seguida de morte | Estadual": {
+   "2015": {
+    "brasil": 700,
+    "sem_municipio": 5,
+    "municipios": 5492,
+    "ufs_sem_linha": [
+     "ES"
+    ],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "GO": 12,
+     "RO": 9,
+     "SP": 2
+    },
+    "municipios_com_mes_em_branco": 953,
+    "municipios_com_o_ano_em_branco": 305,
+    "municipios_com_contagem": 363,
+    "pct_celulas_de_1_a_4": 95.0,
+    "pct_valor_em_celulas_de_1_a_4": 64.6
+   },
+   "2016": {
+    "brasil": 761,
+    "sem_municipio": 5,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "GO": 3,
+     "RO": 10,
+     "SP": 6
+    },
+    "municipios_com_mes_em_branco": 953,
+    "municipios_com_o_ano_em_branco": 60,
+    "municipios_com_contagem": 394,
+    "pct_celulas_de_1_a_4": 95.4,
+    "pct_valor_em_celulas_de_1_a_4": 67.6
+   },
+   "2017": {
+    "brasil": 937,
+    "sem_municipio": 6,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 61,
+    "municipios_com_o_ano_em_branco": 48,
+    "municipios_com_contagem": 446,
+    "pct_celulas_de_1_a_4": 93.7,
+    "pct_valor_em_celulas_de_1_a_4": 57.3
+   },
+   "2018": {
+    "brasil": 833,
+    "sem_municipio": 9,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "RO": 12
+    },
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 52,
+    "municipios_com_contagem": 449,
+    "pct_celulas_de_1_a_4": 95.5,
+    "pct_valor_em_celulas_de_1_a_4": 65.9
+   },
+   "2019": {
+    "brasil": 752,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "RO": 9
+    },
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 48,
+    "municipios_com_contagem": 429,
+    "pct_celulas_de_1_a_4": 95.6,
+    "pct_valor_em_celulas_de_1_a_4": 71.0
+   },
+   "2020": {
+    "brasil": 685,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "RO": 11
+    },
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 51,
+    "municipios_com_contagem": 391,
+    "pct_celulas_de_1_a_4": 95.7,
+    "pct_valor_em_celulas_de_1_a_4": 72.8
+   },
+   "2021": {
+    "brasil": 541,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 342,
+    "pct_celulas_de_1_a_4": 96.2,
+    "pct_valor_em_celulas_de_1_a_4": 75.8
+   },
+   "2022": {
+    "brasil": 620,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 375,
+    "pct_celulas_de_1_a_4": 95.7,
+    "pct_valor_em_celulas_de_1_a_4": 71.6
+   },
+   "2023": {
+    "brasil": 625,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 51,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 363,
+    "pct_celulas_de_1_a_4": 95.6,
+    "pct_valor_em_celulas_de_1_a_4": 71.7
+   },
+   "2024": {
+    "brasil": 770,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 424,
+    "pct_celulas_de_1_a_4": 96.0,
+    "pct_valor_em_celulas_de_1_a_4": 73.1
+   },
+   "2025": {
+    "brasil": 645,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 382,
+    "pct_celulas_de_1_a_4": 96.3,
+    "pct_valor_em_celulas_de_1_a_4": 75.8
+   },
+   "2026": {
+    "brasil": 518,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 51,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 304,
+    "pct_celulas_de_1_a_4": 94.7,
+    "pct_valor_em_celulas_de_1_a_4": 70.5
+   }
+  },
+  "Mandado de prisão cumprido | Estadual": {
+   "2015": {
+    "brasil": 177700,
+    "sem_municipio": 9242,
+    "municipios": 5492,
+    "ufs_sem_linha": [
+     "ES"
+    ],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 12,
+     "GO": 12,
+     "PB": 12,
+     "PI": 12,
+     "RN": 11,
+     "RS": 12,
+     "SE": 12,
+     "TO": 12
+    },
+    "municipios_com_mes_em_branco": 1604,
+    "municipios_com_o_ano_em_branco": 1602,
+    "municipios_com_contagem": 2743,
+    "pct_celulas_de_1_a_4": 30.5,
+    "pct_valor_em_celulas_de_1_a_4": 1.1
+   },
+   "2016": {
+    "brasil": 200360,
+    "sem_municipio": 10712,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 12,
+     "ES": 12,
+     "GO": 3,
+     "PI": 12,
+     "SE": 12,
+     "TO": 12
+    },
+    "municipios_com_mes_em_branco": 794,
+    "municipios_com_o_ano_em_branco": 548,
+    "municipios_com_contagem": 3382,
+    "pct_celulas_de_1_a_4": 32.7,
+    "pct_valor_em_celulas_de_1_a_4": 1.3
+   },
+   "2017": {
+    "brasil": 210478,
+    "sem_municipio": 12243,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 12,
+     "ES": 12,
+     "PI": 12,
+     "SE": 12,
+     "TO": 12
+    },
+    "municipios_com_mes_em_branco": 1061,
+    "municipios_com_o_ano_em_branco": 865,
+    "municipios_com_contagem": 3449,
+    "pct_celulas_de_1_a_4": 30.8,
+    "pct_valor_em_celulas_de_1_a_4": 1.2
+   },
+   "2018": {
+    "brasil": 250586,
+    "sem_municipio": 11879,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "ES": 12
+    },
+    "municipios_com_mes_em_branco": 252,
+    "municipios_com_o_ano_em_branco": 252,
+    "municipios_com_contagem": 3591,
+    "pct_celulas_de_1_a_4": 27.4,
+    "pct_valor_em_celulas_de_1_a_4": 0.9
+   },
+   "2019": {
+    "brasil": 268827,
+    "sem_municipio": 9198,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "ES": 12
+    },
+    "municipios_com_mes_em_branco": 78,
+    "municipios_com_o_ano_em_branco": 78,
+    "municipios_com_contagem": 3716,
+    "pct_celulas_de_1_a_4": 26.1,
+    "pct_valor_em_celulas_de_1_a_4": 0.8
+   },
+   "2020": {
+    "brasil": 195693,
+    "sem_municipio": 7001,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "ES": 8
+    },
+    "municipios_com_mes_em_branco": 79,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3263,
+    "pct_celulas_de_1_a_4": 31.0,
+    "pct_valor_em_celulas_de_1_a_4": 1.2
+   },
+   "2021": {
+    "brasil": 210183,
+    "sem_municipio": 7342,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3612,
+    "pct_celulas_de_1_a_4": 30.0,
+    "pct_valor_em_celulas_de_1_a_4": 1.1
+   },
+   "2022": {
+    "brasil": 236534,
+    "sem_municipio": 7177,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 135,
+    "municipios_com_o_ano_em_branco": 5,
+    "municipios_com_contagem": 3860,
+    "pct_celulas_de_1_a_4": 29.9,
+    "pct_valor_em_celulas_de_1_a_4": 1.1
+   },
+   "2023": {
+    "brasil": 256730,
+    "sem_municipio": 6686,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 205,
+    "municipios_com_o_ano_em_branco": 176,
+    "municipios_com_contagem": 4391,
+    "pct_celulas_de_1_a_4": 31.8,
+    "pct_valor_em_celulas_de_1_a_4": 1.2
+   },
+   "2024": {
+    "brasil": 278192,
+    "sem_municipio": 7664,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 212,
+    "municipios_com_o_ano_em_branco": 176,
+    "municipios_com_contagem": 4196,
+    "pct_celulas_de_1_a_4": 28.6,
+    "pct_valor_em_celulas_de_1_a_4": 1.0
+   },
+   "2025": {
+    "brasil": 294560,
+    "sem_municipio": 2260,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 214,
+    "municipios_com_o_ano_em_branco": 177,
+    "municipios_com_contagem": 4204,
+    "pct_celulas_de_1_a_4": 25.8,
+    "pct_valor_em_celulas_de_1_a_4": 0.9
+   },
+   "2026": {
+    "brasil": 275613,
+    "sem_municipio": 3135,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 216,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 4656,
+    "pct_celulas_de_1_a_4": 30.1,
+    "pct_valor_em_celulas_de_1_a_4": 1.2
+   }
+  },
+  "Mandado de prisão cumprido | Polícia Federal": {
+   "2015": {
+    "brasil": 0,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 12,
+     "AL": 12,
+     "AM": 12,
+     "AP": 12,
+     "BA": 12,
+     "CE": 12,
+     "DF": 12,
+     "ES": 12,
+     "GO": 12,
+     "MA": 12,
+     "MG": 12,
+     "MS": 12,
+     "MT": 12,
+     "PA": 12,
+     "PB": 12,
+     "PE": 12,
+     "PI": 12,
+     "PR": 12,
+     "RJ": 12,
+     "RN": 12,
+     "RO": 12,
+     "RR": 12,
+     "RS": 12,
+     "SC": 12,
+     "SE": 12,
+     "SP": 12,
+     "TO": 12
+    },
+    "municipios_com_mes_em_branco": 5570,
+    "municipios_com_o_ano_em_branco": 5570,
+    "municipios_com_contagem": 0,
+    "pct_celulas_de_1_a_4": null,
+    "pct_valor_em_celulas_de_1_a_4": null
+   },
+   "2016": {
+    "brasil": 0,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 784,
+    "linhas_repetidas_fora_do_df": 26615,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 10,
+     "AL": 10,
+     "AM": 10,
+     "AP": 10,
+     "BA": 10,
+     "CE": 10,
+     "DF": 10,
+     "ES": 10,
+     "GO": 10,
+     "MA": 10,
+     "MG": 10,
+     "MS": 10,
+     "MT": 10,
+     "PA": 10,
+     "PB": 10,
+     "PE": 10,
+     "PI": 10,
+     "PR": 10,
+     "RJ": 10,
+     "RN": 10,
+     "RO": 10,
+     "RR": 10,
+     "RS": 10,
+     "SC": 10,
+     "SE": 10,
+     "SP": 9,
+     "TO": 9
+    },
+    "municipios_com_mes_em_branco": 5570,
+    "municipios_com_o_ano_em_branco": 5570,
+    "municipios_com_contagem": 0,
+    "pct_celulas_de_1_a_4": null,
+    "pct_valor_em_celulas_de_1_a_4": null
+   },
+   "2025": {
+    "brasil": 3091,
+    "sem_municipio": 17,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 109,
+    "pct_celulas_de_1_a_4": 29.4,
+    "pct_valor_em_celulas_de_1_a_4": 2.5
+   },
+   "2026": {
+    "brasil": 1207,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 1,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 76,
+    "pct_celulas_de_1_a_4": 38.2,
+    "pct_valor_em_celulas_de_1_a_4": 4.6
+   }
+  },
+  "Morte no trânsito ou em decorrência dele (exceto homicídio doloso) | Estadual": {
+   "2015": {
+    "brasil": 24489,
+    "sem_municipio": 125,
+    "municipios": 5492,
+    "ufs_sem_linha": [
+     "ES"
+    ],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "GO": 12
+    },
+    "municipios_com_mes_em_branco": 307,
+    "municipios_com_o_ano_em_branco": 279,
+    "municipios_com_contagem": 3318,
+    "pct_celulas_de_1_a_4": 61.3,
+    "pct_valor_em_celulas_de_1_a_4": 17.4
+   },
+   "2016": {
+    "brasil": 25961,
+    "sem_municipio": 82,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "ES": 12,
+     "GO": 3
+    },
+    "municipios_com_mes_em_branco": 385,
+    "municipios_com_o_ano_em_branco": 111,
+    "municipios_com_contagem": 3537,
+    "pct_celulas_de_1_a_4": 61.6,
+    "pct_valor_em_celulas_de_1_a_4": 17.5
+   },
+   "2017": {
+    "brasil": 26473,
+    "sem_municipio": 48,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 61,
+    "municipios_com_o_ano_em_branco": 12,
+    "municipios_com_contagem": 3595,
+    "pct_celulas_de_1_a_4": 61.7,
+    "pct_valor_em_celulas_de_1_a_4": 17.4
+   },
+   "2018": {
+    "brasil": 25170,
+    "sem_municipio": 26,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 115,
+    "municipios_com_o_ano_em_branco": 15,
+    "municipios_com_contagem": 3592,
+    "pct_celulas_de_1_a_4": 62.3,
+    "pct_valor_em_celulas_de_1_a_4": 18.1
+   },
+   "2019": {
+    "brasil": 23341,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 51,
+    "municipios_com_o_ano_em_branco": 18,
+    "municipios_com_contagem": 3523,
+    "pct_celulas_de_1_a_4": 65.3,
+    "pct_valor_em_celulas_de_1_a_4": 19.8
+   },
+   "2020": {
+    "brasil": 22704,
+    "sem_municipio": 9,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 51,
+    "municipios_com_o_ano_em_branco": 8,
+    "municipios_com_contagem": 3512,
+    "pct_celulas_de_1_a_4": 66.0,
+    "pct_valor_em_celulas_de_1_a_4": 20.6
+   },
+   "2021": {
+    "brasil": 23227,
+    "sem_municipio": 35,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3542,
+    "pct_celulas_de_1_a_4": 65.8,
+    "pct_valor_em_celulas_de_1_a_4": 20.4
+   },
+   "2022": {
+    "brasil": 24258,
+    "sem_municipio": 28,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3710,
+    "pct_celulas_de_1_a_4": 64.9,
+    "pct_valor_em_celulas_de_1_a_4": 19.9
+   },
+   "2023": {
+    "brasil": 23781,
+    "sem_municipio": 56,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3709,
+    "pct_celulas_de_1_a_4": 65.3,
+    "pct_valor_em_celulas_de_1_a_4": 20.4
+   },
+   "2024": {
+    "brasil": 26219,
+    "sem_municipio": 45,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "RO": 1
+    },
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3845,
+    "pct_celulas_de_1_a_4": 63.8,
+    "pct_valor_em_celulas_de_1_a_4": 19.0
+   },
+   "2025": {
+    "brasil": 25074,
+    "sem_municipio": 40,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 51,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3710,
+    "pct_celulas_de_1_a_4": 64.7,
+    "pct_valor_em_celulas_de_1_a_4": 19.5
+   },
+   "2026": {
+    "brasil": 23413,
+    "sem_municipio": 94,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 96,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3619,
+    "pct_celulas_de_1_a_4": 66.1,
+    "pct_valor_em_celulas_de_1_a_4": 20.8
+   }
+  },
+  "Mortes a esclarecer (sem indício de crime) | Estadual": {
+   "2015": {
+    "brasil": 12177,
+    "sem_municipio": 52,
+    "municipios": 5492,
+    "ufs_sem_linha": [
+     "ES"
+    ],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AL": 12,
+     "GO": 12,
+     "MG": 12,
+     "RO": 12,
+     "SE": 12
+    },
+    "municipios_com_mes_em_branco": 1338,
+    "municipios_com_o_ano_em_branco": 1338,
+    "municipios_com_contagem": 1317,
+    "pct_celulas_de_1_a_4": 76.0,
+    "pct_valor_em_celulas_de_1_a_4": 14.7
+   },
+   "2016": {
+    "brasil": 13938,
+    "sem_municipio": 40,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AL": 12,
+     "ES": 12,
+     "GO": 3,
+     "MG": 12,
+     "SE": 12
+    },
+    "municipios_com_mes_em_branco": 1416,
+    "municipios_com_o_ano_em_branco": 1161,
+    "municipios_com_contagem": 1449,
+    "pct_celulas_de_1_a_4": 74.9,
+    "pct_valor_em_celulas_de_1_a_4": 14.0
+   },
+   "2017": {
+    "brasil": 12805,
+    "sem_municipio": 18,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AL": 12,
+     "AP": 12,
+     "ES": 12,
+     "MG": 12,
+     "SE": 12
+    },
+    "municipios_com_mes_em_branco": 1352,
+    "municipios_com_o_ano_em_branco": 1296,
+    "municipios_com_contagem": 1388,
+    "pct_celulas_de_1_a_4": 75.7,
+    "pct_valor_em_celulas_de_1_a_4": 14.6
+   },
+   "2018": {
+    "brasil": 12557,
+    "sem_municipio": 16,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AL": 7,
+     "MG": 12
+    },
+    "municipios_com_mes_em_branco": 1021,
+    "municipios_com_o_ano_em_branco": 880,
+    "municipios_com_contagem": 1547,
+    "pct_celulas_de_1_a_4": 73.6,
+    "pct_valor_em_celulas_de_1_a_4": 15.9
+   },
+   "2019": {
+    "brasil": 12910,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 51,
+    "municipios_com_o_ano_em_branco": 20,
+    "municipios_com_contagem": 1688,
+    "pct_celulas_de_1_a_4": 74.4,
+    "pct_valor_em_celulas_de_1_a_4": 16.9
+   },
+   "2020": {
+    "brasil": 11336,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 51,
+    "municipios_com_o_ano_em_branco": 20,
+    "municipios_com_contagem": 1690,
+    "pct_celulas_de_1_a_4": 75.7,
+    "pct_valor_em_celulas_de_1_a_4": 20.4
+   },
+   "2021": {
+    "brasil": 10186,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1500,
+    "pct_celulas_de_1_a_4": 75.5,
+    "pct_valor_em_celulas_de_1_a_4": 19.9
+   },
+   "2022": {
+    "brasil": 9004,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "RO": 12
+    },
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 52,
+    "municipios_com_contagem": 1487,
+    "pct_celulas_de_1_a_4": 75.0,
+    "pct_valor_em_celulas_de_1_a_4": 21.6
+   },
+   "2023": {
+    "brasil": 13106,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1721,
+    "pct_celulas_de_1_a_4": 72.1,
+    "pct_valor_em_celulas_de_1_a_4": 16.8
+   },
+   "2024": {
+    "brasil": 13987,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 47,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1869,
+    "pct_celulas_de_1_a_4": 75.3,
+    "pct_valor_em_celulas_de_1_a_4": 18.3
+   },
+   "2025": {
+    "brasil": 13537,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "SC": 7
+    },
+    "municipios_com_mes_em_branco": 345,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1981,
+    "pct_celulas_de_1_a_4": 77.3,
+    "pct_valor_em_celulas_de_1_a_4": 20.3
+   },
+   "2026": {
+    "brasil": 14887,
+    "sem_municipio": 5,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "MG": 2,
+     "SC": 11
+    },
+    "municipios_com_mes_em_branco": 1199,
+    "municipios_com_o_ano_em_branco": 295,
+    "municipios_com_contagem": 2053,
+    "pct_celulas_de_1_a_4": 75.7,
+    "pct_valor_em_celulas_de_1_a_4": 18.9
+   }
+  },
+  "Mortes no trânsito | Polícia Rodoviária Federal": {
+   "2015": {
+    "brasil": 6866,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1355,
+    "pct_celulas_de_1_a_4": 60.6,
+    "pct_valor_em_celulas_de_1_a_4": 26.2
+   },
+   "2016": {
+    "brasil": 6398,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1382,
+    "pct_celulas_de_1_a_4": 65.5,
+    "pct_valor_em_celulas_de_1_a_4": 30.2
+   },
+   "2017": {
+    "brasil": 6248,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1397,
+    "pct_celulas_de_1_a_4": 66.4,
+    "pct_valor_em_celulas_de_1_a_4": 31.3
+   },
+   "2018": {
+    "brasil": 5274,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1309,
+    "pct_celulas_de_1_a_4": 70.6,
+    "pct_valor_em_celulas_de_1_a_4": 36.5
+   },
+   "2019": {
+    "brasil": 5338,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1314,
+    "pct_celulas_de_1_a_4": 70.4,
+    "pct_valor_em_celulas_de_1_a_4": 36.2
+   },
+   "2020": {
+    "brasil": 5292,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1340,
+    "pct_celulas_de_1_a_4": 70.6,
+    "pct_valor_em_celulas_de_1_a_4": 36.7
+   },
+   "2021": {
+    "brasil": 5398,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1348,
+    "pct_celulas_de_1_a_4": 71.7,
+    "pct_valor_em_celulas_de_1_a_4": 36.6
+   },
+   "2022": {
+    "brasil": 5440,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1362,
+    "pct_celulas_de_1_a_4": 70.5,
+    "pct_valor_em_celulas_de_1_a_4": 37.0
+   },
+   "2023": {
+    "brasil": 5596,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1358,
+    "pct_celulas_de_1_a_4": 71.3,
+    "pct_valor_em_celulas_de_1_a_4": 37.3
+   },
+   "2024": {
+    "brasil": 6160,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1397,
+    "pct_celulas_de_1_a_4": 67.1,
+    "pct_valor_em_celulas_de_1_a_4": 32.9
+   },
+   "2025": {
+    "brasil": 6043,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1407,
+    "pct_celulas_de_1_a_4": 68.0,
+    "pct_valor_em_celulas_de_1_a_4": 34.2
+   },
+   "2026": {
+    "brasil": 5140,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1356,
+    "pct_celulas_de_1_a_4": 73.1,
+    "pct_valor_em_celulas_de_1_a_4": 39.1
+   }
+  },
+  "Roubo seguido de morte (latrocínio) | Estadual": {
+   "2015": {
+    "brasil": 2118,
+    "sem_municipio": 12,
+    "municipios": 5492,
+    "ufs_sem_linha": [
+     "ES"
+    ],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "GO": 12
+    },
+    "municipios_com_mes_em_branco": 307,
+    "municipios_com_o_ano_em_branco": 301,
+    "municipios_com_contagem": 814,
+    "pct_celulas_de_1_a_4": 91.9,
+    "pct_valor_em_celulas_de_1_a_4": 51.2
+   },
+   "2016": {
+    "brasil": 2538,
+    "sem_municipio": 5,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "GO": 3
+    },
+    "municipios_com_mes_em_branco": 307,
+    "municipios_com_o_ano_em_branco": 49,
+    "municipios_com_contagem": 948,
+    "pct_celulas_de_1_a_4": 90.5,
+    "pct_valor_em_celulas_de_1_a_4": 50.4
+   },
+   "2017": {
+    "brasil": 2349,
+    "sem_municipio": 7,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 60,
+    "municipios_com_o_ano_em_branco": 41,
+    "municipios_com_contagem": 908,
+    "pct_celulas_de_1_a_4": 90.0,
+    "pct_valor_em_celulas_de_1_a_4": 49.8
+   },
+   "2018": {
+    "brasil": 1988,
+    "sem_municipio": 16,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 51,
+    "municipios_com_o_ano_em_branco": 46,
+    "municipios_com_contagem": 826,
+    "pct_celulas_de_1_a_4": 92.3,
+    "pct_valor_em_celulas_de_1_a_4": 56.7
+   },
+   "2019": {
+    "brasil": 1603,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "RO": 4
+    },
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 45,
+    "municipios_com_contagem": 779,
+    "pct_celulas_de_1_a_4": 94.5,
+    "pct_valor_em_celulas_de_1_a_4": 66.0
+   },
+   "2020": {
+    "brasil": 1461,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "RO": 3
+    },
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 44,
+    "municipios_com_contagem": 746,
+    "pct_celulas_de_1_a_4": 94.2,
+    "pct_valor_em_celulas_de_1_a_4": 66.9
+   },
+   "2021": {
+    "brasil": 1458,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 716,
+    "pct_celulas_de_1_a_4": 94.7,
+    "pct_valor_em_celulas_de_1_a_4": 66.5
+   },
+   "2022": {
+    "brasil": 1243,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 642,
+    "pct_celulas_de_1_a_4": 94.7,
+    "pct_valor_em_celulas_de_1_a_4": 66.5
+   },
+   "2023": {
+    "brasil": 1004,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 566,
+    "pct_celulas_de_1_a_4": 95.2,
+    "pct_valor_em_celulas_de_1_a_4": 70.8
+   },
+   "2024": {
+    "brasil": 967,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 513,
+    "pct_celulas_de_1_a_4": 95.5,
+    "pct_valor_em_celulas_de_1_a_4": 69.9
+   },
+   "2025": {
+    "brasil": 806,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 447,
+    "pct_celulas_de_1_a_4": 94.6,
+    "pct_valor_em_celulas_de_1_a_4": 69.1
+   },
+   "2026": {
+    "brasil": 552,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 53,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 345,
+    "pct_celulas_de_1_a_4": 96.5,
+    "pct_valor_em_celulas_de_1_a_4": 75.0
+   }
+  },
+  "Suicídio | Estadual": {
+   "2015": {
+    "brasil": 8668,
+    "sem_municipio": 24,
+    "municipios": 5492,
+    "ufs_sem_linha": [
+     "ES"
+    ],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "GO": 12
+    },
+    "municipios_com_mes_em_branco": 308,
+    "municipios_com_o_ano_em_branco": 288,
+    "municipios_com_contagem": 2298,
+    "pct_celulas_de_1_a_4": 83.8,
+    "pct_valor_em_celulas_de_1_a_4": 38.5
+   },
+   "2016": {
+    "brasil": 9894,
+    "sem_municipio": 33,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "GO": 3
+    },
+    "municipios_com_mes_em_branco": 307,
+    "municipios_com_o_ano_em_branco": 40,
+    "municipios_com_contagem": 2553,
+    "pct_celulas_de_1_a_4": 83.4,
+    "pct_valor_em_celulas_de_1_a_4": 37.3
+   },
+   "2017": {
+    "brasil": 10633,
+    "sem_municipio": 51,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 61,
+    "municipios_com_o_ano_em_branco": 22,
+    "municipios_com_contagem": 2651,
+    "pct_celulas_de_1_a_4": 82.3,
+    "pct_valor_em_celulas_de_1_a_4": 35.9
+   },
+   "2018": {
+    "brasil": 11444,
+    "sem_municipio": 51,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 18,
+    "municipios_com_contagem": 2766,
+    "pct_celulas_de_1_a_4": 82.0,
+    "pct_valor_em_celulas_de_1_a_4": 34.9
+   },
+   "2019": {
+    "brasil": 12853,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 51,
+    "municipios_com_o_ano_em_branco": 20,
+    "municipios_com_contagem": 2932,
+    "pct_celulas_de_1_a_4": 79.7,
+    "pct_valor_em_celulas_de_1_a_4": 32.3
+   },
+   "2020": {
+    "brasil": 13164,
+    "sem_municipio": 7,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 17,
+    "municipios_com_contagem": 2971,
+    "pct_celulas_de_1_a_4": 79.6,
+    "pct_valor_em_celulas_de_1_a_4": 32.9
+   },
+   "2021": {
+    "brasil": 14655,
+    "sem_municipio": 13,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3186,
+    "pct_celulas_de_1_a_4": 78.8,
+    "pct_valor_em_celulas_de_1_a_4": 31.3
+   },
+   "2022": {
+    "brasil": 16013,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "RO": 12
+    },
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 52,
+    "municipios_com_contagem": 3335,
+    "pct_celulas_de_1_a_4": 77.7,
+    "pct_valor_em_celulas_de_1_a_4": 29.3
+   },
+   "2023": {
+    "brasil": 16471,
+    "sem_municipio": 9,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 237,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3416,
+    "pct_celulas_de_1_a_4": 77.9,
+    "pct_valor_em_celulas_de_1_a_4": 29.6
+   },
+   "2024": {
+    "brasil": 16412,
+    "sem_municipio": 10,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 50,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3429,
+    "pct_celulas_de_1_a_4": 78.5,
+    "pct_valor_em_celulas_de_1_a_4": 30.4
+   },
+   "2025": {
+    "brasil": 16592,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 51,
+    "municipios_com_o_ano_em_branco": 23,
+    "municipios_com_contagem": 3393,
+    "pct_celulas_de_1_a_4": 78.4,
+    "pct_valor_em_celulas_de_1_a_4": 29.2
+   },
+   "2026": {
+    "brasil": 15112,
+    "sem_municipio": 5,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 109,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3215,
+    "pct_celulas_de_1_a_4": 79.2,
+    "pct_valor_em_celulas_de_1_a_4": 30.6
+   }
+  },
+  "Tentativa de feminicídio | Estadual": {
+   "2015": {
+    "brasil": 711,
+    "sem_municipio": 0,
+    "municipios": 5431,
+    "ufs_sem_linha": [
+     "TO"
+    ],
+    "municipios_sem_algum_mes": 645,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 12,
+     "AL": 12,
+     "AP": 12,
+     "BA": 12,
+     "DF": 12,
+     "ES": 12,
+     "GO": 12,
+     "MA": 12,
+     "MG": 3,
+     "MS": 12,
+     "MT": 12,
+     "PB": 12,
+     "PE": 11,
+     "PI": 2,
+     "PR": 12,
+     "RJ": 12,
+     "RN": 12,
+     "RO": 12,
+     "RR": 11,
+     "SE": 12,
+     "SP": 1
+    },
+    "municipios_com_mes_em_branco": 4249,
+    "municipios_com_o_ano_em_branco": 2327,
+    "municipios_com_contagem": 300,
+    "pct_celulas_de_1_a_4": 89.7,
+    "pct_valor_em_celulas_de_1_a_4": 53.3
+   },
+   "2016": {
+    "brasil": 873,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 12,
+     "AL": 12,
+     "AP": 12,
+     "BA": 12,
+     "DF": 12,
+     "ES": 12,
+     "GO": 7,
+     "MA": 12,
+     "MS": 12,
+     "MT": 12,
+     "PB": 12,
+     "PE": 11,
+     "PR": 12,
+     "RJ": 12,
+     "RN": 12,
+     "RO": 12,
+     "SE": 12,
+     "TO": 12
+    },
+    "municipios_com_mes_em_branco": 4213,
+    "municipios_com_o_ano_em_branco": 2945,
+    "municipios_com_contagem": 403,
+    "pct_celulas_de_1_a_4": 91.3,
+    "pct_valor_em_celulas_de_1_a_4": 62.0
+   },
+   "2017": {
+    "brasil": 1082,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 12,
+     "AL": 12,
+     "AP": 12,
+     "BA": 12,
+     "DF": 12,
+     "ES": 12,
+     "MA": 12,
+     "MS": 12,
+     "MT": 12,
+     "PB": 12,
+     "PE": 12,
+     "RJ": 12,
+     "RN": 11,
+     "RO": 12,
+     "SE": 12,
+     "TO": 12
+    },
+    "municipios_com_mes_em_branco": 2859,
+    "municipios_com_o_ano_em_branco": 2547,
+    "municipios_com_contagem": 461,
+    "pct_celulas_de_1_a_4": 90.7,
+    "pct_valor_em_celulas_de_1_a_4": 57.6
+   },
+   "2018": {
+    "brasil": 1598,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 139,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 12,
+     "AL": 10,
+     "BA": 12,
+     "ES": 12,
+     "MA": 11,
+     "MS": 12,
+     "MT": 12,
+     "PB": 12,
+     "RN": 12,
+     "RO": 12,
+     "SE": 12,
+     "TO": 9
+    },
+    "municipios_com_mes_em_branco": 2565,
+    "municipios_com_o_ano_em_branco": 2103,
+    "municipios_com_contagem": 585,
+    "pct_celulas_de_1_a_4": 89.2,
+    "pct_valor_em_celulas_de_1_a_4": 49.7
+   },
+   "2019": {
+    "brasil": 2340,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "BA": 12,
+     "ES": 12,
+     "MA": 12,
+     "MS": 12,
+     "PB": 11,
+     "RO": 12,
+     "TO": 12
+    },
+    "municipios_com_mes_em_branco": 1205,
+    "municipios_com_o_ano_em_branco": 982,
+    "municipios_com_contagem": 817,
+    "pct_celulas_de_1_a_4": 88.6,
+    "pct_valor_em_celulas_de_1_a_4": 47.9
+   },
+   "2020": {
+    "brasil": 2209,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "BA": 12,
+     "ES": 12,
+     "MA": 12,
+     "MS": 12,
+     "PB": 12,
+     "RO": 12
+    },
+    "municipios_com_mes_em_branco": 1069,
+    "municipios_com_o_ano_em_branco": 1066,
+    "municipios_com_contagem": 865,
+    "pct_celulas_de_1_a_4": 89.2,
+    "pct_valor_em_celulas_de_1_a_4": 50.7
+   },
+   "2021": {
+    "brasil": 2262,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "BA": 12,
+     "ES": 12,
+     "MS": 12,
+     "PB": 10,
+     "RO": 12
+    },
+    "municipios_com_mes_em_branco": 849,
+    "municipios_com_o_ano_em_branco": 626,
+    "municipios_com_contagem": 919,
+    "pct_celulas_de_1_a_4": 90.8,
+    "pct_valor_em_celulas_de_1_a_4": 55.0
+   },
+   "2022": {
+    "brasil": 2887,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "ES": 12,
+     "MS": 12,
+     "PB": 11,
+     "RO": 12
+    },
+    "municipios_com_mes_em_branco": 432,
+    "municipios_com_o_ano_em_branco": 209,
+    "municipios_com_contagem": 1147,
+    "pct_celulas_de_1_a_4": 89.7,
+    "pct_valor_em_celulas_de_1_a_4": 54.4
+   },
+   "2023": {
+    "brasil": 3039,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "MS": 12,
+     "PB": 12,
+     "RO": 10
+    },
+    "municipios_com_mes_em_branco": 354,
+    "municipios_com_o_ano_em_branco": 353,
+    "municipios_com_contagem": 1122,
+    "pct_celulas_de_1_a_4": 88.7,
+    "pct_valor_em_celulas_de_1_a_4": 51.1
+   },
+   "2024": {
+    "brasil": 3862,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "MS": 12
+    },
+    "municipios_com_mes_em_branco": 131,
+    "municipios_com_o_ano_em_branco": 111,
+    "municipios_com_contagem": 1419,
+    "pct_celulas_de_1_a_4": 88.7,
+    "pct_valor_em_celulas_de_1_a_4": 50.5
+   },
+   "2025": {
+    "brasil": 4192,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 52,
+    "municipios_com_o_ano_em_branco": 38,
+    "municipios_com_contagem": 1505,
+    "pct_celulas_de_1_a_4": 88.3,
+    "pct_valor_em_celulas_de_1_a_4": 50.0
+   },
+   "2026": {
+    "brasil": 4244,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 53,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 1553,
+    "pct_celulas_de_1_a_4": 88.9,
+    "pct_valor_em_celulas_de_1_a_4": 51.8
+   }
+  },
+  "Tentativa de homicídio | Estadual": {
+   "2015": {
+    "brasil": 45099,
+    "sem_municipio": 125,
+    "municipios": 5492,
+    "ufs_sem_linha": [
+     "ES"
+    ],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 12,
+     "GO": 12,
+     "PE": 10
+    },
+    "municipios_com_mes_em_branco": 509,
+    "municipios_com_o_ano_em_branco": 300,
+    "municipios_com_contagem": 3147,
+    "pct_celulas_de_1_a_4": 57.3,
+    "pct_valor_em_celulas_de_1_a_4": 8.2
+   },
+   "2016": {
+    "brasil": 45744,
+    "sem_municipio": 114,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 12,
+     "ES": 12,
+     "GO": 3,
+     "PE": 11
+    },
+    "municipios_com_mes_em_branco": 586,
+    "municipios_com_o_ano_em_branco": 129,
+    "municipios_com_contagem": 3364,
+    "pct_celulas_de_1_a_4": 57.7,
+    "pct_valor_em_celulas_de_1_a_4": 8.9
+   },
+   "2017": {
+    "brasil": 43316,
+    "sem_municipio": 147,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {
+     "AC": 12,
+     "ES": 12,
+     "PE": 12
+    },
+    "municipios_com_mes_em_branco": 501,
+    "municipios_com_o_ano_em_branco": 291,
+    "municipios_com_contagem": 3382,
+    "pct_celulas_de_1_a_4": 57.6,
+    "pct_valor_em_celulas_de_1_a_4": 9.3
+   },
+   "2018": {
+    "brasil": 41399,
+    "sem_municipio": 193,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 50,
+    "municipios_com_o_ano_em_branco": 9,
+    "municipios_com_contagem": 3380,
+    "pct_celulas_de_1_a_4": 57.2,
+    "pct_valor_em_celulas_de_1_a_4": 9.6
+   },
+   "2019": {
+    "brasil": 42354,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 50,
+    "municipios_com_o_ano_em_branco": 8,
+    "municipios_com_contagem": 3543,
+    "pct_celulas_de_1_a_4": 56.7,
+    "pct_valor_em_celulas_de_1_a_4": 9.7
+   },
+   "2020": {
+    "brasil": 38296,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 50,
+    "municipios_com_o_ano_em_branco": 4,
+    "municipios_com_contagem": 3653,
+    "pct_celulas_de_1_a_4": 58.7,
+    "pct_valor_em_celulas_de_1_a_4": 11.1
+   },
+   "2021": {
+    "brasil": 36004,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3596,
+    "pct_celulas_de_1_a_4": 59.8,
+    "pct_valor_em_celulas_de_1_a_4": 12.1
+   },
+   "2022": {
+    "brasil": 36864,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 0,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3643,
+    "pct_celulas_de_1_a_4": 58.6,
+    "pct_valor_em_celulas_de_1_a_4": 11.8
+   },
+   "2023": {
+    "brasil": 34944,
+    "sem_municipio": 0,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 268,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3684,
+    "pct_celulas_de_1_a_4": 59.0,
+    "pct_valor_em_celulas_de_1_a_4": 12.7
+   },
+   "2024": {
+    "brasil": 36974,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 46,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3797,
+    "pct_celulas_de_1_a_4": 59.2,
+    "pct_valor_em_celulas_de_1_a_4": 12.7
+   },
+   "2025": {
+    "brasil": 33881,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 51,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3659,
+    "pct_celulas_de_1_a_4": 60.6,
+    "pct_valor_em_celulas_de_1_a_4": 13.3
+   },
+   "2026": {
+    "brasil": 31407,
+    "sem_municipio": null,
+    "municipios": 5570,
+    "ufs_sem_linha": [],
+    "municipios_sem_algum_mes": 0,
+    "linhas_repetidas_fora_do_df": 0,
+    "meses_da_uf_inteira_em_branco": {},
+    "municipios_com_mes_em_branco": 92,
+    "municipios_com_o_ano_em_branco": 0,
+    "municipios_com_contagem": 3603,
+    "pct_celulas_de_1_a_4": 61.9,
+    "pct_valor_em_celulas_de_1_a_4": 14.1
+   }
+  }
+ },
+ "oficial": {
+  "mapa": {
+   "publicacao": "Mapa da Segurança Pública 2026",
+   "url": "https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/download/mapa-de-seguranca-publica-2026.pdf",
+   "extracao": "2026-02-25",
+   "eventos": {
+    "Homicídio doloso": {
+     "2024": {
+      "publicado": 35138,
+      "planilha": 35136,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {},
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     },
+     "2025": {
+      "publicado": 31448,
+      "planilha": 31601,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {
+       "AC": 6,
+       "AL": 81,
+       "PA": 27,
+       "PE": 10,
+       "RJ": 9,
+       "RS": 17
+      },
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     }
+    },
+    "Tentativa de homicídio": {
+     "2024": {
+      "publicado": 37359,
+      "planilha": 36974,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {
+       "RJ": -382
+      },
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     },
+     "2025": {
+      "publicado": 34199,
+      "planilha": 33881,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {
+       "BA": 9,
+       "PA": -36,
+       "RJ": -313,
+       "RR": 20
+      },
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     }
+    },
+    "Feminicídio": {
+     "2024": {
+      "publicado": 1494,
+      "planilha": 1501,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {},
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     },
+     "2025": {
+      "publicado": 1548,
+      "planilha": 1582,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {
+       "PA": 16
+      },
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     }
+    },
+    "Tentativa de feminicídio": {
+     "2024": {
+      "publicado": 3436,
+      "planilha": 3862,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {
+       "AM": 9,
+       "CE": 10,
+       "GO": 13,
+       "PR": 7,
+       "RJ": 366,
+       "SP": 9,
+       "TO": 7
+      },
+      "ufs_que_nao_informaram": [
+       "MS",
+       "RJ"
+      ],
+      "ufs_sem_linha": []
+     },
+     "2025": {
+      "publicado": 3813,
+      "planilha": 4192,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {
+       "AC": 5,
+       "CE": 13,
+       "GO": 9,
+       "PA": 27,
+       "RJ": 298,
+       "SP": 6
+      },
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     }
+    },
+    "Lesão corporal seguida de morte": {
+     "2024": {
+      "publicado": 770,
+      "planilha": 770,
+      "ufs_iguais": 27,
+      "alguma_uf_com_diferenca_de_1_a_4": false,
+      "diferencas_de_5_ou_mais": {},
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     },
+     "2025": {
+      "publicado": 644,
+      "planilha": 645,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {},
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     }
+    },
+    "Roubo seguido de morte (latrocínio)": {
+     "2024": {
+      "publicado": 967,
+      "planilha": 967,
+      "ufs_iguais": 27,
+      "alguma_uf_com_diferenca_de_1_a_4": false,
+      "diferencas_de_5_ou_mais": {},
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     },
+     "2025": {
+      "publicado": 797,
+      "planilha": 806,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {},
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     }
+    },
+    "Suicídio": {
+     "2024": {
+      "publicado": 16412,
+      "planilha": 16412,
+      "ufs_iguais": 27,
+      "alguma_uf_com_diferenca_de_1_a_4": false,
+      "diferencas_de_5_ou_mais": {},
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     },
+     "2025": {
+      "publicado": 16533,
+      "planilha": 16592,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {
+       "PA": 5,
+       "PE": 53
+      },
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     }
+    },
+    "Morte no trânsito ou em decorrência dele (exceto homicídio doloso)": {
+     "2024": {
+      "publicado": 26200,
+      "planilha": 26219,
+      "ufs_iguais": 24,
+      "alguma_uf_com_diferenca_de_1_a_4": false,
+      "diferencas_de_5_ou_mais": {
+       "AP": 5,
+       "BA": 7,
+       "GO": 7
+      },
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     },
+     "2025": {
+      "publicado": 25030,
+      "planilha": 25074,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {
+       "GO": 12,
+       "PA": 20,
+       "PE": 11,
+       "RJ": 18,
+       "RR": -23
+      },
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     }
+    },
+    "Mandado de prisão cumprido": {
+     "2024": {
+      "publicado": 278192,
+      "planilha": 278192,
+      "ufs_iguais": 27,
+      "alguma_uf_com_diferenca_de_1_a_4": false,
+      "diferencas_de_5_ou_mais": {},
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     },
+     "2025": {
+      "publicado": 294568,
+      "planilha": 294560,
+      "ufs_iguais": 26,
+      "alguma_uf_com_diferenca_de_1_a_4": false,
+      "diferencas_de_5_ou_mais": {
+       "PA": -8
+      },
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     }
+    },
+    "Mortes a esclarecer (sem indício de crime)": {
+     "2024": {
+      "publicado": 13986,
+      "planilha": 13987,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {},
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     },
+     "2025": {
+      "publicado": 14343,
+      "planilha": 13537,
+      "ufs_iguais": null,
+      "alguma_uf_com_diferenca_de_1_a_4": true,
+      "diferencas_de_5_ou_mais": {
+       "PA": -228,
+       "PE": -577,
+       "RR": 6
+      },
+      "ufs_que_nao_informaram": [],
+      "ufs_sem_linha": []
+     }
+    }
+   }
+  },
+  "prf": {
+   "publicacao": "Anuário Estatístico da PRF 2025",
+   "url": "https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/diest-arquivos/anuario-2025_final.html",
+   "anos": {
+    "2021": {
+     "publicado": 5397,
+     "planilha": 5398
+    },
+    "2022": {
+     "publicado": 5441,
+     "planilha": 5440
+    },
+    "2023": {
+     "publicado": 5627,
+     "planilha": 5596
+    },
+    "2024": {
+     "publicado": 6160,
+     "planilha": 6160
+    },
+    "2025": {
+     "publicado": 6043,
+     "planilha": 6043,
+     "ufs_iguais": null,
+     "alguma_uf_com_diferenca_de_1_a_4": true,
+     "diferencas_de_5_ou_mais": {},
+     "ufs_que_nao_informaram": [],
+     "ufs_sem_linha": []
+    }
+   }
+  }
+ },
+ "supressao": {
+  "Feminicídio | Estadual": {
+   "por_mes": {
+    "2025": {
+     "celulas": 1356,
+     "ocultas": 1345,
+     "pct_celulas_ocultas": 99.19,
+     "pct_valor_oculto": 95.638,
+     "motores": null,
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 0.0
+    }
+   },
+   "por_ano": {
+    "2021": {
+     "celulas": 830,
+     "ocultas": 805,
+     "pct_celulas_ocultas": 96.99,
+     "pct_valor_oculto": 81.479,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 2
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 5.3
+    },
+    "2022": {
+     "celulas": 874,
+     "ocultas": 843,
+     "pct_celulas_ocultas": 96.45,
+     "pct_valor_oculto": 77.335,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 2
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 5.8
+    },
+    "2023": {
+     "celulas": 895,
+     "ocultas": 864,
+     "pct_celulas_ocultas": 96.54,
+     "pct_valor_oculto": 79.567,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 2,
+      "totais_que_teriam_de_sumir": 2
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 6.4
+    },
+    "2024": {
+     "celulas": 873,
+     "ocultas": 839,
+     "pct_celulas_ocultas": 96.11,
+     "pct_valor_oculto": 75.683,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 3
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 6.0
+    },
+    "2025": {
+     "celulas": 924,
+     "ocultas": 885,
+     "pct_celulas_ocultas": 95.78,
+     "pct_valor_oculto": 74.716,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 6.0
+    }
+   },
+   "cinco_anos": {
+    "2016-2020": {
+     "celulas": 2122,
+     "ocultas": 1901,
+     "pct_celulas_ocultas": 89.59,
+     "pct_valor_oculto": 53.783,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 20.9
+    },
+    "2021-2025": {
+     "celulas": 2434,
+     "ocultas": 2112,
+     "pct_celulas_ocultas": 86.77,
+     "pct_valor_oculto": 47.84,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 25.3
+    }
+   },
+   "cinco_anos_por_sexo": {
+    "2021-2025": {
+     "celulas": 2456,
+     "ocultas": 2167,
+     "pct_celulas_ocultas": 88.23,
+     "pct_valor_oculto": 59.623,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 24
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 113.0
+    }
+   }
+  },
+  "Homicídio doloso | Estadual": {
+   "por_mes": {
+    "2025": {
+     "celulas": 12831,
+     "ocultas": 11691,
+     "pct_celulas_ocultas": 91.12,
+     "pct_valor_oculto": 56.137,
+     "motores": null,
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 0.0
+    }
+   },
+   "por_ano": {
+    "2021": {
+     "celulas": 3710,
+     "ocultas": 2245,
+     "pct_celulas_ocultas": 60.51,
+     "pct_valor_oculto": 11.238,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 27.8
+    },
+    "2022": {
+     "celulas": 3671,
+     "ocultas": 2217,
+     "pct_celulas_ocultas": 60.39,
+     "pct_valor_oculto": 11.779,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 27.6
+    },
+    "2023": {
+     "celulas": 3715,
+     "ocultas": 2276,
+     "pct_celulas_ocultas": 61.27,
+     "pct_valor_oculto": 11.998,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 29.5
+    },
+    "2024": {
+     "celulas": 3635,
+     "ocultas": 2250,
+     "pct_celulas_ocultas": 61.9,
+     "pct_valor_oculto": 12.417,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 27.4
+    },
+    "2025": {
+     "celulas": 3515,
+     "ocultas": 2292,
+     "pct_celulas_ocultas": 65.21,
+     "pct_valor_oculto": 14.012,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 30.2
+    }
+   },
+   "cinco_anos": {
+    "2016-2020": {
+     "celulas": 5045,
+     "ocultas": 1605,
+     "pct_celulas_ocultas": 31.81,
+     "pct_valor_oculto": 1.508,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 19.4
+    },
+    "2021-2025": {
+     "celulas": 5036,
+     "ocultas": 1666,
+     "pct_celulas_ocultas": 33.08,
+     "pct_valor_oculto": 2.074,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 19.2
+    }
+   },
+   "cinco_anos_por_sexo": {
+    "2021-2025": {
+     "celulas": 7491,
+     "ocultas": 5488,
+     "pct_celulas_ocultas": 73.26,
+     "pct_valor_oculto": 30.052,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 4,
+      "totais_que_teriam_de_sumir": 8
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 190.9
+    }
+   }
+  },
+  "Lesão corporal seguida de morte | Estadual": {
+   "por_mes": {
+    "2025": {
+     "celulas": 557,
+     "ocultas": 551,
+     "pct_celulas_ocultas": 98.92,
+     "pct_valor_oculto": 95.194,
+     "motores": null,
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 0.0
+    }
+   },
+   "por_ano": {
+    "2021": {
+     "celulas": 342,
+     "ocultas": 331,
+     "pct_celulas_ocultas": 96.78,
+     "pct_valor_oculto": 79.113,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 6
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 1.2
+    },
+    "2022": {
+     "celulas": 375,
+     "ocultas": 361,
+     "pct_celulas_ocultas": 96.27,
+     "pct_valor_oculto": 73.548,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 7
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 1.4
+    },
+    "2023": {
+     "celulas": 363,
+     "ocultas": 350,
+     "pct_celulas_ocultas": 96.42,
+     "pct_valor_oculto": 78.08,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 5
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 1.3
+    },
+    "2024": {
+     "celulas": 424,
+     "ocultas": 407,
+     "pct_celulas_ocultas": 95.99,
+     "pct_valor_oculto": 73.117,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 7
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 1.8
+    },
+    "2025": {
+     "celulas": 382,
+     "ocultas": 371,
+     "pct_celulas_ocultas": 97.12,
+     "pct_valor_oculto": 78.45,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 4
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 1.7
+    }
+   },
+   "cinco_anos": {
+    "2016-2020": {
+     "celulas": 1331,
+     "ocultas": 1190,
+     "pct_celulas_ocultas": 89.41,
+     "pct_valor_oculto": 44.657,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 2,
+      "totais_que_teriam_de_sumir": 2
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 9.6
+    },
+    "2021-2025": {
+     "celulas": 1198,
+     "ocultas": 1078,
+     "pct_celulas_ocultas": 89.98,
+     "pct_valor_oculto": 50.047,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 7.9
+    }
+   },
+   "cinco_anos_por_sexo": {
+    "2021-2025": {
+     "celulas": 1319,
+     "ocultas": 1263,
+     "pct_celulas_ocultas": 95.75,
+     "pct_valor_oculto": 78.288,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 5,
+      "totais_que_teriam_de_sumir": 43
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 41.4
+    }
+   }
+  },
+  "Mandado de prisão cumprido | Estadual": {
+   "por_mes": {
+    "2025": {
+     "celulas": 29696,
+     "ocultas": 19832,
+     "pct_celulas_ocultas": 66.78,
+     "pct_valor_oculto": 12.775,
+     "motores": null,
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 0.0
+    }
+   },
+   "por_ano": {
+    "2021": {
+     "celulas": 3615,
+     "ocultas": 1085,
+     "pct_celulas_ocultas": 30.01,
+     "pct_valor_oculto": 1.108,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 8.4
+    },
+    "2022": {
+     "celulas": 3863,
+     "ocultas": 1155,
+     "pct_celulas_ocultas": 29.9,
+     "pct_valor_oculto": 1.068,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 8.9
+    },
+    "2023": {
+     "celulas": 4395,
+     "ocultas": 1396,
+     "pct_celulas_ocultas": 31.76,
+     "pct_valor_oculto": 1.201,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 13.6
+    },
+    "2024": {
+     "celulas": 4200,
+     "ocultas": 1201,
+     "pct_celulas_ocultas": 28.6,
+     "pct_valor_oculto": 0.991,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 10.5
+    },
+    "2025": {
+     "celulas": 4206,
+     "ocultas": 1089,
+     "pct_celulas_ocultas": 25.89,
+     "pct_valor_oculto": 0.878,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 8.4
+    }
+   },
+   "cinco_anos": {
+    "2016-2020": {
+     "celulas": 4569,
+     "ocultas": 621,
+     "pct_celulas_ocultas": 13.59,
+     "pct_valor_oculto": 0.125,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 4.0
+    },
+    "2021-2025": {
+     "celulas": 4954,
+     "ocultas": 699,
+     "pct_celulas_ocultas": 14.11,
+     "pct_valor_oculto": 0.129,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 5.8
+    }
+   }
+  },
+  "Morte no trânsito ou em decorrência dele (exceto homicídio doloso) | Estadual": {
+   "por_mes": {
+    "2025": {
+     "celulas": 12646,
+     "ocultas": 11929,
+     "pct_celulas_ocultas": 94.33,
+     "pct_valor_oculto": 72.138,
+     "motores": null,
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 0.0
+    }
+   },
+   "por_ano": {
+    "2021": {
+     "celulas": 3545,
+     "ocultas": 2330,
+     "pct_celulas_ocultas": 65.73,
+     "pct_valor_oculto": 20.407,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 31.4
+    },
+    "2022": {
+     "celulas": 3712,
+     "ocultas": 2408,
+     "pct_celulas_ocultas": 64.87,
+     "pct_valor_oculto": 19.927,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 33.2
+    },
+    "2023": {
+     "celulas": 3711,
+     "ocultas": 2423,
+     "pct_celulas_ocultas": 65.29,
+     "pct_valor_oculto": 20.327,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 32.1
+    },
+    "2024": {
+     "celulas": 3848,
+     "ocultas": 2455,
+     "pct_celulas_ocultas": 63.8,
+     "pct_valor_oculto": 19.009,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 33.9
+    },
+    "2025": {
+     "celulas": 3713,
+     "ocultas": 2400,
+     "pct_celulas_ocultas": 64.64,
+     "pct_valor_oculto": 19.426,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 34.1
+    }
+   },
+   "cinco_anos": {
+    "2016-2020": {
+     "celulas": 5010,
+     "ocultas": 1469,
+     "pct_celulas_ocultas": 29.32,
+     "pct_valor_oculto": 2.83,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 15.7
+    },
+    "2021-2025": {
+     "celulas": 5141,
+     "ocultas": 1497,
+     "pct_celulas_ocultas": 29.12,
+     "pct_valor_oculto": 2.877,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 15.4
+    }
+   },
+   "cinco_anos_por_sexo": {
+    "2021-2025": {
+     "celulas": 8720,
+     "ocultas": 6180,
+     "pct_celulas_ocultas": 70.87,
+     "pct_valor_oculto": 28.994,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 4
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 190.6
+    }
+   }
+  },
+  "Mortes a esclarecer (sem indício de crime) | Estadual": {
+   "por_mes": {
+    "2025": {
+     "celulas": 5750,
+     "ocultas": 5357,
+     "pct_celulas_ocultas": 93.17,
+     "pct_valor_oculto": 55.906,
+     "motores": null,
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 0.0
+    }
+   },
+   "por_ano": {
+    "2021": {
+     "celulas": 1502,
+     "ocultas": 1134,
+     "pct_celulas_ocultas": 75.5,
+     "pct_valor_oculto": 19.949,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 9.1
+    },
+    "2022": {
+     "celulas": 1488,
+     "ocultas": 1116,
+     "pct_celulas_ocultas": 75.0,
+     "pct_valor_oculto": 21.613,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 9.4
+    },
+    "2023": {
+     "celulas": 1721,
+     "ocultas": 1240,
+     "pct_celulas_ocultas": 72.05,
+     "pct_valor_oculto": 16.809,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 2
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 11.3
+    },
+    "2024": {
+     "celulas": 1871,
+     "ocultas": 1410,
+     "pct_celulas_ocultas": 75.36,
+     "pct_valor_oculto": 18.324,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 2,
+      "totais_que_teriam_de_sumir": 2
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 13.1
+    },
+    "2025": {
+     "celulas": 1982,
+     "ocultas": 1533,
+     "pct_celulas_ocultas": 77.35,
+     "pct_valor_oculto": 20.293,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 2
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 15.6
+    }
+   },
+   "cinco_anos": {
+    "2016-2020": {
+     "celulas": 2816,
+     "ocultas": 1565,
+     "pct_celulas_ocultas": 55.58,
+     "pct_valor_oculto": 5.114,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 15.4
+    },
+    "2021-2025": {
+     "celulas": 3042,
+     "ocultas": 1595,
+     "pct_celulas_ocultas": 52.43,
+     "pct_valor_oculto": 5.527,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 16.6
+    }
+   },
+   "cinco_anos_por_sexo": {
+    "2021-2025": {
+     "celulas": 4591,
+     "ocultas": 3756,
+     "pct_celulas_ocultas": 81.81,
+     "pct_valor_oculto": 25.299,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 5
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 159.2
+    }
+   }
+  },
+  "Mortes no trânsito | Polícia Rodoviária Federal": {
+   "por_mes": {
+    "2025": {
+     "celulas": 4157,
+     "ocultas": 4108,
+     "pct_celulas_ocultas": 98.82,
+     "pct_valor_oculto": 95.317,
+     "motores": null,
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 0.0
+    }
+   },
+   "por_ano": {
+    "2021": {
+     "celulas": 1348,
+     "ocultas": 967,
+     "pct_celulas_ocultas": 71.74,
+     "pct_valor_oculto": 36.551,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 5.7
+    },
+    "2022": {
+     "celulas": 1362,
+     "ocultas": 960,
+     "pct_celulas_ocultas": 70.48,
+     "pct_valor_oculto": 37.022,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 5.5
+    },
+    "2023": {
+     "celulas": 1358,
+     "ocultas": 968,
+     "pct_celulas_ocultas": 71.28,
+     "pct_valor_oculto": 37.277,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 6.1
+    },
+    "2024": {
+     "celulas": 1397,
+     "ocultas": 938,
+     "pct_celulas_ocultas": 67.14,
+     "pct_valor_oculto": 32.873,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 5.6
+    },
+    "2025": {
+     "celulas": 1407,
+     "ocultas": 958,
+     "pct_celulas_ocultas": 68.09,
+     "pct_valor_oculto": 34.238,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 6.0
+    }
+   },
+   "cinco_anos": {
+    "2016-2020": {
+     "celulas": 1814,
+     "ocultas": 474,
+     "pct_celulas_ocultas": 26.13,
+     "pct_valor_oculto": 3.926,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 1.7
+    },
+    "2021-2025": {
+     "celulas": 1829,
+     "ocultas": 442,
+     "pct_celulas_ocultas": 24.17,
+     "pct_valor_oculto": 3.576,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 1.7
+    }
+   },
+   "cinco_anos_por_sexo": {
+    "2021-2025": {
+     "celulas": 3152,
+     "ocultas": 2240,
+     "pct_celulas_ocultas": 71.07,
+     "pct_valor_oculto": 44.209,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 7
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 10.5
+    }
+   }
+  },
+  "Roubo seguido de morte (latrocínio) | Estadual": {
+   "por_mes": {
+    "2025": {
+     "celulas": 667,
+     "ocultas": 665,
+     "pct_celulas_ocultas": 99.7,
+     "pct_valor_oculto": 98.759,
+     "motores": null,
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 0.0
+    }
+   },
+   "por_ano": {
+    "2021": {
+     "celulas": 716,
+     "ocultas": 680,
+     "pct_celulas_ocultas": 94.97,
+     "pct_valor_oculto": 68.176,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 3.5
+    },
+    "2022": {
+     "celulas": 642,
+     "ocultas": 610,
+     "pct_celulas_ocultas": 95.02,
+     "pct_valor_oculto": 68.463,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 2.9
+    },
+    "2023": {
+     "celulas": 566,
+     "ocultas": 544,
+     "pct_celulas_ocultas": 96.11,
+     "pct_valor_oculto": 75.199,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 3
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 2.5
+    },
+    "2024": {
+     "celulas": 515,
+     "ocultas": 493,
+     "pct_celulas_ocultas": 95.73,
+     "pct_valor_oculto": 70.527,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 4
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 2.0
+    },
+    "2025": {
+     "celulas": 448,
+     "ocultas": 424,
+     "pct_celulas_ocultas": 94.64,
+     "pct_valor_oculto": 69.107,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 4
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 2.0
+    }
+   },
+   "cinco_anos": {
+    "2016-2020": {
+     "celulas": 2240,
+     "ocultas": 1859,
+     "pct_celulas_ocultas": 82.99,
+     "pct_valor_oculto": 31.834,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 19.5
+    },
+    "2021-2025": {
+     "celulas": 1695,
+     "ocultas": 1472,
+     "pct_celulas_ocultas": 86.84,
+     "pct_valor_oculto": 42.607,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 13.5
+    }
+   },
+   "cinco_anos_por_sexo": {
+    "2021-2025": {
+     "celulas": 1953,
+     "ocultas": 1859,
+     "pct_celulas_ocultas": 95.19,
+     "pct_valor_oculto": 75.831,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 2,
+      "totais_que_teriam_de_sumir": 28
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 63.4
+    }
+   }
+  },
+  "Suicídio | Estadual": {
+   "por_mes": {
+    "2025": {
+     "celulas": 9519,
+     "ocultas": 9110,
+     "pct_celulas_ocultas": 95.7,
+     "pct_valor_oculto": 74.452,
+     "motores": null,
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 0.0
+    }
+   },
+   "por_ano": {
+    "2021": {
+     "celulas": 3187,
+     "ocultas": 2509,
+     "pct_celulas_ocultas": 78.73,
+     "pct_valor_oculto": 31.293,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 34.9
+    },
+    "2022": {
+     "celulas": 3336,
+     "ocultas": 2591,
+     "pct_celulas_ocultas": 77.67,
+     "pct_valor_oculto": 29.339,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 36.3
+    },
+    "2023": {
+     "celulas": 3418,
+     "ocultas": 2662,
+     "pct_celulas_ocultas": 77.88,
+     "pct_valor_oculto": 29.561,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 39.3
+    },
+    "2024": {
+     "celulas": 3431,
+     "ocultas": 2693,
+     "pct_celulas_ocultas": 78.49,
+     "pct_valor_oculto": 30.356,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 40.4
+    },
+    "2025": {
+     "celulas": 3395,
+     "ocultas": 2663,
+     "pct_celulas_ocultas": 78.44,
+     "pct_valor_oculto": 29.171,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 37.1
+    }
+   },
+   "cinco_anos": {
+    "2016-2020": {
+     "celulas": 4647,
+     "ocultas": 2369,
+     "pct_celulas_ocultas": 50.98,
+     "pct_valor_oculto": 9.079,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 31.9
+    },
+    "2021-2025": {
+     "celulas": 5154,
+     "ocultas": 2257,
+     "pct_celulas_ocultas": 43.79,
+     "pct_valor_oculto": 6.601,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto"
+     ],
+     "segundos": 31.1
+    }
+   },
+   "cinco_anos_por_sexo": {
+    "2021-2025": {
+     "celulas": 8246,
+     "ocultas": 6475,
+     "pct_celulas_ocultas": 78.52,
+     "pct_valor_oculto": 34.426,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 4,
+      "totais_que_teriam_de_sumir": 11
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 286.6
+    }
+   }
+  },
+  "Tentativa de feminicídio | Estadual": {
+   "por_mes": {
+    "2025": {
+     "celulas": 2950,
+     "ocultas": 2902,
+     "pct_celulas_ocultas": 98.37,
+     "pct_valor_oculto": 88.621,
+     "motores": null,
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 0.0
+    }
+   },
+   "por_ano": {
+    "2021": {
+     "celulas": 919,
+     "ocultas": 834,
+     "pct_celulas_ocultas": 90.75,
+     "pct_valor_oculto": 55.04,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 3
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 5.4
+    },
+    "2022": {
+     "celulas": 1147,
+     "ocultas": 1030,
+     "pct_celulas_ocultas": 89.8,
+     "pct_valor_oculto": 54.832,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 2
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 7.4
+    },
+    "2023": {
+     "celulas": 1122,
+     "ocultas": 995,
+     "pct_celulas_ocultas": 88.68,
+     "pct_valor_oculto": 51.135,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 6.8
+    },
+    "2024": {
+     "celulas": 1419,
+     "ocultas": 1259,
+     "pct_celulas_ocultas": 88.72,
+     "pct_valor_oculto": 50.544,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 9.4
+    },
+    "2025": {
+     "celulas": 1505,
+     "ocultas": 1329,
+     "pct_celulas_ocultas": 88.31,
+     "pct_valor_oculto": 49.976,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 10.2
+    }
+   },
+   "cinco_anos": {
+    "2016-2020": {
+     "celulas": 1717,
+     "ocultas": 1373,
+     "pct_celulas_ocultas": 79.97,
+     "pct_valor_oculto": 29.968,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 1,
+      "totais_que_teriam_de_sumir": 2
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 13.7
+    },
+    "2021-2025": {
+     "celulas": 2924,
+     "ocultas": 2219,
+     "pct_celulas_ocultas": 75.89,
+     "pct_valor_oculto": 25.065,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 27.1
+    }
+   },
+   "cinco_anos_por_sexo": {
+    "2021-2025": {
+     "celulas": 3020,
+     "ocultas": 2385,
+     "pct_celulas_ocultas": 78.97,
+     "pct_valor_oculto": 41.103,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 4,
+      "totais_que_teriam_de_sumir": 32
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 133.1
+    }
+   }
+  },
+  "Tentativa de homicídio | Estadual": {
+   "por_mes": {
+    "2025": {
+     "celulas": 12971,
+     "ocultas": 11640,
+     "pct_celulas_ocultas": 89.74,
+     "pct_valor_oculto": 55.474,
+     "motores": null,
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 0.0
+    }
+   },
+   "por_ano": {
+    "2021": {
+     "celulas": 3597,
+     "ocultas": 2153,
+     "pct_celulas_ocultas": 59.86,
+     "pct_valor_oculto": 12.071,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 25.3
+    },
+    "2022": {
+     "celulas": 3644,
+     "ocultas": 2135,
+     "pct_celulas_ocultas": 58.59,
+     "pct_valor_oculto": 11.871,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 27.1
+    },
+    "2023": {
+     "celulas": 3684,
+     "ocultas": 2172,
+     "pct_celulas_ocultas": 58.96,
+     "pct_valor_oculto": 12.666,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 27.8
+    },
+    "2024": {
+     "celulas": 3798,
+     "ocultas": 2249,
+     "pct_celulas_ocultas": 59.22,
+     "pct_valor_oculto": 12.658,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 29.5
+    },
+    "2025": {
+     "celulas": 3660,
+     "ocultas": 2217,
+     "pct_celulas_ocultas": 60.57,
+     "pct_valor_oculto": 13.258,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas"
+     ],
+     "segundos": 26.3
+    }
+   },
+   "cinco_anos": {
+    "2016-2020": {
+     "celulas": 5017,
+     "ocultas": 1456,
+     "pct_celulas_ocultas": 29.02,
+     "pct_valor_oculto": 1.597,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 15.1
+    },
+    "2021-2025": {
+     "celulas": 5156,
+     "ocultas": 1482,
+     "pct_celulas_ocultas": 28.74,
+     "pct_valor_oculto": 1.94,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 0,
+      "totais_que_teriam_de_sumir": 0
+     },
+     "passa": true,
+     "reprova_por": [],
+     "segundos": 16.8
+    }
+   },
+   "cinco_anos_por_sexo": {
+    "2021-2025": {
+     "celulas": 8650,
+     "ocultas": 6001,
+     "pct_celulas_ocultas": 69.38,
+     "pct_valor_oculto": 22.325,
+     "motores": {
+      "intervalos": 0,
+      "programacao_linear": 0,
+      "rodadas_de_reforco": 5,
+      "totais_que_teriam_de_sumir": 8
+     },
+     "passa": false,
+     "reprova_por": [
+      "valor oculto",
+      "células ocultas",
+      "total de UF ou do Brasil, que é público, teria de sumir"
+     ],
+     "segundos": 178.8
+    }
+   }
+  }
+ },
+ "parquets_contra_esta_leitura": {
+  "homicidio_doloso": {
+   "linhas": 5570,
+   "chaves_unicas": true,
+   "a_vista": 3905,
+   "iguais": 3905,
+   "de_1_a_4_a_vista": 0,
+   "nulas": 1665,
+   "sem_dado_na_origem": 0,
+   "sem_dado_e_nulas": 0
+  },
+  "tentativa_homicidio": {
+   "linhas": 5570,
+   "chaves_unicas": true,
+   "a_vista": 4090,
+   "iguais": 4090,
+   "de_1_a_4_a_vista": 0,
+   "nulas": 1480,
+   "sem_dado_na_origem": 0,
+   "sem_dado_e_nulas": 0
+  },
+  "morte_transito": {
+   "linhas": 5570,
+   "chaves_unicas": true,
+   "a_vista": 4076,
+   "iguais": 4076,
+   "de_1_a_4_a_vista": 0,
+   "nulas": 1494,
+   "sem_dado_na_origem": 0,
+   "sem_dado_e_nulas": 0
+  },
+  "morte_transito_rodovia_federal": {
+   "linhas": 5570,
+   "chaves_unicas": true,
+   "a_vista": 5128,
+   "iguais": 5128,
+   "de_1_a_4_a_vista": 0,
+   "nulas": 442,
+   "sem_dado_na_origem": 0,
+   "sem_dado_e_nulas": 0
+  },
+  "mandados_cumpridos": {
+   "linhas": 27850,
+   "chaves_unicas": true,
+   "a_vista": 21397,
+   "iguais": 21397,
+   "de_1_a_4_a_vista": 0,
+   "nulas": 6453,
+   "sem_dado_na_origem": 534,
+   "sem_dado_e_nulas": 534,
+   "meses_sem_dado_iguais": 27850
+  }
+ }
+}

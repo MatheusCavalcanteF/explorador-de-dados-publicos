@@ -1,0 +1,107 @@
+# Segurança pública (SINESP VDE) no runner, só para medir: que rotas oficiais respondem daqui, quanto tempo e quanta memória usam a coleta,
+# a supressão e os dois motores de dedução, quanto pesam os Parquets e se o contrato passa, antes de o catálogo mandar publicar
+# (catalogo/sinesp.yaml, publicacao.site). Disparo manual apenas, fora do Publicar. Não publica nada, nem no site nem em Release, não
+# escreve no repositório e não depende da chave do catálogo.
+# As planilhas da origem trazem contagens de 1 a 4 vítimas por município. Elas só existem na memória do comando: não vão para o disco, nem
+# para cache, nem para artefato. O log diz quanto ficou oculto, e nenhuma contagem de município.
+# O artefato é o alcance, o sinesp.json e os dois Parquets, que só são gravados depois de a supressão e o ataque ao arquivo pronto passarem.
+name: SINESP (medição)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sinesp-medicao
+  cancel-in-progress: false
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    # Numa máquina local, 7 minutos. A leitura das planilhas e a programação linear dependem da CPU, e a do runner é mais lenta.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-sih.txt
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      # Só com requirements.txt. Sai no resumo mesmo quando a coleta não passa.
+      - name: Alcance das rotas oficiais
+        run: python -m pipeline.sinesp alcance --saida build/medicao/alcance.json
+
+      # A lista de municípios vem da DTB, como no Publicar.
+      - name: Lista de municípios
+        run: python -m pipeline coletar --saida build/coleta --anterior manifesto/ibge.json
+
+      # A supressão usa numpy e pandas, e a programação linear usa scipy. A planilha é lida só com a biblioteca padrão.
+      - name: Instalar as dependências dos motores
+        run: pip install -r requirements-sih.txt
+
+      # Contrato, supressão ou dedução que reprova deixa a execução vermelha na hora, com o motivo.
+      - name: "SINESP: coleta, supressão e os dois motores"
+        run: |
+          mkdir -p build/medicao
+          SECONDS=0
+          medir=(); if [ -x /usr/bin/time ]; then medir=(/usr/bin/time -v -o build/medicao/time.txt); fi
+          "${medir[@]}" python -m pipeline.sinesp coletar --municipios build/coleta/ibge.json --saida build/sinesp
+          echo "$SECONDS" > build/medicao/segundos.txt
+
+      - name: Resumo
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, platform, re
+          from pathlib import Path
+          def ler(caminho):
+              return Path(caminho).read_text(encoding="utf-8") if Path(caminho).exists() else ""
+          rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", ler("build/medicao/time.txt"))
+          linhas = [("Máquina", f"{platform.platform()}, Python {platform.python_version()}")]
+          for nome, r in json.loads(ler("build/medicao/alcance.json") or "{}").items():
+              linhas.append((f"Rota {nome}", r["erro"] if "erro" in r else f"HTTP {r['status']} em {r['segundos']} s"))
+          linhas += [("Coleta, supressão e motores (s)", ler("build/medicao/segundos.txt").strip() or "não terminou"),
+                     ("Pico de memória (MB)", round(int(rss.group(1)) / 1024) if rss else "não medido")]
+          sinesp = json.loads(ler("build/sinesp/sinesp.json") or "null")
+          if sinesp is None:
+              linhas.append(("Resultado", "sem sinesp.json: a coleta não passou"))
+          else:
+              c = sinesp["correspondencia"]
+              linhas.append(("Municípios", f"{c['municipios']}, {c['pelo_nome']} pelo nome da DTB e {len(c['nomes_diferentes'])} por exceção"))
+              for ano, f in sinesp["fontes"].items():
+                  linhas.append((f"Planilha de {ano}", f"{f['bytes']} bytes, gerada em {f['gerada_em']}, SHA-256 {f['sha256']}"))
+              for nome, item in sinesp["indicadores"].items():
+                  for periodo, p in item["periodos"].items():
+                      s, a = p["supressao"], p["ataque_ao_arquivo_pronto"]
+                      linhas.append((f"{nome}, {periodo}", f"{p['brasil']} no país, {s['pct_celulas_ocultas']}% das células e {s['pct_valor_oculto']}% do total ocultos; "
+                                                           f"deduzidas: {a['intervalos']} e {a['programacao_linear']}"))
+                  for ano, o in item["oficial"]["anos"].items():
+                      linhas.append((f"{nome}, {ano}, contra o oficial", f"{o['planilha']} e {o['publicado']}: {o['desvio_pct']}%"))
+              for nome, item in sinesp["arquivos"].items():
+                  linhas.append((nome, f"{item['linhas']} linhas, {item['bytes']} bytes, SHA-256 {item['sha256']}"))
+          texto = "\n".join(["### SINESP (medição)", "", "| Item | Valor |", "|---|---|", *(f"| {a} | {b} |" for a, b in linhas)]) + "\n"
+          print(texto)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as arquivo:
+              arquivo.write(texto)
+          PY
+
+      # Mesmo com a coleta reprovada, o alcance é o que se veio medir.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sinesp-medicao
+          path: |
+            build/medicao/alcance.json
+            build/sinesp/sinesp.json
+            build/sinesp/*.parquet
+          if-no-files-found: error
+          retention-days: 30

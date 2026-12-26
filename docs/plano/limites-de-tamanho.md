@@ -15,6 +15,7 @@ Os limites valem para o que é publicado. O orçamento total deixa margem no 1 G
 | Siconfi, agregados Parquet | Medido em 26/12/2026: 8,9 MB sem compressão (5,0 MB em gzip -9), com receita, despesa e função de 2024 e 2025. O maior arquivo, o de função, tem 2,78 MB (1,51 MB) | 2024 e 2025 (fora da v1) | ~4,5 MB a mais por ano | 60 MB |
 | SINISA, agregado Parquet | Medido em 26/12/2026: um arquivo de 0,74 MB sem compressão (0,38 MB em gzip -9), com 26 indicadores e a situação em cinco módulos, de 2024 e 2025 | 2024 e 2025 (fora da v1) | ~0,4 MB a mais por ano | 5 MB |
 | TSE, agregados Parquet | Medido em 26/12/2026: 6,7 MB sem compressão (4,0 MB em gzip -9), em quatro arquivos: a votação das três eleições e os votos por partido de cada uma. O maior tem 2,15 MB (1,54 MB) | 2022, 2024 e 2026 (fora da v1) | ~3 MB a mais por eleição geral e ~1 MB por municipal | 20 MB |
+| SINESP, agregados Parquet | Medido em 26/12/2026: 0,25 MB sem compressão (0,11 MB em gzip -9), em dois arquivos: as vítimas de 2021 a 2025, com 0,10 MB, e os mandados por ano, com 0,15 MB | 2021 a 2025 (fora da v1) | ~0,03 MB a mais por ano | 5 MB |
 | **Total** | | | | **620 MB** |
 
 As páginas HTML não entraram neste orçamento. Em 08/11/2026, com o JSON-LD, o build local do site inteiro tem 58,1 MB, quase todo em páginas de município (mediana de 10,1 KB).

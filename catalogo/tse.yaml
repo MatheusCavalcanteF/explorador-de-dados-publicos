@@ -1,0 +1,156 @@
+# Regras das eleições (TSE), F10a: de onde vem, o código de município, o que se soma e o que não se soma, o contrato e as ressalvas.
+# Fica fora de catalogo.yaml enquanto não vai ao site. O Publicar não lê este arquivo.
+#
+# Os números deste arquivo saíram da medição de 26/12/2026 na fonte oficial (docs/medicoes/resultados/tse.json).
+versao: 1
+
+# O pipeline recusa true: faltam as páginas e a publicação isolada (docs/plano/fases.md).
+publicacao: { site: false }
+
+# Onde o site guardaria o que publica. O limite é o do que um celular baixa inteiro (docs/plano/limites-de-tamanho.md).
+superficie: { pasta: dados/tse, maximo_bytes_por_arquivo: 5000000 }
+
+base:
+  id: tse_resultados
+  nome: "Resultados das eleições, por município"
+  orgao: Tribunal Superior Eleitoral
+  # A dos metadados de cada conjunto em dadosabertos.tse.jus.br. A versão da licença não é dita.
+  licenca:
+    id: cc-by
+    nome: Creative Commons Atribuição, sem versão declarada
+    url: "http://www.opendefinition.org/licenses/cc-by"
+    atribuicao: "Tribunal Superior Eleitoral (TSE), Portal de Dados Abertos"
+    alteracoes: "Zonas eleitorais somadas por município e código do IBGE no lugar do código do TSE. Eleições suplementares e votos no exterior ficam fora das tabelas."
+  # Sem supressão, e o motivo fica escrito: sem ele, o catálogo não valida.
+  supressao:
+    aplica: false
+    motivo: "São totais oficiais de apuração, que o TSE já publica por município, por zona e até por seção eleitoral. O voto é secreto, e nenhum valor sai de registro de eleitor. O arquivo por candidato, que tem nome de pessoa, não é baixado."
+
+coleta:
+  # O .zip traz o arquivo nacional (_BRASIL) e, ao lado, os mesmos registros repetidos por UF e, nas gerais, em _BR (presidente). Só o
+  # nacional é lido: somar com os outros contaria cada voto duas vezes.
+  # `colunas` é o cabeçalho inteiro, na ordem. Coluna a mais, a menos ou trocada reprova a coleta.
+  arquivos:
+    correspondencia:
+      url: "https://cdn.tse.jus.br/estatistica/sead/odsele/municipio_tse_ibge/municipio_tse_ibge.zip"
+      membro: municipio_tse_ibge.csv
+      colunas: [DT_GERACAO, HH_GERACAO, CD_UF_TSE, CD_UF_IBGE, SG_UF, NM_UF, CD_MUNICIPIO_TSE, NM_MUNICIPIO_TSE, CD_MUNICIPIO_IBGE, NM_MUNICIPIO_IBGE]
+    detalhe:
+      url: "https://cdn.tse.jus.br/estatistica/sead/odsele/detalhe_votacao_munzona/detalhe_votacao_munzona_{ano}.zip"
+      membro: "detalhe_votacao_munzona_{ano}_BRASIL.csv"
+      colunas: [DT_GERACAO, HH_GERACAO, ANO_ELEICAO, CD_TIPO_ELEICAO, NM_TIPO_ELEICAO, NR_TURNO, CD_ELEICAO, DS_ELEICAO, DT_ELEICAO, TP_ABRANGENCIA, SG_UF, SG_UE, NM_UE,
+                CD_MUNICIPIO, NM_MUNICIPIO, NR_ZONA, CD_CARGO, DS_CARGO, QT_APTOS, QT_SECOES_PRINCIPAIS, QT_SECOES_AGREGADAS, QT_SECOES_NAO_INSTALADAS, QT_TOTAL_SECOES,
+                QT_COMPARECIMENTO, QT_ELEITORES_SECOES_NAO_INSTALADAS, QT_ABSTENCOES, ST_VOTO_EM_TRANSITO, QT_VOTOS, QT_VOTOS_CONCORRENTES, QT_TOTAL_VOTOS_VALIDOS,
+                QT_VOTOS_NOMINAIS_VALIDOS, QT_TOTAL_VOTOS_LEG_VALIDOS, QT_VOTOS_LEG_VALIDOS, QT_VOTOS_NOM_CONVR_LEG_VALIDOS, QT_TOTAL_VOTOS_ANULADOS,
+                QT_VOTOS_NOMINAIS_ANULADOS, QT_VOTOS_LEGENDA_ANULADOS, QT_TOTAL_VOTOS_ANUL_SUBJUD, QT_VOTOS_NOMINAIS_ANUL_SUBJUD, QT_VOTOS_LEGENDA_ANUL_SUBJUD,
+                QT_VOTOS_BRANCOS, QT_TOTAL_VOTOS_NULOS, QT_VOTOS_NULOS, QT_VOTOS_NULOS_TECNICOS, QT_VOTOS_ANULADOS_APU_SEP, HH_ULTIMA_TOTALIZACAO, DT_ULTIMA_TOTALIZACAO]
+    partidos:
+      url: "https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_partido_munzona/votacao_partido_munzona_{ano}.zip"
+      membro: "votacao_partido_munzona_{ano}_BRASIL.csv"
+      colunas: [DT_GERACAO, HH_GERACAO, ANO_ELEICAO, CD_TIPO_ELEICAO, NM_TIPO_ELEICAO, NR_TURNO, CD_ELEICAO, DS_ELEICAO, DT_ELEICAO, TP_ABRANGENCIA, SG_UF, SG_UE, NM_UE,
+                CD_MUNICIPIO, NM_MUNICIPIO, NR_ZONA, CD_CARGO, DS_CARGO, TP_AGREMIACAO, NR_PARTIDO, SG_PARTIDO, NM_PARTIDO, NR_FEDERACAO, NM_FEDERACAO, SG_FEDERACAO,
+                DS_COMPOSICAO_FEDERACAO, SQ_COLIGACAO, NM_COLIGACAO, DS_COMPOSICAO_COLIGACAO, ST_VOTO_EM_TRANSITO, QT_VOTOS_LEGENDA_VALIDOS,
+                QT_VOTOS_NOM_CONVR_LEG_VALIDOS, QT_TOTAL_VOTOS_LEG_VALIDOS, QT_VOTOS_NOMINAIS_VALIDOS, QT_VOTOS_LEGENDA_ANUL_SUBJUD, QT_VOTOS_NOMINAIS_ANUL_SUBJUD,
+                QT_VOTOS_LEGENDA_ANULADOS, QT_VOTOS_NOMINAIS_ANULADOS]
+
+# O código de município do TSE não é o do IBGE. O próprio TSE publica a correspondência, com os 5.571 municípios, e a coleta a usa.
+# Ela é conferida com a DTB: mesma UF e mesmo nome, sem acento, espaço nem sinal. Estes 12 têm nome diferente nos dois órgãos, e foram
+# conferidos um a um. Outro que apareça, ou um destes que deixe de diferir, para a coleta.
+nomes_diferentes:
+  "1100098": { tse: "00256", nome_tse: Espigão do Oeste, nome_ibge: "Espigão D'Oeste" }
+  "1100346": { tse: "00337", nome_tse: Alvorada do Oeste, nome_ibge: "Alvorada D'Oeste" }
+  "1400605": { tse: "03158", nome_tse: São Luiz, nome_ibge: São Luiz do Anauá }
+  "1502954": { tse: "04120", nome_tse: Eldorado dos Carajás, nome_ibge: Eldorado do Carajás }
+  "2405306": { tse: "17035", nome_tse: Boa Saúde, nome_ibge: Januário Cicco }
+  "2800100": { tse: "31011", nome_tse: Amparo de São Francisco, nome_ibge: Amparo do São Francisco }
+  "3105509": { tse: "41092", nome_tse: Barão de Monte Alto, nome_ibge: Barão do Monte Alto }
+  "3122900": { tse: "44571", nome_tse: Dona Eusébia, nome_ibge: Dona Euzébia }
+  "3165206": { tse: "53031", nome_tse: São Thomé das Letras, nome_ibge: São Tomé das Letras }
+  "3550001": { tse: "71013", nome_tse: São Luís do Paraitinga, nome_ibge: São Luiz do Paraitinga }
+  "4116307": { tse: "77119", nome_tse: Munhoz de Mello, nome_ibge: Munhoz de Melo }
+  "5107800": { tse: "91553", nome_tse: Santo Antônio do Leverger, nome_ibge: Santo Antônio de Leverger }
+
+# Cada cargo é uma votação à parte: a mesma pessoa vota em todos, e somar cargos contaria o eleitor várias vezes.
+# `codigo` e `abrangencia` são os da origem. `proporcional`: aceita voto na legenda. `exterior`: também se vota fora do país (UF ZZ).
+cargos:
+  presidente: { codigo: "1", rotulo: Presidente, abrangencia: F, proporcional: false, exterior: true }
+  governador: { codigo: "3", rotulo: Governador, abrangencia: E, proporcional: false }
+  senador: { codigo: "5", rotulo: Senador, abrangencia: E, proporcional: false }
+  deputado_federal: { codigo: "6", rotulo: Deputado federal, abrangencia: E, proporcional: true }
+  deputado_estadual: { codigo: "7", rotulo: Deputado estadual, abrangencia: E, proporcional: true, fora: [DF] }
+  deputado_distrital: { codigo: "8", rotulo: Deputado distrital, abrangencia: E, proporcional: true, so_em: [DF] }
+  prefeito: { codigo: "11", rotulo: Prefeito, abrangencia: M, proporcional: false }
+  vereador: { codigo: "13", rotulo: Vereador, abrangencia: M, proporcional: true }
+
+# Só eleição ordinária (tipo 2 na origem). As suplementares vêm no mesmo arquivo, com outro código de eleição: são contadas em tse.json
+# e ficam fora das tabelas.
+# `codigos`: o código da eleição na origem e os cargos dela, por turno. `onde`: no segundo turno, as UFs inteiras ou o número de municípios.
+# `sem_eleicao`: municípios da DTB que não têm linha, e por quê. `votos_por_eleitor`: quando não é um.
+# `oficial`: totais de outra publicação do TSE, com o exterior. A coleta que não der estes números para.
+# `partidos_incompletos`: quantos municípios podem ter menos votos no arquivo por partido que no de detalhe. Neles, o voto por partido não sai.
+eleicoes:
+  2022:
+    rotulo: Eleições gerais de 2022
+    sem_eleicao: { "5101837": "Boa Esperança do Norte elegeu o primeiro prefeito em 2024 e foi instalado em 2025. Em 2022, os eleitores ainda eram de outros municípios." }
+    votos_por_eleitor: {}
+    partidos_incompletos: 0
+    turnos:
+      1:
+        data: "02/10/2022"
+        codigos: { "544": [presidente], "546": [governador, senador, deputado_federal, deputado_estadual, deputado_distrital] }
+        oficial: { cargo: presidente, fonte: "Histórico da totalização, 1º turno", aptos: 156454011, comparecimento: 123682372, votos_validos: 118229719 }
+      2:
+        data: "30/10/2022"
+        codigos: { "545": [presidente], "547": [governador] }
+        onde: { governador: [AL, AM, BA, ES, MS, PB, PE, RO, RS, SC, SE, SP] }
+        oficial: { cargo: presidente, fonte: "Histórico da totalização, 2º turno", aptos: 156454011, comparecimento: 124252796, votos_validos: 118552353 }
+  2024:
+    rotulo: Eleições municipais de 2024
+    sem_eleicao:
+      "2605459": "Fernando de Noronha é distrito estadual de Pernambuco, sem prefeito nem vereador."
+      "5300108": "O Distrito Federal não tem prefeito nem vereador."
+    votos_por_eleitor: {}
+    # Medido em 26/12/2026: 29 municípios. Faltam os votos nominais, e o arquivo por candidato tem o mesmo buraco.
+    partidos_incompletos: 40
+    turnos:
+      1:
+        data: "06/10/2024"
+        codigos: { "619": [prefeito, vereador] }
+        oficial: { cargo: prefeito, fonte: "Conjunto Comparecimento e abstenção 2024, 1º turno, arquivo de 29/04/2025", aptos: 155912680 }
+      2:
+        data: "27/10/2024"
+        codigos: { "620": [prefeito] }
+        onde: { prefeito: 51 }
+        oficial: { cargo: prefeito, fonte: "Conjunto Comparecimento e abstenção 2024, 2º turno, arquivo de 29/04/2025", aptos: 33996477 }
+  2026:
+    rotulo: Eleições gerais de 2026
+    sem_eleicao: {}
+    # Duas vagas por estado: cada eleitor vota em dois nomes, e o total de votos é o dobro do comparecimento.
+    votos_por_eleitor: { senador: 2 }
+    partidos_incompletos: 0
+    turnos:
+      1:
+        data: "04/10/2026"
+        codigos: { "6257": [presidente], "6259": [governador, senador, deputado_federal, deputado_estadual, deputado_distrital] }
+        oficial: { cargo: presidente, fonte: "Relatório Resultado da Totalização, 1º turno, de 07/10/2026", aptos: 158745502, comparecimento: 125275835, abstencoes: 33469244,
+                   votos_validos: 119300788, votos_brancos: 2300798, votos_nulos: 3674249 }
+      2:
+        data: "25/10/2026"
+        codigos: { "6258": [presidente], "6260": [governador] }
+        onde: { governador: [AC, AM, DF, ES, RN, TO] }
+        oficial: { cargo: presidente, fonte: "Relatório Resultado da Totalização, 2º turno, de 25/10/2026", aptos: 158745502, comparecimento: 128236074, abstencoes: 30509005,
+                   votos_validos: 124082273, votos_brancos: 1430496, votos_nulos: 2723305 }
+
+ressalvas:
+  - "Cada linha é um turno e um cargo. Não some turnos nem cargos: o mesmo eleitor aparece em todos."
+  - "Em 2026 foram eleitos dois senadores por estado, e cada eleitor deu dois votos: o total de votos para senador é o dobro do comparecimento."
+  - "Voto válido é o dado a candidato ou, para deputado e vereador, à legenda. Brancos e nulos não são válidos."
+  - "Votos anulados e anulados sub judice são de candidatura com problema na Justiça, e ficam em colunas próprias. O sub judice ainda depende de recurso e pode voltar a ser válido."
+  - "O resultado muda depois da eleição, por decisão da Justiça: há votações de 2022 e de 2024 totalizadas de novo em dezembro de 2026. Vale a data da coleta."
+  - "Em 2024, o arquivo do TSE por partido vem sem os votos nominais de alguns municípios. Neles, o voto por partido não aparece, e partidos_completos é falso. O total de votos válidos vem de outro arquivo e está inteiro."
+  - "O voto por partido conta só votos válidos: partido com a votação toda anulada aparece com zero."
+  - "O número do partido muda de dono: o 14 era do PTB em 2022 e é do MISSÃO em 2026. Entre eleições, compare pela sigla e confira fusões e trocas de nome."
+  - "Eleições suplementares não entram: quando a eleição foi refeita, o que aparece é a original."
+  - "Aptos são os eleitores que podiam votar naquele município e cargo. Para presidente há mais, porque quem vota em trânsito fora do estado só vota para presidente."
+  - "O voto no exterior é só para presidente, não pertence a município nenhum e fica fora da tabela, com o total em tse.json."
+  - "Em 2026, o TSE avisa que 39 eleitores aparecem duas vezes entre os aptos, por transferência temporária."

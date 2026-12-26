@@ -1,0 +1,99 @@
+# Eleições (TSE) no runner, só para medir a coleta: que rotas oficiais respondem daqui, quanto tempo e quanta memória ela usa, quanto
+# pesam os Parquets e se o contrato passa, antes de o catálogo mandar publicar (catalogo/tse.yaml, publicacao.site). Disparo manual
+# apenas, fora do Publicar. Não publica nada, nem no site nem em Release, não escreve no repositório e não depende da chave do catálogo.
+# O alcance é medido antes e sai no resumo mesmo quando a coleta não passa.
+# O artefato é só o alcance, o tse.json e os Parquets, com totais por município e partido. Os arquivos da origem ficam só na memória do
+# comando, e o de votação por candidato nem é baixado.
+name: TSE (medição)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tse-medicao
+  cancel-in-progress: false
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # Só requirements.txt: o TSE não usa as dependências do SIH.
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Alcance das rotas oficiais
+        run: python -m pipeline.tse alcance --saida build/medicao/alcance.json
+
+      # A lista de municípios vem da DTB, como no Publicar.
+      - name: Lista de municípios
+        run: python -m pipeline coletar --saida build/coleta --anterior manifesto/ibge.json
+
+      # A coleta que reprova deixa a execução vermelha na hora, com o motivo.
+      - name: "TSE: coleta e contrato"
+        run: |
+          mkdir -p build/medicao
+          SECONDS=0
+          medir=(); if [ -x /usr/bin/time ]; then medir=(/usr/bin/time -v -o build/medicao/time.txt); fi
+          "${medir[@]}" python -m pipeline.tse coletar --municipios build/coleta/ibge.json --saida build/tse
+          echo "$SECONDS" > build/medicao/segundos.txt
+
+      - name: Resumo
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, platform, re
+          from pathlib import Path
+          def ler(caminho):
+              return Path(caminho).read_text(encoding="utf-8") if Path(caminho).exists() else ""
+          rss = re.search(r"Maximum resident set size \(kbytes\): (\d+)", ler("build/medicao/time.txt"))
+          linhas = [("Máquina", f"{platform.platform()}, Python {platform.python_version()}")]
+          for nome, r in json.loads(ler("build/medicao/alcance.json") or "{}").items():
+              linhas.append((f"Rota {nome}", r["erro"] if "erro" in r else f"HTTP {r['status']} em {r['segundos']} s"))
+          linhas += [("Coleta e contrato (s)", ler("build/medicao/segundos.txt").strip() or "não terminou"),
+                     ("Pico de memória (MB)", round(int(rss.group(1)) / 1024) if rss else "não medido")]
+          tse = json.loads(ler("build/tse/tse.json") or "null")
+          if tse is None:
+              linhas.append(("Resultado", "sem tse.json: a coleta não passou"))
+          else:
+              c = tse["correspondencia"]
+              linhas.append(("Códigos TSE e IBGE", f"{c['municipios']} municípios, {len(c['nomes_diferentes'])} com nome diferente; SHA-256 {c['fonte']['sha256']}"))
+              for ano, item in tse["anos"].items():
+                  for nome, f in item["fontes"].items():
+                      linhas.append((f"{ano}, {nome}", f"{f['bytes']} bytes, gerado em {f['gerado_em']}, SHA-256 {f['sha256']}"))
+                  for turno, t in item["turnos"].items():
+                      for cargo, v in t["cargos"].items():
+                          n = v["nos_municipios"]
+                          linhas.append((f"{ano}, turno {turno}, {tse['cargos'][cargo]}", f"{v['municipios']} municípios, {n['aptos']} aptos, {n['comparecimento']} compareceram, "
+                                                                                       f"{n['votos_validos']} votos válidos"))
+                  linhas.append((f"{ano}, sem voto por partido", f"{len({p['codigo'] for p in item['partidos_incompletos']})} municípios"))
+              for nome, item in tse["arquivos"].items():
+                  linhas.append((nome, f"{item['linhas']} linhas, {item['bytes']} bytes, SHA-256 {item['sha256']}"))
+          texto = "\n".join(["### TSE (medição)", "", "| Item | Valor |", "|---|---|", *(f"| {a} | {b} |" for a, b in linhas)]) + "\n"
+          print(texto)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as arquivo:
+              arquivo.write(texto)
+          PY
+
+      # Mesmo com a coleta reprovada, o alcance é o que se veio medir.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tse-medicao
+          path: |
+            build/medicao/alcance.json
+            build/tse/tse.json
+            build/tse/*.parquet
+          if-no-files-found: error
+          retention-days: 30

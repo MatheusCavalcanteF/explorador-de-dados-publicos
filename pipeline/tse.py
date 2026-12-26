@@ -1,16 +1,19 @@
-"""Eleições (TSE): comparecimento, votos e votação por partido, por município. Coleta, contrato e os arquivos agregados. Fora do site.
+"""Eleições (TSE): comparecimento, votos e votação por partido, por município. Coleta, contrato e os arquivos agregados.
 
-    python -m pipeline.tse coletar --municipios build/coleta/ibge.json --saida build/tse
+    python -m pipeline.tse coletar --municipios build/coleta/ibge.json --saida build/tse [--isolar PASTA]
         Baixa de cdn.tse.jus.br a tabela de códigos do TSE e do IBGE e dois .zip por eleição de catalogo/tse.yaml (66 MB no total),
         confere tudo e grava votacao.parquet, um partidos_ANO.parquet por eleição e tse.json. Se algo não passa, nada é gravado. Cada
         .csv, de até 181 MB, é lido em fluxo de dentro do .zip, que fica só na memória do comando. Não há cache: a origem gera os
-        arquivos de novo quase todo dia, com a hora dentro, e o SHA-256 deles muda mesmo quando os votos não mudam.
+        arquivos de novo quase todo dia, com a hora dentro, e o SHA-256 deles muda mesmo quando os votos não mudam. Com --isolar, a
+        pasta da coleta do IBGE, falha da fonte não para o Publicar: o motivo vai para reprovadas.json, e o TSE segue como base isolada
+        (isoladas.py). Erro que não é da fonte, como o de regra ou o da lista de municípios, continua parando.
 
     python -m pipeline.tse alcance --saida build/medicao/alcance.json
         Um pedido pequeno a cada rota oficial, para saber quais respondem a esta máquina. Nunca termina com erro.
 
     python -m pipeline.tse publicacao
-        publicar=false: o catálogo ainda não aceita outra coisa. A saída vai para $GITHUB_OUTPUT, e por isso os erros saem em stderr.
+        publicar=true ou publicar=false, por publicacao.site do catálogo. A saída vai para $GITHUB_OUTPUT, e por isso os erros saem em
+        stderr.
 
 As regras estão em catalogo/tse.yaml e saíram da medição da fonte real (docs/medicoes/scripts/medir_tse.py). Só usa o que está em
 requirements.txt.
@@ -24,7 +27,8 @@ nos dois sentidos: 5.571 para 5.571. Voto no exterior não tem município: fica 
 **Candidato.** O arquivo por candidato, com nome de pessoa, não é baixado. O voto por partido vem de um arquivo que só tem partido.
 
 **Contrato.** A coleta reprova quando:
-- o .zip não tem o arquivo nacional, ou o cabeçalho, o separador, as aspas ou a codificação mudaram;
+- o .zip não abre ou não tem o arquivo nacional, ou o cabeçalho, o separador, as aspas ou a codificação mudaram;
+- a origem não diz quando o arquivo foi modificado, ou quando foi gerado: as páginas mostram as duas datas;
 - um código do TSE não está na tabela, um município está em outra UF, ou o nome dele difere do da DTB sem estar em `nomes_diferentes`;
 - aparece eleição, turno, data ou cargo que o catálogo não traz, linha repetida, ou número que não é contagem (a origem usa -1 e -3);
 - falta um município onde o cargo foi votado, ou aparece um que o catálogo diz que não votou;
@@ -46,13 +50,14 @@ import sys
 import unicodedata
 import zipfile
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 
-from . import dtb, ibge_ftp, rede
+from . import dtb, ibge_ftp, isoladas, rede
 from .contrato import ErroDeContrato
 from .inep import ILEGIVEL, _Problemas
 from .pib import PASTA_NO_SITE, _gravar_json
@@ -68,6 +73,7 @@ SUPLEMENTAR, ORDINARIA = "1", "2"
 ESTADO, PAIS, MUNICIPAL = "E", "F", "M"
 CODIGO_IBGE, CODIGO_TSE = re.compile(r"[0-9]{7}"), re.compile(r"[0-9]{5}")
 DATA = re.compile(r"[0-9]{2}/[0-9]{2}/[0-9]{4}")
+GERADO_EM = "%d/%m/%Y %H:%M:%S"
 # Caractere de controle nunca aparece em Latin 1. Em UTF-8, quase toda maiúscula acentuada vira um: é assim que a troca de codificação aparece.
 CONTROLE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 MAX_CSV = 600_000_000                                       # medido: 181 MB o maior
@@ -98,6 +104,35 @@ def publicar_no_site(regras: dict) -> bool:
     return regras["publicacao"]["site"]
 
 
+def pasta_no_site(regras: dict) -> str:
+    return regras["superficie"]["pasta"]
+
+
+def nomes_dos_arquivos(regras: dict) -> list[str]:
+    """tse.json e os Parquets: tudo o que a coleta grava, e só isso vai para o site."""
+    return [RESUMO, VOTACAO, *(PARTIDOS.format(ano=ano) for ano in regras["eleicoes"])]
+
+
+def isolada(regras: dict) -> dict[str, dict]:
+    """O TSE como base isolada (isoladas.bases), ou nada, enquanto o catálogo não mandar publicar."""
+    if not publicar_no_site(regras):
+        return {}
+    pasta = pasta_no_site(regras)
+    arquivos = [f"{pasta}/{nome}" for nome in nomes_dos_arquivos(regras)]
+
+    def conferir(copia: Path) -> str | None:
+        """O que impede a página de ser desenhada com a versão que está no site: em geral, o catálogo que mudou desde ela."""
+        from . import site_tse
+        try:
+            site_tse.carregar(copia / pasta)
+        except site_tse.ErroTse as erro:
+            return str(erro)
+        return None
+
+    # Só os nomes da lista viram caminho no disco: o que o manifesto trouxer além deles não é pedido nem gravado.
+    return {BASE: {"rotulo": "Eleições", "arquivos": arquivos, "reconhecer": arquivos.__contains__, "conferir": conferir}}
+
+
 def validar(regras: dict) -> None:
     def exigir(condicao, mensagem: str) -> None:
         if not condicao:
@@ -106,7 +141,6 @@ def validar(regras: dict) -> None:
     exigir(isinstance(regras, dict) and regras.get("versao") == 1, "versão 1")
     publicacao, superficie = regras.get("publicacao"), regras.get("superficie")
     exigir(isinstance(publicacao, dict) and set(publicacao) == {"site"} and type(publicacao["site"]) is bool, "publicacao só aceita site, como true ou false")
-    exigir(publicacao["site"] is False, "publicacao.site ainda não pode ser true: faltam as páginas e a publicação isolada")
     exigir(isinstance(superficie, dict) and set(superficie) == {"pasta", "maximo_bytes_por_arquivo"} and PASTA_NO_SITE.fullmatch(str(superficie["pasta"]))
            and type(superficie["maximo_bytes_por_arquivo"]) is int, "superficie só aceita pasta, como dados/tse, e maximo_bytes_por_arquivo")
     base = regras.get("base") or {}
@@ -240,6 +274,8 @@ def _linhas(corpo: bytes, arquivo: dict, ano: int | None, assunto: str):
             achados = [m for m in z.infolist() if m.filename == membro]
             if len(achados) != 1:
                 raise ErroDeContrato(f"{onde}: esperava um {membro} no .zip, achei {len(achados)}")
+            if achados[0].compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                raise ErroDeContrato(f"{onde}: {membro} está no .zip com o método de compressão {achados[0].compress_type}, que não é o da origem")
             if achados[0].file_size > MAX_CSV:
                 raise ErroDeContrato(f"{onde}: {membro} com {achados[0].file_size} bytes, acima do limite")
             with z.open(achados[0]) as bruto:
@@ -261,12 +297,33 @@ def _linhas(corpo: bytes, arquivo: dict, ano: int | None, assunto: str):
                     raise ErroDeContrato(f"{onde}: {membro} não tem nenhuma linha")
     except ErroDeContrato:
         raise
-    except (*ILEGIVEL, csv.Error, OSError) as erro:
+    # ValueError é o de um .zip que perdeu o começo: o leitor tenta ir para antes do byte zero.
+    except (*ILEGIVEL, csv.Error, OSError, ValueError) as erro:
         raise ErroDeContrato(f"{onde}: o arquivo da origem não pôde ser lido ({type(erro).__name__})") from None
 
 
 def _gerado(linha: dict) -> str:
-    return f"{linha['DT_GERACAO']} {linha['HH_GERACAO']}"
+    texto = f"{linha['DT_GERACAO']} {linha['HH_GERACAO']}"
+    if instante(texto) is None:
+        raise ErroDeContrato(f"{ONDE}: {texto!r} não é a data e a hora em que o arquivo foi gerado")
+    return texto
+
+
+def instante(gerado_em: object) -> datetime | None:
+    """O DT_GERACAO com o HH_GERACAO, que é no horário de Brasília, ou None se não for uma data."""
+    try:
+        return datetime.strptime(gerado_em, GERADO_EM)
+    except (TypeError, ValueError):
+        return None
+
+
+def modificado(last_modified: object) -> datetime | None:
+    """Um Last-Modified em UTC, ou None se não for uma data."""
+    try:
+        lido = parsedate_to_datetime(last_modified)
+        return (lido if lido.tzinfo else lido.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return None
 
 
 def _contagem(texto: str) -> int | None:
@@ -304,6 +361,9 @@ class _Apuracao:
             problemas("UF diferente da DTB", f"{lugar}, {tse} em {uf}")
             return None
         if l["CD_TIPO_ELEICAO"] == SUPLEMENTAR:
+            if not DATA.fullmatch(l["DT_ELEICAO"]):
+                problemas("eleição suplementar sem data", lugar)
+                return None
             self.suplementares[l["CD_ELEICAO"], l["DT_ELEICAO"], l["CD_CARGO"]].add(ibge or tse)
             return None
         achado = self.esperado.get((l["CD_ELEICAO"], l["CD_CARGO"]))
@@ -422,8 +482,8 @@ def ler_partidos(corpo: bytes, ano: int, regras: dict, codigos: dict[str, str], 
         if chave is None:
             continue
         partido, nominais, legenda = _contagem(l["NR_PARTIDO"]), *(_contagem(l[c]) for c in DO_PARTIDO)
-        if None in (partido, nominais, legenda) or siglas.setdefault(partido, l["SG_PARTIDO"]) != l["SG_PARTIDO"]:
-            problemas("quantidade que não é contagem, ou número de partido com duas siglas", f"linha {numero}, partido {l['NR_PARTIDO']}")
+        if None in (partido, nominais, legenda) or not l["SG_PARTIDO"] or siglas.setdefault(partido, l["SG_PARTIDO"]) != l["SG_PARTIDO"]:
+            problemas("quantidade que não é contagem, ou número de partido sem sigla ou com duas siglas", f"linha {numero}, partido {l['NR_PARTIDO']}")
             continue
         # O mesmo partido vem em mais de uma linha da zona quando concorreu por mais de uma lista: as linhas se somam, e a conferência é a do detalhe.
         turno, cargo, codigo, _ = chave
@@ -522,6 +582,8 @@ def coletar(municipios: dict[str, tuple[str, str]], saida: Path, regras: dict | 
     def baixar(nome: str, ano: int | None = None) -> tuple[bytes, dict]:
         url = arquivos[nome]["url"].format(ano=ano)
         resposta = ibge_ftp.baixar(url, pedir, ONDE)
+        if modificado(resposta.cabecalho("Last-Modified")) is None:
+            raise ErroDeContrato(f"{ONDE}: {url} sem cabeçalho Last-Modified válido")
         return resposta.corpo, {"url": url, "bytes": len(resposta.corpo), "last_modified": resposta.cabecalho("Last-Modified"), "sha256": rede.sha256(resposta.corpo)}
 
     corpo, fonte = baixar("correspondencia")
@@ -567,9 +629,11 @@ def main(argv=None) -> int:
     p = sub.add_parser("coletar")
     p.add_argument("--municipios", type=Path, required=True, help="ibge.json de `python -m pipeline coletar`: a lista de municípios da DTB")
     p.add_argument("--saida", type=Path, required=True)
+    p.add_argument("--isolar", type=Path, metavar="PASTA",
+                   help="a pasta da coleta do IBGE: falha da fonte vai para reprovadas.json dela, e o comando termina sem erro")
     p = sub.add_parser("alcance", help="que rotas oficiais respondem a esta máquina")
     p.add_argument("--saida", type=Path, required=True)
-    sub.add_parser("publicacao", help="publicar=false, para $GITHUB_OUTPUT")
+    sub.add_parser("publicacao", help="publicar=true ou false, para $GITHUB_OUTPUT")
     args = parser.parse_args(argv)
     if args.comando == "publicacao":
         try:
@@ -586,7 +650,20 @@ def main(argv=None) -> int:
             print(f"{nome}: " + (rota["erro"] if "erro" in rota else f"HTTP {rota['status']} em {rota['segundos']} s"))
         return 0
     try:
-        resumo = coletar(ler_municipios(args.municipios), args.saida, carregar_regras())
+        # Fora do isolamento: as regras e a lista de municípios são do próprio build, e não da fonte do TSE.
+        regras, municipios = carregar_regras(), ler_municipios(args.municipios)
+        if args.isolar is None:
+            resumo = coletar(municipios, args.saida, regras)
+        elif not isolada(regras):
+            raise ErroDeRegras("--isolar só vale com publicacao: {site: true} em catalogo/tse.yaml: sem isso o TSE não vai ao site, e não há o que isolar")
+        else:
+            resumo, reprovacao = isoladas.tentar(lambda: coletar(municipios, args.saida, regras))
+            quando = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            isoladas.registrar(args.isolar, "coleta", {BASE: reprovacao}, quando, juntar=True)
+            if reprovacao:
+                print(f"::warning title=Base reprovada: {BASE}::{reprovacao['motivo']} O Publicar segue sem ela; o passo seguinte tenta "
+                      "manter a versão que está no site, e a execução termina vermelha.")
+                return 0
     except (ErroDeContrato, ErroDeRegras, rede.ErroDeRede) as erro:
         print(f"::error title=TSE, {type(erro).__name__}::{erro}")
         return 1

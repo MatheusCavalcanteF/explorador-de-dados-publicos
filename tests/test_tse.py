@@ -160,11 +160,14 @@ def achar(linhas, cargo, municipio, turno=1, zona="1"):
 # --- Catálogo ------------------------------------------------------------------------------------------------------
 
 
-def test_catalogo_nao_manda_publicar_e_nem_aceita():
-    assert tse.publicar_no_site(REGRAS) is False
+def test_catalogo_nao_manda_publicar_e_aceita_true():
+    assert tse.publicar_no_site(REGRAS) is False and tse.isolada(REGRAS) == {}
     ligado = copy.deepcopy(REGRAS)
     ligado["publicacao"]["site"] = True
-    with pytest.raises(tse.ErroDeRegras, match="ainda não pode ser true"):
+    tse.validar(ligado)
+    assert tse.publicar_no_site(ligado) is True and list(tse.isolada(ligado)) == [tse.BASE]
+    ligado["publicacao"]["site"] = "sim"
+    with pytest.raises(tse.ErroDeRegras, match="só aceita site, como true ou false"):
         tse.validar(ligado)
     assert "tse" not in (RAIZ / "catalogo" / "catalogo.yaml").read_text(encoding="utf-8").lower()
 
@@ -468,6 +471,7 @@ def test_voto_por_partido_a_mais_reprova_sempre(tmp_path):
 
 def test_numero_de_partido_com_duas_siglas_na_mesma_eleicao_reprova(tmp_path):
     recusa(tmp_path, "duas siglas", mexer=so(2024, lambda d, p: p[-1].update(SG_PARTIDO="OUTRO")))
+    recusa(tmp_path, "partido sem sigla", mexer=so(2024, lambda d, p: [l.update(SG_PARTIDO="") for l in p]))
 
 
 # --- Formato da origem -----------------------------------------------------------------------------------------------------------
@@ -505,6 +509,40 @@ def test_zip_estragado_cortado_ou_ausente_reprova(tmp_path):
     del fonte.corpos[url("partidos", 2026)]
     with pytest.raises(ErroDeContrato, match="HTTP 404"):
         tse.coletar(MUNICIPIOS, tmp_path / "saida", fonte.regras, fonte)
+
+
+def test_zip_estragado_em_qualquer_ponto_e_falha_da_fonte_e_nao_do_programa():
+    """Um bit trocado muda o método de compressão, marca o arquivo como cifrado ou manda ler antes do começo; e a resposta pode vir sem o
+    começo. Qualquer que seja o erro do leitor, a base reprova, em vez de parar o Publicar."""
+    corpo, arquivo = io.BytesIO(), {"membro": "x.csv", "colunas": ["A", "B"]}
+    with zipfile.ZipFile(corpo, "w") as z:
+        z.writestr(zipfile.ZipInfo("x.csv", (2026, 12, 24, 0, 0, 0)), '"A";"B"\r\n' + '"1";"2"\r\n' * 30, zipfile.ZIP_DEFLATED)
+    bom, passaram, reprovaram = corpo.getvalue(), 0, set()
+    metodo = bom.index(b"PK\x01\x02") + 10
+    assert bom[metodo] == zipfile.ZIP_DEFLATED
+    for bruto in [*(bom[:i] + bytes([bom[i] ^ (1 << bit)]) + bom[i + 1:] for i in range(len(bom)) for bit in range(8)),
+                  *(bom[:metodo] + bytes([m]) + bom[metodo + 1:] for m in (12, 14, 93)), *(bom[i:] for i in range(1, len(bom))), *(bom[:i] for i in range(len(bom)))]:
+        try:
+            linhas = list(tse._linhas(bruto, arquivo, None, "aqui"))
+        except ErroDeContrato as erro:
+            reprovaram.add(str(erro).split(" (")[0])
+        else:
+            passaram += 1
+            assert linhas == [(n, {"A": "1", "B": "2"}) for n in range(2, 32)]         # só o que o leitor ignora, como a data
+    assert passaram and "TSE, aqui: o arquivo da origem não pôde ser lido" in reprovaram
+
+
+def test_data_que_a_pagina_mostra_precisa_vir_da_origem(tmp_path):
+    recusa(tmp_path, "eleição suplementar sem data", mexer=so(2024, lambda d, p: d.append(dict(d[0], CD_TIPO_ELEICAO=1, DT_ELEICAO=""))))
+    recusa(tmp_path, "não é a data e a hora em que o arquivo foi gerado", mexer=so(2024, lambda d, p: d[0].update(DT_GERACAO="2026-12-25")))
+    for ruim in (None, "", "ontem", "Fri, 31 Dec 9999 23:59:59 -1200"):
+        fonte = Fonte()
+        def sem_data(url, **opcoes):
+            r = fonte(url, **opcoes)
+            return r if "partido" not in url else rede.Resposta(200, {"Last-Modified": ruim} if ruim is not None else {}, r.corpo, 0.1)
+        with pytest.raises(ErroDeContrato, match="votacao_partido_munzona_2022.zip sem cabeçalho Last-Modified válido"):
+            tse.coletar(MUNICIPIOS, tmp_path / "saida", fonte.regras, sem_data)
+    assert not (tmp_path / "saida").exists()
 
 
 # --- Saída ------------------------------------------------------------------------------------------------------------------------
@@ -549,11 +587,11 @@ def test_publicacao_diz_false_e_erro_de_regra_vai_para_stderr(tmp_path, monkeypa
     assert tse.main(["publicacao"]) == 0
     assert capsys.readouterr().out == "publicar=false\n"
     ruim = tmp_path / "tse.yaml"
-    ruim.write_text((RAIZ / "catalogo" / "tse.yaml").read_text(encoding="utf-8").replace("{ site: false }", "{ site: true }"), encoding="utf-8")
+    ruim.write_text((RAIZ / "catalogo" / "tse.yaml").read_text(encoding="utf-8").replace("{ site: false }", "{ site: sim }"), encoding="utf-8")
     monkeypatch.setattr(tse, "CATALOGO", ruim)
     assert tse.main(["publicacao"]) == 1
     saida = capsys.readouterr()
-    assert saida.out == "" and "ainda não pode ser true" in saida.err
+    assert saida.out == "" and "só aceita site, como true ou false" in saida.err
 
 
 def test_alcance_nunca_termina_com_erro(tmp_path, monkeypatch):
@@ -668,8 +706,9 @@ def test_medicao_no_runner_e_manual_so_le_e_nao_guarda_a_origem():
     assert artefato["with"]["path"].split() == ["build/medicao/alcance.json", "build/tse/tse.json", "build/tse/*.parquet"]
 
 
-def test_fora_a_medicao_nenhum_workflow_coleta_o_tse():
+def test_fora_a_medicao_e_o_publicar_nenhum_workflow_coleta_o_tse():
+    # No Publicar, só quando o catálogo manda (test_tse_isolada.py).
     for caminho in (RAIZ / ".github" / "workflows").glob("*.yml"):
-        if caminho.name != "tse-medicao.yml":
+        if caminho.name not in ("tse-medicao.yml", "publicar.yml"):
             texto = caminho.read_text(encoding="utf-8")
             assert "pipeline.tse" not in texto and "build/tse" not in texto, caminho.name

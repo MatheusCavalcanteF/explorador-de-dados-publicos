@@ -1,0 +1,1884 @@
+{
+ "medido_em": "2026-12-26T06:01:51Z",
+ "conjuntos": {
+  "resultados-2022": {
+   "licenca": "cc-by",
+   "licenca_nome": "Creative Commons Attribution",
+   "licenca_url": "http://www.opendefinition.org/licenses/cc-by",
+   "metadado_de": "2022-11-05T22:49:36.555966",
+   "aviso_sobre_aptos": null
+  },
+  "resultados-2024": {
+   "licenca": "cc-by",
+   "licenca_nome": "Creative Commons Attribution",
+   "licenca_url": "http://www.opendefinition.org/licenses/cc-by",
+   "metadado_de": "2024-10-10T17:27:03.069814",
+   "aviso_sobre_aptos": null
+  },
+  "resultados-2026": {
+   "licenca": "cc-by",
+   "licenca_nome": "Creative Commons Atribuição",
+   "licenca_url": "http://www.opendefinition.org/licenses/cc-by",
+   "metadado_de": "2026-11-03T18:12:15.784471",
+   "aviso_sobre_aptos": "o quantitativo de 158.745.502 registros de eleitoras e eleitores aptos. Para fins de apuração do quantitativo efetivo de eleitoras e eleitores aptos, esses 39 registros devem ser desconsiderados, resultando no total de 158.745.463 eleitoras e eleitores"
+  },
+  "codigos-oficiais-de-uf-e-municipios-segundo-o-tse-e-o-ibge": {
+   "licenca": "cc-by",
+   "licenca_nome": "Creative Commons Attribution",
+   "licenca_url": "http://www.opendefinition.org/licenses/cc-by",
+   "metadado_de": "2025-06-24T18:08:19.929672",
+   "aviso_sobre_aptos": null
+  }
+ },
+ "correspondencia": {
+  "municipios_na_dtb": 5571,
+  "linhas_na_tabela": 5571,
+  "codigos_tse_distintos": 5571,
+  "codigos_ibge_distintos": 5571,
+  "ibge_fora_da_dtb": [],
+  "da_dtb_fora_da_tabela": [],
+  "uf_diferente_da_dtb": 0,
+  "nomes_repetidos_na_mesma_uf": 0,
+  "so_com_uf_e_nome": {
+   "iguais_a_tabela": 5559,
+   "sem_municipio": 12,
+   "municipio_errado": 0
+  },
+  "nomes_diferentes": [
+   {
+    "ibge": "1100098",
+    "tse": "00256",
+    "uf": "RO",
+    "nome_tse": "Espigão Do Oeste",
+    "nome_ibge": "Espigão D'Oeste"
+   },
+   {
+    "ibge": "1100346",
+    "tse": "00337",
+    "uf": "RO",
+    "nome_tse": "Alvorada Do Oeste",
+    "nome_ibge": "Alvorada D'Oeste"
+   },
+   {
+    "ibge": "1400605",
+    "tse": "03158",
+    "uf": "RR",
+    "nome_tse": "São Luiz",
+    "nome_ibge": "São Luiz do Anauá"
+   },
+   {
+    "ibge": "1502954",
+    "tse": "04120",
+    "uf": "PA",
+    "nome_tse": "Eldorado Dos Carajás",
+    "nome_ibge": "Eldorado do Carajás"
+   },
+   {
+    "ibge": "2405306",
+    "tse": "17035",
+    "uf": "RN",
+    "nome_tse": "Boa Saúde",
+    "nome_ibge": "Januário Cicco"
+   },
+   {
+    "ibge": "2800100",
+    "tse": "31011",
+    "uf": "SE",
+    "nome_tse": "Amparo De São Francisco",
+    "nome_ibge": "Amparo do São Francisco"
+   },
+   {
+    "ibge": "3105509",
+    "tse": "41092",
+    "uf": "MG",
+    "nome_tse": "Barão De Monte Alto",
+    "nome_ibge": "Barão do Monte Alto"
+   },
+   {
+    "ibge": "3122900",
+    "tse": "44571",
+    "uf": "MG",
+    "nome_tse": "Dona Eusébia",
+    "nome_ibge": "Dona Euzébia"
+   },
+   {
+    "ibge": "3165206",
+    "tse": "53031",
+    "uf": "MG",
+    "nome_tse": "São Thomé Das Letras",
+    "nome_ibge": "São Tomé das Letras"
+   },
+   {
+    "ibge": "3550001",
+    "tse": "71013",
+    "uf": "SP",
+    "nome_tse": "São Luís Do Paraitinga",
+    "nome_ibge": "São Luiz do Paraitinga"
+   },
+   {
+    "ibge": "4116307",
+    "tse": "77119",
+    "uf": "PR",
+    "nome_tse": "Munhoz De Mello",
+    "nome_ibge": "Munhoz de Melo"
+   },
+   {
+    "ibge": "5107800",
+    "tse": "91553",
+    "uf": "MT",
+    "nome_tse": "Santo Antônio Do Leverger",
+    "nome_ibge": "Santo Antônio de Leverger"
+   }
+  ],
+  "casos_especiais": {
+   "Fernando de Noronha": "30015",
+   "Brasília": "97012",
+   "Boa Esperança do Norte": "73709"
+  },
+  "nos_arquivos_de_resultado": {
+   "2022": {
+    "codigos_no_brasil": 5570,
+    "codigos_fora_da_tabela": [],
+    "da_tabela_sem_linha": [
+     "5101837"
+    ],
+    "uf_diferente_da_dtb": 0,
+    "nome_diferente_do_da_tabela": [
+     "CAMACÃ (BA): Camacan",
+     "MUNHOZ DE MELO (PR): Munhoz De Mello",
+     "SANTA ISABEL DO PARÁ (PA): Santa Izabel Do Pará"
+    ],
+    "nome_que_nao_acha_a_dtb": 13,
+    "codigos_no_exterior": 181,
+    "do_exterior_na_tabela": 0
+   },
+   "2024": {
+    "codigos_no_brasil": 5569,
+    "codigos_fora_da_tabela": [],
+    "da_tabela_sem_linha": [
+     "2605459",
+     "5300108"
+    ],
+    "uf_diferente_da_dtb": 0,
+    "nome_diferente_do_da_tabela": [
+     "CAMACÃ (BA): Camacan"
+    ],
+    "nome_que_nao_acha_a_dtb": 13,
+    "codigos_no_exterior": 0,
+    "do_exterior_na_tabela": 0
+   },
+   "2026": {
+    "codigos_no_brasil": 5571,
+    "codigos_fora_da_tabela": [],
+    "da_tabela_sem_linha": [],
+    "uf_diferente_da_dtb": 0,
+    "nome_diferente_do_da_tabela": [
+     "BOM JESUS (GO): Bom Jesus De Goiás"
+    ],
+    "nome_que_nao_acha_a_dtb": 13,
+    "codigos_no_exterior": 186,
+    "do_exterior_na_tabela": 0
+   }
+  }
+ },
+ "anos": {
+  "2022": {
+   "nacional_contra_os_outros_csv": {
+    "detalhe": {
+     "csv_no_zip": 29,
+     "tem_br": true,
+     "linhas_no_nacional": 39982,
+     "linhas_nos_outros": 39982,
+     "mesmas_linhas": true,
+     "linhas_repetidas_no_nacional": 0
+    },
+    "partidos": {
+     "csv_no_zip": 29,
+     "tem_br": true,
+     "linhas_no_nacional": 537159,
+     "linhas_nos_outros": 537159,
+     "mesmas_linhas": true,
+     "linhas_repetidas_no_nacional": 0
+    }
+   },
+   "eleicoes": {
+    "tipos": {
+     "Eleição Ordinária": 39966,
+     "Eleição Extraordinária": 16
+    },
+    "voto_em_transito": {
+     "N": 39982
+    },
+    "sinais_no_lugar_de_numero": 0,
+    "ultima_totalizacao": "2026-12-03",
+    "zonas_totalizadas_no_mes_da_coleta": 1594,
+    "ordinarias": [
+     {
+      "turno": 1,
+      "cargo": "presidente",
+      "eleicao": "544",
+      "data": "02/10/2022",
+      "zonas": 6283,
+      "lugares": 5751,
+      "ufs": 28,
+      "com_o_exterior": {
+       "aptos": 156454011,
+       "aptos_sem_secao": 657,
+       "comparecimento": 123682372,
+       "abstencoes": 32770982,
+       "votos": 123682372,
+       "votos_validos": 118229719,
+       "votos_nominais": 118229719,
+       "votos_legenda": 0,
+       "votos_brancos": 1964779,
+       "votos_nulos": 3487874,
+       "votos_anulados": 0,
+       "votos_sub_judice": 0,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 1,
+      "cargo": "governador",
+      "eleicao": "546",
+      "data": "02/10/2022",
+      "zonas": 6102,
+      "lugares": 5570,
+      "ufs": 27,
+      "com_o_exterior": {
+       "aptos": 155557503,
+       "aptos_sem_secao": 81,
+       "comparecimento": 123195571,
+       "abstencoes": 32361851,
+       "votos": 123195571,
+       "votos_validos": 108448349,
+       "votos_nominais": 108448349,
+       "votos_legenda": 0,
+       "votos_brancos": 5778732,
+       "votos_nulos": 8933644,
+       "votos_anulados": 32951,
+       "votos_sub_judice": 1895,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 1,
+      "cargo": "senador",
+      "eleicao": "546",
+      "data": "02/10/2022",
+      "zonas": 6102,
+      "lugares": 5570,
+      "ufs": 27,
+      "com_o_exterior": {
+       "aptos": 155557503,
+       "aptos_sem_secao": 81,
+       "comparecimento": 123195571,
+       "abstencoes": 32361851,
+       "votos": 123195571,
+       "votos_validos": 99594050,
+       "votos_nominais": 99594050,
+       "votos_legenda": 0,
+       "votos_brancos": 9340309,
+       "votos_nulos": 13726602,
+       "votos_anulados": 523822,
+       "votos_sub_judice": 10788,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 1,
+      "cargo": "deputado_federal",
+      "eleicao": "546",
+      "data": "02/10/2022",
+      "zonas": 6102,
+      "lugares": 5570,
+      "ufs": 27,
+      "com_o_exterior": {
+       "aptos": 155557503,
+       "aptos_sem_secao": 81,
+       "comparecimento": 123195571,
+       "abstencoes": 32361851,
+       "votos": 123195571,
+       "votos_validos": 109272458,
+       "votos_nominais": 104980945,
+       "votos_legenda": 4291513,
+       "votos_brancos": 7501125,
+       "votos_nulos": 5483011,
+       "votos_anulados": 842406,
+       "votos_sub_judice": 96571,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 1,
+      "cargo": "deputado_estadual",
+      "eleicao": "546",
+      "data": "02/10/2022",
+      "zonas": 6083,
+      "lugares": 5569,
+      "ufs": 26,
+      "com_o_exterior": {
+       "aptos": 153363720,
+       "aptos_sem_secao": 81,
+       "comparecimento": 121388087,
+       "abstencoes": 31975552,
+       "votos": 121388087,
+       "votos_validos": 106524942,
+       "votos_nominais": 98998872,
+       "votos_legenda": 7526070,
+       "votos_brancos": 7747465,
+       "votos_nulos": 5548428,
+       "votos_anulados": 1512536,
+       "votos_sub_judice": 54716,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 1,
+      "cargo": "deputado_distrital",
+      "eleicao": "546",
+      "data": "02/10/2022",
+      "zonas": 19,
+      "lugares": 1,
+      "ufs": 1,
+      "com_o_exterior": {
+       "aptos": 2193783,
+       "aptos_sem_secao": 0,
+       "comparecimento": 1807484,
+       "abstencoes": 386299,
+       "votos": 1807484,
+       "votos_validos": 1662497,
+       "votos_nominais": 1593181,
+       "votos_legenda": 69316,
+       "votos_brancos": 88490,
+       "votos_nulos": 51887,
+       "votos_anulados": 4559,
+       "votos_sub_judice": 51,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 2,
+      "cargo": "presidente",
+      "eleicao": "545",
+      "data": "30/10/2022",
+      "zonas": 6283,
+      "lugares": 5751,
+      "ufs": 28,
+      "com_o_exterior": {
+       "aptos": 156454011,
+       "aptos_sem_secao": 657,
+       "comparecimento": 124252796,
+       "abstencoes": 32200558,
+       "votos": 124252796,
+       "votos_validos": 118552353,
+       "votos_nominais": 118552353,
+       "votos_legenda": 0,
+       "votos_brancos": 1769678,
+       "votos_nulos": 3930765,
+       "votos_anulados": 0,
+       "votos_sub_judice": 0,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 2,
+      "cargo": "governador",
+      "eleicao": "547",
+      "data": "30/10/2022",
+      "zonas": 2992,
+      "lugares": 2710,
+      "ufs": 12,
+      "com_o_exterior": {
+       "aptos": 82854881,
+       "aptos_sem_secao": 81,
+       "comparecimento": 66115456,
+       "abstencoes": 16739344,
+       "votos": 66115456,
+       "votos_validos": 60290547,
+       "votos_nominais": 60290547,
+       "votos_legenda": 0,
+       "votos_brancos": 2031729,
+       "votos_nulos": 3793180,
+       "votos_anulados": 0,
+       "votos_sub_judice": 0,
+       "votos_em_separado": 0
+      }
+     }
+    ],
+    "suplementares": {
+     "eleicoes": 1,
+     "municipios": 15
+    }
+   },
+   "contas": {
+    "linhas": 39982,
+    "aptos = comparecimento + abstenções + eleitores de seções não instaladas": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "votos = concorrentes + em separado + brancos + nulos": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "concorrentes = válidos + anulados + sub judice": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "válidos = nominais + legenda": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "aptos = comparecimento + abstenções": {
+     "nao_fecham": 89,
+     "onde": {
+      "deputado_estadual": 1,
+      "deputado_federal": 1,
+      "governador": 2,
+      "presidente": 2,
+      "presidente, no exterior": 82,
+      "senador": 1
+     }
+    },
+    "votos = comparecimento": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "anulados e sub judice = nominais + legenda de cada um": {
+     "nao_fecham": 0,
+     "onde": {}
+    }
+   },
+   "por_partido": {
+    "linhas": 537159,
+    "zona_e_partido_em_mais_de_uma_linha": 3665,
+    "votos_nominais_convertidos_em_legenda": 243150,
+    "zonas_com_validos_a_menos": 0,
+    "municipios_com_validos_a_menos": 0,
+    "zonas_com_validos_a_mais": 0,
+    "zonas_em_que_o_total_de_concorrentes_difere": 0,
+    "a_menos": [],
+    "siglas": {
+     "10": [
+      "REPUBLICANOS"
+     ],
+     "11": [
+      "PP"
+     ],
+     "12": [
+      "PDT"
+     ],
+     "13": [
+      "PT"
+     ],
+     "14": [
+      "PTB"
+     ],
+     "15": [
+      "MDB"
+     ],
+     "16": [
+      "PSTU"
+     ],
+     "18": [
+      "REDE"
+     ],
+     "19": [
+      "PODE"
+     ],
+     "20": [
+      "PSC"
+     ],
+     "21": [
+      "PCB"
+     ],
+     "22": [
+      "PL"
+     ],
+     "23": [
+      "CIDADANIA"
+     ],
+     "27": [
+      "DC"
+     ],
+     "28": [
+      "PRTB"
+     ],
+     "29": [
+      "PCO"
+     ],
+     "30": [
+      "NOVO"
+     ],
+     "33": [
+      "PMN"
+     ],
+     "35": [
+      "PMB"
+     ],
+     "36": [
+      "AGIR"
+     ],
+     "40": [
+      "PSB"
+     ],
+     "43": [
+      "PV"
+     ],
+     "44": [
+      "UNIÃO"
+     ],
+     "45": [
+      "PSDB"
+     ],
+     "50": [
+      "PSOL"
+     ],
+     "51": [
+      "PATRIOTA"
+     ],
+     "55": [
+      "PSD"
+     ],
+     "65": [
+      "PC do B"
+     ],
+     "70": [
+      "AVANTE"
+     ],
+     "77": [
+      "SOLIDARIEDADE"
+     ],
+     "80": [
+      "UP"
+     ],
+     "90": [
+      "PROS"
+     ]
+    }
+   },
+   "por_secao": {
+    "linhas_por_secao": 3078727,
+    "eleicao_cargo_e_municipio_comparados": 36507,
+    "diferentes": {
+     "QT_APTOS": 0,
+     "QT_COMPARECIMENTO": 0,
+     "QT_ABSTENCOES": 0,
+     "QT_VOTOS_BRANCOS": 0,
+     "QT_VOTOS": 0
+    },
+    "so_no_arquivo_por_secao": [
+     {
+      "CD_TIPO_ELEICAO": 2,
+      "CD_ELEICAO": 548,
+      "NR_TURNO": 1,
+      "CD_CARGO": 25,
+      "SG_UF": "PE",
+      "CD_MUNICIPIO": 30015
+     }
+    ],
+    "so_no_detalhe": 0
+   },
+   "aptos_para_presidente_contra_governador": {
+    "municipios_com_mais": 1581,
+    "municipios_com_menos": 0,
+    "eleitores_a_mais": 201153
+   },
+   "parquet": {
+    "votacao": {
+     "linhas": 36130,
+     "linhas_unicas": true,
+     "mesmas_chaves": true,
+     "valores_iguais": 469690,
+     "valores_diferentes": 0,
+     "marca_de_partidos_incompletos_certa": true
+    },
+    "partidos": {
+     "linhas": 482933,
+     "mesmas_chaves": true,
+     "valores_iguais": 965866,
+     "linhas_diferentes": 0
+    }
+   }
+  },
+  "2024": {
+   "nacional_contra_os_outros_csv": {
+    "detalhe": {
+     "csv_no_zip": 27,
+     "tem_br": false,
+     "linhas_no_nacional": 12500,
+     "linhas_nos_outros": 12500,
+     "mesmas_linhas": true,
+     "linhas_repetidas_no_nacional": 0
+    },
+    "partidos": {
+     "csv_no_zip": 27,
+     "tem_br": false,
+     "linhas_no_nacional": 80948,
+     "linhas_nos_outros": 80948,
+     "mesmas_linhas": true,
+     "linhas_repetidas_no_nacional": 0
+    }
+   },
+   "eleicoes": {
+    "tipos": {
+     "Eleição Ordinária": 12449,
+     "Eleição Extraordinária": 51
+    },
+    "voto_em_transito": {
+     "N": 12500
+    },
+    "sinais_no_lugar_de_numero": 0,
+    "ultima_totalizacao": "2026-12-18",
+    "zonas_totalizadas_no_mes_da_coleta": 24,
+    "ordinarias": [
+     {
+      "turno": 1,
+      "cargo": "prefeito",
+      "eleicao": "619",
+      "data": "06/10/2024",
+      "zonas": 6085,
+      "lugares": 5569,
+      "ufs": 26,
+      "com_o_exterior": {
+       "aptos": 155912680,
+       "aptos_sem_secao": 0,
+       "comparecimento": 122115611,
+       "abstencoes": 33797069,
+       "votos": 122115611,
+       "votos_validos": 112159743,
+       "votos_nominais": 112159743,
+       "votos_legenda": 0,
+       "votos_brancos": 3444652,
+       "votos_nulos": 5325468,
+       "votos_anulados": 865432,
+       "votos_sub_judice": 320316,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 1,
+      "cargo": "vereador",
+      "eleicao": "619",
+      "data": "06/10/2024",
+      "zonas": 6085,
+      "lugares": 5569,
+      "ufs": 26,
+      "com_o_exterior": {
+       "aptos": 155912680,
+       "aptos_sem_secao": 0,
+       "comparecimento": 122115611,
+       "abstencoes": 33797069,
+       "votos": 122115611,
+       "votos_validos": 112446013,
+       "votos_nominais": 107863063,
+       "votos_legenda": 4582950,
+       "votos_brancos": 4250320,
+       "votos_nulos": 4196303,
+       "votos_anulados": 1121898,
+       "votos_sub_judice": 101077,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 2,
+      "cargo": "prefeito",
+      "eleicao": "620",
+      "data": "27/10/2024",
+      "zonas": 279,
+      "lugares": 51,
+      "ufs": 20,
+      "com_o_exterior": {
+       "aptos": 33996477,
+       "aptos_sem_secao": 0,
+       "comparecimento": 24049416,
+       "abstencoes": 9947061,
+       "votos": 24049416,
+       "votos_validos": 22031290,
+       "votos_nominais": 22031290,
+       "votos_legenda": 0,
+       "votos_brancos": 719826,
+       "votos_nulos": 1211483,
+       "votos_anulados": 86817,
+       "votos_sub_judice": 0,
+       "votos_em_separado": 0
+      }
+     }
+    ],
+    "suplementares": {
+     "eleicoes": 50,
+     "municipios": 50
+    }
+   },
+   "contas": {
+    "linhas": 12500,
+    "aptos = comparecimento + abstenções + eleitores de seções não instaladas": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "votos = concorrentes + em separado + brancos + nulos": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "concorrentes = válidos + anulados + sub judice": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "válidos = nominais + legenda": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "aptos = comparecimento + abstenções": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "votos = comparecimento": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "anulados e sub judice = nominais + legenda de cada um": {
+     "nao_fecham": 14,
+     "onde": {
+      "prefeito": 6,
+      "vereador": 8
+     }
+    }
+   },
+   "por_partido": {
+    "linhas": 80948,
+    "zona_e_partido_em_mais_de_uma_linha": 77,
+    "votos_nominais_convertidos_em_legenda": 42064,
+    "zonas_com_validos_a_menos": 34,
+    "municipios_com_validos_a_menos": 29,
+    "zonas_com_validos_a_mais": 0,
+    "zonas_em_que_o_total_de_concorrentes_difere": 36,
+    "a_menos": [
+     {
+      "municipio": "1500800",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 43,
+      "validos_no_detalhe": 93358,
+      "validos_por_partido": 2535
+     },
+     {
+      "municipio": "1500800",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 72,
+      "validos_no_detalhe": 91376,
+      "validos_por_partido": 2473
+     },
+     {
+      "municipio": "1500800",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 107,
+      "validos_no_detalhe": 90409,
+      "validos_por_partido": 2282
+     },
+     {
+      "municipio": "1501782",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 103,
+      "validos_no_detalhe": 24555,
+      "validos_por_partido": 793
+     },
+     {
+      "municipio": "1505650",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 68,
+      "validos_no_detalhe": 12672,
+      "validos_por_partido": 361
+     },
+     {
+      "municipio": "1506195",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 68,
+      "validos_no_detalhe": 16866,
+      "validos_por_partido": 490
+     },
+     {
+      "municipio": "2100709",
+      "turno": 1,
+      "cargo": "prefeito",
+      "zona": 109,
+      "validos_no_detalhe": 16880,
+      "validos_por_partido": 0
+     },
+     {
+      "municipio": "2103125",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 30,
+      "validos_no_detalhe": 6191,
+      "validos_por_partido": 188
+     },
+     {
+      "municipio": "2104909",
+      "turno": 1,
+      "cargo": "prefeito",
+      "zona": 30,
+      "validos_no_detalhe": 5315,
+      "validos_por_partido": 0
+     },
+     {
+      "municipio": "2105401",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 16,
+      "validos_no_detalhe": 37090,
+      "validos_por_partido": 1284
+     },
+     {
+      "municipio": "2107357",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 80,
+      "validos_no_detalhe": 11227,
+      "validos_por_partido": 342
+     },
+     {
+      "municipio": "2110237",
+      "turno": 1,
+      "cargo": "prefeito",
+      "zona": 51,
+      "validos_no_detalhe": 5177,
+      "validos_por_partido": 0
+     },
+     {
+      "municipio": "2110401",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 73,
+      "validos_no_detalhe": 11183,
+      "validos_por_partido": 336
+     },
+     {
+      "municipio": "2111409",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 35,
+      "validos_no_detalhe": 14085,
+      "validos_por_partido": 562
+     },
+     {
+      "municipio": "2112233",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 9,
+      "validos_no_detalhe": 13767,
+      "validos_por_partido": 353
+     },
+     {
+      "municipio": "2113009",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 49,
+      "validos_no_detalhe": 18252,
+      "validos_por_partido": 664
+     },
+     {
+      "municipio": "2202539",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 33,
+      "validos_no_detalhe": 4278,
+      "validos_por_partido": 173
+     },
+     {
+      "municipio": "2800308",
+      "turno": 1,
+      "cargo": "prefeito",
+      "zona": 1,
+      "validos_no_detalhe": 102794,
+      "validos_por_partido": 0
+     },
+     {
+      "municipio": "2800308",
+      "turno": 1,
+      "cargo": "prefeito",
+      "zona": 2,
+      "validos_no_detalhe": 102524,
+      "validos_por_partido": 0
+     },
+     {
+      "municipio": "2800308",
+      "turno": 1,
+      "cargo": "prefeito",
+      "zona": 27,
+      "validos_no_detalhe": 98201,
+      "validos_por_partido": 0
+     },
+     {
+      "municipio": "2800605",
+      "turno": 1,
+      "cargo": "prefeito",
+      "zona": 2,
+      "validos_no_detalhe": 23188,
+      "validos_por_partido": 0
+     },
+     {
+      "municipio": "2801603",
+      "turno": 1,
+      "cargo": "prefeito",
+      "zona": 3,
+      "validos_no_detalhe": 3258,
+      "validos_por_partido": 0
+     },
+     {
+      "municipio": "2804607",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 16,
+      "validos_no_detalhe": 17009,
+      "validos_por_partido": 507
+     },
+     {
+      "municipio": "2804805",
+      "turno": 1,
+      "cargo": "prefeito",
+      "zona": 34,
+      "validos_no_detalhe": 68412,
+      "validos_por_partido": 0
+     },
+     {
+      "municipio": "5200258",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 28,
+      "validos_no_detalhe": 89930,
+      "validos_por_partido": 2420
+     },
+     {
+      "municipio": "5200852",
+      "turno": 1,
+      "cargo": "prefeito",
+      "zona": 34,
+      "validos_no_detalhe": 4888,
+      "validos_por_partido": 0
+     },
+     {
+      "municipio": "5203906",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 5,
+      "validos_no_detalhe": 6496,
+      "validos_por_partido": 209
+     },
+     {
+      "municipio": "5205307",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 99,
+      "validos_no_detalhe": 6288,
+      "validos_por_partido": 225
+     },
+     {
+      "municipio": "5210208",
+      "turno": 1,
+      "cargo": "prefeito",
+      "zona": 53,
+      "validos_no_detalhe": 16383,
+      "validos_por_partido": 0
+     },
+     {
+      "municipio": "5210208",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 53,
+      "validos_no_detalhe": 20041,
+      "validos_por_partido": 654
+     },
+     {
+      "municipio": "5211909",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 18,
+      "validos_no_detalhe": 48778,
+      "validos_por_partido": 1934
+     },
+     {
+      "municipio": "5219753",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 24,
+      "validos_no_detalhe": 34747,
+      "validos_por_partido": 990
+     },
+     {
+      "municipio": "5219803",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 47,
+      "validos_no_detalhe": 5775,
+      "validos_por_partido": 285
+     },
+     {
+      "municipio": "5221858",
+      "turno": 1,
+      "cargo": "vereador",
+      "zona": 33,
+      "validos_no_detalhe": 65840,
+      "validos_por_partido": 2087
+     }
+    ],
+    "siglas": {
+     "10": [
+      "REPUBLICANOS"
+     ],
+     "11": [
+      "PP"
+     ],
+     "12": [
+      "PDT"
+     ],
+     "13": [
+      "PT"
+     ],
+     "15": [
+      "MDB"
+     ],
+     "16": [
+      "PSTU"
+     ],
+     "18": [
+      "REDE"
+     ],
+     "20": [
+      "PODE"
+     ],
+     "21": [
+      "PCB"
+     ],
+     "22": [
+      "PL"
+     ],
+     "23": [
+      "CIDADANIA"
+     ],
+     "25": [
+      "PRD"
+     ],
+     "27": [
+      "DC"
+     ],
+     "28": [
+      "PRTB"
+     ],
+     "29": [
+      "PCO"
+     ],
+     "30": [
+      "NOVO"
+     ],
+     "33": [
+      "MOBILIZA"
+     ],
+     "35": [
+      "PMB"
+     ],
+     "36": [
+      "AGIR"
+     ],
+     "40": [
+      "PSB"
+     ],
+     "43": [
+      "PV"
+     ],
+     "44": [
+      "UNIÃO"
+     ],
+     "45": [
+      "PSDB"
+     ],
+     "50": [
+      "PSOL"
+     ],
+     "55": [
+      "PSD"
+     ],
+     "65": [
+      "PC do B"
+     ],
+     "70": [
+      "AVANTE"
+     ],
+     "77": [
+      "SOLIDARIEDADE"
+     ],
+     "80": [
+      "UP"
+     ]
+    }
+   },
+   "por_secao": {
+    "linhas_por_secao": 1056149,
+    "eleicao_cargo_e_municipio_comparados": 11239,
+    "diferentes": {
+     "QT_APTOS": 0,
+     "QT_COMPARECIMENTO": 0,
+     "QT_ABSTENCOES": 0,
+     "QT_VOTOS_BRANCOS": 0,
+     "QT_VOTOS": 0
+    },
+    "so_no_arquivo_por_secao": [],
+    "so_no_detalhe": 0
+   },
+   "por_candidato": {
+    "linhas": 717306,
+    "zonas_com_nominais_validos_diferentes_do_detalhe": 34,
+    "sao_as_mesmas_que_faltam_por_partido": true
+   },
+   "suplementares_contra_a_lista_oficial": {
+    "na_lista": 50,
+    "no_arquivo": 50,
+    "so_na_lista": 0,
+    "so_no_arquivo": 0
+   },
+   "comparecimento_e_abstencao": {
+    "linhas": 9825477,
+    "turno_e_municipio_comparados": 5620,
+    "mesmos_municipios": true,
+    "diferentes": {
+     "QT_APTOS": 0,
+     "QT_COMPARECIMENTO": 119,
+     "QT_ABSTENCAO": 119
+    },
+    "maior_diferenca": {
+     "QT_APTOS": 0,
+     "QT_COMPARECIMENTO": 68,
+     "QT_ABSTENCAO": 68
+    },
+    "aptos": {
+     "1": 155912680,
+     "2": 33996477
+    }
+   },
+   "segundo_turno_para_prefeito": {
+    "municipios": 51,
+    "menor_numero_de_aptos": 201099,
+    "municipios_com_mais_de_200_mil_aptos": 103
+   },
+   "parquet": {
+    "votacao": {
+     "linhas": 11189,
+     "linhas_unicas": true,
+     "mesmas_chaves": true,
+     "valores_iguais": 145457,
+     "valores_diferentes": 0,
+     "marca_de_partidos_incompletos_certa": true
+    },
+    "partidos": {
+     "linhas": 64567,
+     "mesmas_chaves": true,
+     "valores_iguais": 129134,
+     "linhas_diferentes": 0
+    }
+   }
+  },
+  "2026": {
+   "nacional_contra_os_outros_csv": {
+    "detalhe": {
+     "csv_no_zip": 29,
+     "tem_br": true,
+     "linhas_no_nacional": 37521,
+     "linhas_nos_outros": 37521,
+     "mesmas_linhas": true,
+     "linhas_repetidas_no_nacional": 0
+    },
+    "partidos": {
+     "csv_no_zip": 29,
+     "tem_br": true,
+     "linhas_no_nacional": 482344,
+     "linhas_nos_outros": 482344,
+     "mesmas_linhas": true,
+     "linhas_repetidas_no_nacional": 0
+    }
+   },
+   "eleicoes": {
+    "tipos": {
+     "Eleição Ordinária": 37521
+    },
+    "voto_em_transito": {
+     "N": 37521
+    },
+    "sinais_no_lugar_de_numero": 0,
+    "ultima_totalizacao": "2026-12-18",
+    "zonas_totalizadas_no_mes_da_coleta": 6544,
+    "ordinarias": [
+     {
+      "turno": 1,
+      "cargo": "presidente",
+      "eleicao": "6257",
+      "data": "04/10/2026",
+      "zonas": 6292,
+      "lugares": 5757,
+      "ufs": 28,
+      "com_o_exterior": {
+       "aptos": 158745502,
+       "aptos_sem_secao": 423,
+       "comparecimento": 125275835,
+       "abstencoes": 33469244,
+       "votos": 125275835,
+       "votos_validos": 119300788,
+       "votos_nominais": 119300788,
+       "votos_legenda": 0,
+       "votos_brancos": 2300798,
+       "votos_nulos": 3674249,
+       "votos_anulados": 0,
+       "votos_sub_judice": 0,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 1,
+      "cargo": "governador",
+      "eleicao": "6259",
+      "data": "04/10/2026",
+      "zonas": 6106,
+      "lugares": 5571,
+      "ufs": 27,
+      "com_o_exterior": {
+       "aptos": 157646356,
+       "aptos_sem_secao": 0,
+       "comparecimento": 124768485,
+       "abstencoes": 32877871,
+       "votos": 124768485,
+       "votos_validos": 111754704,
+       "votos_nominais": 111754704,
+       "votos_legenda": 0,
+       "votos_brancos": 5067116,
+       "votos_nulos": 7846552,
+       "votos_anulados": 43697,
+       "votos_sub_judice": 56416,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 1,
+      "cargo": "senador",
+      "eleicao": "6259",
+      "data": "04/10/2026",
+      "zonas": 6106,
+      "lugares": 5571,
+      "ufs": 27,
+      "com_o_exterior": {
+       "aptos": 157646356,
+       "aptos_sem_secao": 0,
+       "comparecimento": 124768485,
+       "abstencoes": 32877871,
+       "votos": 249536970,
+       "votos_validos": 206651772,
+       "votos_nominais": 206651772,
+       "votos_legenda": 0,
+       "votos_brancos": 18678856,
+       "votos_nulos": 23451751,
+       "votos_anulados": 512885,
+       "votos_sub_judice": 241706,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 1,
+      "cargo": "deputado_federal",
+      "eleicao": "6259",
+      "data": "04/10/2026",
+      "zonas": 6106,
+      "lugares": 5571,
+      "ufs": 27,
+      "com_o_exterior": {
+       "aptos": 157646356,
+       "aptos_sem_secao": 0,
+       "comparecimento": 124768485,
+       "abstencoes": 32877871,
+       "votos": 124768485,
+       "votos_validos": 113743853,
+       "votos_nominais": 110290964,
+       "votos_legenda": 3452889,
+       "votos_brancos": 6445372,
+       "votos_nulos": 4266954,
+       "votos_anulados": 54644,
+       "votos_sub_judice": 257662,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 1,
+      "cargo": "deputado_estadual",
+      "eleicao": "6259",
+      "data": "04/10/2026",
+      "zonas": 6087,
+      "lugares": 5570,
+      "ufs": 26,
+      "com_o_exterior": {
+       "aptos": 155402368,
+       "aptos_sem_secao": 0,
+       "comparecimento": 122950564,
+       "abstencoes": 32451804,
+       "votos": 122950564,
+       "votos_validos": 111155407,
+       "votos_nominais": 103929779,
+       "votos_legenda": 7225628,
+       "votos_brancos": 6872914,
+       "votos_nulos": 4427824,
+       "votos_anulados": 75166,
+       "votos_sub_judice": 419253,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 1,
+      "cargo": "deputado_distrital",
+      "eleicao": "6259",
+      "data": "04/10/2026",
+      "zonas": 19,
+      "lugares": 1,
+      "ufs": 1,
+      "com_o_exterior": {
+       "aptos": 2243988,
+       "aptos_sem_secao": 0,
+       "comparecimento": 1817921,
+       "abstencoes": 426067,
+       "votos": 1817921,
+       "votos_validos": 1698609,
+       "votos_nominais": 1626978,
+       "votos_legenda": 71631,
+       "votos_brancos": 77934,
+       "votos_nulos": 40443,
+       "votos_anulados": 0,
+       "votos_sub_judice": 935,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 2,
+      "cargo": "presidente",
+      "eleicao": "6258",
+      "data": "25/10/2026",
+      "zonas": 6292,
+      "lugares": 5757,
+      "ufs": 28,
+      "com_o_exterior": {
+       "aptos": 158745502,
+       "aptos_sem_secao": 423,
+       "comparecimento": 128236074,
+       "abstencoes": 30509005,
+       "votos": 128236074,
+       "votos_validos": 124082273,
+       "votos_nominais": 124082273,
+       "votos_legenda": 0,
+       "votos_brancos": 1430496,
+       "votos_nulos": 2723305,
+       "votos_anulados": 0,
+       "votos_sub_judice": 0,
+       "votos_em_separado": 0
+      }
+     },
+     {
+      "turno": 2,
+      "cargo": "governador",
+      "eleicao": "6260",
+      "data": "25/10/2026",
+      "zonas": 513,
+      "lugares": 469,
+      "ufs": 6,
+      "com_o_exterior": {
+       "aptos": 12478054,
+       "aptos_sem_secao": 0,
+       "comparecimento": 10086066,
+       "abstencoes": 2391988,
+       "votos": 10086066,
+       "votos_validos": 9404837,
+       "votos_nominais": 9404837,
+       "votos_legenda": 0,
+       "votos_brancos": 228427,
+       "votos_nulos": 452802,
+       "votos_anulados": 0,
+       "votos_sub_judice": 0,
+       "votos_em_separado": 0
+      }
+     }
+    ],
+    "suplementares": {
+     "eleicoes": 0,
+     "municipios": 0
+    }
+   },
+   "contas": {
+    "linhas": 37521,
+    "aptos = comparecimento + abstenções + eleitores de seções não instaladas": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "votos = concorrentes + em separado + brancos + nulos": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "concorrentes = válidos + anulados + sub judice": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "válidos = nominais + legenda": {
+     "nao_fecham": 0,
+     "onde": {}
+    },
+    "aptos = comparecimento + abstenções": {
+     "nao_fecham": 80,
+     "onde": {
+      "presidente, no exterior": 80
+     }
+    },
+    "votos = comparecimento": {
+     "nao_fecham": 6106,
+     "onde": {
+      "senador": 6106
+     }
+    },
+    "anulados e sub judice = nominais + legenda de cada um": {
+     "nao_fecham": 0,
+     "onde": {}
+    }
+   },
+   "por_partido": {
+    "linhas": 482344,
+    "zona_e_partido_em_mais_de_uma_linha": 1889,
+    "votos_nominais_convertidos_em_legenda": 46255,
+    "zonas_com_validos_a_menos": 0,
+    "municipios_com_validos_a_menos": 0,
+    "zonas_com_validos_a_mais": 0,
+    "zonas_em_que_o_total_de_concorrentes_difere": 0,
+    "a_menos": [],
+    "siglas": {
+     "10": [
+      "REPUBLICANOS"
+     ],
+     "11": [
+      "PP"
+     ],
+     "12": [
+      "PDT"
+     ],
+     "13": [
+      "PT"
+     ],
+     "14": [
+      "MISSÃO"
+     ],
+     "15": [
+      "MDB"
+     ],
+     "16": [
+      "PSTU"
+     ],
+     "18": [
+      "REDE"
+     ],
+     "20": [
+      "PODE"
+     ],
+     "21": [
+      "PCB"
+     ],
+     "22": [
+      "PL"
+     ],
+     "23": [
+      "CIDADANIA"
+     ],
+     "25": [
+      "PRD"
+     ],
+     "27": [
+      "DC"
+     ],
+     "28": [
+      "PRTB"
+     ],
+     "29": [
+      "PCO"
+     ],
+     "30": [
+      "NOVO"
+     ],
+     "33": [
+      "MOBILIZA"
+     ],
+     "35": [
+      "DEMOCRATA"
+     ],
+     "36": [
+      "AGIR"
+     ],
+     "40": [
+      "PSB"
+     ],
+     "43": [
+      "PV"
+     ],
+     "44": [
+      "UNIÃO"
+     ],
+     "45": [
+      "PSDB"
+     ],
+     "50": [
+      "PSOL"
+     ],
+     "55": [
+      "PSD"
+     ],
+     "65": [
+      "PCDOB"
+     ],
+     "70": [
+      "AVANTE"
+     ],
+     "77": [
+      "SOLIDARIEDADE"
+     ],
+     "80": [
+      "UP"
+     ]
+    }
+   },
+   "por_secao": {
+    "linhas_por_secao": 3029823,
+    "eleicao_cargo_e_municipio_comparados": 34267,
+    "diferentes": {
+     "QT_APTOS": 0,
+     "QT_COMPARECIMENTO": 0,
+     "QT_ABSTENCOES": 0,
+     "QT_VOTOS_BRANCOS": 0,
+     "QT_VOTOS": 0
+    },
+    "so_no_arquivo_por_secao": [],
+    "so_no_detalhe": 0
+   },
+   "aptos_para_presidente_contra_governador": {
+    "municipios_com_mais": 1653,
+    "municipios_com_menos": 0,
+    "eleitores_a_mais": 182612
+   },
+   "parquet": {
+    "votacao": {
+     "linhas": 33895,
+     "linhas_unicas": true,
+     "mesmas_chaves": true,
+     "valores_iguais": 440635,
+     "valores_diferentes": 0,
+     "marca_de_partidos_incompletos_certa": true
+    },
+    "partidos": {
+     "linhas": 434338,
+     "mesmas_chaves": true,
+     "valores_iguais": 868676,
+     "linhas_diferentes": 0
+    }
+   }
+  }
+ },
+ "contra_outras_publicacoes": [
+  {
+   "fonte": "Historico_Totalizacao_Presidente_BR_1T_2022.csv, última linha",
+   "ano": 2022,
+   "turno": 1,
+   "cargo": "presidente",
+   "municipio": null,
+   "publicado": {
+    "aptos": 156454011,
+    "comparecimento": 123682372,
+    "votos_validos": 118229719
+   },
+   "iguais": 3,
+   "diferentes": {},
+   "partidos": {
+    "conferidos": 3,
+    "iguais": 3
+   }
+  },
+  {
+   "fonte": "Historico_Totalizacao_Presidente_BR_2T_2022.csv, última linha",
+   "ano": 2022,
+   "turno": 2,
+   "cargo": "presidente",
+   "municipio": null,
+   "publicado": {
+    "aptos": 156454011,
+    "comparecimento": 124252796,
+    "votos_validos": 118552353,
+    "votos_brancos": 1769678
+   },
+   "iguais": 4,
+   "diferentes": {},
+   "partidos": {
+    "conferidos": 2,
+    "iguais": 2
+   }
+  },
+  {
+   "fonte": "619_AC_RIO-BRANCO_2024_T1.pdf, de 25/11/2024",
+   "ano": 2024,
+   "turno": 1,
+   "cargo": "prefeito",
+   "municipio": "1200401",
+   "publicado": {
+    "aptos": 271518,
+    "comparecimento": 205664,
+    "abstencoes": 65854,
+    "votos_validos": 198095,
+    "votos_brancos": 2782,
+    "votos_nulos": 4787,
+    "votos_anulados": 0,
+    "votos_sub_judice": 0
+   },
+   "iguais": 8,
+   "diferentes": {}
+  },
+  {
+   "fonte": "619_AC_RIO-BRANCO_2024_T1.pdf, de 25/11/2024",
+   "ano": 2024,
+   "turno": 1,
+   "cargo": "vereador",
+   "municipio": "1200401",
+   "publicado": {
+    "aptos": 271518,
+    "comparecimento": 205664,
+    "abstencoes": 65854,
+    "votos_validos": 197727,
+    "votos_nominais": 191631,
+    "votos_legenda": 6096,
+    "votos_brancos": 4137,
+    "votos_nulos": 3714,
+    "votos_anulados": 86,
+    "votos_sub_judice": 0
+   },
+   "iguais": 10,
+   "diferentes": {}
+  },
+  {
+   "fonte": "6257_BR_BRASIL_2026_T1_PRESIDENTE.pdf, de 07/10/2026",
+   "ano": 2026,
+   "turno": 1,
+   "cargo": "presidente",
+   "municipio": null,
+   "publicado": {
+    "aptos": 158745502,
+    "aptos_sem_secao": 423,
+    "comparecimento": 125275835,
+    "abstencoes": 33469244,
+    "votos_validos": 119300788,
+    "votos_brancos": 2300798,
+    "votos_nulos": 3674249,
+    "votos_anulados": 0,
+    "votos_sub_judice": 0
+   },
+   "iguais": 9,
+   "diferentes": {},
+   "partidos": {
+    "conferidos": 12,
+    "iguais": 12
+   }
+  },
+  {
+   "fonte": "6258_BR_BRASIL_2026_T2_PRESIDENTE.pdf, de 25/10/2026",
+   "ano": 2026,
+   "turno": 2,
+   "cargo": "presidente",
+   "municipio": null,
+   "publicado": {
+    "aptos": 158745502,
+    "aptos_sem_secao": 423,
+    "comparecimento": 128236074,
+    "abstencoes": 30509005,
+    "votos_validos": 124082273,
+    "votos_brancos": 1430496,
+    "votos_nulos": 2723305,
+    "votos_anulados": 0,
+    "votos_sub_judice": 0
+   },
+   "iguais": 9,
+   "diferentes": {}
+  },
+  {
+   "fonte": "6259_DF_DISTRITO-FEDERAL_2026_T1.pdf, de 15/10/2026",
+   "ano": 2026,
+   "turno": 1,
+   "cargo": "governador",
+   "municipio": "5300108",
+   "publicado": {
+    "aptos": 2243988,
+    "comparecimento": 1817921,
+    "abstencoes": 426067,
+    "votos": 1817921,
+    "votos_validos": 1651394,
+    "votos_brancos": 74774,
+    "votos_nulos": 89910,
+    "votos_anulados": 0,
+    "votos_sub_judice": 1843
+   },
+   "iguais": 9,
+   "diferentes": {}
+  },
+  {
+   "fonte": "6259_DF_DISTRITO-FEDERAL_2026_T1.pdf, de 15/10/2026",
+   "ano": 2026,
+   "turno": 1,
+   "cargo": "senador",
+   "municipio": "5300108",
+   "publicado": {
+    "aptos": 2243988,
+    "comparecimento": 1817921,
+    "votos": 3635842,
+    "votos_validos": 3226319,
+    "votos_brancos": 200921,
+    "votos_nulos": 204364,
+    "votos_anulados": 0,
+    "votos_sub_judice": 4238
+   },
+   "iguais": 8,
+   "diferentes": {}
+  }
+ ],
+ "numeros_de_partido_que_mudam_de_sigla": {
+  "14": {
+   "2022": "PTB",
+   "2026": "MISSÃO"
+  },
+  "20": {
+   "2022": "PSC",
+   "2024": "PODE",
+   "2026": "PODE"
+  },
+  "33": {
+   "2022": "PMN",
+   "2024": "MOBILIZA",
+   "2026": "MOBILIZA"
+  },
+  "35": {
+   "2022": "PMB",
+   "2024": "PMB",
+   "2026": "DEMOCRATA"
+  },
+  "65": {
+   "2022": "PC do B",
+   "2024": "PC do B",
+   "2026": "PCDOB"
+  }
+ },
+ "tamanhos": {
+  "partidos_2022.parquet": {
+   "bytes": 2133442,
+   "gzip_9": 1125267
+  },
+  "partidos_2024.parquet": {
+   "bytes": 440589,
+   "gzip_9": 319582
+  },
+  "partidos_2026.parquet": {
+   "bytes": 1937786,
+   "gzip_9": 1032115
+  },
+  "votacao.parquet": {
+   "bytes": 2153638,
+   "gzip_9": 1540043
+  }
+ },
+ "arquivos": {
+  "municipio_tse_ibge.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/municipio_tse_ibge/municipio_tse_ibge.zip",
+   "bytes": 139065,
+   "segundos": 0.11,
+   "last_modified": "Sun, 20 Dec 2026 12:00:18 GMT",
+   "sha256": "fc4351739ef03b04c32a97ed361779bb83adb5564339b1cac13531939535847e"
+  },
+  "votacao_candidato_munzona_2024.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_candidato_munzona/votacao_candidato_munzona_2024.zip",
+   "bytes": 48070049,
+   "segundos": 0.62,
+   "last_modified": "Sat, 26 Dec 2026 05:41:24 GMT",
+   "sha256": "faef1b75f376ab4d131eec3da0b9671b1d875c55149aaebfaca27ed86237dde8"
+  },
+  "perfil_comparecimento_abstencao_2024.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/perfil_comparecimento_abstencao/perfil_comparecimento_abstencao_2024.zip",
+   "bytes": 197126312,
+   "segundos": 2.46,
+   "last_modified": "Wed, 30 Apr 2025 01:23:47 GMT",
+   "sha256": "0d79bbea5b0cdce78feca66ce56ad91f50d7bb84d85e1aae049a53e2260d53df"
+  },
+  "lista_eleicoes_suplementares_2024.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/eleicoes/eleicoes2024/listaelesuplem/lista_eleicoes_suplementares_2024.zip",
+   "bytes": 164306,
+   "segundos": 0.08,
+   "last_modified": "Mon, 07 Dec 2026 16:36:59 GMT",
+   "sha256": "b5d66341c6db68006d8f03e8fa25df1280d0deec30370977dd317fcf1e1858d9"
+  },
+  "detalhe_votacao_munzona_2022.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/detalhe_votacao_munzona/detalhe_votacao_munzona_2022.zip",
+   "bytes": 4434755,
+   "segundos": 0.17,
+   "last_modified": "Fri, 25 Dec 2026 07:05:52 GMT",
+   "sha256": "72346f1c4c087e59247f976a5f557085a0891b36729983be7c2a9f5691072415"
+  },
+  "votacao_partido_munzona_2022.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_partido_munzona/votacao_partido_munzona_2022.zip",
+   "bytes": 26203879,
+   "segundos": 0.36,
+   "last_modified": "Fri, 25 Dec 2026 06:26:23 GMT",
+   "sha256": "01f53dde498e71279020c3bf7643539f8247fcb8e196ca38df83beda4621ebd8"
+  },
+  "detalhe_votacao_secao_2022.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/detalhe_votacao_secao/detalhe_votacao_secao_2022.zip",
+   "bytes": 243822213,
+   "segundos": 3.16,
+   "last_modified": "Fri, 31 Jul 2026 19:47:56 GMT",
+   "sha256": "ad22c50b9e6d9dfb096a2170680a190f1734895ba89d8977b95fd63ca02c03da"
+  },
+  "detalhe_votacao_munzona_2024.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/detalhe_votacao_munzona/detalhe_votacao_munzona_2024.zip",
+   "bytes": 1511734,
+   "segundos": 0.11,
+   "last_modified": "Fri, 25 Dec 2026 05:24:50 GMT",
+   "sha256": "513552dd759bf0327de34e8fbba30b756c50bd7284aceee2c40e4de5bb73c54d"
+  },
+  "votacao_partido_munzona_2024.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_partido_munzona/votacao_partido_munzona_2024.zip",
+   "bytes": 6199528,
+   "segundos": 0.17,
+   "last_modified": "Sat, 26 Dec 2026 05:26:28 GMT",
+   "sha256": "33208fd77757f99169208826d03c523860d521062359535dad7db7e89d9992b4"
+  },
+  "detalhe_votacao_secao_2024.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/detalhe_votacao_secao/detalhe_votacao_secao_2024.zip",
+   "bytes": 87360431,
+   "segundos": 0.93,
+   "last_modified": "Mon, 07 Dec 2026 16:59:48 GMT",
+   "sha256": "6bfb31880fd5d178df01998dc9a30724174fd40defa85ac57614dcc7f44029e9"
+  },
+  "detalhe_votacao_munzona_2026.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/detalhe_votacao_munzona/detalhe_votacao_munzona_2026.zip",
+   "bytes": 4195630,
+   "segundos": 0.15,
+   "last_modified": "Fri, 25 Dec 2026 19:42:46 GMT",
+   "sha256": "77670630c0194f8299678926e86a25095b514d797ac46a3ffb3b9828c8af0f6a"
+  },
+  "votacao_partido_munzona_2026.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_partido_munzona/votacao_partido_munzona_2026.zip",
+   "bytes": 23721370,
+   "segundos": 0.32,
+   "last_modified": "Fri, 25 Dec 2026 22:38:01 GMT",
+   "sha256": "4ba8530e35d7c26320ec71b0f811c8705760cd7934a348f710a0c5813243f0ff"
+  },
+  "detalhe_votacao_secao_2026.zip": {
+   "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/detalhe_votacao_secao/detalhe_votacao_secao_2026.zip",
+   "bytes": 234357769,
+   "segundos": 2.52,
+   "last_modified": "Mon, 26 Oct 2026 15:35:35 GMT",
+   "sha256": "8ef9ce3a85cde260471faf7a83a9b4f5ccf3993fdda942aacaa658574344789c"
+  }
+ }
+}

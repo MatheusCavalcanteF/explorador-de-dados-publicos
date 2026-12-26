@@ -265,6 +265,13 @@ def test_votacao_toda_anulada(dados):
     assert grupos(achadas[PARTIDOS])["Prefeito, 1º turno de 2024"] == [["Nenhum voto válido"]]
 
 
+def test_votacao_toda_anulada_sem_linha_nenhuma_por_partido_mostra_o_mesmo(tmp_path, dados):
+    """A coleta aceita os dois formatos: partido com zero, ou partido que nem vem. O cargo não some da página em nenhum deles."""
+    sem_linhas = linhas_de("partidos_2024.parquet", lambda ls: [l for l in ls if not (l["codigo"] == BOA_SAUDE and l["cargo"] == "prefeito")])
+    outros = site_tse.carregar(tse_sintetico(tmp_path, mexer=sem_linhas))
+    assert (2024, 1, "prefeito") not in outros.incompletos.get(BOA_SAUDE, []) and secao(outros, BOA_SAUDE) == secao(dados, BOA_SAUDE)
+
+
 def test_eleicao_refeita_e_avisada_ao_lado_da_original(dados):
     assert notas(secao(dados, RIO_BRANCO)) == ["A eleição para prefeito de 2024 foi refeita em 06/04/2025. Os números daqui são os da original."]
 

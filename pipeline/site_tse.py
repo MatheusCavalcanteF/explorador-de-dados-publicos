@@ -253,13 +253,15 @@ def _indexar_partidos(tabela: pa.Table, ano: int, votacao: dict, incompletos: se
                 achado, incompleto = somas.pop((codigo, turno, cargo), None), (codigo, ano, turno, cargo) in incompletos
                 exigir(achado is None if incompleto else (achado or (0, 0)) == (l["votos_nominais"], l["votos_legenda"]),
                        f"votos por partido {'onde o arquivo do TSE está incompleto' if incompleto else 'que não somam os válidos'} ({codigo}, {cargo}, turno {turno})")
+                # Sem voto válido, a origem pode trazer os partidos com zero ou não trazer linha nenhuma. Nos dois casos o cargo aparece, com lista vazia.
+                if cargo in mostrar and not incompleto:
+                    saida.setdefault(codigo, {})[ano, turno, cargo] = []
     exigir(not somas, f"partido onde não houve votação ({sorted(somas)[:3]})")
     dos_cargos = tabela.filter(pc.is_in(tabela["cargo"], value_set=pa.array(mostrar, pa.string())))
     for codigo, turno, cargo, sigla, nominais, legenda in zip(*(dos_cargos[c].to_pylist() for c in ("codigo", "turno", "cargo", "sigla", "votos_nominais", "votos_legenda"))):
         # Partido com a votação toda anulada vem com zero, e não entra na lista dos mais votados.
-        do_cargo = saida.setdefault(codigo, {}).setdefault((ano, turno, cargo), [])
         if nominais + legenda:
-            do_cargo.append((sigla, nominais + legenda))
+            saida[codigo][ano, turno, cargo].append((sigla, nominais + legenda))
     for dele in saida.values():
         for lista in dele.values():
             lista.sort(key=lambda p: (-p[1], p[0]))

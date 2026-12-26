@@ -660,6 +660,25 @@ def test_um_parquet_por_produto_e_por_rebanho_com_sha256_e_unidade_no_nome(tmp_p
         assert pq.ParquetFile(tmp_path / "agro" / caminho).metadata.row_group(0).column(0).compression == "UNCOMPRESSED"
 
 
+def test_prazo_da_coleta_inteira(tmp_path):
+    """Servidor lento é falha da fonte, e as tentativas de um pedido não passam do que resta. Sem prazo, nada muda."""
+    origem, relogio, tempos = Origem(), iter(range(0, 10**6, 100)), []
+
+    def lento(url, **opcoes):
+        tempos.append(opcoes["tempo"])
+        return origem(url, **opcoes)
+    with pytest.raises(rede.ErroDeRede, match=r"a coleta passou do prazo de 10 min antes de https://servicodados.ibge.gov.br/.*: o servidor do IBGE está lento"):
+        coletar(tmp_path, lento, prazo_s=600, relogio=lambda: next(relogio))
+    # O relógio anda 100 s por pedido: restam 500, 400, 300, 200 e 100 s, um terço para cada tentativa.
+    assert tempos == [500 / 3, 400 / 3, 100, 200 / 3, 100 / 3] and not (tmp_path / "agro").exists()
+    tempos.clear()
+    assert coletar(tmp_path, lento, prazo_s=10**9, relogio=lambda: 0) == json.loads((tmp_path / "agro" / agro.RESUMO).read_text(encoding="utf-8"))
+    assert set(tempos) == {300}
+    tempos.clear()
+    coletar(tmp_path, lento, nome="sem-prazo")
+    assert set(tempos) == {300}
+
+
 def test_resumo_diz_fonte_cobertura_sinais_e_total_do_brasil(tmp_path):
     origem = Origem()
     resumo = coletar(tmp_path, origem)

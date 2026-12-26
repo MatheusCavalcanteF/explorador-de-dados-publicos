@@ -62,7 +62,15 @@ def sem_data(url, **opcoes):
     return resposta([{"id": str(a), "modificacao": None} for a in range(2013, 2026)])
 
 
+def demora(url, **opcoes):
+    """Cada resposta chega certa, mas depois do prazo da coleta inteira."""
+    demora.agora += agro.PRAZO_S
+    return resposta([{"id": str(a), "modificacao": "23/10/2026"} for a in range(2013, 2026)])
+
+
+demora.agora = 0
 FALHAS = [
+    (demora, "ErroDeRede", "a coleta passou do prazo de 20 min antes de https://servicodados.ibge.gov.br/api/v3/agregados/3939/periodos"),
     (fora_do_ar, "ErroDeRede", f"{PERIODOS} não respondeu após 3 tentativas (HTTP 503)"),
     (recusa, "ErroDeRede", f"HTTP 403 em {PERIODOS}: o servidor do IBGE recusou esta máquina"),
     (ano_novo, "ErroDeContrato", "Agropecuária municipal: a tabela 5457 já tem [2026], e o catálogo vai até 2025"),
@@ -110,10 +118,10 @@ class Execucoes(Publicar):
         self.inep, self.consultar = types.SimpleNamespace(falhar=None, pedidos=[]), educacao_no_ar.consultar
 
     def __call__(self, fonte=None, **opcoes):
-        def coletar(municipios, saida, cache, regras):
+        def coletar(municipios, saida, cache, regras, prazo_s):
             shutil.copytree(self.versao, saida)
             return ler(Path(saida) / "agropecuaria.json")
-        self.mp.setattr(agro, "coletar", functools.partial(COLETAR, pedir=fonte) if fonte else coletar)
+        self.mp.setattr(agro, "coletar", functools.partial(COLETAR, pedir=fonte, relogio=lambda: demora.agora) if fonte else coletar)
         return super().__call__(**opcoes)
 
     def da_agropecuaria(self):

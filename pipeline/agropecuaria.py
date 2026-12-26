@@ -49,6 +49,7 @@ import json
 import os
 import re
 import sys
+import time
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,6 +65,9 @@ from .inep import _Problemas
 from .pib import PASTA_NO_SITE, _gravar_json, _ler_indice, _positivo, ler_municipios
 
 CATALOGO = Path(__file__).resolve().parent.parent / "catalogo" / "agropecuaria.yaml"
+# No Publicar (--isolar), a coleta que passa disto é falha da fonte. Servidor lento não é erro para ninguém, e sem prazo ele levaria o job ao
+# limite de 60 min, que cancela a publicação das outras bases junto. O pior caso medido é de 894 s, em 26/12/2026.
+PRAZO_S = 20 * 60
 # O leitor em C: o build consulta estas regras mais de uma vez (isoladas.bases).
 LEITOR = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 BASE = "ibge_agropecuaria"                                  # o id da base, no catálogo, em reprovadas.json e no manifesto
@@ -250,6 +254,18 @@ def _baixar(url: str, pedir) -> bytes:
     if resposta.status != 200:
         raise ErroDeContrato(f"{ONDE}: HTTP {resposta.status} em {url}")
     return resposta.corpo
+
+
+def _com_prazo(pedir, prazo_s: float, relogio):
+    """`pedir`, até o prazo da coleta inteira. As três tentativas de um pedido dividem o tempo que resta."""
+    inicio = relogio()
+
+    def pedir_no_prazo(url: str, **opcoes):
+        resta = prazo_s - (relogio() - inicio)
+        if resta <= 0:
+            raise rede.ErroDeRede(f"a coleta passou do prazo de {prazo_s / 60:.0f} min antes de {url}: o servidor do IBGE está lento")
+        return pedir(url, **opcoes | {"tempo": min(opcoes["tempo"], resta / 3)})
+    return pedir_no_prazo
 
 
 def _e_data(texto: str) -> bool:
@@ -548,8 +564,10 @@ def gravar(tabelas: dict[str, pa.Table], resumo: dict, saida: Path, regras: dict
 
 
 def coletar(municipios: dict[str, str], saida: Path, cache: Path | None = None, regras: dict | None = None, pedir=rede.pedir,
-            agora: datetime | None = None) -> dict:
+            agora: datetime | None = None, prazo_s: float | None = None, relogio=time.monotonic) -> dict:
+    """Os Parquets e o resumo, numa pasta que só muda quando tudo passou. Com `prazo_s`, a coleta que demora mais do que isso é ErroDeRede."""
     regras = regras or carregar_regras()
+    pedir = pedir if prazo_s is None else _com_prazo(pedir, prazo_s, relogio)
     serie, coletado_em = _serie(regras), (agora or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
     fichas, pedidos, arquivos = {}, [], {}
     datas = {sigla: modificacoes(_baixar(f"{V3}/{t['tabela']}/periodos", pedir), t, serie) for sigla, t in regras["tabelas"].items()}
@@ -615,7 +633,7 @@ def main(argv=None) -> int:
             raise ErroDeRegras("--isolar só vale com publicacao: {site: true} em catalogo/agropecuaria.yaml: sem isso a agropecuária não vai ao "
                                "site, e não há o que isolar")
         else:
-            resumo, reprovacao = isoladas.tentar(lambda: coletar(municipios, args.saida, args.cache, regras))
+            resumo, reprovacao = isoladas.tentar(lambda: coletar(municipios, args.saida, args.cache, regras, prazo_s=PRAZO_S))
             quando = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             isoladas.registrar(args.isolar, "coleta", {BASE: reprovacao}, quando, juntar=True)
             if reprovacao:

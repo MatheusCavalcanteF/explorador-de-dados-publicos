@@ -358,7 +358,47 @@ Medido em 26/12/2026 no SINESP VDE ([`sinesp.json`](../medicoes/resultados/sines
 - **O período não anda.** Dois períodos que se sobrepõem entregam, por subtração, a diferença entre o ano que entra e o que sai.
 - **Falta de dado não é oculta.** Nos mandados, `meses_sem_dado` diz quantos meses a origem deixou vazios. Com 12, o nulo é falta de dado, e o ataque confere que nenhuma contagem ficou debaixo dele.
 
-**Não coberto:** a comparação entre versões. Os estados revisam qualquer ano, e o ministério gera as doze planilhas de novo a cada mês: quem guardasse duas versões nossas veria mudanças de 1 a 4. Por isso o catálogo recusa publicar até esse ataque existir. A planilha do ministério mostra as contagens pequenas abertamente: a regra protege o que este site expõe.
+A planilha do ministério mostra as contagens pequenas abertamente: a regra protege o que este site expõe. A comparação entre versões é a seção seguinte.
+
+### Vítimas e mandados, entre versões
+
+Os estados revisam qualquer ano, e o ministério gera as doze planilhas de novo a cada mês. Quem guardasse duas versões nossas veria mudanças de 1 a 4 por subtração, ainda que cada uma passasse sozinha no teste. Com `python -m pipeline.sinesp coletar --no-ar PASTA` (`pipeline/sinesp_versoes.py`, 27/12/2026), a candidata é comparada com a versão anterior, lida só dos três arquivos que ela publicou.
+
+**Só há testes com contagens inventadas.** Nenhum par de versões reais foi medido: não se sabe quantas revisões de um mês para o outro cabem no critério de 5% do valor e 50% das células, nem se alguma cabe.
+
+Cada coluna, num período, é o mesmo problema do SIM e do SINASC: um número por lugar, com o total de cada UF e o do Brasil. A herança das ocultas, os dois motores, com e sem os totais das UFs, e o reforço são os de lá, sem mudança. Nada liga uma coluna a outra, e por isso as quatro de vítimas e os cinco anos de mandados são atacados em separado. Se uma não passa, a candidata inteira é recusada. O que é próprio daqui:
+
+- **Sem município.** A célula de cada UF entra no ataque como um lugar a mais, com o valor que `sinesp.json` mostra. UF que não aparece lá teve zero. No Distrito Federal ela não existe, porque é de Brasília.
+- **Falta de dado.** Nos mandados, nula com 12 meses sem dado contribui com zero para os totais, e não conta como oculta nem como zero. Com menos meses, a mudança entre versões pode ser só o mês que chegou, e é protegida do mesmo jeito. `cobertura_dos_mandados` diz em quantos municípios isso mudou.
+- **O que não se compara é recusado.** Outro período, outra lista de municípios, outro indicador, outro k, código repetido, tipo trocado, resumo que não fecha com as tabelas ou SHA-256 diferente param antes do primeiro pedido ao ministério. Nada é reduzido ao que as duas versões têm em comum. Quando 2026 fechar, alguém vai ter de decidir como os mandados ganham um ano sem mexer no período das vítimas.
+- **Planilha igual em só parte dos anos também é recusada.** O SHA-256 de cada planilha é público e, quando não muda, prova que o ano não mudou. A mudança de um município nas vítimas fica então presa aos outros anos, e o total da UF neles a limita: um lugar que tinha zero e aparece nulo, numa UF com uma vítima no ano que mudou, tem 1. O ataque não conhece os totais por ano. O ministério costuma gerar todas de novo a cada mês, e então isso não acontece.
+- **A saída é relida.** Os bytes que iriam para o disco passam pela mesma leitura da versão anterior, pelo critério e pelos ataques, à candidata sozinha e às duas juntas. O `sinesp.json` também tem de dizer o que a coleta apurou, das planilhas de origem aos totais de cada ano, e cada linha dos dois Parquets é comparada com a supressão e com os meses sem dado, porque um valor ou uma nula no município errado mantém todas as somas. Isso vale já na primeira, e não roda os motores de novo. Os meses sem dado de cada município e o registro da comparação são conferidos de novo. Só depois a pasta muda, e, se a gravação falha no meio, volta o que havia nela. A da versão anterior não pode ser a da saída, e um link que aponte para ela não a altera.
+- **O critério não arredonda.** 50.000 vítimas ocultas em 999.999 são 5,000005%, e não cabem em 5%. Vale na primeira publicação, na comparação e na releitura da saída. O SIM e o SINASC continuam comparando o percentual arredondado.
+- **A versão anterior é conferida campo a campo.** Arquivo acima do teto do catálogo não é aberto. Campo a mais ou a menos, número de outro tipo ou que não é finito, desvio do total oficial que não fecha e resultado que não é exatamente zero a recusam. Se ela cita a mesma publicação oficial do catálogo, os anos e os números têm de ser os mesmos; se diz sair da mesma planilha da candidata, também o tamanho, a data, o total do país no ano e as UFs sem detalhe. Licença, rótulos, ressalvas e critério podem ser de um catálogo mais antigo, e só precisam ser válidos. Isso mostra que os arquivos são coerentes entre si, e não quem os gerou: não há assinatura.
+- **Os municípios cabem nos anos da UF.** Em vítimas, o ano em que uma UF não tem detalhe em mês nenhum vale zero para os municípios dela. O que eles mostram nos cinco anos é então dos outros anos, e as UFs na mesma situação não podem, juntas, passar do total do país nesses anos. O que veio sem município fica de fora, e Brasília também, porque recebe essas linhas. O total de cada UF não está nos arquivos, e nenhum é suposto.
+- **A pasta da versão anterior fica presa durante a leitura** (`pipeline/pasta_presa.py`). Ela e os três arquivos são identificados e abertos antes do primeiro byte. Link, junction ou fila no lugar deles é recusado, e o que for trocado depois não entra na leitura. O que está acima da pasta pode ser link: vale a pasta a que ele leva na hora de abrir. No Linux, uma escrita por cima do mesmo arquivo, sem mudar o tamanho, só aparece nos Parquets, pelo SHA-256. No Windows, uma pasta com arquivos só na nuvem pode ser recusada.
+- **O horário da coleta é gravado e comparado em UTC.** Com outro fuso, é convertido antes; sem fuso, a coleta para antes do primeiro pedido.
+- **Falha não é zero.** Motor que quebra, não conclui ou acha algo que não localiza recusa a candidata. As mensagens dizem a coluna e quantas células, nunca a contagem nem o motivo.
+
+**O que fica demonstrado, com duas versões.** Com os totais de UF e do Brasil conhecidos, nenhuma contagem e nenhuma mudança de 1 a 4 num município, ou no que veio sem município, sai com certeza das somas, fora os casos de margem pública abaixo. Só com os nossos arquivos, também não sai a mudança de 1 a 4 no total de uma UF. O total que a UF tinha na versão anterior não está nos arquivos, e não faz falta: com todas as planilhas geradas de novo, nada diz que um lugar ficou igual, então o que se sabe de uma versão não aperta a outra, e uma mudança só fica exata quando os dois lados dela ficam. Um teste confere isso por enumeração, em países de nove lugares, com os totais das UFs conhecidos nas duas. O limite da programação linear, que é contínua, não pesa aqui: as somas são encaixadas (lugar, UF, Brasil), e os extremos delas são inteiros.
+
+**Onde a margem pública já entrega a resposta:**
+- **Os totais de UF e do Brasil.** O Mapa da Segurança Pública os mostra, e `sinesp.json` traz o do Brasil. A mudança neles é pública, mesmo de 1 a 4.
+- **UF em que um lugar só tem registro, como o Distrito Federal.** O total da UF é o número dele. Brasília some dos nossos arquivos quando muda de 1 a 4, mas isso não a protege de quem tem o total. `margem_publica_ja_entrega` lista essas UFs em cada coluna, tenham mudado ou não.
+- **O total do país em cada ano das vítimas.** O município só sai nos cinco anos somados. Quando poucos mudam, o do país sugere em que ano foi.
+
+**O que duas versões não demonstram:**
+- **Três ou mais.** Um município com 70, depois 80, depois 72 passa nos dois pares vizinhos, e a primeira versão com a terceira entrega 2. É um dos testes.
+- **O provável.** O ataque acha o que é certo. Uma célula que aparecia e ficou nula indica que algo mudou por perto. Se o total da UF mudou em 2 e só duas células novas sumiram, quem lê tem poucas hipóteses, e menos ainda se conhecer a regra que escolhe as nulas.
+- **O que as somas não dizem.** Notícia, boletim estadual ou a própria planilha do ministério ficam fora da conta.
+
+Esses limites estão em `versoes.nao_demonstrado`, no catálogo, e saem em `sinesp.json` ao lado do resultado. Sem `--no-ar`, a coleta é a de antes e diz que a comparação não foi feita.
+
+**Tempo: pela projeção, ainda não cabe num workflow.** O total das nove colunas não foi medido.
+- **Medido**, nesta máquina, num país inventado de 5.570 municípios, com contagens sorteadas: de 3 a 4 min por ano dos mandados, e 8 min numa coluna das vítimas, que têm mais células ocultas. Os 8 min são só da supressão com o ataque às duas versões. A conferência da saída, que vem depois, não foi medida nas vítimas.
+- **Projetado** a partir disso: cinco anos de mandados e quatro colunas de vítimas dariam de 47 a 52 min, sem essa conferência e sem a coleta. O job de medição de hoje tem 45.
+
+Antes de ir para o runner, a comparação precisa ser encurtada.
 
 ### Onde a regra se aplica
 

@@ -8,9 +8,21 @@
 # Os números deste arquivo saíram da medição de 26/12/2026 na fonte oficial (docs/medicoes/resultados/sinesp.json).
 versao: 1
 
-# O pipeline recusa true: faltam as páginas de município, o ataque entre versões, porque a origem revê todos os anos a cada mês, e a
-# publicação isolada (docs/plano/fases.md).
+# O pipeline recusa true: faltam as páginas de município, a publicação isolada e a licença (docs/plano/fases.md).
 publicacao: { site: false }
+
+# Os estados revisam qualquer ano, e o ministério grava as planilhas de novo a cada mês: quem guardasse duas versões subtrairia uma da outra.
+# Com a versão anterior em `coletar --no-ar`, as células que já estavam ocultas continuam ocultas, e nenhuma contagem nem mudança de 1 a k-1
+# pode sair das duas juntas (pipeline/sinesp_versoes.py).
+versoes:
+  ataque_conjunto_obrigatorio: true
+  herdar_ocultas: true
+  # O que o zero dos motores não quer dizer. Vai para sinesp.json, ao lado dele.
+  nao_demonstrado:
+    - "Os totais de cada UF e do Brasil são públicos, e a mudança neles também, ainda que de 1 a 4. Onde um lugar só da UF tem registro, como no Distrito Federal, o total dela é o número dele: essas UFs estão em margem_publica_ja_entrega, e nelas o nulo daqui não protege a mudança."
+    - "A comparação é da versão anterior com esta. Quem guarda três ou mais pode juntar pares que ninguém comparou."
+    - "O teste acha o que sai das somas com certeza, e não o que é provável. Número que aparecia e ficou nulo indica que algo mudou por perto. Se a UF mudou pouco, ou se quem lê conhece a regra que escolhe as nulas, sobram poucas hipóteses."
+    - "Nas vítimas, o total do país sai ano a ano, e o do município, só no período inteiro. Quando poucos lugares mudam, o do país indica de que ano é a mudança."
 
 # Onde o site guardaria o que publica. O limite é o do que um celular baixa inteiro (docs/plano/limites-de-tamanho.md).
 superficie: { pasta: dados/sinesp, maximo_bytes_por_arquivo: 5000000 }

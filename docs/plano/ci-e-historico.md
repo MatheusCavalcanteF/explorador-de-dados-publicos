@@ -674,7 +674,7 @@ Contra o Mapa da Segurança Pública e a PRF, o país fica assim (o primeiro nú
 - **O `www.gov.br` responde ao runner, e a coleta inteira passa no contrato,** com todas as diferenças abaixo do limite de 2%. As cinco planilhas têm o mesmo SHA-256 das de uma coleta local do mesmo dia, e as contagens e a supressão são as mesmas. Os dois Parquets têm as mesmas linhas e o mesmo tamanho, e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
 - **No runner, leva mais tempo e usa mais memória que na máquina local,** que levou 392 s, com pico de 577 MB.
 - **Cabe no `Publicar`, com pouca folga.** O `construir` tem 60 min, e as seis bases ligadas somam cerca de 20 num dia comum e 51 no pior caso; esta coleta leva 7 min 47 s. Os 69 s da lista de municípios e os 17 s das dependências dos motores ficam fora desse tempo.
-- **Não cobre o ataque entre versões.** A origem revê todos os anos a cada mês, e a virada de um mês para o outro, com duas versões, ainda não rodou. É a pendência que `fases.md` mantém.
+- **Não cobre o ataque entre versões.** Ele é de 27/12/2026, um dia depois desta medição, e nunca rodou no runner. A virada de um mês para o outro, com duas versões reais, também não. O tempo dele soma ao desta coleta (ver [Vítimas e mandados, entre versões](privacidade-e-supressao.md#vítimas-e-mandados-entre-versões)).
 - **Nenhum registro de ocorrência saiu de lá.** O artefato tem o alcance, o `sinesp.json` e os dois Parquets.
 
 ### INPE no runner

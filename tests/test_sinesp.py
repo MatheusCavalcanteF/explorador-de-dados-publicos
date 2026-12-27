@@ -144,7 +144,7 @@ def test_catalogo_nao_manda_publicar_e_nem_aceita():
     assert REAIS["publicacao"] == {"site": False} and sinesp.publicar_no_site(REAIS) is False
     ligado = copy.deepcopy(REAIS)
     ligado["publicacao"]["site"] = True
-    with pytest.raises(sinesp.ErroDeRegras, match="faltam as páginas, o ataque entre versões e a publicação isolada"):
+    with pytest.raises(sinesp.ErroDeRegras, match="faltam as páginas, a publicação isolada e a licença"):
         sinesp.validar(ligado)
     assert "sinesp" not in (RAIZ / "catalogo" / "catalogo.yaml").read_text(encoding="utf-8").lower()
 

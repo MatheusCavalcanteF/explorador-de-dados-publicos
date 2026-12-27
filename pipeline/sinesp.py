@@ -5,7 +5,8 @@ ano. Coleta, contrato, supressão, teste de dedução e os arquivos agregados. F
         Baixa de www.gov.br as cinco planilhas anuais de catalogo/sinesp.yaml (124 MB), confere tudo, liga cada nome ao código do IBGE, oculta
         as contagens pequenas e ataca o resultado com os dois motores. Grava vitimas.parquet, mandados.parquet e sinesp.json. Se algo não
         passa, nada é gravado. **Precisa de requirements-sih.txt**: a supressão usa numpy e pandas, e a programação linear, scipy. Não há
-        cache: a origem não manda Last-Modified nem ETag, e as planilhas ficam só na memória do comando.
+        cache: a origem não manda Last-Modified nem ETag, e as planilhas ficam só na memória do comando. Com --no-ar PASTA, a saída
+        anterior deste comando, a candidata também passa pelo ataque às duas versões juntas (sinesp_versoes.py).
 
     python -m pipeline.sinesp alcance --saida build/medicao/alcance.json
         Um pedido pequeno a cada rota oficial, para saber quais respondem a esta máquina. Nunca termina com erro.
@@ -38,12 +39,18 @@ Brasília, o único município.
 
 **Supressão.** Primária (1 a k-1), complementar e reforço, até os dois motores darem zero, e o ataque que recomeça do arquivo pronto: são os
 de sim_sinasc.py, com o total de cada UF e o do Brasil supostos conhecidos. Zero é público, e célula oculta vale ao menos 1.
+
+**Entre versões.** Sem --no-ar, só a candidata é atacada, e nada diz que ela foi comparada com outra. Quem publicar uma segunda versão
+precisa entregar a primeira aqui.
 """
 from __future__ import annotations
 
 import argparse
 import collections
+import contextlib
+import copy
 import io
+import json
 import os
 import re
 import sys
@@ -51,6 +58,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
+from fractions import Fraction
 from pathlib import Path
 
 import pyarrow as pa
@@ -77,6 +85,7 @@ DETALHE = ("agente", "arma", "faixa_etaria")
 CODIGO = re.compile(r"[0-9]{7}")
 SIGLAS_UF = {sigla: codigo for codigo, (sigla, _) in dtb.UFS.items()}
 MAX_ARQUIVO, MAX_XML = 80_000_000, 800_000_000              # medido: 27 MB a maior planilha e 355 MB a maior folha
+MAX_DESVIO_PCT = 5                                           # o máximo que coleta.desvio_maximo_do_oficial_pct pode aceitar
 UM_KB = {"Range": "bytes=0-1023"}
 ROTAS = {
     "pagina": (ESTATISTICA + "/dados-nacionais-1/base-de-dados-e-notas-metodologicas-dos-gestores-estaduais-sinesp-vde-2022-e-2023", None),
@@ -113,7 +122,7 @@ def validar(regras: dict) -> None:
     exigir(isinstance(regras, dict) and regras.get("versao") == 1, "versão 1")
     publicacao, superficie = regras.get("publicacao"), regras.get("superficie")
     exigir(isinstance(publicacao, dict) and set(publicacao) == {"site"} and type(publicacao["site"]) is bool, "publicacao só aceita site, como true ou false")
-    exigir(publicacao["site"] is False, "publicacao.site ainda não pode ser true: faltam as páginas, o ataque entre versões e a publicação isolada")
+    exigir(publicacao["site"] is False, "publicacao.site ainda não pode ser true: faltam as páginas, a publicação isolada e a licença")
     exigir(isinstance(superficie, dict) and set(superficie) == {"pasta", "maximo_bytes_por_arquivo"} and PASTA_NO_SITE.fullmatch(str(superficie["pasta"]))
            and type(superficie["maximo_bytes_por_arquivo"]) is int, "superficie só aceita pasta, como dados/sinesp, e maximo_bytes_por_arquivo")
     base = regras.get("base") or {}
@@ -134,6 +143,11 @@ def validar(regras: dict) -> None:
     exigir(all(isinstance(r, dict) and r.get("entra") is False and _texto(r.get("motivo")) for r in (sup.get("recortes_medidos") or {"": None}).values()),
            "supressao.recortes_medidos: cada um com entra: false e o motivo")
 
+    versoes = regras.get("versoes")
+    exigir(isinstance(versoes, dict) and set(versoes) == {"ataque_conjunto_obrigatorio", "herdar_ocultas", "nao_demonstrado"} and versoes["ataque_conjunto_obrigatorio"] is True
+           and versoes["herdar_ocultas"] is True and isinstance(versoes["nao_demonstrado"], list) and versoes["nao_demonstrado"] and all(map(_texto, versoes["nao_demonstrado"])),
+           "versoes: ataque_conjunto_obrigatorio e herdar_ocultas são true, porque duas versões entregam a diferença, e nao_demonstrado diz o que o ataque não alcança")
+
     coleta = regras.get("coleta") or {}
     exigir(str(coleta.get("pagina")).startswith(ESTATISTICA + "/") and str(coleta.get("planilha")).startswith(ESTATISTICA + "/") and "{ano}" in coleta["planilha"],
            f"coleta: pagina e planilha, com {{ano}}, em {ESTATISTICA}")
@@ -147,8 +161,8 @@ def validar(regras: dict) -> None:
     unico = coleta.get("municipio_unico")
     exigir(isinstance(unico, dict) and all(uf in SIGLAS_UF and _codigo(c) and c[:2] == SIGLAS_UF[uf] for uf, c in unico.items()), "coleta.municipio_unico: UF e código de 7 dígitos entre aspas")
     exigir(all(type(coleta.get(c)) is int and coleta[c] >= 0 for c in ("maximo_meses_da_uf_em_branco", "maximo_municipios_com_mes_sem_dado"))
-           and type(coleta.get("desvio_maximo_do_oficial_pct")) in (int, float) and 0 <= coleta["desvio_maximo_do_oficial_pct"] <= 5,
-           "coleta: maximo_meses_da_uf_em_branco, maximo_municipios_com_mes_sem_dado e desvio_maximo_do_oficial_pct, de 0 a 5")
+           and type(coleta.get("desvio_maximo_do_oficial_pct")) in (int, float) and 0 <= coleta["desvio_maximo_do_oficial_pct"] <= MAX_DESVIO_PCT,
+           f"coleta: maximo_meses_da_uf_em_branco, maximo_municipios_com_mes_sem_dado e desvio_maximo_do_oficial_pct, de 0 a {MAX_DESVIO_PCT}")
 
     nomes, fora = regras.get("nomes_diferentes"), regras.get("fora_da_origem")
     exigir(isinstance(nomes, dict) and all(_codigo(c) and _texto(n.get("sinesp")) and _texto(n.get("ibge")) and normalizar(n["sinesp"]) != normalizar(n["ibge"]) for c, n in nomes.items()),
@@ -404,6 +418,14 @@ def conferir_oficial(nome: str, por_ano: dict[int, int], regras: dict) -> dict:
 # Supressão, tabelas e ataque
 
 
+def em_utc(quando: datetime) -> str:
+    """O horário como sinesp.json o grava, em UTC. As duas versões se comparam por ele, como texto. Sem fuso, não se sabe que hora é, e supor o
+    da máquina daria outra resposta no runner."""
+    if quando.utcoffset() is None:
+        raise ErroDeContrato(f"{ONDE}: horário da coleta sem fuso")
+    return quando.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def exigir_motores() -> None:
     """Antes de baixar qualquer coisa: sem os dois motores, nada pode ser gravado."""
     try:
@@ -419,6 +441,38 @@ def ufs_das_celulas(correspondencia: Correspondencia, regras: dict) -> dict[str,
     das = {codigo: uf for uf, codigo in SIGLAS_UF.items()}
     lugares = {c: das[c[:2]] for c in correspondencia.esperados}
     return lugares | {SIGLAS_UF[uf] + "00000": uf for uf in set(lugares.values()) if uf not in regras["coleta"]["municipio_unico"]}
+
+
+def limite_que_passa(valores, brasil: int, criterio: dict) -> str | None:
+    """O limite do catálogo que uma coluna ultrapassa, ou None. Sem arredondar: 5,0003% não cabe em 5%."""
+    valores = list(valores)
+    ocultas, positivas, visivel = sum(v is None for v in valores), sum(v is None or v > 0 for v in valores), sum(v or 0 for v in valores)
+    for limite, parte, todo in (("valor_oculto_pct_max", brasil - visivel, brasil), ("celulas_ocultas_pct_max", ocultas, positivas)):
+        if 100 * parte > Fraction(str(criterio[limite])) * todo:
+            return limite
+    return None
+
+
+def sem_criterio(regras: dict) -> dict:
+    """As regras para a supressão do SIM e do SINASC, que compara percentuais arredondados: ela recusaria o que cabe por pouco, e aceitaria o
+    que passa por pouco. Quem decide aqui é exigir_criterio."""
+    return regras | {"supressao": regras["supressao"] | {"criterio_publicacao": {"valor_oculto_pct_max": 100, "celulas_ocultas_pct_max": 100}}}
+
+
+def exigir_criterio(publicado: dict[str, int | None], contagem: dict[str, int], situacao: dict, regras: dict, onde: str) -> None:
+    """O critério de publicação do catálogo, sem arredondar. A mensagem traz o percentual arredondado, que é o que sai em sinesp.json."""
+    criterio = regras["supressao"]["criterio_publicacao"]
+    if limite := limite_que_passa(publicado.values(), sum(contagem.values()), criterio):
+        medida = "pct_valor_oculto" if limite == "valor_oculto_pct_max" else "pct_celulas_ocultas"
+        raise ErroDeDeducao(f"{onde}: {medida} de {situacao[medida]}, acima de {criterio[limite]} ({limite}) quando medido sem arredondar. O percentual mostrado é arredondado. A tabela não sai com "
+                             "tanta coisa oculta")
+
+
+def suprimir(contagem: dict[str, int], ufs: dict[str, str], regras: dict, onde: str) -> tuple[dict[str, int | None], dict]:
+    """A de sim_sinasc.py, com o critério de publicação medido sem arredondar."""
+    publicado, situacao = sim_sinasc.suprimir(contagem, ufs, sem_criterio(regras), onde)
+    exigir_criterio(publicado, contagem, situacao, regras, onde)
+    return publicado, situacao
 
 
 def tabela_das_vitimas(prontos: dict[str, dict], correspondencia: Correspondencia, regras: dict) -> pa.Table:
@@ -452,24 +506,54 @@ def atacar(tabela: pa.Table, nome: str, ano: int | None, sem_municipio: dict[str
     return sim_sinasc.atacar(a_vista, {c: contagem.get(c, 0) for c in a_vista}, {c: ufs[c] for c in a_vista}, k, onde)
 
 
-def gravar(tabelas: dict[str, pa.Table], resumo: dict, saida: Path, regras: dict) -> dict:
-    """Os Parquets e, por último, sinesp.json com o SHA-256 deles: sem o sinesp.json, a pasta não vale. Devolve o resumo."""
+def _trocar(brutos: dict[str, bytes], saida: Path) -> None:
+    """Escreve tudo ao lado e só então troca. O sinesp.json, que é o último, sai primeiro e entra por último: sem ele, a pasta não vale. Se algo
+    falha, volta o que havia. Se o processo é morto no meio da troca, o que havia fica em .antes."""
+    saida.mkdir(parents=True, exist_ok=True)
+    novos, antigos = {n: saida / f"{n}.part" for n in brutos}, {n: saida / f"{n}.antes" for n in brutos}
+    guardados, postos = [], []
+    try:
+        for nome, bruto in brutos.items():
+            # Um nome que já existe pode ser link para outro arquivo, e escrever nele escreveria no outro.
+            novos[nome].unlink(missing_ok=True)
+            with novos[nome].open("xb") as f:
+                f.write(bruto)
+        for nome in reversed(brutos):
+            if os.path.lexists(saida / nome):
+                os.replace(saida / nome, antigos[nome])
+                guardados.append(nome)
+        for nome in brutos:
+            os.replace(novos[nome], saida / nome)
+            postos.append(nome)
+    except BaseException:
+        for nome in reversed(postos):
+            (saida / nome).unlink()
+        for nome in reversed(guardados):
+            os.replace(antigos[nome], saida / nome)
+        for parcial in novos.values():
+            with contextlib.suppress(OSError):
+                parcial.unlink()
+        raise
+    for antigo in antigos.values():
+        antigo.unlink(missing_ok=True)
+
+
+def gravar(tabelas: dict[str, pa.Table], resumo: dict, saida: Path, regras: dict, conferir) -> dict:
+    """Os Parquets e sinesp.json com o SHA-256 deles. `conferir` recebe os bytes de cada arquivo antes de a pasta mudar, e levanta se eles não
+    puderem sair. Devolve o resumo."""
     limite, brutos = regras["superficie"]["maximo_bytes_por_arquivo"], {}
     for nome, dados in tabelas.items():
         destino = pa.BufferOutputStream()
         # Sem compressão, como os outros arquivos: o host comprime em gzip, e o leitor do navegador dispensa descompressor.
         pq.write_table(dados, destino, compression="NONE")
         brutos[nome] = destino.getvalue().to_pybytes()
-        if len(brutos[nome]) > limite:
-            raise ErroDeContrato(f"{ONDE}: {nome} com {len(brutos[nome])} bytes, acima do limite de {limite}")
-    saida.mkdir(parents=True, exist_ok=True)
-    (saida / RESUMO).unlink(missing_ok=True)
-    for nome, bruto in brutos.items():
-        parcial = saida / (nome + ".part")
-        parcial.write_bytes(bruto)
-        os.replace(parcial, saida / nome)
     resumo = resumo | {"arquivos": {nome: {"linhas": tabelas[nome].num_rows, "bytes": len(bruto), "sha256": rede.sha256(bruto)} for nome, bruto in brutos.items()}}
-    _gravar_json(saida / RESUMO, resumo)
+    brutos[RESUMO] = (json.dumps(resumo, ensure_ascii=False, indent=1) + "\n").encode("utf-8")
+    for nome, bruto in brutos.items():
+        if len(bruto) > limite:
+            raise ErroDeContrato(f"{ONDE}: {nome} com {len(bruto)} bytes, acima do limite de {limite}")
+    conferir(brutos)
+    _trocar(brutos, saida)
     return resumo
 
 
@@ -490,11 +574,19 @@ def ler_da_origem(regras: dict, correspondencia: Correspondencia, pedir, registr
     return lidos, fontes
 
 
-def coletar(municipios: dict[str, tuple[str, str]], saida: Path, regras: dict | None = None, pedir=None, agora: datetime | None = None, registrar=lambda texto: None) -> dict:
+def coletar(municipios: dict[str, tuple[str, str]], saida: Path, regras: dict | None = None, pedir=None, agora: datetime | None = None, registrar=lambda texto: None,
+            no_ar: Path | None = None) -> dict:
+    """Os dois Parquets e o resumo, numa pasta que só muda quando tudo passou. `no_ar` é a pasta da versão anterior, uma saída desta função:
+    com ela, cada coluna também passa pelo ataque às duas versões juntas (sinesp_versoes.py). Sem ela, é a primeira."""
     regras, pedir = regras or carregar_regras(), pedir or rede.pedir
-    coletado_em = (agora or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    coletado_em = em_utc(agora or datetime.now(timezone.utc))
     exigir_motores()
-    correspondencia = Correspondencia(municipios, regras)
+    from . import sinesp_versoes as versoes
+    correspondencia, anterior = Correspondencia(municipios, regras), None
+    if no_ar is not None:
+        versoes.conferir_pastas(no_ar, saida)
+        anterior = versoes.ler_pasta(no_ar, regras)
+        versoes.conferir_comparavel(anterior, correspondencia.esperados, coletado_em)
     lidos, fontes = ler_da_origem(regras, correspondencia, pedir, registrar)
     ufs, anos, k = ufs_das_celulas(correspondencia, regras), regras["coleta"]["anos"], regras["supressao"]["k"]
     nas_vitimas = [n for n, i in regras["indicadores"].items() if i["tabela"] == VITIMAS]
@@ -505,12 +597,21 @@ def coletar(municipios: dict[str, tuple[str, str]], saida: Path, regras: dict | 
     contagens = {(n, periodo): {c: sum(lidos[a][n].contagem[c] for a in anos) for c in ufs} for n in nas_vitimas}
     contagens |= {(mandados, str(a)): {c: lidos[a][mandados].contagem[c] for c in ufs} for a in anos}
     sem_dado = {a: {c: lidos[a][mandados].meses_sem_dado(c) for c in correspondencia.esperados} for a in anos}
-    prontos, detalhes = {}, collections.defaultdict(dict)
+    brancos = {n: {str(a): x for a in anos if (x := meses_da_uf_em_branco(lidos[a][n], correspondencia))} for n in nas_vitimas}
+    if anterior:
+        por_ano = {n: {str(a): sum(lidos[a][n].contagem.values()) for a in anos} for n in regras["indicadores"]}
+        versoes.conferir_mesma_origem(anterior, fontes, contagens, por_ano, brancos, sem_dado, regras)
+    prontos, detalhes, conjunto = {}, collections.defaultdict(dict), {}
     for (nome, quando), contagem in contagens.items():
         onde = f"{ONDE}, {nome} de {quando}"
-        prontos[nome, quando], situacao = sim_sinasc.suprimir(contagem, ufs, regras, onde)
+        if anterior:
+            prontos[nome, quando], situacao, conjunto[nome, quando] = versoes.suprimir(nome, contagem, ufs, regras, anterior.colunas[nome, quando], onde)
+        else:
+            prontos[nome, quando], situacao = suprimir(contagem, ufs, regras, onde)
         detalhes[nome][quando] = {"brasil": sum(contagem.values()), "sem_municipio": {ufs[c]: prontos[nome, quando][c] for c in sorted(ufs) if c.endswith("00000") and contagem[c]}, "supressao": situacao}
         registrar(f"{nome}, {quando}: {situacao['pct_celulas_ocultas']}% das células e {situacao['pct_valor_oculto']}% do total ocultos")
+    # O que cada tabela tem de trazer sai daqui, e não de quem as monta e grava.
+    esperadas = versoes.linhas_apuradas(prontos, sem_dado, regras)
     tabelas = {VITIMAS: tabela_das_vitimas({n: prontos[n, periodo] for n in nas_vitimas}, correspondencia, regras),
                MANDADOS: tabela_dos_mandados(mandados, {a: prontos[mandados, str(a)] for a in anos}, sem_dado, correspondencia)}
     for (nome, quando), contagem in contagens.items():
@@ -523,11 +624,10 @@ def coletar(municipios: dict[str, tuple[str, str]], saida: Path, regras: dict | 
     indicadores = {}
     for nome, i in regras["indicadores"].items():
         por_ano = {a: sum(lidos[a][nome].contagem.values()) for a in anos}
-        branco = {str(a): meses_da_uf_em_branco(lidos[a][nome], correspondencia) for a in anos} if nome in nas_vitimas else {}
         faltam = {str(a): {"o_ano_inteiro": sum(m == 12 for m in sem_dado[a].values()), "parte_do_ano": sum(0 < m < 12 for m in sem_dado[a].values())} for a in anos} if nome == mandados else {}
         indicadores[nome] = {c: i[c] for c in ("tabela", "rotulo", "unidade", "evento", "abrangencia")} | {
             "brasil_por_ano": {str(a): n for a, n in por_ano.items()}, "oficial": conferir_oficial(nome, por_ano, regras), "periodos": detalhes[nome],
-            **({"uf_inteira_sem_detalhe_e_total_zero": {a: x for a, x in branco.items() if x}} if nome in nas_vitimas else {"municipios_sem_dado": faltam})}
+            **({"uf_inteira_sem_detalhe_e_total_zero": brancos[nome]} if nome in nas_vitimas else {"municipios_sem_dado": faltam})}
     base, sup = regras["base"], regras["supressao"]
     resumo = {
         "coletado_em": coletado_em, "catalogo": "catalogo/sinesp.yaml", "publicacao": regras["publicacao"],
@@ -537,7 +637,22 @@ def coletar(municipios: dict[str, tuple[str, str]], saida: Path, regras: dict | 
                             "nomes_diferentes": regras["nomes_diferentes"], "fora_da_origem": regras["fora_da_origem"]},
         "tabelas": {nome: {c: t[c] for c in ("arquivo", "conta", "chave", "rotulo")} for nome, t in regras["tabelas"].items()},
         "indicadores": indicadores, "ressalvas": regras["ressalvas"], "fontes": fontes}
-    return gravar({regras["tabelas"][nome]["arquivo"]: t for nome, t in tabelas.items()}, resumo, Path(saida), regras)
+    arquivos = {regras["tabelas"][nome]["arquivo"]: t for nome, t in tabelas.items()}
+    if anterior:
+        resumo["versoes"] = versoes.registro(anterior, conjunto, prontos, sem_dado, ufs, regras)
+    apurado = copy.deepcopy(resumo)
+
+    def conferir(brutos: dict[str, bytes]) -> None:
+        versoes.conferir_apurado(brutos[RESUMO], apurado)
+        versoes.conferir_tabelas(brutos, esperadas, regras)
+        if anterior:
+            versoes.conferir_pronta(brutos, anterior, contagens, sem_dado, ufs, regras)
+    if not anterior:
+        registrar("sem versão anterior: a comparação entre versões não foi feita")
+        return gravar(arquivos, resumo, Path(saida), regras, conferir)
+    resumo = gravar(arquivos, resumo, Path(saida), regras, conferir)
+    registrar("dedução entre as duas versões: zero nos dois motores, contra os bytes gravados. O que isso não demonstra está em versoes.nao_demonstrado")
+    return resumo
 
 
 def alcance(rotas: dict = ROTAS, pedir=None) -> dict:
@@ -561,6 +676,7 @@ def main(argv=None) -> int:
     p = sub.add_parser("coletar", help="precisa de requirements-sih.txt")
     p.add_argument("--municipios", type=Path, required=True, help="ibge.json de `python -m pipeline coletar`: a lista de municípios da DTB")
     p.add_argument("--saida", type=Path, required=True)
+    p.add_argument("--no-ar", type=Path, metavar="PASTA", help="a versão anterior, uma saída deste comando, para o ataque às duas juntas")
     p = sub.add_parser("alcance", help="que rotas oficiais respondem a esta máquina")
     p.add_argument("--saida", type=Path, required=True)
     sub.add_parser("publicacao", help="publicar=false, para $GITHUB_OUTPUT")
@@ -580,7 +696,7 @@ def main(argv=None) -> int:
             print(f"{nome}: " + (rota["erro"] if "erro" in rota else f"HTTP {rota['status']} em {rota['segundos']} s"))
         return 0
     try:
-        resumo = coletar(ler_municipios(args.municipios), args.saida, carregar_regras(), registrar=lambda texto: print(texto, flush=True))
+        resumo = coletar(ler_municipios(args.municipios), args.saida, carregar_regras(), registrar=lambda texto: print(texto, flush=True), no_ar=args.no_ar)
     except (ErroDeContrato, ErroDeRegras, ErroDeDeducao, rede.ErroDeRede) as erro:
         print(f"::error title={ONDE}, {type(erro).__name__}::{erro}")
         return 1

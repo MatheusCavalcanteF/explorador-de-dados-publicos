@@ -1,7 +1,7 @@
 {
- "conferido_em": "2026-12-26T23:20:09Z",
+ "conferido_em": "2026-12-27T07:11:55Z",
  "site": "https://matheuscavalcantef.github.io/explorador-de-dados-publicos/",
- "execucao": "52020404742-1",
+ "execucao": "52069827729-1",
  "segundos_ate_a_versao_nova": 0.1,
  "parquet_bytes_reais": 225942,
  "testes": {
@@ -53,20 +53,20 @@
   "pagina": {
    "status": 200,
    "content_encoding": "gzip",
-   "content_length": "15820",
+   "content_length": "19762",
    "content_range": null,
    "cache_control": "max-age=600",
-   "bytes_recebidos": 15820,
+   "bytes_recebidos": 19762,
    "esperado": "200 em gzip, igual ao HTML do build",
    "bate_com_o_plano": true
   },
   "sitemap": {
    "status": 200,
    "content_encoding": "gzip",
-   "content_length": "22861",
+   "content_length": "22854",
    "content_range": null,
    "cache_control": "max-age=600",
-   "bytes_recebidos": 22861,
+   "bytes_recebidos": 22854,
    "esperado": "200, igual ao sitemap do build",
    "bate_com_o_plano": true
   }

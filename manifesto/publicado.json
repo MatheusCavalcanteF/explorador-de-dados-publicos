@@ -1,19 +1,19 @@
 {
- "execucao": "52020404742-1",
- "coletado_em": "2026-12-26T22:50:25Z",
+ "execucao": "52069827729-1",
+ "coletado_em": "2026-12-27T06:39:35Z",
  "bases": {
   "ibge_pop_ano": {
    "rotulo": "População por município e ano",
    "situacao": "publicada",
-   "coletado_em": "2026-12-26T22:50:25Z",
-   "execucao": "52020404742-1",
+   "coletado_em": "2026-12-27T06:39:35Z",
+   "execucao": "52069827729-1",
    "arquivos": {
     "dados/ibge/populacao_por_ano.parquet": {
      "sha256": "ccdc035a150545a518dc6db68cf14639b779afe53ce62d0b59f45020f36b6e19",
      "bytes": 389437
     },
     "dados/ibge/populacao_por_ano.json": {
-     "sha256": "a69bd308979602ddb08409743d42a243091f80d017769e4db2bfb08285baec04",
+     "sha256": "050de37d4abf42c6867497c54f71d140cae24d3f457f4cb874a05d70ef34f835",
      "bytes": 8738
     }
    },
@@ -22,11 +22,11 @@
   "ibge_pib_municipios": {
    "rotulo": "PIB dos Municípios",
    "situacao": "publicada",
-   "coletado_em": "2026-12-26T22:50:25Z",
-   "execucao": "52020404742-1",
+   "coletado_em": "2026-12-27T06:39:35Z",
+   "execucao": "52069827729-1",
    "arquivos": {
     "dados/pib/pib.json": {
-     "sha256": "4679dadc6477da9b115db4453165af7d7a655245bb5d356a8aa4c2accfda10be",
+     "sha256": "43fa0aa1b692ec5fd96196516157d719f5e62b7e85aa65aac3853182f52b2d10",
      "bytes": 14189
     },
     "dados/pib/pib.parquet": {
@@ -39,11 +39,11 @@
   "ibge_agropecuaria": {
    "rotulo": "Agropecuária municipal",
    "situacao": "publicada",
-   "coletado_em": "2026-12-26T22:50:25Z",
-   "execucao": "52020404742-1",
+   "coletado_em": "2026-12-27T06:39:35Z",
+   "execucao": "52069827729-1",
    "arquivos": {
     "dados/agropecuaria/agropecuaria.json": {
-     "sha256": "67651f52ad85a2315c23731d563ff07b05d75d1e7faf93100cb095e48167f214",
+     "sha256": "82ddafb6d845051f6b9b363ccaf9e25a42e01f27b9a9ae8254db1f63349fe0b7",
      "bytes": 113879
     },
     "dados/agropecuaria/pam/soja.parquet": {
@@ -156,11 +156,11 @@
   "ms_cnes": {
    "rotulo": "Leitos e estabelecimentos de saúde",
    "situacao": "publicada",
-   "coletado_em": "2026-12-26T22:50:25Z",
-   "execucao": "52020404742-1",
+   "coletado_em": "2026-12-27T06:39:35Z",
+   "execucao": "52069827729-1",
    "arquivos": {
     "dados/cnes/cnes.json": {
-     "sha256": "439f64d1d87589164e536955303b1587e71917addb41c2d73c7f540bb63fd88e",
+     "sha256": "418f3042075cfa735ab7eb8ee5449f0c722a0f3957940b09a3a73356d39c3593",
      "bytes": 8301
     },
     "dados/cnes/leitos.parquet": {
@@ -177,11 +177,11 @@
   "tse_resultados": {
    "rotulo": "Eleições",
    "situacao": "publicada",
-   "coletado_em": "2026-12-26T22:50:25Z",
-   "execucao": "52020404742-1",
+   "coletado_em": "2026-12-27T06:39:35Z",
+   "execucao": "52069827729-1",
    "arquivos": {
     "dados/tse/tse.json": {
-     "sha256": "812cb30511b67671377aaaf2af5a66ff1ab81725d4c7e05a8fdd54a13a093ff7",
+     "sha256": "58708e8e84435e7b45ec2cd0d114d33d36b4617f4615b2191caefe6511e07059",
      "bytes": 34235
     },
     "dados/tse/votacao.parquet": {
@@ -203,15 +203,56 @@
    },
    "reprovada": null
   },
+  "stn_siconfi_dca": {
+   "rotulo": "Finanças públicas",
+   "situacao": "publicada",
+   "coletado_em": "2026-12-27T03:45:38Z",
+   "execucao": "52069827729-1",
+   "arquivos": {
+    "dados/siconfi/siconfi.json": {
+     "sha256": "1b7448f984ef5d42a942c89cf47aec966a23896e459aab9d0c872d546711a325",
+     "bytes": 32760
+    },
+    "dados/siconfi/licenca.txt": {
+     "sha256": "eb46858a591164fbbc92ca34c68c18e15417a6668746e122728a0fead89c9ea7",
+     "bytes": 652
+    },
+    "dados/siconfi/receitas_2024.parquet": {
+     "sha256": "f7bf831c4f70bd6c67867968b0c9372b8d9dd866c3445cbddffa04194c3f3e9e",
+     "bytes": 754538
+    },
+    "dados/siconfi/despesas_2024.parquet": {
+     "sha256": "3f9b3d7e5639f973b7a32d42cc54aeafc2df01bad389bb0b2de18a96f920fd83",
+     "bytes": 968990
+    },
+    "dados/siconfi/funcoes_2024.parquet": {
+     "sha256": "9c8bf5866778e1c0f7582bb6d60dd8400194875ea2df93755435027454dd06c7",
+     "bytes": 2771965
+    },
+    "dados/siconfi/receitas_2025.parquet": {
+     "sha256": "38e9659ebfac9a79e73161ffe6c5bd1b34a2ca146e1365a973913f61310392d1",
+     "bytes": 745764
+    },
+    "dados/siconfi/despesas_2025.parquet": {
+     "sha256": "d6e1fd102b178b20916da95f578a703465e7b7fee9f096cfb8d34ddacf6f30e9",
+     "bytes": 924255
+    },
+    "dados/siconfi/funcoes_2025.parquet": {
+     "sha256": "004695b0cdf7095cea6a389dc35d377eaafdd349720c75b632d94f1667c16d65",
+     "bytes": 2783241
+    }
+   },
+   "reprovada": null
+  },
   "inep_educacao": {
    "rotulo": "Educação",
    "situacao": "publicada",
-   "coletado_em": "2026-12-26T22:50:25Z",
-   "execucao": "52020404742-1",
+   "coletado_em": "2026-12-27T06:39:35Z",
+   "execucao": "52069827729-1",
    "arquivos": {
     "dados/educacao/educacao.json": {
-     "sha256": "78fdd3d8aa7020ad218cd2e1e3fc96118b0d82f30cbd96e1c2ece438a8b9883e",
-     "bytes": 25961
+     "sha256": "1fc9b9d4c40acf17394e9ece92d912069e65d5ec1ecf98fcea74bd71e9e9b72b",
+     "bytes": 27618
     },
     "dados/educacao/ano=2019/censo_mun_rede.parquet": {
      "sha256": "261f47dba8ae00db92f4413d62f3d5d04cc3f6c989381b02edda5a5a3b65fb9c",
@@ -279,12 +320,12 @@
   "ms_sim_sinasc": {
    "rotulo": "Óbitos e nascidos vivos",
    "situacao": "publicada",
-   "coletado_em": "2026-12-26T22:50:25Z",
-   "execucao": "52020404742-1",
+   "coletado_em": "2026-12-27T06:39:35Z",
+   "execucao": "52069827729-1",
    "arquivos": {
     "dados/sim_sinasc/sim_sinasc.json": {
-     "sha256": "cc9c81ab0f6ad38b7194a6d64a52b7cc7e0fd3e5a87c94c4d5a474b058561ec9",
-     "bytes": 22412
+     "sha256": "e8d1d02b7b21f91fedfa29989eff1055a178df9549de39bb9d52666e99f2be14",
+     "bytes": 26026
     },
     "dados/sim_sinasc/obitos.parquet": {
      "sha256": "f92bd5eafedc33615284d46a45c9cbd4302d358ada6f5a82b7f9c878c36beb43",

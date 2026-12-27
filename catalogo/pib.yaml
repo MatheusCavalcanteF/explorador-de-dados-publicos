@@ -139,7 +139,20 @@ quebras:
 
 ressalvas:
   - "O PIB dos Municípios sai cerca de dois anos depois do ano de referência: o último é 2023, publicado em 23/12/2025."
-  - "Valores a preços correntes, sem correção pela inflação: a diferença entre dois anos mistura preço e volume."
-  - "Os dados de 2022 e 2023 são sujeitos a revisão na próxima publicação. Nesta edição, o IBGE revisou o PIB de 2021 em 4.223 dos 5.570 municípios."
-  - "O PIB mede o que é produzido no município, não a renda de quem mora nele: onde há petróleo, usina ou refinaria, o per capita pode ser muito alto sem que a renda seja."
-  - "O PIB e o valor adicionado podem ser negativos num ano, como em Guamaré (RN) em 2012."
+  - &correntes "Valores a preços correntes, sem correção pela inflação: a diferença entre dois anos mistura preço e volume."
+  - &revisao "Os dados de 2022 e 2023 são sujeitos a revisão na próxima publicação. Nesta edição, o IBGE revisou o PIB de 2021 em 4.223 dos 5.570 municípios."
+  - &renda "O PIB mede o que é produzido no município, não a renda de quem mora nele: onde há petróleo, usina ou refinaria, o per capita pode ser muito alto sem que a renda seja."
+  - &negativo "O PIB e o valor adicionado podem ser negativos num ano, como em Guamaré (RN) em 2012."
+
+# O PIB na página de consulta (pipeline/site_consulta.py). Fica numa seção própria, e não junto de cada métrica ou ressalva, porque
+# pib.json repete as outras seções: mudar uma delas tira do site a versão mantida, que deixa de ser a que o catálogo descreve.
+consulta:
+  # O nome à esquerda vai no endereço de cada consulta: mudar um deles quebra os links que já existem.
+  metricas: { pib: pib_mil_reais, pib_per_capita: pib_per_capita_reais }
+  # O que sai junto do gráfico, só quando vale para o que está nele: mais de um ano na tela (precos_correntes), os municípios e anos
+  # de pib_negativo (negativo), e os anos e a métrica de cada nota. A lista inteira de ressalvas fica em "Fonte e método".
+  precos_correntes: *correntes
+  negativo: *negativo
+  notas:
+    - { resumo: O IBGE revisa a série, anos: [2021, 2022, 2023], ressalva: *revisao }
+    - { resumo: O PIB per capita não é a renda dos moradores, metrica: pib_per_capita_reais, ressalva: *renda }

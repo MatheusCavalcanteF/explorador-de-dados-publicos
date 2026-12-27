@@ -6,64 +6,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const E = require('../web/especificacao.js');
-const { abrir } = require('./dom.cjs');
+const { telaDe } = require('./dom.cjs');
 
 const [site, outraColeta] = process.argv.slice(2);
-const pagina = fs.readFileSync(path.join(site, 'consulta/index.html'), 'utf-8');
-const doHtml = (padrao) => padrao.exec(pagina)[1];
-const FIXOS = [['h1', 'titulo', doHtml(/<h1[^>]*id="titulo">(.*?)<\/h1>/)], ['p', 'lead', doHtml(/<p[^>]*id="lead">(.*?)<\/p>/)], ['div', 'pergunta'], ['div', 'entendido'],
-  ['main', 'paineis'], ['p', 'anuncio'], ['script', 'catalogo', doHtml(/<script type="application\/json" id="catalogo">(.*?)<\/script>/s)]];
-const SCRIPTS = [...pagina.matchAll(/<script src="\.\.\/([\w.]+)" defer>/g)].map((m) => fs.readFileSync(path.join(site, m[1]), 'utf-8'));
+const abrirTela = telaDe(site);
 const [SANTOS, HERVAL, BOA, SORRISO] = ['3548500', '4206504', '5101837', '5107925'];
 const P = (codigos, periodo = '2013,2026', grafico = 'linha') => `p=m:populacao_estimada;t:n,${codigos};p:${periodo};g:${grafico}`;
 const link = (...paineis) => ['v=1', ...paineis].join('&');
-
-const ate = async (condicao, oque) => {
-  for (let k = 0; k < 400; k += 1) {
-    if (condicao()) return;
-    await new Promise((r) => setTimeout(r, 5));
-  }
-  throw new Error(`não aconteceu: ${oque}`);
-};
-
-// `buscar` troca o caminho pedido por outro, por null (não existe) ou pelos bytes que o navegador recebe.
-const abrirTela = async (estado, buscar = (p) => p, cripto = undefined) => {
-  const t = abrir({ fixos: FIXOS, scripts: SCRIPTS, estado, cripto, buscar: (caminho, cache) => {
-    const achado = buscar(caminho, cache);
-    if (Buffer.isBuffer(achado)) return achado;
-    const alvo = path.join(site, achado || 'nao-existe');
-    return fs.existsSync(alvo) ? fs.readFileSync(alvo) : null;
-  } });
-  const id = (nome) => t.documento.getElementById(nome);
-  const tela = {
-    ...t,
-    id,
-    tem: (nome) => Boolean(id(nome)),
-    estado: () => t.lugar.hash.slice(1),
-    foco: () => t.documento.activeElement.id,
-    paineis: () => t.documento.querySelectorAll('.resultado').map((e) => e.querySelector('h2').textContent),
-    avisos: () => t.documento.querySelectorAll('.nota--aviso'),
-    // A tela se refaz depois de promessas já resolvidas: basta deixar a fila andar.
-    assentar: async () => { await new Promise((r) => setTimeout(r, 5)); await ate(() => !t.documento.querySelector('.carregando'), 'fim da leitura da série'); },
-    clicar: async (nome) => { assert.ok(id(nome), `não há #${nome}`); id(nome).click(); await tela.assentar(); },
-    escolher: async (campo, texto) => {
-      id(campo).focus();
-      id(campo).value = texto;
-      id(campo).disparar('input');
-      id(campo).disparar('keydown', { key: 'Enter' });
-      await tela.assentar();
-    },
-    perguntar: async (texto) => { id('pergunta-texto').focus(); id('pergunta-texto').value = texto; id('pergunta-enviar').disparar('submit'); await tela.assentar(); },
-    resposta: () => id('pergunta-resposta'),
-    mudar: async (campo, valor) => { id(campo).focus(); id(campo).value = valor; id(campo).disparar('change'); await tela.assentar(); },
-    voltar: async () => { t.historico.back(); await tela.assentar(); },
-    avancar: async () => { t.historico.forward(); await tela.assentar(); },
-    dito: async (texto) => ate(() => id('anuncio').textContent === texto, `anúncio "${texto}", e não "${id('anuncio').textContent}"`),
-  };
-  await ate(() => t.documento.querySelector('.resultado') || t.documento.querySelector('.inicio') || t.documento.querySelector('.recusa'), 'primeira tela');
-  await tela.assentar();
-  return tela;
-};
 
 // Um painel recusado (dimensões que não existem), com o recheio que leva o estado a exatamente `total` caracteres.
 const recheio = (total, resto) => {
@@ -257,7 +206,8 @@ const principal = async () => {
   const abertos = link(P(SANTOS, '2013,2026', 'barras'), P(HERVAL, '2025', 'numero'));
   t = await abrirTela(abertos);
   const antes = [t.id('painel-1'), t.id('painel-2')];
-  for (const [pergunta, diz] of [['PIB de Santos em 2021', /^O tema Economia ainda não está na consulta \(li "PIB"\)/], ['população de Santos em 2022', /não tem dado em 2022/],
+  const comPib = fs.existsSync(path.join(site, 'dados/consulta'));
+  for (const [pergunta, diz] of [['PIB de Santos em 2021', comPib ? /^A busca ainda não responde sobre Economia \(li "PIB"\), mas a consulta tem PIB/ : /^O tema Economia ainda não está na consulta \(li "PIB"\)/], ['população de Santos em 2022', /não tem dado em 2022/],
     ['população de Santos em 1991', /^A série vai de 2013 a 2026\. Não há estimativa de 1991/], ['população de Gotham', /^Não achei "Gotham" na lista/], ['', /^Escreva o município/]]) {
     await t.perguntar(pergunta);
     assert.match(t.resposta().textContent, diz, pergunta);

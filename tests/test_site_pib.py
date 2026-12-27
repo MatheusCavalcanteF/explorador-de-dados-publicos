@@ -599,12 +599,14 @@ def test_pib_publicado_leva_a_secao_e_os_dois_arquivos(ligado, construir, pasta,
     monkeypatch.setenv("CI", "true")                       # publicar é justamente o que roda no CI
     publicado = construir("publicado", "--pib", pasta)
     novos = {f"dados/pib/{n}": d for n, d in arquivos(pasta).items()}
-    assert set(novos) == {"dados/pib/pib.json", "dados/pib/pib.parquet"} and publicado.keys() - sem.keys() == set(novos)
+    # E as duas séries que a consulta lê, tiradas dele pelo build, fora da pasta da base.
+    da_consulta = {f"dados/consulta/{n}_por_ano.{tipo}" for n in ("pib", "pib_per_capita") for tipo in ("json", "parquet")}
+    assert set(novos) == {"dados/pib/pib.json", "dados/pib/pib.parquet"} and publicado.keys() - sem.keys() == set(novos) | da_consulta
     assert {n: publicado[n] for n in novos} == novos
     # As páginas são as que o build local mostra, e o resto do site é o de sempre. A data do IBGE é mais nova: o sitemap não muda.
     paginas = {n for n in sem if n.startswith("municipio/")}
     assert all(publicado[n] == local[n] != sem[n] for n in paginas)
-    assert {n for n in sem if publicado[n] != sem[n]} == paginas | {"versao.json"}
+    assert {n for n in sem if publicado[n] != sem[n]} == paginas | {"versao.json", "consulta/index.html"}
     assert json.loads(publicado["versao.json"])["pib"] == "publicado, com os arquivos em dados/pib"
     # Com a chave ligada e sem --pib, nada do PIB aparece.
     assert construir("sem-de-novo") == sem and "pib" not in json.loads(sem["versao.json"])
@@ -615,8 +617,9 @@ def test_pib_mais_recente_que_o_ibge_muda_sitemap_e_data_so_quando_publicado(tmp
     sem, local, publicado = construir("sem"), construir("local", "--pib-local", origem), construir("publicado", "--pib", origem)
     data, pagina = b"2027-01-15T12:00:00Z", f"municipio/{SANTOS}/index.html"
     assert local["sitemap.xml"] == sem["sitemap.xml"] and data not in local["sitemap.xml"] and data not in local[pagina]
-    # Todas as páginas de município, e só elas: a inicial e as de UF não mostram o PIB.
-    assert publicado["sitemap.xml"].count(b"<lastmod>" + data + b"</lastmod>") == len(coleta()["municipios"]) == 3
+    # As páginas de município e a consulta, e só elas: a inicial e as de UF não mostram o PIB.
+    assert publicado["sitemap.xml"].count(b"<lastmod>" + data + b"</lastmod>") == len(coleta()["municipios"]) + 1 == 4
+    assert b"consulta/</loc><lastmod>" + data in publicado["sitemap.xml"]
     assert b'"dateModified":"' + data + b'"' in publicado[pagina].replace(b" ", b"")
 
 

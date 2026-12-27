@@ -123,7 +123,7 @@
 .entendido > .entendido__grupo:only-child .adicionar { margin-top: 0; }
 .adicionar label { font-weight: 700; font-size: 0.95rem; color: var(--e-suave); }
 .entendido > .entendido__grupo:only-child .adicionar label { font-size: 1.1rem; color: var(--e-tinta); }
-.adicionar input, .entendido__ano select {
+.adicionar input, .entendido__ano select, .entendido__metrica {
   width: 100%;
   padding: 0.55rem 0.8rem 0.45rem;
   border: 3px solid var(--e-tinta);
@@ -158,6 +158,8 @@
 }
 .adicionar__opcoes button:hover, .adicionar__opcoes button:focus-visible { background: var(--e-realce); }
 .adicionar__opcoes .escudo { font-size: 0.75rem; }
+
+.entendido__metrica { max-width: 30rem; padding: 0.35rem 0.5rem 0.25rem; border-width: 2px; font-size: 1rem; cursor: pointer; }
 
 .entendido__periodo { align-items: center; }
 .entendido__periodo > .entendido__ano:first-of-type { grid-column: 2; }
@@ -206,7 +208,8 @@
 .grafico .quebra { stroke: var(--tinta); stroke-width: 1; }
 .grafico .quebra__rotulo { fill: var(--tinta); font-weight: 700; }
 .grafico .mira { stroke: var(--tinta-suave); stroke-width: 1; pointer-events: none; }
-.grafico .valor { font-weight: 700; }
+/* O contorno da cor do fundo afasta do número a linha da quebra, que passa por trás dele quando ela está perto do último ano. */
+.grafico .valor { font-weight: 700; stroke: var(--chao); stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
 
 .multiplos {
   display: grid;
@@ -237,6 +240,8 @@
   font-variant-numeric: lining-nums proportional-nums;
 }
 .destaque__numero--ausente { font-size: clamp(1.75rem, 6vw, 2.5rem); color: var(--tinta-suave); }
+/* O PIB em reais, sem abreviar, tem até 20 caracteres, e a linha não quebra no meio dele. */
+.destaque__numero--reais { font-size: clamp(1.5rem, 7.2vw, 3.75rem); }
 .destaque__unidade { font-size: 0.3em; font-weight: 700; letter-spacing: 0; color: var(--tinta-suave); }
 
 .ressalvas {
@@ -331,5 +336,6 @@
 @media (forced-colors: active) {
   .grafico .linha, .grafico .quebra { stroke: CanvasText; }
   .grafico .ponto { fill: CanvasText; stroke: Canvas; }
+  .grafico .valor { stroke: Canvas; }
   .segmento input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

@@ -7,19 +7,30 @@
 const Consulta = (() => {
   const E = typeof Especificacao !== 'undefined' ? Especificacao : require('./especificacao.js');
 
-  const SITUACOES = {
-    valor: 'estimativa do IBGE',
-    sem_estimativa: 'sem estimativa do IBGE para o município no ano',
-    sem_dado: 'sem estimativa do IBGE no ano',
+  // Como a métrica chama o que o IBGE publica: a população é estimativa, e o PIB, valor.
+  const termo = (metrica) => metrica.termo || 'estimativa';
+  const situacao = (metrica, s) => ({
+    valor: `${termo(metrica)} do IBGE`,
+    sem_estimativa: `sem ${termo(metrica)} do IBGE para o município no ano`,
+    sem_dado: `sem ${termo(metrica)} do IBGE no ano`,
     fora_da_cobertura: 'ano depois do último coletado',
-  };
+  })[s];
   // O que a célula da tabela diz quando não há número. Ausência nunca é zero.
-  const NA_CELULA = { sem_estimativa: 'sem estimativa', sem_dado: 'sem dado no ano', fora_da_cobertura: 'ainda sem dado' };
+  const naCelula = (metrica, s) => ({ sem_estimativa: `sem ${termo(metrica)}`, sem_dado: 'sem dado no ano', fora_da_cobertura: 'ainda sem dado' })[s];
   const NOME_DO_GRAFICO = { linha: 'linha', barras: 'barras', tabela: 'tabela', numero: 'número em destaque' };
   const DIVERGENTES = 'A ficha e o arquivo da série vieram de coletas diferentes, o que pode acontecer logo depois de '
     + 'uma publicação, enquanto o navegador guarda uma cópia antiga. Recarregue a página em alguns minutos.';
 
   const numero = (n) => Number(n).toLocaleString('pt-BR');
+  // Dinheiro leva o "R$" em cada número, e não só na legenda; o espaço entre os dois não quebra a linha.
+  const emReais = (metrica) => Boolean(metrica) && metrica.unidade === 'R$';
+  const cifrao = (valor) => `${valor < 0 ? '\u2212' : ''}R$\u00a0`;
+  const formatar = (metrica, valor) => {
+    if (!emReais(metrica)) return numero(valor);
+    const casas = { minimumFractionDigits: metrica.casas, maximumFractionDigits: metrica.casas };
+    return cifrao(valor) + Math.abs(valor).toLocaleString('pt-BR', casas);
+  };
+  const comUnidade = (metrica, valor) => (emReais(metrica) ? formatar(metrica, valor) : `${numero(valor)} ${metrica.unidade || ''}`.trim());
   const juntar = (lista) => (lista.length > 1 ? `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}` : lista[0] || '');
 
   // Anos em trechos contínuos: [2013..2021, 2024..2026] vira "2013 a 2021 e 2024 a 2026".
@@ -47,6 +58,8 @@ const Consulta = (() => {
   // Os cruzamentos cuja cobertura vem de uma ficha publicada ao lado do arquivo: o mesmo nome, em .json.
   const comFicha = (catalogo) => (catalogo.cruzamentos_da_origem || []).filter((c) => c.anos && c.arquivo);
   const enderecoDaFicha = (arquivo) => arquivo.replace(/\.parquet$/, '.json');
+  // As métricas que a consulta mostra, na ordem do catálogo: a primeira é o padrão.
+  const metricas = (catalogo) => comFicha(catalogo).flatMap((c) => c.metricas);
   const fichaDe = (fichas, id) => (fichas || []).find((f) => f && f.cruzamento === id) || null;
   // A coluna do valor é a que a ficha descreve além de código, ano e trecho comparável.
   const colunaDoValor = (ficha) => Object.keys(ficha.colunas || {}).find((k) => !['codigo', 'ano', 'comparavel_desde'].includes(k));
@@ -193,7 +206,11 @@ const Consulta = (() => {
   };
   const textoDoPeriodo = (periodo) => (periodo.de === periodo.ate ? `em ${periodo.de}` : `de ${periodo.de} a ${periodo.ate}`);
   const rotuloDaMetrica = (catalogo, nome) => (Object.hasOwn(catalogo.metricas, nome) ? catalogo.metricas[nome].rotulo : `"${nome}"`);
-  const titulo = (catalogo, painel, nomes) => `${rotuloDaMetrica(catalogo, painel.metrica)} de `
+  // O rótulo nos títulos e nas descrições. O que é em reais diz isso já ali: "PIB a preços correntes, em R$, de Santos".
+  const nomeDaMetrica = (catalogo, nome) => rotuloDaMetrica(catalogo, nome) + (emReais(catalogo.metricas[nome]) ? ', em R$,' : '');
+  // No meio de uma frase, a primeira letra fica minúscula, menos numa sigla, como PIB.
+  const minuscula = (rotulo) => (/^.\p{Lu}/u.test(rotulo) ? rotulo : rotulo[0].toLowerCase() + rotulo.slice(1));
+  const titulo = (catalogo, painel, nomes) => `${nomeDaMetrica(catalogo, painel.metrica)} de `
     + `${listaDeMunicipios(painel.territorio.municipios, nomes)}, ${textoDoPeriodo(painel.periodo)}`;
   const descrever = (catalogo, painel, nomes) => `${titulo(catalogo, painel, nomes)}, em ${NOME_DO_GRAFICO[painel.grafico]}`;
 
@@ -234,13 +251,32 @@ const Consulta = (() => {
   const codigosNoTexto = (texto) => [...new Set([...String(texto).matchAll(/(?:^|[^0-9])([1-5][0-9]{6})(?![0-9])/g)].map((m) => m[1]))]
     .slice(0, E.LIMITES.municipios);
 
-  // A série inteira de um ou mais municípios, do primeiro ao último ano coletado.
-  const painelDaSerie = (catalogo, codigos) => {
-    const c = comFicha(catalogo).find((x) => x.anos.coletados && x.anos.coletados.length);
-    if (!c || !codigos.length) return null;
+  const serieDa = (catalogo, metrica) => comFicha(catalogo).find((c) => c.metricas.includes(metrica)) || null;
+  // A série inteira de um ou mais municípios, do primeiro ao último ano coletado. Sem `metrica`, é a da primeira do
+  // catálogo, a população: se a ficha dela falta, outra não entra no lugar sem a pessoa pedir.
+  const painelDaSerie = (catalogo, codigos, metrica = metricas(catalogo)[0]) => {
+    const c = serieDa(catalogo, metrica);
+    if (!c || !c.anos.coletados || !codigos.length) return null;
     const anos = c.anos.coletados;
-    return { metrica: c.metricas[0], territorio: { municipios: [...codigos] }, filtros: {}, detalhar: [],
+    return { metrica, territorio: { municipios: [...codigos] }, filtros: {}, detalhar: [],
       periodo: { de: String(anos[0]), ate: String(anos[anos.length - 1]) }, grafico: 'linha' };
+  };
+
+  // O painel com outra métrica. O período fica como está se couber na série dela; se passar das pontas, é cortado nos anos
+  // em comum, e `aviso` diz o que mudou. Sem nenhum ano em comum, fica como está, e a validação recusa: a tela não troca o
+  // que foi pedido por um ano que ninguém pediu. Tema, papel e filtros do link são da métrica anterior, e saem.
+  const trocarMetrica = (catalogo, painel, metrica) => {
+    const novo = { ...painel, metrica, tema: undefined, territorio: { municipios: painel.territorio.municipios }, filtros: {}, detalhar: [] };
+    const c = serieDa(catalogo, metrica);
+    const coletados = (c && c.anos.coletados) || [];
+    if (!coletados.length) return { painel: novo, aviso: null };
+    const [primeiro, ultimo] = [String(coletados[0]), String(coletados[coletados.length - 1])];
+    const { de, ate } = painel.periodo;
+    const periodo = { de: de < primeiro ? primeiro : de, ate: ate > ultimo ? ultimo : ate };
+    if (periodo.de > periodo.ate || (periodo.de === de && periodo.ate === ate)) return { painel: novo, aviso: null };
+    const anos = (p) => (p.de === p.ate ? p.de : `${p.de} a ${p.ate}`);
+    return { painel: { ...novo, periodo }, aviso: `O período mudou de ${anos(painel.periodo)} para ${anos(periodo)}: a série de `
+      + `${minuscula(rotuloDaMetrica(catalogo, metrica))} vai de ${primeiro} a ${ultimo}.` };
   };
 
   // ---------------------------------------------------------------- escala
@@ -249,10 +285,10 @@ const Consulta = (() => {
     const potencia = 10 ** Math.floor(Math.log10(bruto));
     return [1, 2, 2.5, 5, 10].map((f) => f * potencia).find((v) => v >= bruto);
   };
-  // Marcas redondas. Colunas partem do zero; a linha mostra a variação, sem zero.
+  // Marcas redondas. Colunas partem do zero, para baixo também se houver valor negativo; a linha mostra a variação, sem zero.
   const escala = (minimo, maximo, comZero) => {
-    let lo = comZero ? 0 : minimo;
-    let hi = maximo;
+    let lo = comZero ? Math.min(0, minimo) : minimo;
+    let hi = comZero ? Math.max(0, maximo) : maximo;
     if (hi <= lo) {
       const folga = Math.max(1, Math.abs(hi) * 0.02);
       lo = comZero ? 0 : lo - folga;
@@ -275,14 +311,14 @@ const Consulta = (() => {
   const FAIXA_MINIMA = 0.2;
   const dominioDaLinha = (minimo, maximo) => {
     const faixa = Math.max(maximo - minimo, FAIXA_MINIMA * maximo);
-    const lo = Math.max(0, (minimo + maximo) / 2 - faixa / 2);
+    const lo = Math.max(Math.min(0, minimo), (minimo + maximo) / 2 - faixa / 2);
     return { lo, hi: lo + faixa };
   };
 
   // Variação percentual em cada trecho contínuo da linha, os mesmos segmentos que o gráfico desenha: anos
   // seguidos, com valor, no mesmo trecho comparável. Nunca através de uma quebra, que muda a base da série,
-  // nem de um ano sem estimativa, onde a linha se interrompe.
-  const variacoes = (pontos) => segmentos(pontos).filter((t) => t.length > 1).map((t) => ({
+  // nem de um ano sem estimativa, onde a linha se interrompe. De um valor negativo ou para um, não há porcentagem.
+  const variacoes = (pontos) => segmentos(pontos).filter((t) => t.length > 1 && t[0].valor > 0 && t[t.length - 1].valor >= 0).map((t) => ({
     de: t[0].ano, ate: t[t.length - 1].ano, pct: (t[t.length - 1].valor / t[0].valor - 1) * 100 }));
   const porcentagem = (pct) => {
     const texto = Math.abs(pct).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -290,11 +326,11 @@ const Consulta = (() => {
   };
   const textoDasVariacoes = (pontos) => variacoes(pontos).map((v) => `${porcentagem(v.pct)} de ${v.de} a ${v.ate}`).join('; ');
 
-  // Um formato por eixo: em mil a partir de 10 mil, em milhões a partir de 1 milhão.
-  const formatoDoEixo = (maximo) => {
-    if (maximo >= 1e6) return (v) => (v ? `${(v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi` : '0');
-    if (maximo >= 1e4) return (v) => (v ? `${(v / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : '0');
-    return (v) => numero(v);
+  // Um formato por eixo: em mil a partir de 10 mil, em milhões a partir de 1 milhão, e daí em bilhões e trilhões.
+  const formatoDoEixo = (maximo, metrica) => {
+    const [, divisor, nome, casas] = [[1e12, 1e12, ' tri', 2], [1e9, 1e9, ' bi', 2], [1e6, 1e6, ' mi', 2], [1e4, 1e3, ' mil', 1]].find(([de]) => maximo >= de) || [0, 1, '', 0];
+    const curto = (v) => `${(v / divisor).toLocaleString('pt-BR', { maximumFractionDigits: casas })}${nome}`;
+    return (v) => (!v ? '0' : emReais(metrica) ? cifrao(v) + curto(Math.abs(v)) : curto(v));
   };
 
   // ---------------------------------------------------------------- CSV
@@ -304,14 +340,14 @@ const Consulta = (() => {
     return /[";\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
 
-  // Formato longo: uma linha por município e ano, com a situação, o trecho comparável, a fonte, o link exato,
-  // a data da coleta e a nota do município, quando houver. As ressalvas completas e os documentos ficam na
-  // ficha, cujo endereço vai em todas as linhas.
+  // Formato longo: uma linha por município e ano, com a unidade, a situação, o trecho comparável, a fonte, o link
+  // exato, a data da coleta e as notas que valem para a linha. O decimal é com vírgula, porque o separador é ponto e
+  // vírgula. As ressalvas completas e os documentos ficam na ficha, cujo endereço vai em todas as linhas.
   const csv = (modelo, contexto) => {
     const { catalogo, painel, nomes, ficha, ressalvas, enderecoFicha } = contexto;
     const metrica = catalogo.metricas[painel.metrica];
     const fonte = `${metrica.fonte.orgao}, ${metrica.fonte.pesquisa}`;
-    const notas = (ressalvas || []).filter((r) => r.tipo === 'nota_do_municipio');
+    const notas = (ressalvas || []).filter((r) => ['precos_correntes', 'nota_da_serie', 'nota_do_municipio'].includes(r.tipo));
     const quebras = (ressalvas || []).filter((r) => r.tipo === 'quebra_de_serie').map((r) => r.a_partir_de);
     const linhas = [['municipio', 'uf', 'codigo_ibge', 'ano', 'valor', 'unidade', 'situacao', 'comparavel_desde',
       'metrica', 'fonte', 'valor_exato', 'coletado_em', 'nota', 'quebras_de_serie_no_periodo', 'documentacao']];
@@ -323,8 +359,9 @@ const Consulta = (() => {
         const exato = c.situacao === 'valor' || c.situacao === 'sem_estimativa'
           ? ((metrica.fonte.acesso.tipo === 'arquivo' && ficha.anos[ano] && ficha.anos[ano].url)
             || metrica.fonte.acesso.url.replace('{municipio}', codigo).replace('{periodo}', String(ano))) : '';
-        const nota = notas.filter((n) => n.municipios.includes(codigo) && n.periodos.includes(String(ano))).map((n) => n.texto).join(' ');
-        linhas.push([m ? m.nome : '', m ? m.uf : '', codigo, ano, c.valor, metrica.unidade || '', SITUACOES[c.situacao],
+        const nota = notas.filter((n) => (!n.municipios || n.municipios.includes(codigo)) && (!n.periodos || n.periodos.includes(String(ano))))
+          .map((n) => n.texto).join(' ');
+        linhas.push([m ? m.nome : '', m ? m.uf : '', codigo, ano, c.valor === null ? '' : String(c.valor).replace('.', ','), metrica.unidade || '', situacao(metrica, c.situacao),
           c.comparavel || '', metrica.rotulo, fonte, exato, coletado, nota, quebras.join(', '), enderecoFicha]);
       }
     }
@@ -332,11 +369,11 @@ const Consulta = (() => {
   };
 
   return {
-    SITUACOES, NA_CELULA, NOME_DO_GRAFICO, numero, juntar, faixas, dataHora, cruzamento, comFicha, enderecoDaFicha,
+    termo, naCelula, NOME_DO_GRAFICO, emReais, formatar, comUnidade, minuscula, juntar, faixas, dataHora, cruzamento, comFicha, metricas, serieDa, enderecoDaFicha,
     fichaDe, colunaDoValor, abrir, comCobertura, exigir, indexar, conferirArquivo, conferir, executar, situacaoDoAno, trechos, segmentos,
-    nomeDe, listaDeMunicipios, textoDoPeriodo, rotuloDaMetrica, titulo, descrever, estadoCom, estadoComMais, estadoSem,
+    nomeDe, listaDeMunicipios, textoDoPeriodo, rotuloDaMetrica, nomeDaMetrica, titulo, descrever, estadoCom, estadoComMais, estadoSem,
     painelNovo, painelQueMudou, codigosNoTexto,
-    painelDaSerie, escala, formatoDoEixo, csv, FAIXA_MINIMA, dominioDaLinha, variacoes, porcentagem, textoDasVariacoes,
+    painelDaSerie, trocarMetrica, escala, formatoDoEixo, csv, FAIXA_MINIMA, dominioDaLinha, variacoes, porcentagem, textoDasVariacoes,
   };
 })();
 
@@ -452,10 +489,10 @@ if (typeof module !== 'undefined') module.exports = Consulta;
 
   // Leva a um estado, já em texto. Acrescentar e tirar painel (`nova`) ganham uma entrada no histórico, e o Voltar
   // desfaz; mudar um campo troca a entrada atual, senão cada ano escolhido seria um Voltar a mais.
-  const ir = (r, { foco, rolar, aviso, nova, entendi } = {}) => {
+  const ir = (r, { foco, rolar, aviso, nova, entendi, painel } = {}) => {
     if (nova && href(r.texto) !== location.hash) history.pushState(null, '', href(r.texto));
     else history.replaceState(null, '', href(r.texto));
-    atualizar({ foco, rolar, entendi }).then(() => { if (aviso) anunciar(aviso); });
+    atualizar({ foco, rolar, entendi, painel }).then(() => { if (aviso) anunciar(aviso); });
   };
   // A mudança que não cabe num link não acontece: o endereço fica como está, os campos voltam ao que ele diz, e o
   // aviso sai junto de onde a pessoa mexeu (`onde`), não no alto da página.
@@ -466,9 +503,10 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       if (lugar) lugar.append(h('p', { class: 'nota nota--aviso', role: 'alert' }, r.mensagem || 'Esta mudança não cabe num link.'));
     });
   };
-  const trocar = (i, painel, foco, aviso) => {
+  // `entendi` é o que a tela mudou além do que a pessoa pediu, e sai no próprio painel.
+  const trocar = (i, painel, foco, aviso, entendi) => {
     const r = C.estadoCom(atual, i, painel);
-    if (r.ok) ir(r, { foco, aviso });
+    if (r.ok) ir(r, { foco, aviso, entendi, painel: i });
     else recusar(r, `p${i}-entendido`, foco);
   };
 
@@ -537,12 +575,10 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   };
 
   // A interpretação de um painel, em campos que corrigem a especificação. Mudar um campo troca o endereço.
-  const entendido = (i, painel, validacao) => {
+  const entendido = (i, painel) => {
     const prefixo = `p${i}`;
-    const metrica = Object.hasOwn(catalogo.metricas, painel.metrica) ? catalogo.metricas[painel.metrica] : null;
-    const c = validacao && validacao.ok ? C.cruzamento(catalogo, validacao.cruzamento)
-      : C.comFicha(catalogo).find((x) => x.metricas.includes(painel.metrica)) || null;
-    const coberto = c ? C.comCobertura(catalogo, dados.fichas).cruzamentos_da_origem.find((x) => x.id === c.id) : null;
+    const completo = C.comCobertura(catalogo, dados.fichas);
+    const coberto = C.serieDa(completo, painel.metrica);
     const anos = anosDaSerie(coberto);
     const codigos = painel.territorio.municipios;
     // O número em destaque é de um município num ano. Com mais anos ele vira linha, e com mais municípios, barras: sem
@@ -574,11 +610,21 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       })),
       h('p', { class: 'entendido__ajuda', id: `${prefixo}-numero-ajuda` }, 'Número em destaque: com um município e um ano.'));
 
+    // A métrica do link que não está no site fica no campo, como está, ao lado das que dá para escolher.
+    const nomeNoCampo = (nome) => (Object.hasOwn(catalogo.metricas, nome) ? `${catalogo.metricas[nome].rotulo}${catalogo.metricas[nome].unidade ? `, em ${catalogo.metricas[nome].unidade}` : ''}`
+      : `"${nome}", que não está publicada no site`);
+    const opcoes = [...new Set([...C.metricas(catalogo), painel.metrica])];
+    const escolher = (e) => {
+      const r = C.trocarMetrica(completo, painel, e.target.value);
+      trocar(i, r.painel, `${prefixo}-metrica`, r.aviso, r.aviso);
+    };
+
     return h('form', { class: 'entendido', id: `${prefixo}-entendido`, 'aria-label': `O que foi entendido${atual && atual.paineis.length > 1 ? ` no painel ${i + 1}` : ''}`,
       onsubmit: (e) => e.preventDefault() },
-    h('div', { class: 'entendido__grupo' }, h('span', { class: 'entendido__rotulo' }, 'Métrica'),
-      h('span', { class: 'entendido__valor' }, metrica ? `${metrica.rotulo}${metrica.unidade ? `, em ${metrica.unidade}` : ''}`
-        : `"${painel.metrica}", que não está publicada no site`)),
+    h('div', { class: 'entendido__grupo' }, C.metricas(catalogo).length > 1
+      ? [h('label', { class: 'entendido__rotulo', for: `${prefixo}-metrica` }, 'Métrica'), h('select', { class: 'entendido__metrica', id: `${prefixo}-metrica`, onchange: escolher },
+        opcoes.map((nome) => h('option', { value: nome, selected: nome === painel.metrica }, nomeNoCampo(nome))))]
+      : [h('span', { class: 'entendido__rotulo' }, 'Métrica'), h('span', { class: 'entendido__valor' }, nomeNoCampo(painel.metrica))]),
     h('fieldset', { class: 'entendido__grupo' }, h('legend', null, codigos.length > 1 ? 'Municípios' : 'Município'), fichas,
       adicionar(prefixo, codigos, (codigo, foco) => trocar(i, comMunicipio(codigo),
         foco, `${C.nomeDe(dados.nomes, codigo)} entrou na consulta.`), 'Adicionar município')),
@@ -650,7 +696,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       const d = C.dominioDaLinha(Math.min(...valores), Math.max(...valores));
       e = C.escala(d.lo, d.hi, false);
     }
-    const fmt = C.formatoDoEixo(e.fim);
+    const fmt = C.formatoDoEixo(e.fim, o.metrica);
     const esq = 8 + Math.max(...e.marcas.map((m) => larguraDoTexto(fmt(m))));
     const dir = colunas ? 6 : 14;
     const topo = 34;
@@ -658,6 +704,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const passo = (W - esq - dir) / o.anos.length;
     const x = (ano) => esq + (ano - o.anos[0] + 0.5) * passo;
     const y = (v) => base - ((base - topo) * (v - e.inicio)) / (e.fim - e.inicio);
+    const zero = colunas ? y(0) : base;
     const svg = svgNovo(W, H);
     for (const m of e.marcas) {
       s('line', { class: 'grade', x1: esq, x2: W - dir, y1: y(m), y2: y(m) }, svg);
@@ -699,10 +746,14 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       const w = Math.max(2, Math.min(24, passo - 4));
       for (const p of o.pontos) {
         if (p.valor === null) continue;
-        const alto = Math.max(1, base - y(p.valor));
+        if (p.valor < 0) {
+          s('path', { class: 'barra', d: `M${x(p.ano) - w / 2},${zero}h${w}V${y(p.valor)}h${-w}z` }, svg);
+          continue;
+        }
+        const alto = Math.max(1, zero - y(p.valor));
         const r = Math.min(4, w / 2, alto);
         const x0 = x(p.ano) - w / 2;
-        s('path', { class: 'barra', d: `M${x0},${base}v${-(alto - r)}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}v${alto - r}z` }, svg);
+        s('path', { class: 'barra', d: `M${x0},${zero}v${-(alto - r)}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}v${alto - r}z` }, svg);
       }
     } else {
       for (const trecho of C.segmentos(o.pontos)) {
@@ -712,11 +763,11 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       }
       for (const p of o.pontos) if (p.valor !== null) s('circle', { class: 'ponto', cx: x(p.ano), cy: y(p.valor), r: 4 }, svg);
     }
-    s('line', { class: 'base', x1: esq, x2: W - dir, y1: base, y2: base }, svg);
+    s('line', { class: 'base', x1: esq, x2: W - dir, y1: zero, y2: zero }, svg);
     // O último valor, escrito na ponta: os outros ficam no eixo, na dica e na tabela.
     const ultimo = [...o.pontos].reverse().find((p) => p.valor !== null);
     if (ultimo) {
-      const texto = C.numero(ultimo.valor);
+      const texto = C.formatar(o.metrica, ultimo.valor);
       const xu = Math.min(x(ultimo.ano) + 6, W - 2);
       const yu = colunas ? y(ultimo.valor) - 8 : y(ultimo.valor) - 10;
       s('text', { class: 'valor', x: xu, y: Math.max(12, yu), 'text-anchor': 'end' }, svg, texto);
@@ -733,14 +784,15 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     return svg;
   };
 
-  // Barras horizontais, uma por município, num ano só. Partem do zero; o valor fica na ponta.
-  const barras = (caixa, itens) => {
+  // Barras horizontais, uma por município, num ano só. Partem do zero; o valor fica na ponta. Valor negativo, que só o PIB
+  // tem, e em um município, fica só escrito: não há barra para a direita que o represente.
+  const barras = (caixa, itens, metrica) => {
     const W = largura(caixa);
     const estreito = W < 520;
     const valores = itens.filter((i) => i.valor !== null).map((i) => i.valor);
     const maximo = Math.max(1, ...valores);
     const esq = estreito ? 0 : Math.min(220, 12 + Math.max(...itens.map((i) => larguraDoTexto(i.rotulo))));
-    const folga = larguraDoTexto(C.numero(maximo)) + 12;
+    const folga = Math.max(...[maximo, ...valores].map((v) => larguraDoTexto(C.formatar(metrica, v)))) + 12;
     const linha = estreito ? 44 : 30;
     const H = linha * itens.length + 8;
     const util = W - esq - folga;
@@ -751,12 +803,12 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       const yb = estreito ? y0 + 20 : y0 + 5;
       s('text', { class: 'rotulo', x: estreito ? 0 : esq - 10, y: estreito ? y0 + 13 : y0 + 18, 'text-anchor': estreito ? 'start' : 'end' }, svg, item.rotulo);
       if (item.valor === null) {
-        s('text', { class: 'eixo', x: esq, y: yb + 13 }, svg, C.NA_CELULA[item.situacao]);
+        s('text', { class: 'eixo', x: esq, y: yb + 13 }, svg, C.naCelula(metrica, item.situacao));
       } else {
-        const w = Math.max(1, (util * item.valor) / maximo);
+        const w = item.valor < 0 ? 0 : Math.max(1, (util * item.valor) / maximo);
         const r = Math.min(4, w);
-        s('path', { class: 'barra', d: `M${esq},${yb}h${w - r}q${r},0 ${r},${r}v${18 - 2 * r}q0,${r} ${-r},${r}h${-(w - r)}z` }, svg);
-        s('text', { class: 'valor', x: esq + w + 6, y: yb + 13 }, svg, C.numero(item.valor));
+        if (w) s('path', { class: 'barra', d: `M${esq},${yb}h${w - r}q${r},0 ${r},${r}v${18 - 2 * r}q0,${r} ${-r},${r}h${-(w - r)}z` }, svg);
+        s('text', { class: 'valor', x: esq + w + 6, y: yb + 13 }, svg, C.formatar(metrica, item.valor));
       }
       caixa.alvos.push({ x: esq + 4, y: yb + 9, texto: item.dica });
     });
@@ -843,11 +895,10 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   // ---------------------------------------------------------------- resultado
 
   const unidade = (metrica) => metrica.unidade || '';
-  const comUnidade = (metrica, valor) => `${C.numero(valor)} ${unidade(metrica)}`.trim();
 
   const dicaDoPonto = (metrica, nome, ressalvas) => (p) => {
     const quebra = ressalvas.some((r) => r.tipo === 'quebra_de_serie' && Number(r.a_partir_de) === p.ano);
-    const valor = p.valor === null ? C.NA_CELULA[p.situacao] : comUnidade(metrica, p.valor);
+    const valor = p.valor === null ? C.naCelula(metrica, p.situacao) : C.comUnidade(metrica, p.valor);
     return `${valor} · ${nome ? `${nome}, ` : ''}${p.ano}${quebra ? ' · começo de trecho, depois de quebra de série' : ''}`;
   };
 
@@ -856,14 +907,16 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const nomes = dados.nomes;
     const varios = modelo.municipios.length > 1;
     const umAno = modelo.anos.length === 1;
+    const correntes = ressalvas.some((r) => r.tipo === 'precos_correntes');
     const elementos = [];
     if (painel.grafico === 'numero') {
       const codigo = modelo.municipios[0];
       const c = modelo.celulas[codigo][modelo.anos[0]];
       return [h('figure', { class: 'destaque' },
-        c.valor === null ? h('p', { class: 'destaque__numero destaque__numero--ausente' }, C.NA_CELULA[c.situacao])
-          : h('p', { class: 'destaque__numero' }, h('data', { value: String(c.valor) }, C.numero(c.valor)), ' ', h('span', { class: 'destaque__unidade' }, unidade(metrica))),
-        c.valor === null ? h('p', { class: 'nota' }, 'A ausência não é zero: o IBGE não publicou estimativa para este município neste ano.') : null)];
+        c.valor === null ? h('p', { class: 'destaque__numero destaque__numero--ausente' }, C.naCelula(metrica, c.situacao))
+          : C.emReais(metrica) ? h('p', { class: 'destaque__numero destaque__numero--reais' }, h('data', { value: String(c.valor) }, C.formatar(metrica, c.valor)))
+            : h('p', { class: 'destaque__numero' }, h('data', { value: String(c.valor) }, C.formatar(metrica, c.valor)), ' ', h('span', { class: 'destaque__unidade' }, unidade(metrica))),
+        c.valor === null ? h('p', { class: 'nota' }, `A ausência não é zero: o IBGE não publicou ${C.termo(metrica)} para este município neste ano.`) : null)];
     }
     if (painel.grafico === 'tabela') return [];
     const rotuloDoGrafico = painel.grafico === 'linha' && !umAno ? 'Gráfico de linha' : painel.grafico === 'barras' && !umAno ? 'Gráfico de colunas' : 'Gráfico de barras';
@@ -873,12 +926,12 @@ if (typeof module !== 'undefined') module.exports = Consulta;
         const c = modelo.celulas[codigo][modelo.anos[0]];
         const nome = C.nomeDe(nomes, codigo);
         return { rotulo: nome, valor: c.valor, situacao: c.situacao,
-          dica: `${c.valor === null ? C.NA_CELULA[c.situacao] : comUnidade(metrica, c.valor)} · ${nome}, ${modelo.anos[0]}` };
-      }).sort((a, b) => (b.valor ?? -1) - (a.valor ?? -1));
+          dica: `${c.valor === null ? C.naCelula(metrica, c.situacao) : C.comUnidade(metrica, c.valor)} · ${nome}, ${modelo.anos[0]}` };
+      }).sort((a, b) => (a.valor === null) - (b.valor === null) || b.valor - a.valor);
       if (painel.grafico === 'linha') {
         elementos.push(h('p', { class: 'nota-grafico' }, 'Com um ano só, a linha seria um ponto por município: as barras mostram os mesmos valores. Escolha um período para ver a linha.'));
       }
-      const { caixa, depois: d } = novaCaixa((cx) => barras(cx, itens), `${rotuloDoGrafico}: ${metrica.rotulo}, ${modelo.anos[0]}.`);
+      const { caixa, depois: d } = novaCaixa((cx) => barras(cx, itens, metrica), `${rotuloDoGrafico}: ${C.nomeDaMetrica(catalogo, painel.metrica).replace(/,$/, '')}, ${modelo.anos[0]}.`);
       depois.push(d);
       elementos.push(h('figure', { class: 'figura' }, caixa));
       return elementos;
@@ -888,8 +941,9 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     if (!varios) {
       const codigo = modelo.municipios[0];
       const variacao = C.textoDasVariacoes(pontosDe(codigo));
-      if (variacao) elementos.push(h('p', { class: 'variacao' }, h('span', { class: 'variacao__rotulo' }, 'Variação em cada trecho contínuo da linha: '), variacao));
-      const { caixa, depois: d } = novaCaixa((cx) => serie(cx, { anos: modelo.anos, pontos: pontosDe(codigo), tipo, quebras, altura: 260,
+      if (variacao) elementos.push(h('p', { class: 'variacao' }, h('span', { class: 'variacao__rotulo' },
+        `Variação em cada trecho contínuo da linha${correntes ? ', com a inflação incluída' : ''}: `), variacao));
+      const { caixa, depois: d } = novaCaixa((cx) => serie(cx, { metrica, anos: modelo.anos, pontos: pontosDe(codigo), tipo, quebras, altura: 260,
         dica: dicaDoPonto(metrica, null, ressalvas) }), `${rotuloDoGrafico}: ${C.titulo(catalogo, painel, nomes)}.`);
       depois.push(d);
       caixa.dataset.variacao = variacao;
@@ -897,15 +951,17 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     } else {
       // Um gráfico por município, cada um na própria escala: um município de 5 mil habitantes ao lado de um
       // de 11 milhões viraria uma reta no chão. A comparação entre eles fica nas barras de um ano e na tabela.
-      elementos.push(h('p', { class: 'nota-grafico' }, tipo === 'linha'
+      elementos.push(h('p', { class: 'nota-grafico' }, (tipo === 'linha'
         ? `Um gráfico por município. Cada eixo cobre pelo menos ${Math.round(C.FAIXA_MINIMA * 100)}% do maior valor do município no período, `
           + 'para que uma variação pequena não pareça grande; quando os valores cabem nessa faixa, a mesma variação percentual tem a mesma '
-          + 'altura em todos os gráficos. A porcentagem é medida em cada trecho contínuo, nunca através de uma quebra ou de um ano sem estimativa.'
-        : 'Um gráfico por município, cada um na própria escala, a partir do zero. A porcentagem é medida em cada trecho contínuo, nunca através de uma quebra ou de um ano sem estimativa.'));
+          + 'altura em todos os gráficos. '
+        : 'Um gráfico por município, cada um na própria escala, a partir do zero. ')
+        + `A porcentagem é medida em cada trecho contínuo, nunca através de uma quebra ou de um ano sem ${C.termo(metrica)}.`
+        + `${correntes ? ' Os valores são correntes: a variação entre anos inclui a inflação.' : ''}`));
       elementos.push(h('div', { class: 'multiplos' }, modelo.municipios.map((codigo) => {
         const nome = C.nomeDe(nomes, codigo);
-        const { caixa, depois: d } = novaCaixa((cx) => serie(cx, { anos: modelo.anos, pontos: pontosDe(codigo), tipo, quebras, altura: 200,
-          dica: dicaDoPonto(metrica, nome, ressalvas) }), `${rotuloDoGrafico}: ${metrica.rotulo} de ${nome}, ${C.textoDoPeriodo(painel.periodo)}.`, nome);
+        const { caixa, depois: d } = novaCaixa((cx) => serie(cx, { metrica, anos: modelo.anos, pontos: pontosDe(codigo), tipo, quebras, altura: 200,
+          dica: dicaDoPonto(metrica, nome, ressalvas) }), `${rotuloDoGrafico}: ${C.nomeDaMetrica(catalogo, painel.metrica)} de ${nome}, ${C.textoDoPeriodo(painel.periodo)}.`, nome);
         depois.push(d);
         const variacao = C.textoDasVariacoes(pontosDe(codigo));
         caixa.dataset.variacao = variacao;
@@ -919,7 +975,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     if (quebras.length) itens.push(h('span', { class: 'item' }, h('span', { class: 'chave chave--quebra' }), 'Quebra de série: os valores de um lado e do outro não se comparam'));
     if (tem('sem_dado')) itens.push(h('span', { class: 'item' }, h('span', { class: 'chave chave--faixa' }), 'Ano sem estimativa do IBGE'));
     if (tem('fora_da_cobertura')) itens.push(h('span', { class: 'item' }, h('span', { class: 'chave chave--faixa' }), 'Ano ainda sem dado'));
-    if (tem('sem_estimativa')) itens.push(h('span', { class: 'item' }, `Sem ${tipo === 'linha' ? 'ponto' : 'coluna'}: sem estimativa para o município no ano`));
+    if (tem('sem_estimativa')) itens.push(h('span', { class: 'item' }, `Sem ${tipo === 'linha' ? 'ponto' : 'coluna'}: sem ${C.termo(metrica)} para o município no ano`));
     if (tipo === 'linha' && !varios) itens.push(h('span', { class: 'item' }, `Eixo com pelo menos ${Math.round(C.FAIXA_MINIMA * 100)}% do maior valor do período`));
     if (itens.length) elementos.push(h('p', { class: 'legenda-consulta' }, itens));
     return elementos;
@@ -927,7 +983,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
 
   // As ressalvas da validação, junto do resultado: quebras com os documentos, anos sem dado, notas de município.
   // Mais as ausências que os dados mostram: município sem estimativa em algum ano.
-  const blocoRessalvas = (i, modelo, ressalvas) => {
+  const blocoRessalvas = (i, modelo, ressalvas, metrica) => {
     const nomes = dados.nomes;
     const itens = ressalvas.map((r) => {
       if (r.tipo === 'quebra_de_serie') {
@@ -940,12 +996,12 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       if (r.tipo === 'nota_do_municipio') {
         return h('li', null, h('strong', null, `${C.juntar(r.municipios.map((m) => C.nomeDe(nomes, m)))} em ${C.juntar(r.periodos)}. `), r.texto);
       }
-      return h('li', null, r.texto);
+      return h('li', null, h('strong', null, r.tipo === 'precos_correntes' ? 'A variação entre anos inclui a inflação. ' : `${r.resumo}. `), r.texto);
     });
     for (const codigo of modelo.municipios) {
       const sem = modelo.anos.filter((ano) => modelo.celulas[codigo][ano].situacao === 'sem_estimativa');
       if (sem.length) {
-        itens.push(h('li', null, h('strong', null, `${C.nomeDe(nomes, codigo)} sem estimativa: ${C.faixas(sem)}. `),
+        itens.push(h('li', null, h('strong', null, `${C.nomeDe(nomes, codigo)} sem ${C.termo(metrica)}: ${C.faixas(sem)}. `),
           'A tabela do IBGE não traz valor para o município nesses anos. A ausência não é zero.'));
       }
     }
@@ -956,8 +1012,8 @@ if (typeof module !== 'undefined') module.exports = Consulta;
 
   // A tabela com os mesmos valores do gráfico: anos nas linhas, municípios nas colunas. Quando o período
   // atravessa uma quebra, cada trecho comparável abre com uma linha que diz de onde até onde ele vai.
-  const celulaDaTabela = (c) => (c.valor === null ? h('td', { class: 'ausente' }, C.NA_CELULA[c.situacao])
-    : h('td', null, h('data', { value: String(c.valor) }, C.numero(c.valor))));
+  const celulaDaTabela = (metrica, c) => (c.valor === null ? h('td', { class: 'ausente' }, C.naCelula(metrica, c.situacao))
+    : h('td', null, h('data', { value: String(c.valor) }, C.formatar(metrica, c.valor))));
   const tabela = (i, painel, modelo, metrica) => {
     const nomes = dados.nomes;
     const grupos = C.trechos(modelo);
@@ -965,7 +1021,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const colunas = modelo.municipios.length + 1;
     const corpo = grupos.map((g, k) => {
       const linhas = g.anos.map((ano) => h('tr', null, h('th', { scope: 'row' }, String(ano)),
-        modelo.municipios.map((codigo) => celulaDaTabela(modelo.celulas[codigo][ano]))));
+        modelo.municipios.map((codigo) => celulaDaTabela(metrica, modelo.celulas[codigo][ano]))));
       if (!comQuebra) return linhas;
       const de = g.anos[0];
       const ate = g.anos[g.anos.length - 1];
@@ -976,11 +1032,11 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     });
     const id = `p${i}-tabela`;
     const legenda = h('p', { class: 'tabela__titulo', id: `${id}-legenda` },
-      `Tabela: ${metrica.rotulo.toLowerCase()}, em ${unidade(metrica)}, ${C.listaDeMunicipios(modelo.municipios, nomes, 10)}, ${C.textoDoPeriodo(painel.periodo)}`);
+      `Tabela: ${C.minuscula(metrica.rotulo)}, em ${unidade(metrica)}, ${C.listaDeMunicipios(modelo.municipios, nomes, 10)}, ${C.textoDoPeriodo(painel.periodo)}`);
     const umAno = modelo.anos.length === 1 && modelo.municipios.length > 1;
     const cabeca = umAno ? h('tr', null, h('th', { scope: 'col' }, 'Município'), h('th', { scope: 'col' }, String(modelo.anos[0])))
       : h('tr', null, h('th', { scope: 'col' }, 'Ano'), modelo.municipios.map((codigo) => h('th', { scope: 'col' }, C.nomeDe(nomes, codigo))));
-    const linhas = umAno ? modelo.municipios.map((codigo) => h('tr', null, h('th', { scope: 'row' }, C.nomeDe(nomes, codigo)), celulaDaTabela(modelo.celulas[codigo][modelo.anos[0]]))) : corpo;
+    const linhas = umAno ? modelo.municipios.map((codigo) => h('tr', null, h('th', { scope: 'row' }, C.nomeDe(nomes, codigo)), celulaDaTabela(metrica, modelo.celulas[codigo][modelo.anos[0]]))) : corpo;
     return [legenda, h('div', { class: 'rolagem', role: 'region', 'aria-labelledby': `${id}-legenda`, tabindex: '0' },
       h('table', { class: 'tabela tabela--consulta', id, 'aria-labelledby': `${id}-legenda` }, h('thead', null, cabeca), h('tbody', null, linhas)))];
   };
@@ -997,14 +1053,19 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const supressao = ficha.supressao && ficha.supressao.aplica === false ? `Sem supressão: ${ficha.supressao.motivo}` : 'Ver a ficha da série.';
     const linha = (dt, ...dd) => [h('dt', null, dt), h('dd', null, ...dd)];
     const porArquivo = f.acesso.tipo === 'arquivo';
-    const acesso = porArquivo
+    // Uma planilha por ano, ou uma só com a série inteira: o endereço do catálogo tem o período, ou não.
+    const umaSo = porArquivo && !f.acesso.url.includes('{periodo}');
+    const acesso = umaSo
+      ? ['Planilha oficial do IBGE, com todos os anos: ', h('a', { href: f.acesso.url }, f.acesso.url.split('/').pop()),
+        '. ', h('a', { href: f.tabela }, 'Pasta oficial'), ', com todas as edições.']
+      : porArquivo
       ? ['Planilhas oficiais do IBGE em .ods, por ano: ',
         modelo.coletados.map((ano, k) => [k ? ', ' : '', h('a', { href: (ficha.anos[ano] && ficha.anos[ano].url) || f.acesso.url.replace('{periodo}', String(ano)) }, String(ano))]),
         '. ', h('a', { href: f.tabela }, 'Pasta oficial'), ', com todas as edições.']
       : ['Valores exatos na API da SIDRA, em JSON: ',
         modelo.municipios.map((codigo, k) => [k ? ', ' : '', h('a', { href: exato(codigo) }, C.nomeDe(nomes, codigo))]),
         '. ', h('a', { href: f.tabela }, 'Tabela completa'), ', para conferir outro município ou ano.'];
-    const unidadeColeta = porArquivo ? 'uma planilha oficial do IBGE por ano.' : 'um pedido à SIDRA por ano.';
+    const unidadeColeta = umaSo ? 'uma planilha oficial do IBGE com todos os anos.' : porArquivo ? 'uma planilha oficial do IBGE por ano.' : 'um pedido à SIDRA por ano.';
     return h('details', { class: 'fonte' },
       h('summary', null, 'Fonte e método', SETA()),
       h('section', { class: 'fonte__bloco' },
@@ -1015,7 +1076,9 @@ if (typeof module !== 'undefined') module.exports = Consulta;
           linha('Coleta', coletas.length === 1 ? `${C.dataHora(coletas[0])}, ${unidadeColeta}`
             : coletas.length ? `De ${C.dataHora(coletas[0])} a ${C.dataHora(coletas[coletas.length - 1])}, ${unidadeColeta}` : '—'),
           linha('Arquivo usado', h('a', { href: arquivo }, c.arquivo.split('/').pop()), ', lido neste navegador, e a ',
-            h('a', { href: ficheiro }, 'ficha da série'), ', com o endereço, a data, o tamanho e o SHA-256 do arquivo de cada ano.'),
+            h('a', { href: ficheiro }, 'ficha da série'), `, com o endereço, a data, o tamanho e o SHA-256 ${umaSo ? 'da planilha' : 'do arquivo de cada ano'}.`),
+          metrica.unidade_na_origem && metrica.unidade_na_origem !== metrica.unidade
+            ? linha('Unidade', `Reais (${metrica.unidade}). Na planilha do IBGE, os valores estão em ${metrica.unidade_na_origem}.`) : null,
           linha('Como a consulta foi feita', 'Cada número é uma linha do arquivo, do município e do ano pedidos, sem soma nem cálculo.'),
           (metrica.ressalvas || []).length ? linha('Ressalvas', h('ul', null, metrica.ressalvas.map((r) => h('li', null, r)))) : null,
           linha('Privacidade', supressao),
@@ -1064,7 +1127,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
 
   // ---------------------------------------------------------------- PNG
 
-  const PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-size', 'font-family', 'font-weight', 'visibility'];
+  const PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'paint-order', 'opacity', 'font-size', 'font-family', 'font-weight', 'visibility'];
   const imagemDoSvg = (svg) => new Promise((resolve, reject) => {
     const clone = svg.cloneNode(true);
     const originais = svg.querySelectorAll('*');
@@ -1096,9 +1159,11 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const fonte = (peso, tamanho) => `${peso} ${tamanho}px Overpass, system-ui, sans-serif`;
     const coletas = [...new Set(modelo.coletados.map((ano) => ficha.anos[ano].coletado_em))].sort();
     const notas = [
+      ...ressalvas.filter((r) => r.tipo === 'precos_correntes').map(() => 'Valores a preços correntes: a variação entre anos inclui a inflação.'),
       ...ressalvas.filter((r) => r.tipo === 'quebra_de_serie').map((r) => `Quebra de série em ${r.a_partir_de}: os valores de antes e de depois não se comparam.`),
       ...ressalvas.filter((r) => r.tipo === 'sem_dado').map((r) => `Sem estimativa do IBGE em ${C.juntar(r.periodos)}.`),
       ...ressalvas.filter((r) => r.tipo === 'nota_do_municipio').map((r) => `Nota: ${C.juntar(r.municipios.map((m) => C.nomeDe(dados.nomes, m)))} em ${C.juntar(r.periodos)} (ver a página).`),
+      ...ressalvas.filter((r) => r.tipo === 'nota_da_serie').map((r) => `${r.resumo} (ver a página).`),
       `Fonte: ${metrica.fonte.orgao}, ${metrica.fonte.pesquisa}.`,
       coletas.length ? `Coletado em ${C.dataHora(coletas[coletas.length - 1])}.` : '',
       location.href,
@@ -1113,7 +1178,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const desenhos = [];
     if (painel.grafico === 'numero') {
       const c = modelo.celulas[modelo.municipios[0]][modelo.anos[0]];
-      const texto = c.valor === null ? C.NA_CELULA[c.situacao] : `${C.numero(c.valor)} ${unidade(metrica)}`;
+      const texto = c.valor === null ? C.naCelula(metrica, c.situacao) : C.comUnidade(metrica, c.valor);
       ctx.font = fonte(800, 96);
       largura = ctx.measureText(texto).width;
       altura = 120;
@@ -1123,7 +1188,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       const cab = ['Ano', ...modelo.municipios.map((codigo) => C.nomeDe(dados.nomes, codigo))];
       const linhas = modelo.anos.map((ano) => [String(ano), ...modelo.municipios.map((codigo) => {
         const c = modelo.celulas[codigo][ano];
-        return c.valor === null ? C.NA_CELULA[c.situacao] : C.numero(c.valor);
+        return c.valor === null ? C.naCelula(metrica, c.situacao) : C.formatar(metrica, c.valor);
       })]);
       ctx.font = fonte(600, 22);
       const larguras = cab.map((t, k) => Math.max(...[t, ...linhas.map((l) => l[k])].map((x) => ctx.measureText(x).width)) + 36);
@@ -1174,7 +1239,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const cabeca = h('h2', { id: `p${i}-titulo`, class: 'resultado__titulo', tabindex: '-1' }, varios ? `Painel ${i + 1}: ${titulo}` : titulo);
     const secao = h('section', { class: 'resultado', id: `painel-${i + 1}`, 'aria-labelledby': `p${i}-titulo` }, varios
       ? [h('div', { class: 'resultado__cabeca' }, cabeca, h('button', { type: 'button', class: 'acao', id: `p${i}-tirar`,
-        'aria-label': `Tirar painel ${i + 1}: ${titulo}`, onclick: () => tirarPainel(i) }, 'Tirar painel')), entendido(i, painel, r.validacao)]
+        'aria-label': `Tirar painel ${i + 1}: ${titulo}`, onclick: () => tirarPainel(i) }, 'Tirar painel')), entendido(i, painel)]
       : cabeca);
     const v = r.validacao;
     if (!v.ok && v.tipo === 'ambigua') {
@@ -1183,12 +1248,12 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       return { secao, depois: [] };
     }
     if (!v.ok) {
-      const falha = dados.falhas[(C.comFicha(catalogo).find((x) => x.metricas.includes(painel.metrica)) || {}).id];
+      const falha = dados.falhas[(C.serieDa(catalogo, painel.metrica) || {}).id];
       const extra = v.motivo === 'cobertura_desconhecida' && falha
         ? h('p', { class: 'nota' }, `A ficha da série não foi lida: ${falha}. `, botaoTentar()) : null;
       const lista = [...(v.sugestoes || [])];
       if (v.motivo === 'periodo_indisponivel' || v.motivo === 'periodo_sem_dado') {
-        const inteira = C.painelDaSerie(C.comCobertura(catalogo, dados.fichas), painel.territorio.municipios);
+        const inteira = C.painelDaSerie(C.comCobertura(catalogo, dados.fichas), painel.territorio.municipios, painel.metrica);
         if (inteira && !lista.some((sg) => JSON.stringify(sg.painel.periodo) === JSON.stringify(inteira.periodo))) lista.push({ painel: inteira });
       }
       secao.append(blocoRecusa(i, 'Esta consulta não está publicada', v.mensagem, sugestoesDe(i, lista), extra));
@@ -1209,7 +1274,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const metrica = catalogo.metricas[painel.metrica];
     const depois = [];
     secao.append(...figura(painel, r.modelo, metrica, v.ressalvas, depois));
-    const ressalvas = blocoRessalvas(i, r.modelo, v.ressalvas);
+    const ressalvas = blocoRessalvas(i, r.modelo, v.ressalvas, metrica);
     if (ressalvas) secao.append(ressalvas);
     secao.append(...tabela(i, painel, r.modelo, metrica));
     secao.append(exportar(i, painel, r.modelo, metrica, v.ressalvas, r.cruzamento, r.ficha, secao));
@@ -1275,9 +1340,9 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   const inicio = () => {
     tituloDaPagina.textContent = ROTULO;
     lead.textContent = LEAD;
-    const coberto = C.comFicha(C.comCobertura(catalogo, dados.fichas)).find((c) => c.anos.coletados);
-    if (!coberto) {
-      const c = C.comFicha(catalogo)[0];
+    const [coberto] = C.comFicha(C.comCobertura(catalogo, dados.fichas));
+    if (!coberto || !coberto.anos.coletados) {
+      const c = coberto;
       const probe = c ? E.validar(C.comCobertura(catalogo, dados.fichas), { metrica: c.metricas[0], territorio: { municipios: ['1100015'] },
         periodo: { de: String(c.anos.primeiro), ate: String(c.anos.primeiro) }, grafico: 'linha' }) : null;
       placa.replaceChildren();
@@ -1293,11 +1358,13 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       }, lugarDaPergunta && lugarDaPergunta.querySelector('form') ? 'Ou escolha um município' : 'Escolha um município'))));
     const anos = coberto.anos.coletados;
     const quebras = (coberto.quebras || []).map((q) => q.a_partir_de);
+    const outras = C.metricas(catalogo).slice(1).map((nome) => C.minuscula(C.rotuloDaMetrica(catalogo, nome)));
     raiz.replaceChildren(h('div', { class: 'inicio' },
       h('p', null, `A série vai de ${anos[0]} a ${anos[anos.length - 1]}, com a estimativa de cada município em cada ano, como o IBGE publica. `
         + `${coberto.anos.sem_dado_ressalva || ''}`),
       quebras.length ? h('p', null, `A série muda de patamar em ${C.juntar(quebras.map(String))}. Quando o período escolhido atravessa uma quebra, `
         + 'a tela avisa junto do gráfico, com os documentos do IBGE que explicam a mudança.') : null,
+      outras.length ? h('p', null, `Depois de escolher o município, troque a métrica no campo "Métrica": também há ${C.juntar(outras)}.`) : null,
       h('p', null, 'Tudo o que está na tela fica no endereço da página: o link mostra a mesma consulta a quem o abrir. Dá para baixar em CSV e PNG.')));
   };
 
@@ -1334,8 +1401,9 @@ if (typeof module !== 'undefined') module.exports = Consulta;
 
   // `foco` é o id do elemento que recebe o foco; com `rolar`, a página vai até ele, ou ao alto, se é o primeiro painel e
   // `rolar` não é 'titulo'. Quando o endereço muda por fora (`desde` é o estado que estava na tela), os dois vão ao painel
-  // que ficou diferente. `entendi` é o que a pergunta em português entendeu: sai no resultado, até a próxima mudança.
-  const atualizar = async ({ foco: pedido, rolar, desde, entendi } = {}) => {
+  // que ficou diferente. `entendi` é o que a pergunta em português entendeu, ou o que a tela ajustou: sai no resultado de
+  // `painel`, até a próxima mudança.
+  const atualizar = async ({ foco: pedido, rolar, desde, entendi, painel: dono = 0 } = {}) => {
     const minha = ++geracao;
     let foco = pedido || (document.activeElement && document.activeElement.id);
     const texto = location.hash.replace(/^#/, '');
@@ -1359,10 +1427,17 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     }
     atual = aberto.estado;
     if (desde !== undefined) foco = `p${C.painelQueMudou(desde, atual)}-titulo`;
+    const varios = atual.paineis.length > 1;
+    const chaveDe = (p, i) => JSON.stringify([i, varios, p]);
     const precisa = aberto.paineis.filter((v) => v.ok).map((v) => C.cruzamento(catalogo, v.cruzamento));
     if (precisa.some((c) => !dados.prontas.has(c.id))) {
-      montados = [];
-      raiz.replaceChildren(h('p', { class: 'carregando', role: 'status' }, 'Lendo a série do IBGE neste navegador…'));
+      // Os painéis que não mudaram ficam na tela, e o aviso toma o lugar dos outros. Com um painel só, os campos já são os
+      // do estado novo: quem trocar a métrica e logo depois o ano não volta para a métrica anterior.
+      const aviso = h('p', { class: 'carregando', role: 'status' }, 'Lendo a série do IBGE neste navegador…');
+      const secoes = atual.paineis.map((p, i) => (montados.find((m) => m.chave === chaveDe(p, i)) || { secao: aviso }).secao);
+      conciliar([...new Set(secoes)]);
+      if (!varios && document.getElementById('p0-entendido')) placa.replaceChildren(entendido(0, atual.paineis[0]));
+      restaurarFoco(foco);
     }
     const resultados = await Promise.all(aberto.paineis.map(async (v) => {
       if (!v.ok) return { validacao: v };
@@ -1377,7 +1452,6 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       }
     }));
     if (minha !== geracao) return;
-    const varios = atual.paineis.length > 1;
     const altura = window.scrollY;
     const novo = acrescentar(resultados.map((r) => Boolean(r.modelo)));
     if (varios) {
@@ -1385,16 +1459,17 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       lead.textContent = `${atual.paineis.length} painéis neste link. Cada um tem a própria interpretação, que você pode corrigir.`;
       placa.replaceChildren(...(novo ? [caminhoParaNovo()] : []));
     } else {
-      tituloDaPagina.textContent = ROTULO;
+      const { metrica } = atual.paineis[0];
+      tituloDaPagina.textContent = C.serieDa(catalogo, metrica) ? C.rotuloDaMetrica(catalogo, metrica) : ROTULO;
       lead.textContent = LEAD;
-      placa.replaceChildren(entendido(0, atual.paineis[0], resultados[0].validacao), ...(novo ? [caminhoParaNovo()] : []));
+      placa.replaceChildren(entendido(0, atual.paineis[0]), ...(novo ? [caminhoParaNovo()] : []));
     }
     // Um painel com resultado que não mudou fica como está. A recusa é sempre refeita: as sugestões dela são links
     // com o estado inteiro, também dos outros painéis.
     const antes = montados;
     const aDesenhar = [];
     montados = atual.paineis.map((p, i) => {
-      const chave = resultados[i].modelo ? JSON.stringify([i, varios, p]) : null;
+      const chave = resultados[i].modelo ? chaveDe(p, i) : null;
       const igual = chave && antes.find((m) => m.chave === chave);
       if (igual) return igual;
       const { secao, depois } = secaoDoPainel(i, p, resultados[i], varios);
@@ -1403,7 +1478,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     });
     document.querySelectorAll('.nota--aviso').forEach((e) => e.remove());
     document.querySelectorAll('.entendi').forEach((e) => e.remove());
-    if (entendi) montados[0].secao.children[0].after(h('p', { class: 'entendi' }, entendi));
+    if (entendi) montados[dono].secao.children[0].after(h('p', { class: 'entendi' }, entendi));
     conciliar([...montados.map((m) => m.secao), ...(novo ? [novo] : [])]);
     for (const d of aDesenhar) d();
     document.title = `${varios ? 'Consulta' : C.titulo(catalogo, atual.paineis[0], dados.nomes)} · ${document.title.split(' · ').pop()}`;

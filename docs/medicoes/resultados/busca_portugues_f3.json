@@ -1,8 +1,8 @@
 {
  "motor": {
   "arquivo": "web/pergunta.js",
-  "bytes": 42507,
-  "sha256": "768ac97a451242826ac0a4836fcf1dfd89e9b8c0ba58631840a109fb466512f9"
+  "bytes": 43234,
+  "sha256": "4de58c811cfa41474d17d0f12f1dacc9292a43c45d91900509b38d4967beb7a4"
  },
  "regras": "docs/avaliacao/README.md",
  "conjuntos": {

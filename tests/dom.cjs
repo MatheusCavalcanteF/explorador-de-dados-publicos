@@ -1,5 +1,8 @@
 // Um DOM mínimo, só com o que web/consulta.js usa, para os testes da tela rodarem no Node sem navegador nem
 // dependência. Não desenha nem calcula leiaute: toda caixa tem 800 x 40, e scrollIntoView só fica anotado.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 
@@ -129,7 +132,7 @@ class Elemento {
 }
 
 // Abre a página: os elementos fixos do HTML, o endereço com o histórico, e os arquivos do site por `buscar`, que
-// devolve os bytes ou null e recebe também o modo de cache do pedido. `scripts` são os textos na ordem da página.
+// devolve os bytes, null ou uma promessa deles, e recebe também o modo de cache do pedido. `scripts` são os textos na ordem da página.
 // `cripto` é o crypto do navegador: num endereço http que não é localhost, ele vem sem `subtle`.
 const abrir = ({ fixos, scripts, buscar, estado, cripto = { subtle: webcrypto.subtle } }) => {
   const documento = { activeElement: null, retirados: [], rolagens: [], title: 'Consulta · Site', documentElement: null };
@@ -174,7 +177,7 @@ const abrir = ({ fixos, scripts, buscar, estado, cripto = { subtle: webcrypto.su
   const fetch = async (url, opcoes = {}) => {
     const caminho = new URL(url, 'https://exemplo.org/site/consulta/').pathname.replace('/site/', '');
     pedidos.push(caminho);
-    const bytes = buscar(caminho, opcoes.cache || 'default');
+    const bytes = await buscar(caminho, opcoes.cache || 'default');
     return { ok: Boolean(bytes), status: bytes ? 200 : 404, json: async () => JSON.parse(bytes.toString('utf-8')),
       arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
   };
@@ -184,4 +187,60 @@ const abrir = ({ fixos, scripts, buscar, estado, cripto = { subtle: webcrypto.su
   return { documento, janela, historico, lugar, seguir, pedidos };
 };
 
-module.exports = { abrir };
+// A tela de um site construído, com os scripts e os arquivos dele, e o que os testes fazem nela.
+const telaDe = (site) => {
+  const pagina = fs.readFileSync(path.join(site, 'consulta/index.html'), 'utf-8');
+  const doHtml = (padrao) => padrao.exec(pagina)[1];
+  const FIXOS = [['h1', 'titulo', doHtml(/<h1[^>]*id="titulo">(.*?)<\/h1>/)], ['p', 'lead', doHtml(/<p[^>]*id="lead">(.*?)<\/p>/)], ['div', 'pergunta'], ['div', 'entendido'],
+    ['main', 'paineis'], ['p', 'anuncio'], ['script', 'catalogo', doHtml(/<script type="application\/json" id="catalogo">(.*?)<\/script>/s)]];
+  const SCRIPTS = [...pagina.matchAll(/<script src="\.\.\/([\w.]+)" defer>/g)].map((m) => fs.readFileSync(path.join(site, m[1]), 'utf-8'));
+
+  const ate = async (condicao, oque) => {
+    for (let k = 0; k < 400; k += 1) {
+      if (condicao()) return;
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    throw new Error(`não aconteceu: ${oque}`);
+  };
+
+  // `buscar` troca o caminho pedido por outro, por null (não existe) ou pelos bytes que o navegador recebe, na hora ou por promessa.
+  return async (estado, buscar = (p) => p, cripto = undefined) => {
+    const t = abrir({ fixos: FIXOS, scripts: SCRIPTS, estado, cripto, buscar: async (caminho, cache) => {
+      const achado = await buscar(caminho, cache);
+      if (Buffer.isBuffer(achado)) return achado;
+      const alvo = path.join(site, achado || 'nao-existe');
+      return fs.existsSync(alvo) ? fs.readFileSync(alvo) : null;
+    } });
+    const id = (nome) => t.documento.getElementById(nome);
+    const tela = {
+      ...t,
+      id,
+      tem: (nome) => Boolean(id(nome)),
+      estado: () => t.lugar.hash.slice(1),
+      foco: () => t.documento.activeElement.id,
+      paineis: () => t.documento.querySelectorAll('.resultado').map((e) => e.querySelector('h2').textContent),
+      avisos: () => t.documento.querySelectorAll('.nota--aviso'),
+      // A tela se refaz depois de promessas já resolvidas: basta deixar a fila andar.
+      assentar: async () => { await new Promise((r) => setTimeout(r, 5)); await ate(() => !t.documento.querySelector('.carregando'), 'fim da leitura da série'); },
+      clicar: async (nome) => { assert.ok(id(nome), `não há #${nome}`); id(nome).click(); await tela.assentar(); },
+      escolher: async (campo, texto) => {
+        id(campo).focus();
+        id(campo).value = texto;
+        id(campo).disparar('input');
+        id(campo).disparar('keydown', { key: 'Enter' });
+        await tela.assentar();
+      },
+      perguntar: async (texto) => { id('pergunta-texto').focus(); id('pergunta-texto').value = texto; id('pergunta-enviar').disparar('submit'); await tela.assentar(); },
+      resposta: () => id('pergunta-resposta'),
+      mudar: async (campo, valor) => { id(campo).focus(); id(campo).value = valor; id(campo).disparar('change'); await tela.assentar(); },
+      voltar: async () => { t.historico.back(); await tela.assentar(); },
+      avancar: async () => { t.historico.forward(); await tela.assentar(); },
+      dito: async (texto) => ate(() => id('anuncio').textContent === texto, `anúncio "${texto}", e não "${id('anuncio').textContent}"`),
+    };
+    await ate(() => t.documento.querySelector('.resultado') || t.documento.querySelector('.inicio') || t.documento.querySelector('.recusa'), 'primeira tela');
+    await tela.assentar();
+    return tela;
+  };
+};
+
+module.exports = { abrir, telaDe };

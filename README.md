@@ -72,15 +72,17 @@ Mais sete bases têm caminhos estáveis. Seis estão no ar desde 26/12/2026, e a
 | Eleições | [`dados/tse/tse.json`](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/tse/tse.json) | Comparecimento e votos por turno e cargo, e votos válidos por partido, em 2022, 2024 e 2026 | Tribunal Superior Eleitoral, Portal de Dados Abertos |
 | Finanças municipais | [`dados/siconfi/siconfi.json`](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/siconfi/siconfi.json) | Receita por origem, despesa por natureza e despesa por função, um arquivo por ano, em 2024 e 2025, com o aviso da licença, a ODbL-1.0, em `licenca.txt` | Secretaria do Tesouro Nacional, Siconfi |
 
+Em `dados/consulta/` ficam as séries que a página de consulta lê: o PIB e o PIB per capita por município e ano, em reais, um arquivo para cada um, com a ficha ao lado. Entram na próxima publicação.
+
 Em educação, óbitos e nascidos vivos, valor nulo também pode ser contagem oculta por privacidade.
 
 Internações do SUS, emprego formal, saneamento, segurança pública e meio ambiente ainda não vão ao site (`publicacao: {site: false}`), e os arquivos deles só entram nesta lista quando forem ligados. Caminhos, colunas, tipos, política completa e disponibilidade: [Dados abertos e caminhos estáveis](docs/plano/arquitetura.md#dados-abertos-e-caminhos-estáveis).
 
 ## Busca em português
 
-A página de consulta aceita uma pergunta escrita, como "quantos habitantes tinha Campinas em 2020?" ou "Londrina e Maringá desde 2018, população em barras". A pergunta vira a mesma consulta que os campos montam, e a tela diz o que entendeu, para a pessoa corrigir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (42,5 KB, ou 14,9 KB com gzip).
+A página de consulta aceita uma pergunta escrita, como "quantos habitantes tinha Campinas em 2020?" ou "Londrina e Maringá desde 2018, população em barras". A pergunta vira a mesma consulta que os campos montam, e a tela diz o que entendeu, para a pessoa corrigir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (43,2 KB, ou 15,1 KB com gzip). A busca responde sobre a população estimada; o PIB e o PIB per capita, que também estão na consulta, são escolhidos no campo "Métrica" de cada painel.
 
-A prioridade é não responder errado: toda palavra da pergunta precisa ser entendida, e a que sobra impede a resposta. "Belém" traz as três cidades com esse nome para escolher. "PIB de Santos" diz que o tema ainda não está na consulta, em vez de mostrar a população.
+A prioridade é não responder errado: toda palavra da pergunta precisa ser entendida, e a que sobra impede a resposta. "Belém" traz as três cidades com esse nome para escolher. "PIB de Santos" diz que a busca ainda não responde sobre isso e onde trocar a métrica, em vez de mostrar a população.
 
 Medido em 24/12/2026, com as perguntas escritas antes do motor e a lista real de municípios. Em 27/12/2026 a leitura de períodos como "nos últimos 5 anos até 2020" e "há um ano" foi corrigida, e a nova medição deu as mesmas taxas e as mesmas falhas:
 

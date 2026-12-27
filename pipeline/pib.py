@@ -182,7 +182,15 @@ def validar(regras: dict) -> None:
     quebras = regras.get("quebras")
     exigir(isinstance(quebras, list) and all(q.get("metrica") in metricas and q.get("a_partir_de") in serie and str(q.get("ressalva") or "").strip()
                                              for q in quebras), "quebras: metrica, a_partir_de e ressalva")
-    exigir(isinstance(regras.get("ressalvas"), list) and regras["ressalvas"], "ressalvas")
+    ressalvas = regras.get("ressalvas")
+    exigir(isinstance(ressalvas, list) and ressalvas, "ressalvas")
+    consulta = regras.get("consulta") or {}
+    notas = consulta.get("notas") or []
+    exigir(consulta.get("metricas") and set(consulta["metricas"].values()) <= set(metricas), "consulta.metricas: {nome no link: métrica}")
+    exigir({consulta.get("precos_correntes"), consulta.get("negativo"), *(n.get("ressalva") for n in notas)} <= set(ressalvas),
+           "consulta: precos_correntes, negativo e cada nota repetem uma das ressalvas")
+    exigir(all(n.get("resumo") and set(n.get("anos") or []) <= set(serie) and n.get("metrica", PIB) in metricas for n in notas),
+           "consulta.notas: resumo e, se a nota não vale sempre, anos da série e metrica")
 
 
 def _positivo(valor) -> bool:

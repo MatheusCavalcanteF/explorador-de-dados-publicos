@@ -728,7 +728,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
 
     `educacao` é a pasta das tabelas da educação para publicar: as páginas ganham a seção, e o site, os arquivos dela, que
     são a versão no ar da execução seguinte. Só com publicacao.site: true em catalogo/educacao.yaml, no CI ou fora dele.
-    `pib` é a do PIB para publicar, com a mesma regra em catalogo/pib.yaml: a seção nas páginas e os dois arquivos no site.
+    `pib` é a do PIB para publicar, com a mesma regra em catalogo/pib.yaml: a seção nas páginas e os dois arquivos no site, mais as séries
+    que a página de consulta lê, tiradas dele.
     `agropecuaria` é a das lavouras e dos rebanhos, com a regra em catalogo/agropecuaria.yaml: a seção e os 27 arquivos.
     `cnes` é a dos leitos e dos estabelecimentos de saúde, com a regra em catalogo/cnes.yaml: a seção e os três arquivos.
     `sim_sinasc` é a dos óbitos e nascidos vivos, com a regra em catalogo/sim_sinasc.yaml: a seção e os três arquivos.
@@ -815,6 +816,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         site_inpe.copiar(inpe, saida / pasta_inpe, dados_inpe)
     # A base que reprovou entra com a versão no ar, conferida, ou fica de fora.
     publicado = isoladas.aplicar(saida, catalogo, coleta["coletado_em"], execucao, reprovadas or {}, mantidos)
+    # Do PIB que está no site, publicado agora ou mantido: a versão mantida pode ser de antes de ele entrar na consulta.
+    pib_na_consulta = site_consulta.gravar_pib(dados_pib, municipios, saida) if construtor and pasta_pib else None
     series = site_consulta.links_da_serie(saida, catalogo) if construtor else {}
     gravar("index.html", pagina_inicial(coleta, catalogo))
     gravar("404.html", pagina_404(rodape(coleta)))
@@ -844,8 +847,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         enderecos.append((f"uf/{uf.lower()}/", buscadores.desde(fontes["dtb"])))
     if construtor:
         ficha = site_consulta.ficha_da_serie(saida, catalogo)
-        gravar(site_consulta.CAMINHO + "index.html", site_consulta.pagina(catalogo, coleta, ficha))
-        enderecos.append((site_consulta.CAMINHO, site_consulta.alterado_em(coleta, ficha)))
+        gravar(site_consulta.CAMINHO + "index.html", site_consulta.pagina(catalogo, coleta, ficha, pib_na_consulta))
+        enderecos.append((site_consulta.CAMINHO, site_consulta.alterado_em(coleta, ficha, pib_na_consulta)))
     gravar("sitemap.xml", buscadores.sitemap(enderecos + sorted(paginas_municipio)))
     if google:
         nome, conteudo = buscadores.verificacao_google(google)

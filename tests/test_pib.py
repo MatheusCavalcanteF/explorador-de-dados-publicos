@@ -221,6 +221,12 @@ def test_catalogo_diz_o_que_a_medicao_da_fonte_real_achou():
     (lambda r: r["populacao_implicita"].update(brasil=[200_000, 220_000_000]), "dez vezes"),
     (lambda r: r["quebras"][0].pop("ressalva"), "quebras"),
     (lambda r: r.update(ressalvas=[]), "ressalvas"),
+    # O que a consulta mostra sai das métricas e das ressalvas daqui.
+    (lambda r: r.pop("consulta"), "consulta.metricas"),
+    (lambda r: r["consulta"]["metricas"].update(renda="renda_reais"), "consulta.metricas"),
+    (lambda r: r["consulta"].update(precos_correntes="Outro texto."), "repetem uma das ressalvas"),
+    (lambda r: r["consulta"]["notas"][0].update(anos=[2024]), "consulta.notas"),
+    (lambda r: r["consulta"]["notas"][1].pop("resumo"), "consulta.notas"),
 ])
 def test_catalogo_que_se_contradiz_nao_valida(estragar, mensagem):
     regras = copy.deepcopy(REAIS)

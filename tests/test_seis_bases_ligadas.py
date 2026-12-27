@@ -8,6 +8,7 @@ municípios. Sem rede e sem requirements-sih.txt.
 """
 import functools
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -78,6 +79,11 @@ class Execucoes(Publicar):
     def das_seis(self):
         return {n: d for n, d in self.site.items() if n.split("/")[:2] in [["dados", p] for p in AS_SEIS.values()]}
 
+    def metricas_da_consulta(self):
+        """As métricas que a página de consulta oferece, e as séries do PIB que estão no site para ela."""
+        embutido = json.loads(re.search(r'id="catalogo">(.*?)</script>', self.site["consulta/index.html"].decode("utf-8"), re.S)[1])
+        return [m for c in embutido["cruzamentos_da_origem"] for m in c["metricas"]], {n: d for n, d in self.site.items() if n.startswith("dados/consulta/")}
+
     def situacoes(self):
         return {base: item["situacao"] for base, item in self.registro.items()}
 
@@ -134,6 +140,8 @@ def test_primeira_publicacao_e_a_seguinte(publicar):
     assert len(e.site[SANTOS]) < 100_000
     for secao in ("educacao", "pib", "agropecuaria", "cnes", "sim-sinasc", "tse"):
         assert html.count(f'<h2 id="{secao}"') == 1, secao
+    metricas, series = e.metricas_da_consulta()
+    assert metricas == ["populacao_estimada", "pib", "pib_per_capita"] and len(series) == 4
     # A seguinte confere no site as duas que têm supressão, e publica tudo de novo.
     antes = e.das_seis()
     e = publicar(coleta=SEMANA_SEGUINTE)
@@ -147,6 +155,7 @@ def test_primeira_publicacao_com_todas_as_fontes_fora_do_ar_sai_sem_as_seis(publ
     assert set(e.reprovadas()) == set(AS_SEIS) and e.codigo == 1 and len(e.erros) == 6 and e.site_no_ar.pedidos == []
     assert e.situacoes() == {SERIE_POR_ANO: "publicada"} | dict.fromkeys(AS_SEIS, "fora") and not e.das_seis()
     assert all("não tem versão desta base no site" in e.registro[b]["porque"] for b in AS_SEIS)
+    assert e.metricas_da_consulta() == (["populacao_estimada"], {})
     # O resto do site é, byte a byte, o de sempre.
     site.construir(coleta_com_serie()[0], catalogo.carregar(), tmp_path / "direto", execucao="1")
     assert e.site == arquivos(tmp_path / "direto") and set(SERIE) <= set(e.site)
@@ -157,7 +166,7 @@ def test_primeira_publicacao_com_todas_as_fontes_fora_do_ar_sai_sem_as_seis(publ
 
 @pytest.mark.parametrize("sem_fonte", [*([nome] for nome in AS_SEIS.values()), list(AS_SEIS.values())], ids=[*AS_SEIS.values(), "todas"])
 def test_fonte_fora_do_ar_depois_de_publicada_mantem_a_versao_no_ar(sem_fonte, publicar):
-    antes = publicar().das_seis()
+    antes, da_consulta = publicar().das_seis(), publicar.metricas_da_consulta()
     e = publicar(sem_fonte=sem_fonte, coleta=SEMANA_SEGUINTE)
     caidas = {base for base, nome in AS_SEIS.items() if nome in sem_fonte}
     assert set(e.reprovadas()) == caidas and e.codigo == 1 and len(e.erros) == len(caidas)
@@ -165,6 +174,8 @@ def test_fonte_fora_do_ar_depois_de_publicada_mantem_a_versao_no_ar(sem_fonte, p
     # Igual byte a byte ao que estava no ar, com a seção na página.
     assert e.das_seis() == antes and all(f"dados/{nome}/" in "".join(antes) for nome in AS_SEIS.values())
     assert e.pagina().count("<h2 id=") >= 6
+    # A consulta continua com o PIB, seja ele publicado de novo ou mantido.
+    assert e.metricas_da_consulta() == da_consulta and len(da_consulta[1]) == 4
 
 
 def test_versao_no_ar_que_nao_responde_para_o_job_antes_do_site(publicar):

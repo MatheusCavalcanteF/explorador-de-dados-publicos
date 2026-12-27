@@ -61,7 +61,7 @@ Dado certo com outro gráfico não é acerto nem resposta errada, e é contado �
 
 ## Resultado
 
-Medido em 24/12/2026, uma vez, com o motor do commit que veio depois deste arquivo. Medido de novo em 27/12/2026, quando a leitura de períodos relativos ("nos últimos 5 anos até 2020", "há um ano") foi corrigida, com as mesmas taxas e as mesmas falhas:
+Medido em 24/12/2026, uma vez, com o motor do commit que veio depois deste arquivo. Medido de novo em 27/12/2026, quando a leitura de períodos relativos ("nos últimos 5 anos até 2020", "há um ano") foi corrigida, com as mesmas taxas e as mesmas falhas. E outra vez no mesmo dia, quando o PIB entrou na consulta e só o texto de algumas recusas mudou, de novo com as mesmas taxas e as mesmas falhas:
 
 | Conjunto | Perguntas | Acerto nas respondíveis | Recusa ou desambiguação correta | Resposta errada |
 |---|---:|---:|---:|---:|

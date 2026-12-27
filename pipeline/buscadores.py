@@ -65,8 +65,8 @@ def parte_metrica(chave: str, metrica: dict, base: dict, fonte: dict, m: dict | 
     onde = f"{m['nome']} ({m['uf']})" if m else "cada município do Brasil"
     nome = f"{rotulo} de {onde}" + ("" if periodo in rotulo else f", {periodo}")
     if f["acesso"]["tipo"] == "arquivo":
-        download = fonte["url"] if fonte["url"].endswith(".ods") else f["acesso"]["url"].format(periodo=periodo)
-        formato = "application/vnd.oasis.opendocument.spreadsheet" if download.endswith(".ods") else "text/html"
+        download = fonte["url"] if fonte["url"].endswith((".ods", ".zip")) else f["acesso"]["url"].format(periodo=periodo)
+        formato = {".ods": "application/vnd.oasis.opendocument.spreadsheet", ".zip": "application/zip"}.get(download[-4:], "text/html")
     else:
         download = f["acesso"]["url"].format(municipio=m["codigo"], periodo=periodo) if m else fonte["url"]
         formato = "application/json"

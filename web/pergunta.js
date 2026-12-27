@@ -175,6 +175,9 @@ const Pergunta = (() => {
     const cruzamento = (catalogo.cruzamentos_da_origem || []).find((c) => c.metricas.includes(METRICA) && c.anos);
     const coletados = (cruzamento && cruzamento.anos.coletados) || [];
     const metrica = catalogo.metricas[METRICA];
+    // As métricas que a pessoa escolhe na consulta, e sobre as quais a busca ainda não responde: cada uma precisa de
+    // dicionário e de perguntas próprias.
+    const soNoSeletor = (catalogo.cruzamentos_da_origem || []).flatMap((c) => c.metricas).filter((m) => m !== METRICA).map((m) => catalogo.metricas[m]);
     const [primeiro, ultimo] = [coletados[0], coletados[coletados.length - 1]];
     const porCodigo = new Map(municipios.map((m) => [m.codigo, m]));
     const porNome = new Map();
@@ -408,7 +411,7 @@ const Pergunta = (() => {
       conta: 'A consulta mostra os números como o IBGE publica, sem soma, média, densidade nem porcentagem.',
       futuro: `Previsão não há: a série vai até ${ultimo}, com as estimativas que o IBGE já publicou.`,
       mes: 'A estimativa de população é uma por ano: não há dado por mês nem por dia.',
-      censo: 'O Censo 2022 está na página de cada município. A consulta tem só as estimativas de população, ano a ano.',
+      censo: 'O Censo 2022 está na página de cada município. A busca responde só sobre as estimativas de população, ano a ano.',
       grafico: 'Os gráficos da consulta são linha e barras, sempre com a tabela.',
     };
 
@@ -425,11 +428,16 @@ const Pergunta = (() => {
       const codigosCertos = [...new Set(l.lugares.filter(certo).map((x) => x.candidatos[0].codigo))].slice(0, E.LIMITES.municipios);
       // O que dá para ver no lugar do que foi pedido: a série dos municípios que a pergunta cita sem dúvida.
       const noLugar = codigosCertos.length ? [opcao(codigosCertos, serie)] : [];
-      const nada = `${metrica.rotulo} por município, de ${primeiro} a ${ultimo}, é o que a consulta tem hoje.`;
+      const nada = `${metrica.rotulo} por município, de ${primeiro} a ${ultimo}, é o que a busca responde hoje.`;
 
       if (c.tema) {
         const tema = c.tema[0].detalhe;
         const nomeDoTema = (catalogo.temas || {})[tema];
+        const daConsulta = soNoSeletor.filter((m) => m.tema === tema).map((m) => m.rotulo);
+        if (daConsulta.length) {
+          return recusa('tema_nao_publicado', `A busca ainda não responde sobre ${nomeDoTema} (li "${c.tema[0].escrito}"), mas a consulta tem ${juntar(daConsulta)}: `
+            + 'escolha o município e troque a métrica no campo "Métrica".', noLugar, { tema });
+        }
         return recusa('tema_nao_publicado', `${nomeDoTema ? `O tema ${nomeDoTema} ainda não está na consulta` : 'Esse dado não está no site'} (li "${c.tema[0].escrito}"). ${nada}`, noLugar, { tema });
       }
       if (c.fora) return recusa('fora_do_escopo', `Essa pergunta não tem resposta nos dados do site (li "${c.fora[0].escrito}"). ${nada}`, noLugar);
@@ -534,7 +542,7 @@ const Pergunta = (() => {
       const opcoes = combinacoes.map((comb) => opcao(comb, quando, pedido));
       const incertos = lugares.filter((x) => x.porque);
 
-      if (!c.populacao) return duvida('falta_metrica', `O que você quer saber de ${juntar(l.lugares.map((x) => x.escrito))}? A consulta responde sobre população:`, opcoes);
+      if (!c.populacao) return duvida('falta_metrica', `O que você quer saber de ${juntar(l.lugares.map((x) => x.escrito))}? A busca responde sobre população:`, opcoes);
       if (vago) return duvida('periodo_vago', `Qual período? Li "${c.vago[0].escrito}". A série vai de ${primeiro} a ${ultimo}:`, opcoes);
       if (entreVirgulas) return duvida('municipio_ou_estado', `${UF_PELO_NOME.has(entreVirgulas.uf.talvezMunicipio) ? 'O nome depois da vírgula' : 'O segundo nome'} é a UF ou mais um município?`, opcoes);
       if (graficos.length > 1) return duvida('grafico', 'Um painel tem um gráfico só. Qual deles?', combinacoes.length === 1 ? graficos.map((g) => opcao(combinacoes[0], quando, g)) : opcoes);

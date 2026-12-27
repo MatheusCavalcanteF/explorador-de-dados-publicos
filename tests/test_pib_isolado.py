@@ -27,6 +27,8 @@ pytestmark = pytest.mark.usefixtures("desligadas")
 RAIZ = Path(__file__).resolve().parent.parent
 BASE = "ibge_pib_municipios"
 DO_PIB = ["dados/pib/pib.json", "dados/pib/pib.parquet"]
+# As séries que o build tira do PIB para a página de consulta. Não são arquivos da base, e o manifesto não as registra.
+DA_CONSULTA = sorted(f"dados/consulta/{nome}_por_ano.{tipo}" for nome in ("pib", "pib_per_capita") for tipo in ("json", "parquet"))
 ORIGEM = "https://ftp.ibge.gov.br/Pib_Municipios/"
 
 
@@ -163,6 +165,36 @@ def test_falha_da_fonte_mantem_a_versao_que_esta_no_ar(fonte, motivo, ligado, pu
     assert publicar(fonte).registro[BASE]["execucao"] == "1" and publicar.codigo == 1
     volta = publicar()
     assert (volta.codigo, volta.registro[BASE]["situacao"], volta.registro[BASE]["execucao"]) == (0, "publicada", "4")
+
+
+def metricas_da_consulta(e):
+    embutido = re.search(r'id="catalogo">(.*?)</script>', e.site["consulta/index.html"].decode("utf-8"), re.S)[1]
+    return [m for c in json.loads(embutido)["cruzamentos_da_origem"] for m in c["metricas"]]
+
+
+@pytest.mark.parametrize("com_series", [True, False], ids=["com_a_ficha", "sem_a_ficha"])
+def test_pib_mantido_continua_na_consulta_com_a_ficha_dele(com_series, ligado, publicar):
+    """Sem a ficha é a primeira execução depois de o PIB entrar na consulta: a versão que está no ar só tem os dois arquivos da base."""
+    antes = publicar()
+    series, pagina_antes = {n: antes.site[n] for n in DA_CONSULTA}, antes.site["consulta/index.html"]
+    if not com_series:
+        shutil.rmtree(antes.anterior / "site" / "dados" / "consulta")
+    e = publicar(fora_do_ar)
+    assert e.registro[BASE]["situacao"] == "mantida" and sorted(e.registro[BASE]["arquivos"]) == DO_PIB
+    # Nada além da base é pedido ao site: as séries saem do pib.parquet mantido, iguais às de antes, e a página também.
+    assert sorted(u.split("?")[0].removeprefix(projeto.SITE) for u in e.no_ar.pedidos) == DO_PIB
+    assert {n: e.site[n] for n in DA_CONSULTA} == series and e.site["consulta/index.html"] == pagina_antes
+    assert metricas_da_consulta(e) == ["populacao_estimada", "pib", "pib_per_capita"]
+
+
+def test_pib_fora_do_site_some_da_consulta_e_a_populacao_fica(ligado, publicar, monkeypatch, desligadas):
+    e = publicar(fora_do_ar)
+    assert e.registro[BASE]["situacao"] == "fora" and metricas_da_consulta(e) == ["populacao_estimada"] and not set(DA_CONSULTA) & set(e.site)
+    assert set(DA_CONSULTA) <= set(publicar().site)
+    # Desligado no catálogo depois de publicado: some do mesmo jeito.
+    monkeypatch.setattr(pib, "CATALOGO", desligadas["pib.yaml"])
+    e = publicar(com_pib=False)
+    assert metricas_da_consulta(e) == ["populacao_estimada"] and not [n for n in e.site if "pib" in n] and e.codigo == 0
 
 
 @pytest.mark.parametrize("fonte", [edicao_nova, fora_do_ar])

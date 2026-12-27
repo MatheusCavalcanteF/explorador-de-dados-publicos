@@ -64,13 +64,15 @@ A divisão proposta (deploy e CI; SIH e catálogo; educação e IBGE) foi mantid
 
 **Primeira tela, em 18/11/2026, ligada em 23/12/2026:** a [página de consulta](arquitetura.md#página-de-consulta), com a população por município e ano como única consulta publicada, ligada pela chave `construtor: true` em `projeto.yaml` (removendo o gabarito do site sem a consulta, como decidido em 20/11/2026). **Em 24/12/2026:** acrescentar e tirar painéis pela tela, nos limites da especificação (ver [Página de consulta](arquitetura.md#página-de-consulta)), e os [caminhos estáveis dos dados abertos](arquitetura.md#dados-abertos-e-caminhos-estáveis). Não feito: o teste em aparelho físico e no Safari do iOS.
 
+**PIB e PIB per capita, em 27/12/2026:** a segunda e a terceira métricas da consulta, por município e ano, de 2010 a 2023, escolhidas no painel. A população continua sendo o padrão, e os links dela abrem iguais. Cada métrica tem um Parquet próprio, em `dados/consulta/`, com cerca de um sexto do tamanho do `pib.parquet`, e a ficha no contrato da população. O PIB que reprova ou é desligado some da consulta sem levar a população junto (ver [PIB na consulta](arquitetura.md#pib-na-consulta)). Entra no site no próximo `Publicar`. Falta conferir no navegador, e a busca em português ainda não responde sobre ele.
+
 - Especificação na URL, exportação, **leitor em JavaScript sobre arquivos por UF**.
 - **Teste de igualdade entre leitor e motor no CI.** O motor só entra na v1 se uma função provar que precisa dele.
 - **Publicar os arquivos como dados abertos e documentar os caminhos estáveis** (feito em 24/12/2026 para a população): três arquivos em `dados/ibge/`, com colunas, política de estabilidade e um teste que compara a documentação com o build. Desde 26/12/2026, a lista traz também as seis bases ligadas; o SIH só entra quando for ligado. Do SIH, só a superfície (decidido em 10/11/2026): um cruzamento a mais no construtor amplia a superfície e passa antes pelo teste de dedução e pelos dois motores.
 - Teste em aparelho físico e Safari no iOS.
 
 ### F3. Busca em português
-**Feita em 24/12/2026**, na [página de consulta](arquitetura.md#busca-em-português), para a população estimada, que é a única métrica publicada nela.
+**Feita em 24/12/2026**, na [página de consulta](arquitetura.md#busca-em-português), para a população estimada, que era a única métrica publicada nela. O PIB e o PIB per capita, que entraram na consulta em 27/12/2026, ainda não estão na busca: a resposta aponta para o campo de métrica.
 
 - **Pelo menos 100 perguntas escritas antes de ajustar o sistema, incluindo as sem resposta, com treino e teste separados.** São 248: as 120 registradas em 08/11/2026 pelo SHA-256 e 128 novas, para o que está no ar hoje. As perguntas, o gabarito, a pontuação e as metas entraram num commit antes do motor ([`docs/avaliacao/`](../avaliacao/README.md)).
 - **Dicionário e correspondência aproximada primeiro.** Bastou: o teste passou das metas, sem nenhuma resposta errada. Embeddings no navegador só voltam a ser assunto se uma métrica nova derrubar as taxas.

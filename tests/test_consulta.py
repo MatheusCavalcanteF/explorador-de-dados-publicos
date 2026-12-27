@@ -1,5 +1,6 @@
 """Página de consulta: só entra com a chave, a página de município ganha só o link, o catálogo embutido não leva
-o SIH, e o caminho do endereço até a consulta de modelo roda no Node, sem rede (tests/consulta.test.cjs)."""
+o SIH, e o caminho do endereço até a consulta de modelo roda no Node, sem rede (tests/consulta.test.cjs). O PIB, quando está
+no site, entra com duas séries próprias, tiradas do pib.parquet pelo build (tests/consulta-pib.test.cjs)."""
 import copy
 import json
 import os
@@ -8,29 +9,40 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pyarrow.parquet as pq
 import pytest
+from conftest import catalogo_com_chave
 
-from pipeline import buscadores, catalogo, projeto, site, site_consulta
+from pipeline import buscadores, catalogo, pib, projeto, rede, site, site_consulta, site_pib
 from pipeline.contrato import sha256_valores
 from test_populacao_por_ano import coleta_com_serie
 from test_site import coleta as coleta_do_site, jsonld
+from test_site_pib import ANOS as ANOS_DO_PIB, linhas_padrao, pib_sintetico
 
 RAIZ = Path(__file__).resolve().parent.parent
 TESTE = Path(__file__).with_name("consulta.test.cjs")
 TESTE_DA_TELA = Path(__file__).with_name("consulta-tela.test.cjs")
+TESTE_DO_PIB = Path(__file__).with_name("consulta-pib.test.cjs")
 SORRISO = {"codigo": "5107925", "nome": "Sorriso", "uf": "MT", "uf_nome": "Mato Grosso",
            "populacao_estimada": 110635, "populacao_censo": 110635}
+# No PIB sintético, Guamaré é negativo em 2012, Mojuí dos Campos começa em 2013, e Sorriso e Boa Esperança do Norte não têm nada.
+GUAMARE = {"codigo": "2404507", "nome": "Guamaré", "uf": "RN", "uf_nome": "Rio Grande do Norte",
+           "populacao_estimada": 16000, "populacao_censo": 15300}
+MOJUI = {"codigo": "1504752", "nome": "Mojuí dos Campos", "uf": "PA", "uf_nome": "Pará",
+         "populacao_estimada": 25000, "populacao_censo": 23500}
 LINK = re.compile(r'<p class="serie-link">.*?</p>')
+SERIES_DO_PIB = {"pib": "dados/consulta/pib_por_ano", "pib_per_capita": "dados/consulta/pib_per_capita_por_ano"}
 
 
-def coleta_da_consulta():
-    """A coleta com a série dos testes do site, mais Sorriso, que tem nota do IBGE em 2024."""
+def coleta_da_consulta(*mais):
+    """A coleta com a série dos testes do site, mais Sorriso, que tem nota do IBGE em 2024, e os municípios de `mais`."""
     coleta, cat = coleta_com_serie()
     coleta = copy.deepcopy(coleta)
-    coleta["municipios"].append(dict(SORRISO))
+    novos = (SORRISO, *mais)
+    coleta["municipios"] += [dict(m) for m in novos]
     serie = coleta["populacao_por_ano"]
     for ano, valores in serie["valores"].items():
-        valores[SORRISO["codigo"]] = SORRISO["populacao_estimada"] - (2026 - int(ano)) * 100
+        valores |= {m["codigo"]: m["populacao_estimada"] - (2026 - int(ano)) * 100 for m in novos}
         serie["anos"][ano].update(municipios=len(valores), soma=sum(valores.values()), sha256_valores=sha256_valores(valores))
     return coleta, cat
 
@@ -45,14 +57,35 @@ def sites(tmp_path_factory):
 
 
 @pytest.fixture(scope="module")
-def outra_coleta(sites, tmp_path_factory):
-    """O Parquet da série em outra coleta: os mesmos municípios e anos com valor, e uma pessoa a mais em cada um."""
-    _, _, coleta, cat = sites
+def com_pib(tmp_path_factory):
+    """O site com o PIB publicado, qualquer que seja a chave no repositório: a pasta, a coleta e o PIB que entrou."""
+    pasta = tmp_path_factory.mktemp("com-pib")
+    coleta, cat = coleta_da_consulta(GUAMARE, MOJUI)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(pib, "CATALOGO", catalogo_com_chave("pib.yaml", True, pasta))
+        site.construir(coleta, cat, pasta / "site", execucao="1", construtor=True, pib=pib_sintetico(pasta / "pib"))
+    return pasta / "site", coleta, site_pib.carregar(pasta / "pib")
+
+
+@pytest.fixture(scope="module")
+def outro_pib(com_pib, tmp_path_factory):
+    """O Parquet do PIB em outra coleta: os mesmos municípios e anos, com R$ 1 mil a mais em cada valor."""
+    pasta = tmp_path_factory.mktemp("outro-pib")
+    linhas = [l | {"pib_mil_reais": l["pib_mil_reais"] + 1} for l in linhas_padrao()]
+    site_consulta.gravar_pib(site_pib.carregar(pib_sintetico(pasta / "pib", linhas)), com_pib[1]["municipios"], pasta)
+    return pasta / f"{SERIES_DO_PIB['pib']}.parquet"
+
+
+@pytest.fixture(scope="module", params=["sem_pib", "com_pib"])
+def consulta(request, sites, tmp_path_factory):
+    """O site sem o PIB e com ele, porque o que a consulta faz com a população é igual nos dois, e o Parquet da população em outra
+    coleta: os mesmos municípios e anos com valor, e uma pessoa a mais em cada um."""
+    pasta, coleta = (sites[0], sites[2]) if request.param == "sem_pib" else request.getfixturevalue("com_pib")[:2]
     coleta = copy.deepcopy(coleta)
     for valores in coleta["populacao_por_ano"]["valores"].values():
         valores.update({codigo: valor + 1 for codigo, valor in valores.items()})
-    pasta = tmp_path_factory.mktemp("outra")
-    return pasta / site.populacao_por_ano(coleta, cat, pasta)[0]
+    outra = tmp_path_factory.mktemp("outra")
+    return pasta, outra / site.populacao_por_ano(coleta, sites[3], outra)[0]
 
 
 def arquivos(pasta):
@@ -167,6 +200,73 @@ def test_serie_que_saiu_do_site_tira_o_link_e_a_pagina_fica(tmp_path):
     assert "distribution" not in dado
 
 
+# --- O PIB na consulta -----------------------------------------------------------------------------------------
+
+
+def embutido(pasta):
+    pagina = (pasta / "consulta/index.html").read_text(encoding="utf-8")
+    return json.loads(re.search(r'<script type="application/json" id="catalogo">(.*?)</script>', pagina, re.S).group(1))
+
+
+def test_cada_metrica_do_pib_ganha_uma_serie_no_contrato_da_populacao(com_pib):
+    pasta, coleta, dados = com_pib
+    da_populacao = json.loads((pasta / "dados/ibge/populacao_por_ano.json").read_text(encoding="utf-8"))
+    do_pib = {(l["codigo"], l["ano"]): l for l in pq.read_table(pasta / "dados/pib/pib.parquet").to_pylist()}
+    codigos = sorted(m["codigo"] for m in coleta["municipios"])
+    quebras = {"pib": [], "pib_per_capita": [2013, 2018, 2022]}
+    for nome, caminho in SERIES_DO_PIB.items():
+        ficha = json.loads((pasta / f"{caminho}.json").read_text(encoding="utf-8"))
+        bruto = (pasta / f"{caminho}.parquet").read_bytes()
+        assert set(da_populacao) <= set(ficha) and set(da_populacao["fonte"]) == set(ficha["fonte"])
+        assert set(da_populacao["anos"]["2013"]) == set(ficha["anos"]["2013"])
+        assert (ficha["metrica"], ficha["unidade"], ficha["arquivo"]) == (nome, "R$", f"{nome}_por_ano.parquet")
+        assert (ficha["parquet_sha256"], ficha["parquet_bytes"]) == (rede.sha256(bruto), len(bruto))
+        assert (ficha["coletado_em"], ficha["anos"]["2023"]["url"]) == (dados.coletado_em, dados.fonte["url"])
+        tabela = pq.read_table(pasta / f"{caminho}.parquet")
+        assert tabela.schema.names == list(ficha["colunas"]) == ["codigo", "ano", f"{nome}_reais", "comparavel_desde"]
+        linhas = tabela.to_pylist()
+        # Uma linha para cada município da lista em cada ano: quem falta no PIB fica nulo, e nunca zero.
+        assert [(l["codigo"], l["ano"]) for l in linhas] == [(c, a) for c in codigos for a in ANOS_DO_PIB]
+        for l in linhas:
+            origem = do_pib.get((l["codigo"], l["ano"]))
+            # Em reais: R$ mil com três casas viram R$ inteiros, sem perder nada.
+            esperado = None if origem is None else round(origem["pib_mil_reais"] * 1000) if nome == "pib" else origem["pib_per_capita_reais"]
+            assert l[f"{nome}_reais"] == esperado, (l["codigo"], l["ano"])
+            assert l["comparavel_desde"] == max([2010, *(q for q in quebras[nome] if q <= l["ano"])])
+        for ano, item in ficha["anos"].items():
+            com_valor = sum(l["ano"] == int(ano) and l[f"{nome}_reais"] is not None for l in linhas)
+            assert (item["municipios_com_valor"], item["municipios_sem_valor"]) == (com_valor, len(codigos) - com_valor)
+        assert [q["a_partir_de"] for q in ficha["quebras"]] == quebras[nome]
+
+
+def test_o_catalogo_embutido_ganha_o_pib_depois_da_populacao(com_pib, sites):
+    com, sem = embutido(com_pib[0]), embutido(sites[0])
+    assert [c["metricas"] for c in com["cruzamentos_da_origem"]] == [["populacao_estimada"], ["pib"], ["pib_per_capita"]]
+    assert com["cruzamentos_da_origem"][0] == sem["cruzamentos_da_origem"][0]
+    assert set(com["metricas"]) - set(sem["metricas"]) == {"pib", "pib_per_capita"}
+    assert set(com["bases"]) - set(sem["bases"]) == {"ibge_pib_municipios"}
+    assert {n: com["metricas"][n] for n in sem["metricas"]} == sem["metricas"]
+    for c in com["cruzamentos_da_origem"][1:]:
+        (nome,) = c["metricas"]
+        assert c["arquivo"] == f"{SERIES_DO_PIB[nome]}.parquet" and (com_pib[0] / c["arquivo"]).is_file()
+        # O que sai junto do gráfico é o que o catálogo do PIB diz, palavra por palavra.
+        assert {c["precos_correntes"], *(n["ressalva"] for n in c["notas"])} <= set(com["metricas"][nome]["ressalvas"])
+
+
+def test_a_pagina_descreve_o_pib_para_os_buscadores_e_a_populacao_continua_o_padrao(com_pib, sites):
+    pagina, antes = ((p / "consulta/index.html").read_text(encoding="utf-8") for p in (com_pib[0], sites[0]))
+    assert len(pagina.encode("utf-8")) <= sites[3]["limites"]["pagina_html_kb"] * 1000
+    dado = jsonld(pagina)
+    buscadores.validar(dado, projeto.SITE + "consulta/")
+    assert {d["contentUrl"] for d in dado["distribution"]} == {
+        projeto.SITE + f"{c}.{tipo}" for c in ("dados/ibge/populacao_por_ano", *SERIES_DO_PIB.values()) for tipo in ("parquet", "json")}
+    do_pib = next(p for p in dado["hasPart"] if p["name"] == "PIB a preços correntes de cada município do Brasil, 2010/2023")
+    assert do_pib["distribution"]["encodingFormat"] == "application/zip" and do_pib["variableMeasured"]["unitText"] == "R$"
+    assert "PIB per capita a preços correntes" in dado["description"] and "PIB" not in jsonld(antes)["description"]
+    for texto in (pagina, antes):
+        assert re.search(r'id="titulo">(.*?)<', texto)[1] == "População estimada"
+
+
 def test_construtor_na_linha_de_comando_para_no_ci(monkeypatch):
     monkeypatch.setenv("CI", "true")
     with pytest.raises(site.ErroBuildLocal, match="--construtor .*chave construtor"):
@@ -230,14 +330,27 @@ def rodar_no_node(teste, *argumentos):
     assert r.returncode == 0, r.stderr + r.stdout
 
 
-def test_do_endereco_ate_a_consulta_de_modelo_no_node(sites, outra_coleta, tmp_path):
-    com, _, _, cat = sites
+def test_do_endereco_ate_a_consulta_de_modelo_no_node(consulta, sites, tmp_path):
     inteiro = tmp_path / "catalogo.json"
-    inteiro.write_text(json.dumps(cat, ensure_ascii=False), encoding="utf-8")
-    rodar_no_node(TESTE, com, inteiro, outra_coleta)
+    inteiro.write_text(json.dumps(sites[3], ensure_ascii=False), encoding="utf-8")
+    rodar_no_node(TESTE, consulta[0], inteiro, consulta[1])
 
 
-def test_acrescentar_e_tirar_paineis_na_tela(sites, outra_coleta):
+def test_acrescentar_e_tirar_paineis_na_tela(consulta):
     """A tela inteira, com um DOM mínimo: endereço, foco, anúncios, histórico, 12 painéis, 1.800 caracteres e a ficha
     nova com o Parquet de outra coleta."""
-    rodar_no_node(TESTE_DA_TELA, sites[0], outra_coleta)
+    rodar_no_node(TESTE_DA_TELA, *consulta)
+
+
+def test_o_pib_do_link_ao_csv_e_na_tela(com_pib, sites, outro_pib):
+    """As duas métricas do PIB: trocar de métrica, painéis de métricas diferentes, unidades, ressalvas, e o PIB que falha ou falta."""
+    rodar_no_node(TESTE_DO_PIB, com_pib[0], sites[0], outro_pib)
+
+
+def test_o_png_copia_o_contorno_do_rotulo_do_grafico():
+    """O último valor passa por cima da linha de quebra. Sem paint-order na lista do PNG, o contorno sairia por cima do número."""
+    web = Path(__file__).resolve().parent.parent / "web"
+    rotulo = re.search(r"^\.grafico \.valor \{(.*?)\}", (web / "consulta.css").read_text(encoding="utf-8"), re.M)[1]
+    copiadas = re.search(r"const PROPS = \[(.*?)\]", (web / "consulta.js").read_text(encoding="utf-8"))[1]
+    usadas = re.findall(r"([\w-]+):", rotulo)
+    assert "paint-order" in usadas and all(f"'{p}'" in copiadas for p in usadas)

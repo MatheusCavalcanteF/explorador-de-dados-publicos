@@ -45,6 +45,8 @@ CONTRATO = {
     "dados/pib/pib.parquet": {"codigo": "string", "ano": "int16"} | dict.fromkeys((
         "pib_mil_reais", "pib_per_capita_reais", "vab_agropecuaria_mil_reais", "vab_industria_mil_reais", "vab_servicos_mil_reais",
         "vab_administracao_mil_reais", "vab_total_mil_reais", "impostos_mil_reais"), "double"),
+    "dados/consulta/pib_por_ano.parquet": {"codigo": "string", "ano": "int16", "pib_reais": "int64", "comparavel_desde": "int16"},
+    "dados/consulta/pib_per_capita_por_ano.parquet": {"codigo": "string", "ano": "int16", "pib_per_capita_reais": "double", "comparavel_desde": "int16"},
     "dados/agropecuaria/pam/PRODUTO.parquet": {"produto": "string", "codigo": "string", "ano": "int16", "area_plantada_ha": "int32", "area_colhida_ha": "int32",
                                                "quantidade_t": "int32", "valor_mil_reais": "int32", "sinal": "string"},
     "dados/agropecuaria/ppm/REBANHO.parquet": {"rebanho": "string", "codigo": "string", "ano": "int16", "cabecas": "int32", "sinal": "string"},
@@ -66,6 +68,8 @@ DO_SICONFI = [c for c in CONTRATO if c.startswith("dados/siconfi/")]
 # O aviso da ODbL, que acompanha os arquivos do Siconfi.
 LICENCA = "dados/siconfi/licenca.txt"
 FICHA = "dados/ibge/populacao_por_ano.json"
+# As séries que o build tira do PIB para a consulta, com fichas no contrato da de cima, mais a lista de ressalvas.
+DA_CONSULTA = {f"dados/consulta/{nome}_por_ano.json" for nome in ("pib", "pib_per_capita")}
 CAMPOS_DA_FICHA = {"cruzamento", "metrica", "rotulo", "unidade", "arquivo", "parquet_sha256", "parquet_bytes", "colunas", "fonte", "coletado_em", "anos", "sem_dado", "quebras", "notas", "supressao"}
 # Das fichas das bases com catálogo próprio, só `arquivos` é prometido.
 FICHAS = {f"dados/{nome}/{nome}.json" for nome in ("educacao", "pib", "agropecuaria", "cnes", "sim_sinasc", "tse", "siconfi")}
@@ -73,6 +77,7 @@ CHAVES = {
     "dados/ibge/populacao.parquet": ["codigo"], "dados/ibge/populacao_por_ano.parquet": ["codigo", "ano"],
     "dados/educacao/ano=AAAA/censo_mun_rede.parquet": ["ano", "codigo", "rede"], "dados/educacao/ano=AAAA/censo_mun_rede_etapa.parquet": ["ano", "codigo", "rede", "etapa"],
     "dados/educacao/ideb.parquet": ["codigo", "etapa", "rede", "ano"], "dados/pib/pib.parquet": ["codigo", "ano"],
+    "dados/consulta/pib_por_ano.parquet": ["codigo", "ano"], "dados/consulta/pib_per_capita_por_ano.parquet": ["codigo", "ano"],
     "dados/agropecuaria/pam/PRODUTO.parquet": ["codigo", "ano"], "dados/agropecuaria/ppm/REBANHO.parquet": ["codigo", "ano"],
     "dados/cnes/leitos.parquet": ["codigo", "competencia"], "dados/cnes/estabelecimentos.parquet": ["codigo"],
     "dados/sim_sinasc/obitos.parquet": ["codigo", "ano"], "dados/sim_sinasc/nascidos_vivos.parquet": ["codigo", "ano"],
@@ -135,8 +140,11 @@ def test_o_que_foi_prometido_continua_no_lugar_com_o_mesmo_tipo(publicado):
             assert colunas.items() <= esquema(publicado, caminho).items(), caminho
             tabela = pq.read_table(publicado / caminho)
             assert tabela.group_by(CHAVES[prometido]).aggregate([]).num_rows == tabela.num_rows, f"{caminho}: chave repetida"
-    ficha = json.loads((publicado / FICHA).read_text(encoding="utf-8"))
-    assert CAMPOS_DA_FICHA <= set(ficha) and set(ficha["colunas"]) == set(esquema(publicado, "dados/ibge/populacao_por_ano.parquet"))
+    for caminho in (FICHA, *DA_CONSULTA):
+        ficha, parquet = json.loads((publicado / caminho).read_text(encoding="utf-8")), caminho.replace(".json", ".parquet")
+        dados = (publicado / parquet).read_bytes()
+        assert CAMPOS_DA_FICHA <= set(ficha) and set(ficha["colunas"]) == set(esquema(publicado, parquet)), caminho
+        assert (ficha["parquet_bytes"], ficha["parquet_sha256"]) == (len(dados), rede.sha256(dados)), caminho
 
 
 def test_a_ficha_de_cada_base_lista_os_arquivos_que_estao_no_ar(publicado):
@@ -147,11 +155,12 @@ def test_a_ficha_de_cada_base_lista_os_arquivos_que_estao_no_ar(publicado):
             dados = (publicado / pasta / nome).read_bytes()
             assert (item["linhas"], item["bytes"], item["sha256"]) == (pq.read_metadata(publicado / pasta / nome).num_rows, len(dados), rede.sha256(dados)), nome
             listados.add(f"{pasta}/{nome}")
-    assert listados == {n for n in no_ar(publicado) if n.endswith(".parquet") and not n.startswith("dados/ibge/")}
+    assert listados == {n for n in no_ar(publicado) if n.endswith(".parquet") and not n.startswith(("dados/ibge/", "dados/consulta/"))}
 
 
 def test_ausencia_e_nula_e_nunca_zero(publicado):
-    for caminho, coluna in (("dados/ibge/populacao.parquet", "populacao_censo_2022"), ("dados/ibge/populacao_por_ano.parquet", "populacao")):
+    for caminho, coluna in (("dados/ibge/populacao.parquet", "populacao_censo_2022"), ("dados/ibge/populacao_por_ano.parquet", "populacao"),
+                            ("dados/consulta/pib_por_ano.parquet", "pib_reais"), ("dados/consulta/pib_per_capita_por_ano.parquet", "pib_per_capita_reais")):
         valores = pq.read_table(publicado / caminho)[coluna].to_pylist()
         assert None in valores and 0 not in valores, caminho
     # Na agropecuária, a linha sem número diz por quê, e a que tem número não leva sinal.
@@ -189,6 +198,9 @@ def test_a_documentacao_descreve_exatamente_as_colunas_gravadas(publicado, secao
     campos = re.search(r"\*\*`populacao_por_ano\.json`\*\*: (.*)", secao)[1]
     ficha = json.loads((publicado / FICHA).read_text(encoding="utf-8"))
     assert set(re.findall(r"`(\w+)`", campos)) == set(ficha)
+    for caminho in DA_CONSULTA:
+        assert set(json.loads((publicado / caminho).read_text(encoding="utf-8"))) == set(ficha) | {"ressalvas"}, caminho
+    assert "**`pib_por_ano.json`** e **`pib_per_capita_por_ano.json`**: os mesmos campos de `populacao_por_ano.json`, mais `ressalvas`" in secao
     # Os valores de cargo que o texto lista são os do catálogo.
     cargos = re.search(r"^\| `cargo` \| string \| (`presidente`.*?)\. ", secao, re.M)[1]
     assert set(re.findall(r"`(\w+)`", cargos)) == set(tse.carregar_regras()["cargos"])
@@ -204,7 +216,7 @@ def test_a_lista_de_caminhos_e_a_dos_arquivos_que_o_site_publica(publicado, seca
     valores = {"PRODUTO": nomes(secao, "PRODUTO"), "REBANHO": nomes(secao, "REBANHO"), "AAAA": sorted({n.split("ano=")[1][:4] for n in no_ar(publicado) if "ano=" in n})}
     assert valores["PRODUTO"] == list(tabelas["pam"]["categorias"]) and valores["REBANHO"] == list(tabelas["ppm"]["categorias"])
     documentados = re.findall(r"^\| `(dados/[^`]+)` \|", secao, re.M)
-    assert set(documentados) == {*CONTRATO, FICHA, *FICHAS, LICENCA} and len(documentados) == len(set(documentados))
+    assert set(documentados) == {*CONTRATO, FICHA, *DA_CONSULTA, *FICHAS, LICENCA} and len(documentados) == len(set(documentados))
     expandidos = set()
     for caminho in documentados:
         marca = next((m for m in valores if m in caminho), None)

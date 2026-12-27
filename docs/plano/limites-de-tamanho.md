@@ -8,9 +8,9 @@ Os limites valem para o que é publicado. O orçamento total deixa margem no 1 G
 |---|---:|---|---:|---:|
 | SIH, superfície (um arquivo) | Medido em 11/11/2026: 0,54 MB para 2025, com o detalhe, em zstd. As partições (41,1 MB de 2021 a julho de 2026) ficam no runner e não são publicadas | 2021 em diante | Não estimado para os seis anos | 200 MB |
 | INEP, Censo Escolar e IDEB | 0,24 MB por ano + IDEB | 2019 em diante | ~5 MB | 20 MB |
-| IBGE | < 1 MB | Última + série de população | ~2 MB | 10 MB |
+| IBGE | População: < 1 MB. PIB: 4,7 MB no `pib.parquet` (2,7 MB com gzip) e, desde 27/12/2026, 1,5 MB nas duas séries da consulta, com 0,74 MB (PIB) e 0,76 MB (per capita), ou cerca de 0,40 MB e 0,36 MB em gzip -9 | Última + série de população, e PIB de 2010 a 2023 | ~0,5 MB a mais por ano, com a composição do PIB | 10 MB |
 | JSON por município | 113,8 MB (estimativa, 36 meses) | 36 meses | ~115 MB | 200 MB |
-| JavaScript do site | Leitor: 18,6 KB com gzip. Página de consulta, em 18/11/2026: 49,0 KB em gzip -9, com o leitor (19,3 KB). Em 24/12/2026, com vários painéis e a busca em português: 71,1 KB, com o leitor (19,6 KB) e a busca (14,7 KB) | | Até 2 MB | 5 MB |
+| JavaScript do site | Leitor: 18,6 KB com gzip. Página de consulta, em 18/11/2026: 49,0 KB em gzip -9, com o leitor (19,3 KB). Em 24/12/2026, com vários painéis e a busca em português: 71,1 KB, com o leitor (19,6 KB) e a busca (14,7 KB). Em 27/12/2026, com o PIB: 74,8 KB, com o leitor (19,6 KB) e a busca (15,1 KB); eram 72,0 KB antes dele | | Até 2 MB | 5 MB |
 | Novo CAGED, agregados Parquet | Medido em 25/12/2026: 1,7 MB sem compressão, com o total por município, ano e mês, de 2021 a 2024. O maior arquivo tem 1,42 MB | 2021 em diante (fora da v1) | ~0,4 MB a mais por ano fechado | 100 MB |
 | Siconfi, agregados Parquet | Medido em 26/12/2026: 8,9 MB sem compressão (5,0 MB em gzip -9), com receita, despesa e função de 2024 e 2025. O maior arquivo, o de função, tem 2,78 MB (1,51 MB) | 2024 e 2025 (fora da v1) | ~4,5 MB a mais por ano | 60 MB |
 | SINISA, agregado Parquet | Medido em 26/12/2026: um arquivo de 0,74 MB sem compressão (0,38 MB em gzip -9), com 26 indicadores e a situação em cinco módulos, de 2024 e 2025 | 2024 e 2025 (fora da v1) | ~0,4 MB a mais por ano | 5 MB |

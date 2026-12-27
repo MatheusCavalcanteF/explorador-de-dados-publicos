@@ -179,14 +179,15 @@ const Especificacao = (() => {
     }
     return copia;
   };
-  // O que a tela precisa dizer junto do resultado, sem número: as quebras de série que o período atravessa,
-  // os anos sem dado dentro dele e as notas dos municípios pedidos nos anos pedidos. Um ano só não atravessa
-  // quebra nenhuma.
+  // O que a tela precisa dizer junto do resultado, sem número: os preços correntes e as quebras de série que o
+  // período atravessa, os anos sem dado dentro dele e as notas que valem para os municípios e os anos pedidos. Um
+  // ano só não atravessa nada.
   const ressalvasDoPainel = (c, painel) => {
     const saida = [];
     if (!c.anos || c.tempo !== 'ano') return saida;
     const de = Number(painel.periodo.de);
     const ate = Number(painel.periodo.ate);
+    if (c.precos_correntes && de < ate) saida.push({ tipo: 'precos_correntes', texto: c.precos_correntes });
     for (const q of c.quebras || []) {
       if (de < q.a_partir_de && q.a_partir_de <= ate) {
         // O documento que explica a quebra vai junto, com o link, para a tela citar a fonte da ressalva.
@@ -204,12 +205,13 @@ const Especificacao = (() => {
       saida.push({ tipo: 'fora_da_cobertura', periodos: alem.map(String),
         texto: `Sem dado em ${enumerar(alem)}: o último ano coletado da fonte é ${ultimo}.` });
     }
+    // Nota sem `municipios` é da série e vale para qualquer um deles; sem `anos`, vale em todos.
     for (const nota of c.notas || []) {
-      const municipios = painel.territorio.municipios.filter((m) => nota.municipios.includes(m));
-      const anos = nota.anos.filter((ano) => ano >= de && ano <= ate);
-      if (municipios.length && anos.length) {
-        saida.push({ tipo: 'nota_do_municipio', municipios, periodos: anos.map(String), texto: nota.ressalva });
-      }
+      const municipios = nota.municipios && painel.territorio.municipios.filter((m) => nota.municipios.includes(m));
+      const anos = nota.anos && nota.anos.filter((ano) => ano >= de && ano <= ate);
+      if ((municipios && !municipios.length) || (anos && !anos.length)) continue;
+      saida.push({ ...(municipios ? { tipo: 'nota_do_municipio', municipios } : { tipo: 'nota_da_serie', resumo: nota.resumo }),
+        ...(anos ? { periodos: anos.map(String) } : {}), texto: nota.ressalva });
     }
     return saida;
   };
@@ -326,10 +328,13 @@ const Especificacao = (() => {
     return saida;
   };
 
-  // Métricas publicadas, as do mesmo tema primeiro.
-  const outrasMetricas = (catalogo, tema, menos) => Object.keys(catalogo.metricas)
-    .filter((nome) => nome !== menos && cruzamentosPublicados(catalogo, nome).length)
-    .sort((a, b) => (catalogo.metricas[b].tema === tema) - (catalogo.metricas[a].tema === tema));
+  // Métricas publicadas, as do mesmo tema primeiro. Entre as que já vêm agregadas da fonte, vale a ordem do catálogo,
+  // que começa pela população.
+  const outrasMetricas = (catalogo, tema, menos) => {
+    const ordem = (nome) => Math.max(0, (catalogo.cruzamentos_da_origem || []).findIndex((c) => c.metricas.includes(nome)));
+    return Object.keys(catalogo.metricas).filter((nome) => nome !== menos && cruzamentosPublicados(catalogo, nome).length)
+      .sort((a, b) => (catalogo.metricas[b].tema === tema) - (catalogo.metricas[a].tema === tema) || ordem(a) - ordem(b));
+  };
 
   const validarNormalizado = (catalogo, painel, comSugestoes = true) => {
     const recusa = (motivo, mensagem, metricas) => {
@@ -399,7 +404,7 @@ const Especificacao = (() => {
       const ultimo = coletados[coletados.length - 1];
       // Fora das pontas da série, nem que seja em parte no começo: a sugestão traz o período para dentro dela.
       if (Number(painel.periodo.de) < primeiro || Number(painel.periodo.de) > ultimo) {
-        return recusa('periodo_indisponivel', `${rotulo} está publicada de ${primeiro} a ${ultimo}.`, [painel.metrica]);
+        return recusa('periodo_indisponivel', `${rotulo} está ${metrica.genero === 'm' ? 'publicado' : 'publicada'} de ${primeiro} a ${ultimo}.`, [painel.metrica]);
       }
       const anos = anosDoPeriodo(painel.periodo);
       if (anos.every((ano) => !temDado(cruzamento, ano))) {

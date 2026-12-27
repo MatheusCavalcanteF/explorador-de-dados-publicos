@@ -352,6 +352,21 @@ def sem_fechos(html: str) -> str:
     return _FIM_DE_LINHA.sub("", _FIM_DE_CELULA.sub("", html))
 
 
+# Cada assunto da página de município é uma seção com um só título deste nível, e é ele que tem a âncora.
+_TITULO_DE_SECAO = re.compile(r'<h2 id="([\w-]+)">(.*?)</h2>')
+
+
+def com_indice(secoes: str) -> str:
+    """As seções da página de município com o índice por assunto na frente, montado a partir delas: base fora da página não deixa link.
+    O título de cada uma passa a receber o foco do link, sem entrar na ordem do Tab. Com uma seção só, ou nenhuma, nada muda."""
+    titulos = _TITULO_DE_SECAO.findall(secoes)
+    if len(titulos) < 2:
+        return secoes
+    itens = "".join(f'<li><a href="#{ancora}">{titulo}</a></li>' for ancora, titulo in titulos)
+    return (f'\n<nav class="assuntos" aria-label="Assuntos desta página"><ul>{itens}</ul></nav>'
+            + _TITULO_DE_SECAO.sub(r'<h2 id="\1" tabindex="-1">\2</h2>', secoes))
+
+
 def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
                      revisao: dict | None = None, alterado_em: str | None = None, sih: dict | None = None,
                      serie: dict | None = None, educacao=None, pib=None, agropecuaria=None, cnes=None, sim_sinasc=None,
@@ -414,6 +429,7 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
     if inpe is not None:
         from . import site_inpe
         secao_inpe, fonte_inpe = "\n" + site_inpe.secao(m, inpe), "\n" + site_inpe.fonte(m, inpe)
+    secoes = com_indice(f"{secao_sih}{secao_cnes}{secao_vitais}{secao_educacao}{secao_pib}{secao_agro}{secao_inpe}{secao_siconfi}{secao_tse}")
     corpo = f"""<header class="placa" id="conteudo">
 <div class="placa__face">
 <nav class="trilha" aria-label="Trilha"><a href="../../">Brasil</a> <span aria-hidden="true">/</span> <a href="../../uf/{m['uf'].lower()}/">{escape(m['uf_nome'])}</a></nav>
@@ -426,7 +442,7 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
 </div>
 </header>
 <main class="coluna">
-{avisos}{secao_sih}{secao_cnes}{secao_vitais}{secao_educacao}{secao_pib}{secao_agro}{secao_inpe}{secao_siconfi}{secao_tse}
+{avisos}{secoes}
 <details class="fonte">
 <summary>Fonte e método{SETA}</summary>
 {_fonte(metricas['populacao_estimada'], 'populacao_estimada', est, m, links, extras)}
@@ -494,10 +510,12 @@ def pagina_inicial(coleta: dict, catalogo: dict) -> str:
         f'<li><a href="uf/{uf.lower()}/"><span class="escudo">{uf}</span> <span class="estados__nome">{escape(lista[0]["uf_nome"])}</span>'
         f' <span class="estados__total">{numero(len(lista))}</span></a></li>'
         for uf, lista in sorted(por_uf.items(), key=lambda par: ordem(par[1][0]["uf_nome"])))
+    # Só há consulta para abrir com a chave construtor de projeto.yaml ligada, que é a do site publicado.
+    consulta = '\n<p class="placa__lead"><a href="consulta/">Comparar municípios</a></p>' if projeto.CONSTRUTOR else ""
     corpo = f"""<header class="placa placa--inicio" id="conteudo">
 <div class="placa__face">
 <h1 class="placa__nome">{NOME}</h1>
-<p class="placa__lead">Dados oficiais dos {numero(len(municipios))} municípios do Brasil. Cada número diz de onde veio, quando foi coletado e como conferir na fonte.</p>
+<p class="placa__lead">Dados oficiais dos {numero(len(municipios))} municípios do Brasil. Cada número diz de onde veio, quando foi coletado e como conferir na fonte.</p>{consulta}
 <form class="busca" role="search" hidden>
 <label for="busca">Buscar município pelo nome</label>
 <input id="busca" type="search" autocomplete="off" spellcheck="false" placeholder="Ex.: Santos, ou Santos SP" aria-describedby="busca-aviso">

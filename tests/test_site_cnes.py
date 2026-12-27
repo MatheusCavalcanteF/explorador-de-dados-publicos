@@ -523,7 +523,7 @@ def test_as_quatro_bases_locais_na_mesma_pagina_na_ordem_e_dentro_do_limite(tmp_
     assert versao["tamanho"]["maior_pagina_bytes"] < 70_000
     html = ler(tmp_path / "site", f"municipio/{SANTOS}/index.html")
     Pagina(html)
-    ordem = [html.index(t) for t in ('<h2 id="cnes">', '<h2 id="educacao">', '<h2 id="pib">', '<h2 id="agropecuaria">', '<details class="fonte">', 'id="f-cnes"', 'id="f-ideb"',
+    ordem = [html.index(t) for t in ('<h2 id="cnes"', '<h2 id="educacao"', '<h2 id="pib"', '<h2 id="agropecuaria"', '<details class="fonte">', 'id="f-cnes"', 'id="f-ideb"',
                                      'id="f-pib"', 'id="f-agropecuaria"', 'id="f-municipio"')]
     assert ordem == sorted(ordem)
 

@@ -83,6 +83,12 @@ def com_fechos(html):
     return inteiro
 
 
+def sem_indice(html):
+    """A página de município sem o que site.com_indice acrescenta: o índice por assunto e o que torna o título de cada seção focável."""
+    html = re.sub(r'<nav class="assuntos".*?</nav>\n', "", html, flags=re.S)
+    return re.sub(r'(<h2 id="[\w-]+") tabindex="-1">', r"\1>", html)
+
+
 CATALOGOS = Path(__file__).resolve().parent.parent / "catalogo"
 # O módulo em que o pipeline lê a chave de cada uma.
 COM_CHAVE = {"educacao.yaml": "educacao_no_ar", "pib.yaml": "pib", "agropecuaria.yaml": "agropecuaria", "cnes.yaml": "cnes",

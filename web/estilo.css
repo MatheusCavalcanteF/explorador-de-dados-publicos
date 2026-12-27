@@ -188,6 +188,11 @@ a:hover { text-decoration-thickness: 2px; }
 
 .nota { font-weight: 600; }
 
+/* Índice por assunto da página de município: os links em linha, que quebram na tela estreita. O salto deixa folga para o contorno do foco. */
+.assuntos ul { display: flex; flex-wrap: wrap; gap: 0 1.5rem; list-style: none; margin: 1rem 0 0; padding: 0; }
+.assuntos a { display: inline-block; padding: 0.3rem 0; font-weight: 700; }
+.coluna h2[tabindex] { scroll-margin-top: 1rem; }
+
 /* Fonte e método: fechado, a um clique; aberto, uma ficha por métrica. */
 .fonte { margin-top: 0.5rem; border-top: 2px solid var(--tinta); border-bottom: 1px solid var(--linha); }
 .fonte summary {
@@ -433,7 +438,7 @@ a:hover { text-decoration-thickness: 2px; }
     --margem: 0; --largura: none;
   }
   body { font-size: 10pt; line-height: 1.4; }
-  .barra, .pular, .trilha, .seta, .busca, .exportar, .anos, .dica { display: none; }
+  .barra, .pular, .trilha, .assuntos, .seta, .busca, .exportar, .anos, .dica { display: none; }
   a { text-decoration: none; }
 
   .placa { margin: 0; padding: 0; border-radius: 0; }

@@ -658,7 +658,7 @@ def test_pior_caso_cabe_na_pagina_com_educacao_e_pib(tmp_path):
     assert versao["tamanho"]["maior_pagina"] == f"municipio/{SANTOS}/index.html" and versao["tamanho"]["maior_pagina_bytes"] < 70_000
     html = ler(tmp_path / "site", f"municipio/{SANTOS}/index.html")
     Pagina(html)
-    ordem = [html.index(t) for t in ('<h2 id="educacao">', '<h2 id="pib">', '<h2 id="agropecuaria">', '<details class="fonte">', 'id="f-ideb"', 'id="f-pib"',
+    ordem = [html.index(t) for t in ('<h2 id="educacao"', '<h2 id="pib"', '<h2 id="agropecuaria"', '<details class="fonte">', 'id="f-ideb"', 'id="f-pib"',
                                      'id="f-agropecuaria"', 'id="f-municipio"')]
     assert ordem == sorted(ordem)
 

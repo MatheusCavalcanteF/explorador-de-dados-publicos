@@ -510,7 +510,7 @@ def test_pib_e_educacao_na_mesma_pagina(tmp_path, pasta):
     assert versao["tamanho"]["maior_pagina_bytes"] <= 100_000
     html = ler(tmp_path / "site", f"municipio/{SANTOS}/index.html")
     Pagina(html)
-    ordem = [html.index(t) for t in ('<h2 id="educacao">', '<h2 id="pib">', '<details class="fonte">', 'id="f-ideb"', 'id="f-pib"', 'id="f-municipio"')]
+    ordem = [html.index(t) for t in ('<h2 id="educacao"', '<h2 id="pib"', '<details class="fonte">', 'id="f-ideb"', 'id="f-pib"', 'id="f-municipio"')]
     assert ordem == sorted(ordem)
 
 

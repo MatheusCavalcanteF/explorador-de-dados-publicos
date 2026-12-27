@@ -133,7 +133,7 @@ def test_primeira_publicacao_e_a_seguinte(publicar):
     Pagina(html)
     assert len(e.site[SANTOS]) < 100_000
     for secao in ("educacao", "pib", "agropecuaria", "cnes", "sim-sinasc", "tse"):
-        assert html.count(f'<h2 id="{secao}">') == 1, secao
+        assert html.count(f'<h2 id="{secao}"') == 1, secao
     # A seguinte confere no site as duas que têm supressão, e publica tudo de novo.
     antes = e.das_seis()
     e = publicar(coleta=SEMANA_SEGUINTE)
@@ -202,7 +202,7 @@ def test_as_sete_na_primeira_publicacao_na_seguinte_e_sem_a_release(com_siconfi)
     assert "Siconfi: Release mensal" in e.rodaram
     html, do_siconfi = e.pagina(), {n: d for n, d in e.site.items() if n.startswith("dados/siconfi/")}
     Pagina(html)
-    assert len(e.site[SANTOS]) < 100_000 and html.count('<h2 id="siconfi">') == 1 and len(do_siconfi) == 8
+    assert len(e.site[SANTOS]) < 100_000 and html.count('<h2 id="siconfi"') == 1 and len(do_siconfi) == 8
     assert all(len(d) < 100_000 for n, d in e.site.items() if n.endswith(".html"))
     assert e.registro[siconfi.BASE]["arquivos"] == {n: {"sha256": rede.sha256(d), "bytes": len(d)} for n, d in do_siconfi.items()}
     das_seis = e.das_seis()
@@ -215,7 +215,7 @@ def test_as_sete_na_primeira_publicacao_na_seguinte_e_sem_a_release(com_siconfi)
     # Todas fora do ar ao mesmo tempo: o site continua com as sete.
     e = publicar(sem_fonte=AS_SEIS.values())
     assert set(e.reprovadas()) == set(as_sete) and len(e.erros) == 7 and e.situacoes() == {SERIE_POR_ANO: "publicada"} | dict.fromkeys(as_sete, "mantida")
-    assert e.das_seis() == das_seis and e.pagina().count('<h2 id="siconfi">') == 1
+    assert e.das_seis() == das_seis and e.pagina().count('<h2 id="siconfi"') == 1
 
 
 @pytest.mark.parametrize("serve", [True, False], ids=["com_a_release", "sem_a_release"])
@@ -231,4 +231,4 @@ def test_as_financas_entram_com_as_seis_ja_no_ar(serve, com_siconfi, tmp_path, m
     e = publicar(coleta=SEMANA_SEGUINTE)
     assert e.situacoes() == dict.fromkeys((SERIE_POR_ANO, *AS_SEIS), "publicada") | {siconfi.BASE: "publicada" if serve else "fora"}
     assert (e.codigo, len(e.erros), set(e.reprovadas())) == ((0, 0, set()) if serve else (1, 1, {siconfi.BASE})) and e.das_seis() == das_seis
-    assert sum(n.startswith("dados/siconfi/") for n in e.site) == (8 if serve else 0) and e.pagina().count('<h2 id="siconfi">') == int(serve)
+    assert sum(n.startswith("dados/siconfi/") for n in e.site) == (8 if serve else 0) and e.pagina().count('<h2 id="siconfi"') == int(serve)

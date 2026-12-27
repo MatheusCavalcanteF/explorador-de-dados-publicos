@@ -11,7 +11,6 @@ from test_site_educacao import educacao_sintetica
 from test_site_inpe import inpe_sintetico
 from test_site_pib import Pagina, pib_sintetico
 from test_site_siconfi import siconfi_sintetico
-from test_site_sih import particoes
 from test_site_sim_sinasc import sim_sinasc_sintetico
 from test_site_tse import tse_sintetico
 
@@ -30,12 +29,14 @@ def montar(tmp_path_factory):
     raiz = tmp_path_factory.mktemp("navegacao")
     pastas = {"cnes": cnes_sintetico(raiz / "cnes"), "sim_sinasc": sim_sinasc_sintetico(raiz / "vitais"), "pib": pib_sintetico(raiz / "pib"),
               "educacao": educacao_sintetica(raiz / "edu", anos=(2024, 2025)), "agropecuaria": agro_sintetica(raiz / "agro"), "inpe": inpe_sintetico(raiz),
-              "siconfi": siconfi_sintetico(raiz / "siconfi"), "tse": tse_sintetico(raiz), "sih": particoes(raiz / "sih")}
+              "siconfi": siconfi_sintetico(raiz / "siconfi"), "tse": tse_sintetico(raiz)}
 
     def construir(*bases, **opcoes):
         saida = tmp_path_factory.mktemp("site") / "site"
         dados = coleta()
         if "sih" in bases:
+            from test_site_sih import particoes  # precisa do pandas, que o Publicar não instala para os testes
+            pastas["sih"] = particoes(raiz / "sih")
             dados["fontes"]["estimativa"]["periodo"] = "2025"
         site.construir(dados, catalogo.carregar(), saida, **{f"{b}_local": pastas[b] for b in bases}, **opcoes)
         return {c: (saida / "municipio" / c / "index.html").read_text(encoding="utf-8") for c in CODIGOS}
@@ -44,7 +45,7 @@ def montar(tmp_path_factory):
         mp.delenv("CI", raising=False)
         mp.setattr(inpe, "CATALOGO", raiz / "inpe.yaml")
         mp.setattr(tse, "CATALOGO", raiz / "tse.yaml")
-        construir.todas = tuple(b for b in pastas if b != "sih")
+        construir.todas = tuple(pastas)
         yield construir
 
 
@@ -100,6 +101,7 @@ def test_base_reprovada_sem_versao_no_ar_some_do_indice(montar):
 
 
 def test_a_secao_de_internacoes_que_tem_outros_atributos_tambem_entra(montar):
+    pytest.importorskip("pandas")
     for html in montar("sih", "pib").values():
         assert indice(html) == assuntos(html) == [("sih", "Internações no SUS"), ("pib", "PIB municipal")]
 

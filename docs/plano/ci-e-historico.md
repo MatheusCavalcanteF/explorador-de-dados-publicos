@@ -32,7 +32,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 
 ### Falha isolada por base
 
-**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB, a agropecuária, o CNES, o TSE, a educação e o SIM com o SINASC, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml`, `catalogo/agropecuaria.yaml`, `catalogo/cnes.yaml`, `catalogo/tse.yaml`, `catalogo/educacao.yaml` e `catalogo/sim_sinasc.yaml` mandam publicar. Os seis mandam desde 26/12/2026 (ver [As seis bases no `Publicar`](#as-seis-bases-no-publicar)). O Siconfi segue o mesmo caminho por `catalogo/siconfi.yaml`, ainda desligado.
+**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB, a agropecuária, o CNES, o TSE, a educação e o SIM com o SINASC, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml`, `catalogo/agropecuaria.yaml`, `catalogo/cnes.yaml`, `catalogo/tse.yaml`, `catalogo/educacao.yaml` e `catalogo/sim_sinasc.yaml` mandam publicar. Os seis mandam desde 26/12/2026 (ver [As seis bases no `Publicar`](#as-seis-bases-no-publicar)). O Siconfi segue o mesmo caminho por `catalogo/siconfi.yaml`, ligado em 27/12/2026 (ver [Release mensal do Siconfi](#release-mensal-do-siconfi)).
 
 - **A coleta segue sem a base.** Contrato reprovado (`ErroDeContrato`) ou fonte sem resposta (`ErroDeRede`) na série tiram só a série da coleta, e o motivo vai para `build/coleta/reprovadas.json`, que a coleta grava mesmo vazio e começa do zero a cada execução. Qualquer outro erro sobe e para o job.
 - **A base que reprovou fica com o que está no ar** (`python -m pipeline manter`, logo antes do site). Cada arquivo dela é baixado do site, com uma marca de consulta no endereço, e o SHA-256 e o tamanho são conferidos com `manifesto/publicado.json`, o registro da última publicação. Batendo todos, eles entram no site novo como estão, byte a byte, e o manifesto continua com o registro da série que descreve esses arquivos: é com ele que a coleta seguinte compara.
@@ -85,7 +85,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 
 ### As seis bases no Publicar
 
-**Ligadas em 26/12/2026:** educação, PIB, agropecuária, CNES, SIM com SINASC e eleições, com `publicacao: {site: true}` no catálogo de cada uma. SIH, Novo CAGED, Siconfi, SINISA e SINESP continuam desligados.
+**Ligadas em 26/12/2026:** educação, PIB, agropecuária, CNES, SIM com SINASC e eleições, com `publicacao: {site: true}` no catálogo de cada uma. O Siconfi foi ligado em 27/12/2026 e entra na próxima publicação (ver [Release mensal do Siconfi](#release-mensal-do-siconfi)). SIH, Novo CAGED, SINISA, SINESP e INPE continuam desligados.
 
 **No ar desde 26/12/2026.** A primeira publicação com as seis foi a execução [52020404742](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/52020404742), disparada à mão no commit `150430d`: 32 min 11 s do disparo ao fim, nenhuma base reprovada, e o manifesto no commit `dc3ccd9`. Uma execução só, com os tempos que o GitHub registra em cada passo:
 
@@ -140,7 +140,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 
 ### Release mensal do Siconfi
 
-**Pronta em 26/12/2026, e desligada.** `catalogo/siconfi.yaml` já aceita `publicacao: {site: true}` e continua com `false` até a primeira Release existir. O workflow mensal ainda não rodou: nada abaixo foi visto no GitHub de verdade, fora a resposta "a Release não existe", conferida no mesmo dia. A coleta em si foi [medida no runner](#siconfi-no-runner).
+**Ligada em 27/12/2026, e ainda fora do site.** A primeira Release `siconfi-atual` saiu nesse dia, na execução [52032633011](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/52032633011) do `Coletar Siconfi`, que passou em 3 h 8 min 35 s (ver [Siconfi no runner](#siconfi-no-runner)). `catalogo/siconfi.yaml` está com `publicacao: {site: true}`, e as finanças entram no site no próximo `Publicar`. **Ainda não visto no GitHub:** a leitura da Release dentro do `Publicar`, e a troca de uma Release antiga por uma nova, porque esta foi a primeira.
 
 **A coleta sai do `Publicar`.** São 3 h 6 min 44 s, porque a API do Tesouro pede uma consulta por segundo. `coletar-siconfi.yml` roda todo dia 5, às 03:23 UTC, e à mão, com limite de 300 min. Os passos são: testes do Siconfi, lista de municípios pela DTB, coleta com o contrato, conferência dos arquivos como a página os lê e, só no fim, a troca da Release `siconfi-atual`. Falha em qualquer passo deixa a Release como estava. A nota dela diz o dia da coleta, quantos municípios têm dado em cada ano e a licença, com a atribuição.
 
@@ -163,11 +163,13 @@ O `gh release upload --clobber` não serve aqui: ele apaga e sobe um arquivo por
 
 **Ensaio com as sete bases, em 26/12/2026,** com os 56 arquivos das seis que estão no ar, baixados do site e conferidos com o manifesto, e a coleta local do Siconfi passando por uma Release simulada: 5.680 arquivos e 500,7 MB, para 427,3 MB sem ele. A página mediana tem 83,1 KB (20,1 KB com gzip), e a maior, 90,6 KB, para um limite de 100 KB. Os oito arquivos chegaram ao site iguais, byte a byte. Construir levou 40 s. Com o Siconfi desligado, os 5.672 arquivos são os mesmos, byte a byte, que o código anterior gera.
 
-**Para ligar:**
+**Como foi ligada, em 27/12/2026:**
 
-1. Com o workflow na `main`, disparar o `Coletar Siconfi` e esperar as 3 h.
-2. Conferir a Release com `python -m pipeline.siconfi baixar --saida build/siconfi-release`, que funciona com o catálogo desligado.
-3. Trocar a chave em `catalogo/siconfi.yaml` e pôr os caminhos e as colunas em [Dados abertos](arquitetura.md#dados-abertos-e-caminhos-estáveis) e no README. Simulado em 26/12/2026: com a chave trocada, só reprovam o contrato de `tests/test_dados_abertos.py` e os dois testes que registram o estado do repositório, em `test_siconfi_isolado.py` e `test_seis_bases_ligadas.py`.
+1. O `Coletar Siconfi` rodou na `main`, à mão, e publicou a Release com os oito arquivos.
+2. A Release foi conferida sem baixar os Parquets de novo. O runner os leu e aprovou antes da troca (`conferir`). O tamanho e o SHA-256 que o GitHub dá para cada um são os do `siconfi.json`, e o `siconfi.json` e o `licenca.txt` da Release batem com o catálogo já ligado. A leitura completa (`baixar`), com a Release de verdade, fica para o próximo `Publicar`.
+3. A chave mudou em `catalogo/siconfi.yaml`, e os caminhos e as colunas entraram em [Dados abertos](arquitetura.md#dados-abertos-e-caminhos-estáveis) e no README. `tests/test_seis_bases_ligadas.py` roda os passos do `publicar.yml` com o catálogo do repositório e as sete bases, inclusive as finanças entrando com as outras seis já no ar, com a Release e sem ela. O modo desligado continua testado, em cópias do catálogo.
+
+O `siconfi.json` desta Release diz `publicacao: {site: false}`, porque a coleta rodou antes de a chave mudar. O campo registra o catálogo do dia da coleta e não entra na conferência: a Release serve, e um teste cobre o caso.
 
 ### O que é isolado no SIM e no SINASC
 
@@ -571,8 +573,32 @@ Medido em 26/12/2026 com o workflow `Siconfi (medição)`, só de disparo manual
 - **A API responde ao runner, e a coleta inteira passa no contrato.** Os bytes lidos e o SHA-256 dos valores de cada tabela e ano são os da coleta local do mesmo dia, que também levou 93 min por ano. Os seis Parquets têm as mesmas linhas e o mesmo tamanho, e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
 - **O ritmo de uma consulta por segundo se confirma no runner:** 92,8 e 92,9 min por ano, contra os 93 previstos.
 - **Não cabe no `Publicar`.** São 3 h 6 min 44 s, para um `construir` de 60 min. Cabe no limite de 6 h do runner e no de 300 min do próprio workflow. Por isso a coleta é mensal e fica fora dele (ver [Release mensal do Siconfi](#release-mensal-do-siconfi)).
-- **Os 11.201 pedidos são 62 a mais que as 11.139 consultas** (5.569 de 2024 e 5.570 de 2025). Não foi verificado de onde vem a diferença.
+- **Os 11.201 pedidos são 62 a mais que as 11.139 consultas** (5.569 de 2024 e 5.570 de 2025). São as confirmações no extrato de entregas, uma para cada município sem declaração: 15 em 2024 e 47 em 2025.
 - **Nada de pessoa saiu de lá.** O artefato tem o alcance, o `siconfi.json`, os Parquets e o aviso da licença, a ODbL.
+
+**A primeira coleta mensal, em 27/12/2026.** O `Coletar Siconfi` rodou no commit `79b3756` ([52032633011](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/52032633011)), disparado à mão, e publicou a Release `siconfi-atual`. Foram 3 h 8 min 35 s do disparo ao fim, e 3 h 8 min 25 s de job. Uma execução só:
+
+| Item | Medido |
+|---|---|
+| Testes do Siconfi, sem rede | 49 s |
+| Lista de municípios | 24 s |
+| Coleta e contrato | 3 h 6 min 44 s, com 11.201 pedidos: 5.569 consultas em 5.569 s (2024) e 5.570 em 5.571 s (2025) |
+| Conferência dos arquivos, como a página os lê | 2 s |
+| Troca da Release | 14 s |
+| 2024, com dado | 5.551 municípios na receita e 5.553 na despesa; receita total de R$ 1.333,0 bilhões e despesa empenhada de R$ 1.404,3 bilhões |
+| 2025, com dado | 5.521 municípios na receita e 5.522 na despesa; receita total de R$ 1.437,2 bilhões e despesa empenhada de R$ 1.461,9 bilhões |
+| `receitas_2024.parquet` | 5.571 linhas, 754.538 bytes, SHA-256 `f7bf831c4f70bd6c67867968b0c9372b8d9dd866c3445cbddffa04194c3f3e9e` |
+| `despesas_2024.parquet` | 5.571 linhas, 968.990 bytes, SHA-256 `3f9b3d7e5639f973b7a32d42cc54aeafc2df01bad389bb0b2de18a96f920fd83` |
+| `funcoes_2024.parquet` | 5.571 linhas, 2.771.965 bytes, SHA-256 `9c8bf5866778e1c0f7582bb6d60dd8400194875ea2df93755435027454dd06c7` |
+| `receitas_2025.parquet` | 5.571 linhas, 745.764 bytes, SHA-256 `38e9659ebfac9a79e73161ffe6c5bd1b34a2ca146e1365a973913f61310392d1` |
+| `despesas_2025.parquet` | 5.571 linhas, 924.255 bytes, SHA-256 `d6e1fd102b178b20916da95f578a703465e7b7fee9f096cfb8d34ddacf6f30e9` |
+| `funcoes_2025.parquet` | 5.571 linhas, 2.783.241 bytes, SHA-256 `004695b0cdf7095cea6a389dc35d377eaafdd349720c75b632d94f1667c16d65` |
+| `siconfi.json` | 32.760 bytes, SHA-256 `1b7448f984ef5d42a942c89cf47aec966a23896e459aab9d0c872d546711a325` |
+| `licenca.txt` | 652 bytes, SHA-256 `eb46858a591164fbbc92ca34c68c18e15417a6668746e122728a0fead89c9ea7` |
+
+- **Os valores são os da coleta local de 26/12/2026.** Os bytes lidos da API, a cobertura, os totais e o SHA-256 dos valores de cada tabela e ano são iguais: nenhuma declaração mudou entre as duas. Por isso as medidas de página do ensaio com as sete bases continuam valendo.
+- **Os Parquets têm de 72 a 276 bytes a mais que os da medição anterior,** com as mesmas linhas. O pyarrow passou de 26.0.1 para 27.0.0 entre as duas; não foi verificado se a diferença é só essa.
+- **O pico de memória não foi medido aqui.** Este workflow não o mede; os 361 MB de cima são da medição anterior, com o mesmo comando.
 
 ### SINISA no runner
 
@@ -639,6 +665,34 @@ Contra o Mapa da Segurança Pública e a PRF, o país fica assim (o primeiro nú
 - **Cabe no `Publicar`, com pouca folga.** O `construir` tem 60 min, e as seis bases ligadas somam cerca de 20 num dia comum e 51 no pior caso; esta coleta leva 7 min 47 s. Os 69 s da lista de municípios e os 17 s das dependências dos motores ficam fora desse tempo.
 - **Não cobre o ataque entre versões.** A origem revê todos os anos a cada mês, e a virada de um mês para o outro, com duas versões, ainda não rodou. É a pendência que `fases.md` mantém.
 - **Nenhum registro de ocorrência saiu de lá.** O artefato tem o alcance, o `sinesp.json` e os dois Parquets.
+
+### INPE no runner
+
+Medido em 26/12/2026 com o workflow `INPE (medição)`, só de disparo manual, no commit `74e3e35` ([52034776161](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/52034776161)). O job passou em 1 min 53 s, e 68 s deles são a coleta e o contrato. Uma execução só.
+
+| Item | Medido |
+|---|---|
+| Máquina | `ubuntu-latest`: Linux 7.0.0-1024-azure, glibc 2.43, Python 3.14.11 |
+| Data do PRODES, em `terrabrasilis.dpi.inpe.br` | HTTP 200 em 0,63 s |
+| Áreas do PRODES no Pantanal, no mesmo servidor | HTTP 200 em 0,75 s |
+| Página de citações e licença do TerraBrasilis | HTTP 200 em 1,22 s |
+| Listagem dos focos anuais, em `dataserver-coids.inpe.br` | HTTP 200 em 0,98 s |
+| Arquivo de focos de 2025, no mesmo servidor | HTTP 206 em 0,39 s, pedindo só o primeiro KB |
+| Satélite de referência, em `data.inpe.br` | HTTP 200 em 0,54 s |
+| Página de estatísticas dos focos, no mesmo servidor | HTTP 206 em 0,61 s, pedindo só o primeiro KB |
+| Perguntas frequentes do Programa Queimadas, com a licença | HTTP 200 em 0,88 s |
+| Coleta e contrato | 68 s, com pico de memória de 496 MB |
+| PRODES | Atualizado na origem em 16/10/2026; sete recortes, 9.900.646 bytes em 14 arquivos |
+| Municípios por recorte do PRODES | Amazônia 559, na floresta e na vegetação não florestal; Caatinga 1.209; Cerrado 1.433; Mata Atlântica 3.083; Pampa 230; Pantanal 22 |
+| Focos, de 2003 a 2025 | 5.244.366 do satélite de referência (`AQUA_M-T`); 135.110.289 bytes em 23 arquivos |
+| Focos em 2024 e em 2025 | 278.299, em 4.502 municípios, e 136.393, em 4.287 |
+| `prodes.parquet` | 124.914 linhas, 1.201.526 bytes, SHA-256 `4d37100320f5221dbeee5da7537be7432d698262012df5dd3929c069fef84d65` |
+| `focos_satelite_referencia.parquet` | 128.133 linhas, 1.396.805 bytes, SHA-256 `6da3b3e85fe524a9a28c1262cb05f34129ee8ef684dd5dffadf8b06accf9c255` |
+
+- **As oito rotas respondem ao runner, e a coleta inteira passa no contrato,** inclusive a leitura das duas páginas que declaram a licença. Os 38 arquivos da origem têm o mesmo SHA-256 dos da medição local do mesmo dia, e os dois Parquets, as mesmas linhas e o mesmo tamanho. O SHA-256 dos Parquets locais não foi guardado, e por isso não foi comparado.
+- **No runner, leva mais tempo e usa um pouco mais de memória que na máquina local,** que levou de 15 a 18 s, com pico de 473 MB. Não foi medido quanto dos 68 s é rede.
+- **Cabe no `Publicar`.** O `construir` tem 60 min, e as seis bases no ar levaram 31 na primeira publicação; esta coleta leva pouco mais de um.
+- **O artefato tem só o alcance, o `inpe.json`, os dois Parquets e o aviso da licença, a CC BY-SA 4.0.** Os arquivos da origem, com a coordenada de cada foco, não estão nele.
 
 ### Trava de queda
 

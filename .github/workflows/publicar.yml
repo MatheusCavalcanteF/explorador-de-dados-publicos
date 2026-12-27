@@ -150,9 +150,9 @@ jobs:
       # As finanças públicas (Siconfi) não são coletadas aqui: a coleta leva mais de três horas e roda uma vez por mês, em coletar-siconfi.yml,
       # que deixa o resultado na Release siconfi-atual. Este passo só baixa os oito arquivos dela, uns 9 MB, e confere tudo: a lista, o tamanho,
       # o SHA-256, o esquema, as somas, a licença (ODbL) e o catálogo de hoje. Só roda quando catalogo/siconfi.yaml manda publicar
-      # (publicacao.site), e hoje não manda: falta a primeira Release. Desligado, nada é pedido. É base isolada: API ou download que falha,
-      # Release que não existe, arquivo a mais ou a menos, ou catálogo que mudou desde a coleta vão para build/coleta/reprovadas.json, o job
-      # segue, e a execução termina vermelha.
+      # (publicacao.site), desde 27/12/2026. Desligado, nada é pedido. É base isolada: API ou download que falha, Release que não existe,
+      # arquivo a mais ou a menos, ou catálogo que mudou desde a coleta vão para build/coleta/reprovadas.json, o job segue, e a execução
+      # termina vermelha.
       - name: O catálogo manda publicar as finanças públicas?
         id: siconfi
         run: python -m pipeline.siconfi publicacao >> "$GITHUB_OUTPUT"

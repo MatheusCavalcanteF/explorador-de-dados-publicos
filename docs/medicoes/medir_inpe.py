@@ -121,6 +121,17 @@ def ler_prodes(o: Origem, arquivo: str) -> tuple[dict, dict, dict]:
     return {l["gid"]: (str(l["codibge"]), *(l["loiname"].rpartition("_")[::2])) for l in lugares[2]}, {l["gid"]: l["loiname"] for l in lugares[1]}, areas
 
 
+def uf_diferente(mun: dict, M: dict, com_uf: bool) -> int:
+    """Municípios cuja UF, no fim do nome do lugar, não é a da DTB. Nome sem a UF conta como diferente. Com
+    `com_uf` falso, não há o que comparar: é o caso da Amazônia Legal, que não a escreve em nenhum nome."""
+    return sum(not n or uf != M[c]["uf_nome"] for c, n, uf in mun.values()) if com_uf else 0
+
+
+def maior_diferenca(nota: dict[str, float], arquivo: dict[str, float]) -> float:
+    """A maior diferença entre a nota e o arquivo. UF que só está em um dos dois difere pelo valor inteiro."""
+    return max(abs(nota.get(u, 0.0) - arquivo.get(u, 0.0)) for u in {*nota, *arquivo})
+
+
 def prodes(o: Origem, M: dict) -> tuple[dict, dict]:
     data = json.loads(o.baixar(PRODES + "last_update_date.json", "last_update_date.json"))["last_date"]
     recortes, valores, codigos_de = {}, {}, {}
@@ -140,7 +151,7 @@ def prodes(o: Origem, M: dict) -> tuple[dict, dict]:
                 valores |= {(mun[g][0], nome, fim): (fim - inicio, listas[2].get(g, 0.0)) for g in mun}
         recortes[nome or "amazonia_legal"] = {
             "arquivo": f"prodes_{arquivo}.json", "municipios": len(mun), "codigos_fora_da_dtb": sorted(codigos - set(M)), "codigos_repetidos": len(mun) - len(codigos),
-            "uf_diferente_da_dtb": sum(uf != M[c]["uf_nome"] for c, n, uf in mun.values() if n), "ufs": len(ufs),
+            "uf_diferente_da_dtb": uf_diferente(mun, M, com_uf=nome is not None), "ufs": len(ufs),
             "periodos_de_mais_de_um_ano": [f"{i} a {f}" for i, f in sorted(areas, key=lambda p: p[1]) if i != 1500 and f - i > 1],
             "maior_diferenca_numa_uf_depois_do_mapa_inicial_km2": round(pior, 4), "anos": anos}
     total = {n: {int(a): v["total_km2"] for a, v in r["anos"].items()} for n, r in recortes.items()}
@@ -165,7 +176,7 @@ def prodes(o: Origem, M: dict) -> tuple[dict, dict]:
         "amazonia_legal_taxa_contra_incremento": comparada, "notas_tecnicas": notas,
         "nota_do_pantanal_2025": {"municipios_na_nota": len(so_nota), "no_arquivo": len(so_arquivo), "maior_diferenca_km2": round(max(abs(a - b) for a, b in zip(so_nota, so_arquivo)), 2),
                                   "conferidos_pelo_nome": {c: pantanal[c] == v for c, v in NOTA_MUNICIPIOS["com_nome"].items()}},
-        "nota_da_mata_atlantica_2024": {"ufs_na_nota": len(NOTA_UFS), "maior_diferenca_km2": round(max(abs(NOTA_UFS[sigla[u]] - v) for u, v in mata_2024.items()), 3)},
+        "nota_da_mata_atlantica_2024": {"ufs_na_nota": len(NOTA_UFS), "maior_diferenca_km2": round(maior_diferenca(NOTA_UFS, {sigla[u]: v for u, v in mata_2024.items()}), 3)},
         "camada_de_poligonos": poligonos(o, total)}, valores
 
 
@@ -310,14 +321,19 @@ def todos(o: Origem, ano: int, referencia: collections.Counter, total: int) -> d
 # --- Parquets ---------------------------------------------------------------------------------------------------
 
 
-def conferir_parquets(pasta: Path, M: dict, do_prodes: dict, dos_focos: dict) -> dict:
+def conferir_parquets(pasta: Path, M: dict, do_prodes: dict, dos_focos: dict, fora_da_malha: list[str]) -> dict:
+    """`diferentes` conta valor errado, linha que falta, sobra ou se repete e, nos focos, nulo em município que está na malha do INPE ou número em
+    um que não está."""
     esperado = {(c, r, a): v for (c, r, a), v in do_prodes.items() if r and (r, a) not in PRELIMINARES}
     lido = pq.read_table(pasta / "prodes.parquet")
     linhas = {(l["codigo"], l["recorte"], l["ano"]): (l["anos_no_periodo"], l["incremento_km2"]) for l in lido.to_pylist()}
-    diferentes = sum(k not in linhas or linhas[k][0] != n or abs(linhas[k][1] - v) > 1e-6 for k, (n, v) in esperado.items()) + len(set(linhas) - set(esperado))
+    diferentes = sum(k not in linhas or linhas[k][0] != n or abs(linhas[k][1] - v) > 1e-6 for k, (n, v) in esperado.items()) + len(set(linhas) - set(esperado)) + lido.num_rows - len(linhas)
     focos_ = pq.read_table(pasta / "focos_satelite_referencia.parquet")
-    erros = nulos = 0
+    chaves_ = collections.Counter(zip(focos_["codigo"].to_pylist(), focos_["ano"].to_pylist()))
+    esperadas = {(c, a) for c in M for a in ANOS}
+    erros, nulos = len(set(chaves_) ^ esperadas) + focos_.num_rows - len(chaves_), 0
     for l in focos_.to_pylist():
+        erros += (l["focos_ano"] is None) != (l["codigo"] in fora_da_malha)
         meses = [l[f"focos_{m:02d}"] for m in range(1, 13)]
         if l["focos_ano"] is None:
             nulos += 1
@@ -325,7 +341,7 @@ def conferir_parquets(pasta: Path, M: dict, do_prodes: dict, dos_focos: dict) ->
         else:
             erros += meses != [dos_focos.get((l["codigo"], l["ano"], m), 0) for m in range(1, 13)] or sum(meses) != l["focos_ano"]
     return {"prodes": {"linhas": lido.num_rows, "repetidas": lido.num_rows - len(linhas), "diferentes": diferentes, "bytes": (pasta / "prodes.parquet").stat().st_size},
-            "focos": {"linhas": focos_.num_rows, "esperadas": len(M) * len(ANOS), "nulas": nulos, "diferentes": erros, "soma": sum(v or 0 for v in focos_["focos_ano"].to_pylist()),
+            "focos": {"linhas": focos_.num_rows, "esperadas": len(esperadas), "nulas": nulos, "diferentes": erros, "soma": sum(v or 0 for v in focos_["focos_ano"].to_pylist()),
                       "soma_da_origem": sum(dos_focos.values()), "bytes": (pasta / "focos_satelite_referencia.parquet").stat().st_size}}
 
 
@@ -342,7 +358,7 @@ def main() -> None:
     saida["deter"] = deter(o, M, saida["prodes"])
     saida["focos"], dos_focos = focos(o, M)
     if args.parquet:
-        saida["parquets"] = conferir_parquets(args.parquet, M, do_prodes, dos_focos)
+        saida["parquets"] = conferir_parquets(args.parquet, M, do_prodes, dos_focos, saida["focos"]["correspondencia"]["nunca_vistos"])
     saida["fontes"] = dict(sorted(o.fontes.items()))
     args.saida.write_text(json.dumps(saida, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(saida.get("parquets", {}), ensure_ascii=False))

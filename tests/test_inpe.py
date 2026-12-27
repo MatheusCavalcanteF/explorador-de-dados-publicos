@@ -8,6 +8,7 @@ import re
 import zipfile
 from pathlib import Path
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 import yaml
@@ -573,10 +574,65 @@ def test_medicao_sustenta_o_satelite_de_referencia_a_licenca_e_o_deter_fora():
     assert MEDICAO["parquets"]["prodes"]["diferentes"] == MEDICAO["parquets"]["focos"]["diferentes"] == 0
 
 
-def test_script_da_medicao_abre_sem_rede_e_normaliza_como_a_coleta():
+def script_da_medicao():
     spec = importlib.util.spec_from_file_location("medir_inpe", RAIZ / "docs" / "medicoes" / "medir_inpe.py")
     medir = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(medir)
+    return medir
+
+
+def test_script_da_medicao_ve_linha_repetida_nulo_indevido_e_linha_que_falta(tmp_path, monkeypatch):
+    medir = script_da_medicao()
+    monkeypatch.setattr(medir, "ANOS", range(2024, 2026))
+    M, fora = dict.fromkeys(("1100015", "3548500", "5101837")), ["5101837"]
+    pq.write_table(pa.table({"codigo": ["1100015"], "recorte": ["cerrado"], "ano": [2024], "anos_no_periodo": [1], "incremento_km2": [2.5]}), tmp_path / "prodes.parquet")
+    linha = lambda c, a, meses: {"codigo": c, "ano": a, "focos_ano": None if meses is None else sum(meses)} | {f"focos_{m:02d}": None if meses is None else meses[m - 1] for m in range(1, 13)}
+    zero = [0] * 12
+    certas = [linha("1100015", 2024, [3, *zero[1:]]), linha("1100015", 2025, zero), linha("3548500", 2024, zero), linha("3548500", 2025, zero),
+              linha("5101837", 2024, None), linha("5101837", 2025, None)]
+    def diferentes(linhas):
+        pq.write_table(pa.Table.from_pylist(linhas), tmp_path / "focos_satelite_referencia.parquet")
+        return medir.conferir_parquets(tmp_path, M, {("1100015", "cerrado", 2024): (1, 2.5)}, {("1100015", 2024, 1): 3}, fora)["focos"]["diferentes"]
+    assert diferentes(certas) == 0
+    assert diferentes([*certas[:3], certas[2], *certas[4:]]) > 0                                # Santos, 2024 duas vezes, e 2025 nenhuma: as linhas e a soma batem
+    assert diferentes([*certas[:3], linha("3548500", 2025, None), *certas[4:]]) > 0             # nulo no lugar do zero de quem está na malha
+    assert diferentes([*certas[:5], linha("5101837", 2025, zero)]) > 0                          # zero em quem o INPE não olhou
+    assert diferentes(certas[:5]) > 0
+    # No PRODES, a linha repetida conta mesmo quando a última é a certa.
+    pq.write_table(pa.table({"codigo": ["1100015"] * 2, "recorte": ["cerrado"] * 2, "ano": [2024] * 2, "anos_no_periodo": [1] * 2, "incremento_km2": [9.9, 2.5]}), tmp_path / "prodes.parquet")
+    lido = medir.conferir_parquets(tmp_path, M, {("1100015", "cerrado", 2024): (1, 2.5)}, {}, fora)["prodes"]
+    assert lido["repetidas"] == 1 and lido["diferentes"] > 0
+    assert MEDICAO["parquets"]["prodes"]["repetidas"] == 0
+
+
+def test_script_da_medicao_confere_os_focos_com_os_municipios_que_o_inpe_nunca_viu(tmp_path, monkeypatch):
+    """O que focos() devolve, no formato da medição versionada, chega a conferir_parquets pela linha de comando."""
+    medir, recebido = script_da_medicao(), {}
+    for nome, saida in (("licencas", {}), ("prodes", ({}, {"p": 1})), ("deter", {}), ("focos", (MEDICAO["focos"], {"f": 1}))):
+        monkeypatch.setattr(medir, nome, lambda *a, saida=saida: saida)
+    monkeypatch.setattr(medir, "conferir_parquets", lambda pasta, M, do_prodes, dos_focos, fora_da_malha: recebido.update(p=do_prodes, f=dos_focos, fora=fora_da_malha) or {})
+    (tmp_path / "ibge.json").write_text('{"municipios": [{"codigo": "5101837"}]}', encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["medir_inpe.py", "--municipios", str(tmp_path / "ibge.json"), "--trabalho", str(tmp_path / "t"), "--saida", str(tmp_path / "s.json"), "--parquet", str(tmp_path)])
+    medir.main()
+    assert recebido == {"p": {"p": 1}, "f": {"f": 1}, "fora": ["5101837"]}
+
+
+def test_script_da_medicao_conta_lugar_sem_uf_e_uf_que_so_a_nota_tem():
+    medir = script_da_medicao()
+    M = {"1302603": {"uf_nome": "Amazonas"}, "3548500": {"uf_nome": "São Paulo"}}
+    assert medir.uf_diferente({1: ("1302603", "Manaus", "Amazonas"), 2: ("3548500", "Santos", "São Paulo")}, M, True) == 0
+    assert medir.uf_diferente({1: ("1302603", "", "Manaus"), 2: ("3548500", "Santos", "Amazonas")}, M, True) == 2
+    # A cidade com o nome do estado, sem a UF, também conta. E um recorte inteiro sem ela não passa em branco.
+    M |= {"3550308": {"uf_nome": "São Paulo"}}
+    assert medir.uf_diferente({1: ("3550308", "", "São Paulo")}, M, True) == 1
+    # Na Amazônia Legal, nenhum nome traz a UF.
+    assert medir.uf_diferente({1: ("1302603", "", "Manaus")}, M, False) == 0
+    assert medir.maior_diferenca({"MG": 240.01, "SP": 7.54}, {"MG": 240.0, "SP": 7.54}) == pytest.approx(0.01)
+    assert medir.maior_diferenca({"MG": 240.01, "SP": 7.54}, {"SP": 7.54}) == 240.01 and medir.maior_diferenca({"SP": 7.54}, {"SP": 7.54, "CE": 3.0}) == 3.0
+
+
+def test_script_da_medicao_abre_sem_rede_e_normaliza_como_a_coleta():
+    medir = script_da_medicao()
     assert all(medir.norm(n) == inpe.normalizar(n) for n in ("Olho d'Água", "SÃO THOMÉ DAS LETRAS", "Alta Floresta D'Oeste"))
     assert set(filter(None, medir.RECORTES.values())) == set(PRODES["recortes"])
 

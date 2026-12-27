@@ -1,6 +1,6 @@
-"""O Publicar com o catálogo do repositório: educação, PIB, agropecuária, CNES, óbitos com nascidos vivos e eleições ligados ao mesmo
-tempo, na primeira publicação, na seguinte e com as fontes fora do ar. No fim, as sete: as finanças públicas (Siconfi) estão prontas e desligadas
-até a primeira Release mensal existir, e entram aqui por uma cópia do catálogo.
+"""O Publicar com as bases ligadas ao mesmo tempo, na primeira publicação, na seguinte e com as fontes fora do ar. Primeiro as seis de
+26/12/2026: educação, PIB, agropecuária, CNES, óbitos com nascidos vivos e eleições, com as finanças públicas (Siconfi) desligadas numa cópia do
+catálogo. No fim, as sete, com o catálogo do repositório, inclusive as finanças entrando com as seis já no ar.
 
 As execuções seguem o próprio publicar.yml, com o executor de test_educacao_isolada.py. Cada coleta grava uma saída sintética, porque a de
 verdade tem os próprios testes. Só o catálogo das eleições é uma cópia: os totais do país que ele confere são os de um país de nove
@@ -24,14 +24,15 @@ from test_site_siconfi import siconfi_sintetico
 from test_site_sim_sinasc import sim_sinasc_sintetico
 from test_site_tse import tse_sintetico
 
-from pipeline import (agropecuaria, caged, catalogo, cnes, educacao_no_ar, isoladas, pib, projeto, rede, siconfi, sim_sinasc, sinesp, sinisa,
-                      site, tse)
+from pipeline import (agropecuaria, caged, catalogo, cnes, educacao_no_ar, inpe, isoladas, pib, projeto, rede, siconfi, sim_sinasc, sinesp,
+                      sinisa, site, tse)
 
 AS_SEIS = {"inep_educacao": "educacao", "ibge_pib_municipios": "pib", "ibge_agropecuaria": "agropecuaria", "ms_cnes": "cnes",
            "ms_sim_sinasc": "sim_sinasc", "tse_resultados": "tse"}
 SERIE_POR_ANO = "ibge_pop_ano"
 SANTOS = "municipio/3548500/index.html"
 COM_COLETA = {"pib": pib, "agropecuaria": agropecuaria, "cnes": cnes, "tse": tse, "sim_sinasc": sim_sinasc}
+SICONFI_DO_REPOSITORIO = siconfi.CATALOGO
 COLETAR = {nome: modulo.coletar for nome, modulo in COM_COLETA.items()}
 
 
@@ -92,13 +93,13 @@ def publicar(tmp_path, monkeypatch, capsys, versoes):
 # --- O que o repositório manda publicar -----------------------------------------------------------------------
 
 
-def test_as_seis_estao_ligadas_e_as_outras_cinco_nao():
+def test_as_sete_estao_ligadas_e_as_outras_cinco_nao():
     assert set(COM_CHAVE.values()) == {"educacao_no_ar", "siconfi", *COM_COLETA}
-    assert all(m.publicar_no_site(m.carregar_regras()) for m in (educacao_no_ar, *COM_COLETA.values()))
+    assert all(m.publicar_no_site(m.carregar_regras()) for m in (educacao_no_ar, siconfi, *COM_COLETA.values()))
     cat = catalogo.carregar()
     assert cat["bases"]["sih"]["publicacao"] == {"site": False}
-    assert not any(m.publicar_no_site(m.carregar_regras()) for m in (caged, siconfi, sinisa, sinesp))
-    assert set(isoladas.bases(cat)) == {SERIE_POR_ANO, *AS_SEIS}
+    assert not any(m.publicar_no_site(m.carregar_regras()) for m in (caged, sinisa, sinesp, inpe))
+    assert set(isoladas.bases(cat)) == {SERIE_POR_ANO, *AS_SEIS, siconfi.BASE}
 
 
 def test_o_job_que_coleta_tem_uma_hora():
@@ -181,14 +182,14 @@ def test_versao_no_ar_que_nao_responde_para_o_job_antes_do_site(publicar):
 
 @pytest.fixture
 def com_siconfi(publicar, tmp_path, monkeypatch):
-    """`publicar`, com o catálogo do Siconfi ligado numa cópia. A Release é o que `release["serve"]` diz."""
+    """`publicar`, com o catálogo do Siconfi que está no repositório. A Release é o que `release["serve"]` diz."""
     versao, release = siconfi_sintetico(tmp_path / "release"), {"serve": True}
     def baixar(saida, regras):
         if not release["serve"]:
             fora_do_ar()
         shutil.copytree(versao, saida)
         return ler(saida / "siconfi.json")
-    monkeypatch.setattr(siconfi, "CATALOGO", catalogo_com_chave("siconfi.yaml", True, tmp_path))
+    monkeypatch.setattr(siconfi, "CATALOGO", SICONFI_DO_REPOSITORIO)
     monkeypatch.setattr(siconfi, "baixar", baixar)
     return publicar, release
 
@@ -202,6 +203,7 @@ def test_as_sete_na_primeira_publicacao_na_seguinte_e_sem_a_release(com_siconfi)
     html, do_siconfi = e.pagina(), {n: d for n, d in e.site.items() if n.startswith("dados/siconfi/")}
     Pagina(html)
     assert len(e.site[SANTOS]) < 100_000 and html.count('<h2 id="siconfi">') == 1 and len(do_siconfi) == 8
+    assert all(len(d) < 100_000 for n, d in e.site.items() if n.endswith(".html"))
     assert e.registro[siconfi.BASE]["arquivos"] == {n: {"sha256": rede.sha256(d), "bytes": len(d)} for n, d in do_siconfi.items()}
     das_seis = e.das_seis()
     # A Release some: só as finanças públicas reprovam, e o site inteiro sai com os mesmos arquivos.
@@ -214,3 +216,19 @@ def test_as_sete_na_primeira_publicacao_na_seguinte_e_sem_a_release(com_siconfi)
     e = publicar(sem_fonte=AS_SEIS.values())
     assert set(e.reprovadas()) == set(as_sete) and len(e.erros) == 7 and e.situacoes() == {SERIE_POR_ANO: "publicada"} | dict.fromkeys(as_sete, "mantida")
     assert e.das_seis() == das_seis and e.pagina().count('<h2 id="siconfi">') == 1
+
+
+@pytest.mark.parametrize("serve", [True, False], ids=["com_a_release", "sem_a_release"])
+def test_as_financas_entram_com_as_seis_ja_no_ar(serve, com_siconfi, tmp_path, monkeypatch):
+    """A primeira execução depois de ligar: o manifesto conhece as seis, e das finanças não há versão anterior para manter."""
+    publicar, release = com_siconfi
+    monkeypatch.setattr(siconfi, "CATALOGO", catalogo_com_chave("siconfi.yaml", False, tmp_path))
+    e = publicar()
+    assert (e.codigo, e.situacoes()) == (0, dict.fromkeys((SERIE_POR_ANO, *AS_SEIS), "publicada")) and "Siconfi: Release mensal" not in e.rodaram
+    das_seis = e.das_seis()
+    monkeypatch.setattr(siconfi, "CATALOGO", SICONFI_DO_REPOSITORIO)
+    release["serve"] = serve
+    e = publicar(coleta=SEMANA_SEGUINTE)
+    assert e.situacoes() == dict.fromkeys((SERIE_POR_ANO, *AS_SEIS), "publicada") | {siconfi.BASE: "publicada" if serve else "fora"}
+    assert (e.codigo, len(e.erros), set(e.reprovadas())) == ((0, 0, set()) if serve else (1, 1, {siconfi.BASE})) and e.das_seis() == das_seis
+    assert sum(n.startswith("dados/siconfi/") for n in e.site) == (8 if serve else 0) and e.pagina().count('<h2 id="siconfi">') == int(serve)

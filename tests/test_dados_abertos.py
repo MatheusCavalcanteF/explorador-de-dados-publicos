@@ -11,14 +11,29 @@ from test_site_agropecuaria import agro_sintetica
 from test_site_cnes import cnes_sintetico
 from test_site_educacao import educacao_sintetica
 from test_site_pib import pib_sintetico
+from test_site_siconfi import siconfi_sintetico
 from test_site_sim_sinasc import sim_sinasc_sintetico
 from test_site_tse import tse_sintetico
 
-from pipeline import agropecuaria, isoladas, projeto, rede, site, tse
+from pipeline import agropecuaria, isoladas, projeto, rede, siconfi, site, site_siconfi, tse
 
 RAIZ = Path(__file__).resolve().parent.parent
 CENSO = {"ano": "int16", "codigo": "string", "uf": "string", "rede": "string"}
 PARTIDOS = {"ano": "int16", "turno": "int8", "cargo": "string", "codigo": "string", "partido": "int16", "sigla": "string", "votos_nominais": "int32", "votos_legenda": "int32"}
+CONTAS = {"codigo": "string", "ano": "int16", "situacao": "string"}
+RECEITAS = CONTAS | dict.fromkeys((f"{c}_reais" for c in (
+    "receita_total", "impostos", "taxas", "contribuicoes", "patrimonial", "agropecuaria", "industrial", "servicos", "transferencias_da_uniao",
+    "transferencias_dos_estados", "outras_transferencias", "outras_correntes", "operacoes_de_credito", "alienacao_de_bens", "amortizacao_de_emprestimos",
+    "transferencias_de_capital", "outras_de_capital", "receita_bruta", "deducao_fundeb", "deducao_transferencias", "outras_deducoes",
+    "receita_intraorcamentaria")), "double")
+ESTAGIOS = ("empenhada", "liquidada", "paga")
+DESPESAS = CONTAS | dict.fromkeys((f"{c}_{e}_reais" for c in (
+    "despesa_total", "pessoal", "juros", "outras_correntes", "investimentos", "inversoes", "amortizacao_da_divida", "intraorcamentaria") for e in ESTAGIOS), "double")
+FUNCOES = CONTAS | dict.fromkeys((f"{c}_{e}_reais" for c in (
+    "despesa_total", "legislativa", "judiciaria", "essencial_a_justica", "administracao", "defesa_nacional", "seguranca_publica", "relacoes_exteriores",
+    "assistencia_social", "previdencia_social", "saude", "trabalho", "educacao", "cultura", "direitos_da_cidadania", "urbanismo", "habitacao", "saneamento",
+    "gestao_ambiental", "ciencia_e_tecnologia", "agricultura", "organizacao_agraria", "industria", "comercio_e_servicos", "comunicacoes", "energia",
+    "transporte", "desporto_e_lazer", "encargos_especiais", "intraorcamentaria") for e in ESTAGIOS), "double")
 # O contrato com quem lê os arquivos fora do site. Só cresce: tirar ou mudar uma linha daqui quebra quem já usa o caminho, e a
 # versão nova tem de sair em outro. AAAA, PRODUTO e REBANHO valem por vários arquivos, todos com as mesmas colunas.
 CONTRATO = {
@@ -43,11 +58,17 @@ CONTRATO = {
         "aptos", "aptos_sem_secao", "comparecimento", "abstencoes", "votos", "votos_validos", "votos_nominais", "votos_legenda", "votos_brancos",
         "votos_nulos", "votos_anulados", "votos_sub_judice", "votos_em_separado"), "int32") | {"partidos_completos": "bool"},
     "dados/tse/partidos_2022.parquet": PARTIDOS, "dados/tse/partidos_2024.parquet": PARTIDOS, "dados/tse/partidos_2026.parquet": PARTIDOS,
+    "dados/siconfi/receitas_2024.parquet": RECEITAS, "dados/siconfi/receitas_2025.parquet": RECEITAS,
+    "dados/siconfi/despesas_2024.parquet": DESPESAS, "dados/siconfi/despesas_2025.parquet": DESPESAS,
+    "dados/siconfi/funcoes_2024.parquet": FUNCOES, "dados/siconfi/funcoes_2025.parquet": FUNCOES,
 }
+DO_SICONFI = [c for c in CONTRATO if c.startswith("dados/siconfi/")]
+# O aviso da ODbL, que acompanha os arquivos do Siconfi.
+LICENCA = "dados/siconfi/licenca.txt"
 FICHA = "dados/ibge/populacao_por_ano.json"
 CAMPOS_DA_FICHA = {"cruzamento", "metrica", "rotulo", "unidade", "arquivo", "colunas", "fonte", "coletado_em", "anos", "sem_dado", "quebras", "notas", "supressao"}
 # Das fichas das bases com catálogo próprio, só `arquivos` é prometido.
-FICHAS = {f"dados/{nome}/{nome}.json" for nome in ("educacao", "pib", "agropecuaria", "cnes", "sim_sinasc", "tse")}
+FICHAS = {f"dados/{nome}/{nome}.json" for nome in ("educacao", "pib", "agropecuaria", "cnes", "sim_sinasc", "tse", "siconfi")}
 CHAVES = {
     "dados/ibge/populacao.parquet": ["codigo"], "dados/ibge/populacao_por_ano.parquet": ["codigo", "ano"],
     "dados/educacao/ano=AAAA/censo_mun_rede.parquet": ["ano", "codigo", "rede"], "dados/educacao/ano=AAAA/censo_mun_rede_etapa.parquet": ["ano", "codigo", "rede", "etapa"],
@@ -57,6 +78,7 @@ CHAVES = {
     "dados/sim_sinasc/obitos.parquet": ["codigo", "ano"], "dados/sim_sinasc/nascidos_vivos.parquet": ["codigo", "ano"],
     "dados/tse/votacao.parquet": ["codigo", "ano", "turno", "cargo"],
     **dict.fromkeys((f"dados/tse/partidos_{ano}.parquet" for ano in (2022, 2024, 2026)), ["codigo", "turno", "cargo", "partido"]),
+    **dict.fromkeys(DO_SICONFI, ["codigo"]),
 }
 # Alimenta a busca do site. Não é prometido a ninguém.
 INTERNOS = {"dados/municipios.json"}
@@ -64,7 +86,7 @@ INTERNOS = {"dados/municipios.json"}
 
 @pytest.fixture(scope="module")
 def publicado(tmp_path_factory):
-    """O site como o catálogo de hoje manda publicar, com as seis bases ligadas nele. Só o das eleições é uma cópia: os totais do país que ele
+    """O site como o catálogo de hoje manda publicar, com as sete bases ligadas nele. Só o das eleições é uma cópia: os totais do país que ele
     confere são os de um país de nove municípios."""
     raiz = tmp_path_factory.mktemp("dados-abertos")
     coleta, cat = coleta_com_serie()
@@ -73,7 +95,7 @@ def publicado(tmp_path_factory):
         mp.setattr(tse, "CATALOGO", eleicoes.parent / "tse.yaml")
         versao = site.construir(coleta, cat, raiz / "site", execucao="1", educacao=educacao_sintetica(raiz / "educacao"), pib=pib_sintetico(raiz / "pib"),
                                 agropecuaria=agro_sintetica(raiz / "agropecuaria"), cnes=cnes_sintetico(raiz / "cnes"),
-                                sim_sinasc=sim_sinasc_sintetico(raiz / "sim_sinasc"), tse=eleicoes)
+                                sim_sinasc=sim_sinasc_sintetico(raiz / "sim_sinasc"), tse=eleicoes, siconfi=siconfi_sintetico(raiz / "siconfi"))
         # Base ligada no catálogo que faltar aqui apareceria no site sem passar por este contrato.
         assert set(versao["isoladas"]) == set(isoladas.bases(cat))
     return raiz / "site"
@@ -90,8 +112,8 @@ def esquema(pasta, caminho):
 
 
 def nomes(secao, marca):
-    """Os valores que a documentação dá a PRODUTO ou a REBANHO."""
-    return re.findall(r"`(\w+)`", re.search(rf"^- `{marca}`: (.*)$", secao, re.M)[1])
+    """Os valores que a documentação dá a PRODUTO, a REBANHO ou a ESTAGIO."""
+    return re.findall(r"`(\w+)`", re.search(rf"^- `{marca}`[^:]*: (.*)$", secao, re.M)[1])
 
 
 def concretos(publicado, caminho):
@@ -138,12 +160,30 @@ def test_ausencia_e_nula_e_nunca_zero(publicado):
     valores = lambda l: [v for c, v in l.items() if c in ("area_plantada_ha", "area_colhida_ha", "quantidade_t", "valor_mil_reais", "cabecas")]
     assert any(l["sinal"] for l in linhas) and all((l["sinal"] is not None) == (None in valores(l)) for l in linhas)
 
+    # Nas finanças municipais, só quem tem declaração tem valor, e a situação dos outros diz por quê.
+    for caminho in DO_SICONFI:
+        linhas = pq.read_table(publicado / caminho).to_pylist()
+        reais = [c for c in CONTRATO[caminho] if c.endswith("_reais")]
+        assert {l["situacao"] == "com_dado" for l in linhas} == {True, False}, caminho
+        assert all(all((l[c] is not None) == (l["situacao"] == "com_dado") for c in reais) for l in linhas), caminho
+
+
+def test_a_licenca_acompanha_as_financas_e_so_elas(publicado, secao):
+    regras = siconfi.carregar_regras()
+    assert sorted(c for c in no_ar(publicado) if c.startswith("dados/siconfi/")) == sorted([*DO_SICONFI, LICENCA, "dados/siconfi/siconfi.json"]) and len(DO_SICONFI) == 6
+    assert (publicado / LICENCA).read_text(encoding="utf-8") == siconfi.texto_da_licenca(regras)
+    assert json.loads((publicado / "dados/siconfi/siconfi.json").read_text(encoding="utf-8"))["base"]["licenca"]["id"] == "ODbL-1.0"
+    com_aviso = {c for c in CONTRATO for caminho in concretos(publicado, c) if (pq.read_schema(publicado / caminho).metadata or {}).get(b"licenca") == b"ODbL-1.0"}
+    assert com_aviso == set(DO_SICONFI)
+    assert "A licença de `dados/siconfi/` é a [ODbL-1.0]" in secao
+
 
 def test_a_documentacao_descreve_exatamente_as_colunas_gravadas(publicado, secao):
     for prometido in CONTRATO:
-        nome = re.sub(r"partidos_[0-9]{4}", "partidos_AAAA", prometido.rsplit("/", 1)[1])
+        nome = re.sub(r"_[0-9]{4}\.parquet$", "_AAAA.parquet", prometido.rsplit("/", 1)[1])
         tabela = re.search(rf"\*\*`{re.escape(nome)}`\*\*\n\n(.*?)\n\n", secao, re.S)[1]
-        descritas = dict(re.findall(r"^\| `(\w+)` \| (\w+) \|", tabela, re.M))
+        linhas = re.findall(r"^\| `(\w+)` \| (\w+) \|", tabela, re.M)
+        descritas = {c.replace("ESTAGIO", e): tipo for c, tipo in linhas for e in (nomes(secao, "ESTAGIO") if "ESTAGIO" in c else [""])}
         for caminho in concretos(publicado, prometido):
             assert descritas == esquema(publicado, caminho), caminho
     campos = re.search(r"\*\*`populacao_por_ano\.json`\*\*: (.*)", secao)[1]
@@ -152,6 +192,10 @@ def test_a_documentacao_descreve_exatamente_as_colunas_gravadas(publicado, secao
     # Os valores de cargo que o texto lista são os do catálogo.
     cargos = re.search(r"^\| `cargo` \| string \| (`presidente`.*?)\. ", secao, re.M)[1]
     assert set(re.findall(r"`(\w+)`", cargos)) == set(tse.carregar_regras()["cargos"])
+    # E os de estágio e de situação, os que o Siconfi grava.
+    assert nomes(secao, "ESTAGIO") == list(ESTAGIOS) == list(siconfi.carregar_regras()["estagios"])
+    situacoes = re.search(r"^\| `situacao` \| string \| (`com_dado`.*?)\. ", secao, re.M)[1]
+    assert set(re.findall(r"`(\w+)`", situacoes)) == site_siconfi.SITUACOES
 
 
 def test_a_lista_de_caminhos_e_a_dos_arquivos_que_o_site_publica(publicado, secao):
@@ -160,7 +204,7 @@ def test_a_lista_de_caminhos_e_a_dos_arquivos_que_o_site_publica(publicado, seca
     valores = {"PRODUTO": nomes(secao, "PRODUTO"), "REBANHO": nomes(secao, "REBANHO"), "AAAA": sorted({n.split("ano=")[1][:4] for n in no_ar(publicado) if "ano=" in n})}
     assert valores["PRODUTO"] == list(tabelas["pam"]["categorias"]) and valores["REBANHO"] == list(tabelas["ppm"]["categorias"])
     documentados = re.findall(r"^\| `(dados/[^`]+)` \|", secao, re.M)
-    assert set(documentados) == {*CONTRATO, FICHA, *FICHAS} and len(documentados) == len(set(documentados))
+    assert set(documentados) == {*CONTRATO, FICHA, *FICHAS, LICENCA} and len(documentados) == len(set(documentados))
     expandidos = set()
     for caminho in documentados:
         marca = next((m for m in valores if m in caminho), None)
@@ -168,14 +212,14 @@ def test_a_lista_de_caminhos_e_a_dos_arquivos_que_o_site_publica(publicado, seca
     assert expandidos == no_ar(publicado)
 
 
-def test_o_readme_lista_a_populacao_arquivo_por_arquivo_e_as_seis_bases_pela_ficha(publicado, secao):
+def test_o_readme_lista_a_populacao_arquivo_por_arquivo_e_as_sete_bases_pela_ficha(publicado, secao):
     leiame = (RAIZ / "README.md").read_text(encoding="utf-8")
     da_populacao = {c for c in no_ar(publicado) if c.startswith("dados/ibge/")}
     assert dict(re.findall(r"^\| \[`(dados/[^`]+)`\]\((\S+)\) \|", leiame, re.M)) == {c: projeto.SITE + c for c in da_populacao}
     assert dict(re.findall(r"^\| [^|\[]+ \| \[`(dados/[^`]+)`\]\((\S+)\) \|", leiame, re.M)) == {c: projeto.SITE + c for c in FICHAS}
     for texto in (secao, leiame):
         assert "publicacao: {site: false}" in texto
-    for desligada in ("dados/sih", "dados/caged", "dados/siconfi", "dados/sinisa", "dados/sinesp"):
+    for desligada in ("dados/sih", "dados/caged", "dados/sinisa", "dados/sinesp", "dados/inpe"):
         assert desligada not in secao and desligada not in leiame
     # As colunas do README são as mesmas, na mesma ordem.
     for caminho in (c for c in CONTRATO if c in da_populacao):

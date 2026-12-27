@@ -4,9 +4,10 @@
 # Os números deste arquivo saíram da medição de 26/12/2026 na fonte oficial (docs/medicoes/resultados/siconfi.json).
 versao: 1
 
-# Com true, o Publicar passa a baixar a Release siconfi-atual, que coletar-siconfi.yml troca uma vez por mês, e as páginas ganham a seção.
-# Só ligue depois de a primeira Release existir: sem ela, toda execução do Publicar termina vermelha (docs/plano/ci-e-historico.md).
-publicacao: { site: false }
+# Ligado em 27/12/2026, com a primeira Release siconfi-atual já publicada. O Publicar baixa e confere essa Release, que coletar-siconfi.yml
+# troca uma vez por mês, e as páginas ganham a seção. Com site: false, nada daqui vai para o site, e a Release nem é consultada. Sem a
+# Release, a execução do Publicar termina vermelha (docs/plano/ci-e-historico.md).
+publicacao: { site: true }
 
 # Onde o site guarda o que publica. A pasta é só desta base, por causa da licença: nenhum outro dado do projeto entra nela, e nenhum
 # arquivo de fora dela leva número daqui. O limite é o do que um celular baixa inteiro (docs/plano/limites-de-tamanho.md).

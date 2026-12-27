@@ -476,9 +476,10 @@ def sem_ele(execucao):
     return not execucao.do_siconfi() and not blocos(execucao.pagina()) and "siconfi" not in json.loads(execucao.site["versao.json"])
 
 
-def test_pronta_e_desligada_no_repositorio():
-    """Só pode ligar depois de a primeira Release existir: antes, o Publicar terminaria vermelho toda semana."""
-    assert REGRAS["publicacao"] == {"site": False} and siconfi.isolada(REGRAS) == {} and REGRAS["base"]["id"] == siconfi.BASE == BASE
+def test_ligada_no_repositorio_e_a_chave_a_desliga():
+    """Ligada em 27/12/2026, com a primeira Release já publicada. Sem Release, o Publicar terminaria vermelho toda semana."""
+    assert REGRAS["publicacao"] == {"site": True} and list(siconfi.isolada(REGRAS)) == [BASE] and REGRAS["base"]["id"] == siconfi.BASE == BASE
+    assert siconfi.isolada(REGRAS | {"publicacao": {"site": False}}) == {}
     assert sorted(f"{siconfi.pasta_no_site(REGRAS)}/{n}" for n in siconfi.nomes_dos_arquivos(REGRAS)) == OS_OITO
 
 
@@ -578,6 +579,15 @@ def test_release_que_serve_leva_a_secao_e_os_oito_arquivos(ligada, publicar, ver
     paginas = {n for n in sem if n.startswith("municipio/")}
     assert len(paginas) == 3 and all(e.site[n] == local[n] != sem[n] for n in paginas) and local.keys() == sem.keys()
     assert {n for n in sem if e.site[n] != sem[n]} == paginas | {"versao.json"} and e.site.keys() - sem.keys() == set(OS_OITO)
+
+
+def test_release_coletada_antes_de_ligar_a_chave_serve(ligada, publicar, versao, tmp_path):
+    """É o caso da primeira Release: siconfi.json registra a chave do dia da coleta, desligada, e isso não reprova a leitura."""
+    publicar.versao = Path(shutil.copytree(versao, tmp_path / "antes"))
+    mudar_resumo(publicar.versao, lambda r: r.update(publicacao={"site": False}))
+    e = publicar()
+    assert (e.codigo, e.erros, e.registro[BASE]["situacao"]) == (0, [], "publicada") and len(blocos(e.pagina())) == 2
+    assert e.do_siconfi() == {PASTA + n: d for n, d in conteudo(publicar.versao).items()} and json.loads(e.site[PASTA + "siconfi.json"])["publicacao"] == {"site": False}
 
 
 def test_publicacao_seguinte_le_a_mesma_release_e_sai_igual(ligada, publicar):

@@ -98,7 +98,7 @@ Feita em 24/12/2026, em [`web/pergunta.js`](../../web/pergunta.js), sem dependê
 
 ### Dados abertos e caminhos estáveis
 
-Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes caminhos são estáveis, a partir de `https://matheuscavalcantef.github.io/explorador-de-dados-publicos/`. Todos estão no ar: os de `dados/ibge/`, desde novembro de 2026, e os das outras seis bases, desde 26/12/2026.
+Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes caminhos são estáveis, a partir de `https://matheuscavalcantef.github.io/explorador-de-dados-publicos/`. Os de `dados/ibge/` estão no ar desde novembro de 2026, e os da educação, do PIB, da agropecuária, do CNES, do SIM com o SINASC e das eleições, desde 26/12/2026. Os de `dados/siconfi/`, das finanças municipais, foram ligados em 27/12/2026 e entram na próxima publicação: até lá, respondem 404.
 
 | Caminho | Conteúdo | Uma linha por |
 |---|---|---|
@@ -125,11 +125,20 @@ Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes ca
 | `dados/tse/partidos_2022.parquet` | Votos válidos por partido nas eleições gerais de 2022 | Município, turno, cargo e partido |
 | `dados/tse/partidos_2024.parquet` | Votos válidos por partido nas eleições municipais de 2024 | Município, turno, cargo e partido |
 | `dados/tse/partidos_2026.parquet` | Votos válidos por partido nas eleições gerais de 2026 | Município, turno, cargo e partido |
+| `dados/siconfi/siconfi.json` | Ficha das finanças municipais (Siconfi, contas anuais), do Tesouro Nacional | (não é tabela) |
+| `dados/siconfi/licenca.txt` | Aviso da ODbL-1.0, com a atribuição, que vale para os arquivos desta pasta | (não é tabela) |
+| `dados/siconfi/receitas_2024.parquet` | Receita realizada em 2024, por origem | Município |
+| `dados/siconfi/despesas_2024.parquet` | Despesa de 2024 por natureza, nos três estágios | Município |
+| `dados/siconfi/funcoes_2024.parquet` | Despesa de 2024 por função de governo, nos três estágios | Município |
+| `dados/siconfi/receitas_2025.parquet` | Receita realizada em 2025, por origem | Município |
+| `dados/siconfi/despesas_2025.parquet` | Despesa de 2025 por natureza, nos três estágios | Município |
+| `dados/siconfi/funcoes_2025.parquet` | Despesa de 2025 por função de governo, nos três estágios | Município |
 
 `AAAA` é o ano, com quatro dígitos.
 
 - `PRODUTO`: `soja`, `milho`, `cana`, `cafe`, `algodao`, `laranja`, `arroz`, `mandioca`, `banana`, `fumo`, `cacau`, `tomate`, `feijao`, `uva`, `acai`, `trigo`.
 - `REBANHO`: `bovinos`, `bubalinos`, `equinos`, `suinos`, `suinos_matrizes`, `caprinos`, `ovinos`, `galinaceos`, `galinhas`, `codornas`.
+- `ESTAGIO`, nas colunas de despesa das finanças municipais: `empenhada`, `liquidada`, `paga`. São três momentos da mesma despesa e não se somam.
 
 **`populacao.parquet`**
 
@@ -301,10 +310,96 @@ Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes ca
 | `votos_nominais` | int32 | Votos válidos dados a candidatos do partido |
 | `votos_legenda` | int32 | Votos válidos dados à legenda |
 
-**As fichas das seis bases** (`educacao.json`, `pib.json`, `agropecuaria.json`, `cnes.json`, `sim_sinasc.json` e `tse.json`) dizem de onde veio cada número, as ressalvas e a supressão. Nelas, é estável o campo `arquivos`: para cada Parquet da base, com o caminho a partir da pasta dela, `linhas`, `bytes` e `sha256`. É por ele que se descobre que anos e tabelas existem. Os outros campos descrevem a coleta e podem mudar.
+**`receitas_AAAA.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `ano` | int16 | Ano das contas |
+| `situacao` | string | `com_dado`, `sem_declaracao`, `entregue_e_ausente_na_api`, `declaracao_sem_o_anexo`, `sem_prefeitura` ou `antes_de_existir`. Só a primeira tem valor: nas outras, todas as colunas em reais são nulas, e o motivo de cada uma está em `siconfi.json` |
+| `receita_total_reais` | double | Receita total, sem as deduções e sem a intraorçamentária, em R$ correntes, como todas as seguintes |
+| `impostos_reais` | double | Impostos |
+| `taxas_reais` | double | Taxas e contribuição de melhoria |
+| `contribuicoes_reais` | double | Contribuições, como a da iluminação pública e a da previdência dos servidores |
+| `patrimonial_reais` | double | Receita patrimonial, como rendimentos e concessões |
+| `agropecuaria_reais` | double | Receita agropecuária |
+| `industrial_reais` | double | Receita industrial |
+| `servicos_reais` | double | Receita de serviços |
+| `transferencias_da_uniao_reais` | double | Transferências correntes da União |
+| `transferencias_dos_estados_reais` | double | Transferências correntes dos estados |
+| `outras_transferencias_reais` | double | Outras transferências correntes, inclusive as do Fundeb |
+| `outras_correntes_reais` | double | Outras receitas correntes |
+| `operacoes_de_credito_reais` | double | Operações de crédito |
+| `alienacao_de_bens_reais` | double | Venda de bens |
+| `amortizacao_de_emprestimos_reais` | double | Recebimento de empréstimos concedidos |
+| `transferencias_de_capital_reais` | double | Transferências de capital |
+| `outras_de_capital_reais` | double | Outras receitas de capital |
+| `receita_bruta_reais` | double | Receita bruta, sem a intraorçamentária. Menos as três deduções seguintes, é a receita total |
+| `deducao_fundeb_reais` | double | Dedução para o Fundeb |
+| `deducao_transferencias_reais` | double | Dedução por transferências constitucionais |
+| `outras_deducoes_reais` | double | Outras deduções, como restituições e descontos |
+| `receita_intraorcamentaria_reais` | double | Receita intraorçamentária, já sem as deduções, fora do total |
+
+**`despesas_AAAA.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `ano` | int16 | Ano das contas |
+| `situacao` | string | Como em `receitas_AAAA.parquet` |
+| `despesa_total_ESTAGIO_reais` | double | Despesa total, com a intraorçamentária, em R$ correntes, como todas as seguintes |
+| `pessoal_ESTAGIO_reais` | double | Pessoal e encargos sociais |
+| `juros_ESTAGIO_reais` | double | Juros e encargos da dívida |
+| `outras_correntes_ESTAGIO_reais` | double | Outras despesas correntes, como serviços e material |
+| `investimentos_ESTAGIO_reais` | double | Investimentos |
+| `inversoes_ESTAGIO_reais` | double | Inversões financeiras |
+| `amortizacao_da_divida_ESTAGIO_reais` | double | Amortização da dívida |
+| `intraorcamentaria_ESTAGIO_reais` | double | Despesa intraorçamentária, como a contribuição patronal para a previdência própria |
+
+**`funcoes_AAAA.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `ano` | int16 | Ano das contas |
+| `situacao` | string | Como em `receitas_AAAA.parquet` |
+| `despesa_total_ESTAGIO_reais` | double | Despesa total, com a intraorçamentária, em R$ correntes, como todas as seguintes |
+| `legislativa_ESTAGIO_reais` | double | Legislativa |
+| `judiciaria_ESTAGIO_reais` | double | Judiciária |
+| `essencial_a_justica_ESTAGIO_reais` | double | Essencial à Justiça |
+| `administracao_ESTAGIO_reais` | double | Administração |
+| `defesa_nacional_ESTAGIO_reais` | double | Defesa Nacional |
+| `seguranca_publica_ESTAGIO_reais` | double | Segurança Pública |
+| `relacoes_exteriores_ESTAGIO_reais` | double | Relações Exteriores |
+| `assistencia_social_ESTAGIO_reais` | double | Assistência Social |
+| `previdencia_social_ESTAGIO_reais` | double | Previdência Social |
+| `saude_ESTAGIO_reais` | double | Saúde |
+| `trabalho_ESTAGIO_reais` | double | Trabalho |
+| `educacao_ESTAGIO_reais` | double | Educação |
+| `cultura_ESTAGIO_reais` | double | Cultura |
+| `direitos_da_cidadania_ESTAGIO_reais` | double | Direitos da Cidadania |
+| `urbanismo_ESTAGIO_reais` | double | Urbanismo |
+| `habitacao_ESTAGIO_reais` | double | Habitação |
+| `saneamento_ESTAGIO_reais` | double | Saneamento |
+| `gestao_ambiental_ESTAGIO_reais` | double | Gestão Ambiental |
+| `ciencia_e_tecnologia_ESTAGIO_reais` | double | Ciência e Tecnologia |
+| `agricultura_ESTAGIO_reais` | double | Agricultura |
+| `organizacao_agraria_ESTAGIO_reais` | double | Organização Agrária |
+| `industria_ESTAGIO_reais` | double | Indústria |
+| `comercio_e_servicos_ESTAGIO_reais` | double | Comércio e Serviços |
+| `comunicacoes_ESTAGIO_reais` | double | Comunicações |
+| `energia_ESTAGIO_reais` | double | Energia |
+| `transporte_ESTAGIO_reais` | double | Transporte |
+| `desporto_e_lazer_ESTAGIO_reais` | double | Desporto e Lazer |
+| `encargos_especiais_ESTAGIO_reais` | double | Encargos Especiais |
+| `intraorcamentaria_ESTAGIO_reais` | double | Despesa intraorçamentária, que a origem não divide por função neste anexo |
+
+**As fichas das sete bases** (`educacao.json`, `pib.json`, `agropecuaria.json`, `cnes.json`, `sim_sinasc.json`, `tse.json` e `siconfi.json`) dizem de onde veio cada número, as ressalvas e a supressão. Nelas, é estável o campo `arquivos`: para cada Parquet da base, com o caminho a partir da pasta dela, `linhas`, `bytes` e `sha256`. É por ele que se descobre que anos e tabelas existem. Os outros campos descrevem a coleta e podem mudar.
+
+**A licença de `dados/siconfi/` é a [ODbL-1.0](https://opendatacommons.org/licenses/odbl/1-0/),** como a da origem, e só vale para essa pasta: quem adaptar a base e distribuir cita a fonte e usa a mesma licença. O aviso está em `licenca.txt`, em `siconfi.json` e nos metadados de cada Parquet.
 
 **O que não muda:**
-- O caminho, o formato (Parquet ou JSON) e a chave de cada linha.
+- O caminho, o formato (Parquet, JSON ou texto) e a chave de cada linha.
 - O nome, o tipo, a unidade e o sentido de cada coluna e de cada campo listado acima. Uma mudança assim sai em caminho novo, nunca neste.
 - Ausência é nula, nunca zero.
 - Contagem oculta pela [regra de privacidade](privacidade-e-supressao.md#onde-a-regra-se-aplica) também é nula, em educação, óbitos e nascidos vivos. O arquivo não diz quais são de 1 a 4 e quais só as protegem.
@@ -312,13 +407,13 @@ Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes ca
 **O que pode mudar sem aviso:**
 - **Colunas e campos novos.** Leia pelo nome, não pela posição.
 - **Linhas e arquivos novos**, com o ano ou a eleição que a origem publicar, ou um município novo na DTB. Nos leitos, a competência do ano aberto é trocada pela mais recente.
-- **Valores**, quando a origem revisa um número. Uma contagem que estava à vista pode ficar oculta, para que a diferença entre as duas versões não entregue uma de 1 a 4.
+- **Valores**, quando a origem revisa um número ou uma prefeitura retifica a declaração. Uma contagem que estava à vista pode ficar oculta, para que a diferença entre as duas versões não entregue uma de 1 a 4.
 - **Uma tabela do Censo Escolar pode faltar num ano**, se não passar no critério de publicação. O motivo fica em `educacao.json`.
 - **A ordem das linhas e a compressão.** Hoje o arquivo não é comprimido por dentro, e o host manda em gzip.
 
-**Disponibilidade.** Os arquivos são refeitos toda semana. A série por ano e as seis bases são [isoladas](ci-e-historico.md#falha-isolada-por-base): se a fonte de uma falhar, ficam os arquivos anteriores dela; se eles também não puderem ser conferidos, ela sai do site, e os caminhos dela respondem 404 até uma publicação seguinte. O SHA-256 de cada arquivo está em [`manifesto/publicado.json`](../../manifesto/publicado.json). O host aceita pedidos de outros sites (`Access-Control-Allow-Origin: *`) e guarda cópia por 10 minutos, conferido em 24/12/2026.
+**Disponibilidade.** Os arquivos são refeitos toda semana, menos os das finanças municipais, que vêm de uma [coleta mensal](ci-e-historico.md#release-mensal-do-siconfi). A série por ano e as sete bases são [isoladas](ci-e-historico.md#falha-isolada-por-base): se a fonte de uma falhar, ficam os arquivos anteriores dela; se eles também não puderem ser conferidos, ela sai do site, e os caminhos dela respondem 404 até uma publicação seguinte. O SHA-256 de cada arquivo está em [`manifesto/publicado.json`](../../manifesto/publicado.json). O host aceita pedidos de outros sites (`Access-Control-Allow-Origin: *`) e guarda cópia por 10 minutos, conferido em 24/12/2026.
 
-**Só entra nesta lista o que o catálogo manda publicar.** SIH, emprego formal, finanças municipais, saneamento e segurança pública estão com `publicacao: {site: false}`: os caminhos previstos para eles não existem no site e não são contrato. Cada um entra aqui quando for ligado, com as colunas dele. `dados/municipios.json` alimenta a busca do site e pode mudar. Um teste ([`tests/test_dados_abertos.py`](../../tests/test_dados_abertos.py)) compara estas tabelas com os arquivos que o build grava.
+**Só entra nesta lista o que o catálogo manda publicar.** SIH, emprego formal, saneamento, segurança pública e meio ambiente estão com `publicacao: {site: false}`: os caminhos previstos para eles não existem no site e não são contrato. Cada um entra aqui quando for ligado, com as colunas dele. `dados/municipios.json` alimenta a busca do site e pode mudar. Um teste ([`tests/test_dados_abertos.py`](../../tests/test_dados_abertos.py)) compara estas tabelas com os arquivos que o build grava.
 
 ### Por que leitor em JavaScript, e não motor
 

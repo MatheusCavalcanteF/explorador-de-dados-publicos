@@ -78,11 +78,11 @@ Internações do SUS, emprego formal, saneamento, segurança pública e meio amb
 
 ## Busca em português
 
-A página de consulta aceita uma pergunta escrita, como "quantos habitantes tinha Campinas em 2020?" ou "Londrina e Maringá desde 2018, população em barras". A pergunta vira a mesma consulta que os campos montam, e a tela diz o que entendeu, para a pessoa corrigir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (41,7 KB, ou 14,7 KB com gzip).
+A página de consulta aceita uma pergunta escrita, como "quantos habitantes tinha Campinas em 2020?" ou "Londrina e Maringá desde 2018, população em barras". A pergunta vira a mesma consulta que os campos montam, e a tela diz o que entendeu, para a pessoa corrigir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (42,5 KB, ou 14,9 KB com gzip).
 
 A prioridade é não responder errado: toda palavra da pergunta precisa ser entendida, e a que sobra impede a resposta. "Belém" traz as três cidades com esse nome para escolher. "PIB de Santos" diz que o tema ainda não está na consulta, em vez de mostrar a população.
 
-Medido em 24/12/2026, com as perguntas escritas antes do motor e a lista real de municípios:
+Medido em 24/12/2026, com as perguntas escritas antes do motor e a lista real de municípios. Em 27/12/2026 a leitura de períodos como "nos últimos 5 anos até 2020" e "há um ano" foi corrigida, e a nova medição deu as mesmas taxas e as mesmas falhas:
 
 | Conjunto | Perguntas | Acerto nas respondíveis | Recusa ou desambiguação correta | Resposta errada |
 |---|---:|---:|---:|---:|
@@ -91,7 +91,7 @@ Medido em 24/12/2026, com as perguntas escritas antes do motor e a lista real de
 | Bateria registrada em novembro, treino | 84 | 100% (6 de 6) | 100% (78 de 78) | 0% (0 de 84) |
 | Bateria registrada em novembro, teste | 36 | 100% (2 de 2) | 100% (34 de 34) | 0% (0 de 36) |
 
-O motor foi ajustado só com o treino, e o teste rodou uma vez, depois de ele estar pronto. As três falhas do teste são recusas a mais, porque ele não conhece as palavras "quem" e "como". "Quem tem mais habitantes, Petrolina ou Juazeiro?" e "como evoluiu a população de Macapá?" deviam ter resposta, e em "como está Joinville?" ele devia perguntar de volta. Ficaram sem ajuste, para o teste continuar valendo.
+O motor foi ajustado só com o treino, e o teste rodou uma vez, depois de ele estar pronto, e de novo na correção de 27/12/2026, que não partiu dele. As três falhas do teste são recusas a mais, porque ele não conhece as palavras "quem" e "como". "Quem tem mais habitantes, Petrolina ou Juazeiro?" e "como evoluiu a população de Macapá?" deviam ter resposta, e em "como está Joinville?" ele devia perguntar de volta. Ficaram sem ajuste, para o teste continuar valendo.
 
 **Limites conhecidos:**
 - Só responde sobre a população estimada, que é o que a consulta publica hoje. Na bateria de novembro, escrita para o catálogo inteiro, só 8 das 120 perguntas têm resposta hoje, e por isso ela mede sobretudo a recusa.

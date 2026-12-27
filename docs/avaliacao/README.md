@@ -61,7 +61,7 @@ Dado certo com outro gráfico não é acerto nem resposta errada, e é contado �
 
 ## Resultado
 
-Medido em 24/12/2026, uma vez, com o motor do commit que veio depois deste arquivo e que não mudou desde então:
+Medido em 24/12/2026, uma vez, com o motor do commit que veio depois deste arquivo. Medido de novo em 27/12/2026, quando a leitura de períodos relativos ("nos últimos 5 anos até 2020", "há um ano") foi corrigida, com as mesmas taxas e as mesmas falhas:
 
 | Conjunto | Perguntas | Acerto nas respondíveis | Recusa ou desambiguação correta | Resposta errada |
 |---|---:|---:|---:|---:|
@@ -70,4 +70,4 @@ Medido em 24/12/2026, uma vez, com o motor do commit que veio depois deste arqui
 | Bateria registrada em novembro, treino | 84 | 100% (6 de 6) | 100% (78 de 78) | 0% (0 de 84) |
 | Bateria registrada em novembro, teste | 36 | 100% (2 de 2) | 100% (34 de 34) | 0% (0 de 36) |
 
-O detalhe de cada falha e o SHA-256 do motor medido estão em [`busca_portugues_f3.json`](../medicoes/resultados/busca_portugues_f3.json). Quando o motor mudar, as perguntas do teste que já foram lidas passam ao treino, e o teste ganha outras.
+O detalhe de cada falha e o SHA-256 do motor medido estão em [`busca_portugues_f3.json`](../medicoes/resultados/busca_portugues_f3.json). Quando o motor mudar, as perguntas do teste que já foram lidas passam ao treino, e o teste ganha outras. Na correção de 27/12/2026 essa troca não foi feita: os conjuntos são os mesmos, nenhuma pergunta deles motivou a mudança, e a segunda medição do teste já não vale como a de perguntas nunca vistas.

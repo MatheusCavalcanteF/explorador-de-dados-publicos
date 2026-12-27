@@ -292,8 +292,9 @@ const Pergunta = (() => {
         }
       };
       const tempo = { pontos: [], aberto: null, n: null };
-      const ponto = (ano, i) => tempo.pontos.push({ ano, i });
-      const N = `(\\d{1,2}|${Object.keys(NUMEROS).join('|')})`;
+      // `fim`: o ano veio com "até" ou "antes de", e é dele que "últimos 5 anos" conta.
+      const ponto = (ano, i, fim = false) => tempo.pontos.push({ ano, i, fim });
+      const N = `(0?[1-9]|[1-9]\\d|${Object.keys(NUMEROS).join('|')})`;
       const valor = (x) => NUMEROS[x] || Number(x);
       casar(`(?:n?[oa]s |d[oa]s )?ultim[oa]s ${N} anos`, ([x]) => { tempo.n = valor(x); });
       casar(`(?:na |da )?ultima decada`, () => { tempo.n = 10; });
@@ -303,8 +304,9 @@ const Pergunta = (() => {
         ponto(comeco, i);
         ponto(comeco + 9, i);
       });
-      casar(`(?:ha|faz) ${N} anos(?: atras)?`, ([x], i) => ponto(anoCorrente - valor(x), i));
-      casar(`${N} anos atras`, ([x], i) => ponto(anoCorrente - valor(x), i));
+      // "Faz um ano a ano" pede a série, não o ano passado.
+      casar(`(?:ha|faz) ${N} anos?(?: atras)?(?! a(?:pos)? ano)`, ([x], i) => ponto(anoCorrente - valor(x), i));
+      casar(`${N} anos? atras`, ([x], i) => ponto(anoCorrente - valor(x), i));
       casar('(?:n?o )?ano passado|(?:n?o )?ultimo ano (?:fechado|completo|encerrado)', (_, i) => ponto(anoCorrente - 1, i));
       casar('(?:n?o )?ano retrasado', (_, i) => ponto(anoCorrente - 2, i));
       casar('n?este ano|(?:n?o )?ano (?:atual|corrente)', (_, i) => ponto(anoCorrente, i));
@@ -314,11 +316,11 @@ const Pergunta = (() => {
       casar(`(?:de |do ano de )?${ANO} em diante|(?:de )?${ANO} p(?:a)?ra ca`, ([a, b], i) => { ponto(Number(a || b), i); tempo.aberto = 'fim'; });
       casar(`desde (?:o ano (?:de )?|de )?${ANO}|a partir (?:do ano )?de ${ANO}`, ([a, b], i) => { ponto(Number(a || b), i); tempo.aberto = 'fim'; });
       casar(`(?:depois de|apos) ${ANO}`, ([a], i) => { ponto(Number(a) + 1, i); tempo.aberto = 'fim'; });
-      casar(`antes de ${ANO}`, ([a], i) => { ponto(Number(a) - 1, i); tempo.aberto = 'comeco'; });
-      casar(`ate (?:o ano (?:de )?)?${ANO}`, ([a], i) => { ponto(Number(a), i); tempo.aberto = 'comeco'; });
+      casar(`antes de ${ANO}`, ([a], i) => { ponto(Number(a) - 1, i, true); tempo.aberto = 'comeco'; });
+      casar(`ate (?:o ano (?:de )?)?${ANO}`, ([a], i) => { ponto(Number(a), i, true); tempo.aberto = 'comeco'; });
       casar(ANO, ([a], i) => ponto(Number(a), i));
       // "de 2018 até hoje", "do começo ao fim": o "até" que sobrou ao lado de uma data.
-      casar('ate(?: o| a)?', () => {});
+      casar('ate(?: o| a)?', (_, i) => { for (const p of tempo.pontos) if (p.i === i + 1) p.fim = true; });
 
       // ---- palavras e expressões dos dicionários
       const classes = {};
@@ -383,8 +385,14 @@ const Pergunta = (() => {
       const { pontos, aberto, n } = l.tempo;
       const evolucao = Boolean(l.classes.evolucao);
       const crescimento = Boolean(l.classes.crescimento);
-      if (n) return { de: ultimo - n + 1, ate: ultimo, dito: true };
       const anos = pontos.map((p) => p.ano);
+      if (n) {
+        const ate = (pontos.find((p) => p.fim) || { ano: ultimo }).ano;
+        const de = ate - n + 1;
+        // "Últimos 5 anos até 2020 até 2021": um ano que não é ponta do intervalo pede outro período.
+        if (pontos.some((p) => p.ano !== ate && (p.fim || p.ano !== de))) return { de: primeiro, ate: ultimo, conflito: true };
+        return { de, ate, dito: true, umAnoSo: n === 1 && (evolucao || crescimento) };
+      }
       if (!anos.length) return evolucao || crescimento ? { de: primeiro, ate: ultimo } : { de: ultimo, ate: ultimo };
       const [menor, maior] = [Math.min(...anos), Math.max(...anos)];
       if (menor === maior && aberto === 'fim') return { de: menor, ate: ultimo, dito: true };
@@ -455,6 +463,7 @@ const Pergunta = (() => {
       const vago = c.vago && !l.tempo.pontos.length && !l.tempo.n;
       const quando = vago ? serie : periodo(l);
       if (c.vago && !vago) return duvida('periodo_vago', `Não entendi o período: li "${c.vago[0].escrito}" junto com um ano. Diga só o ano ou o intervalo.`);
+      if (quando.conflito) return duvida('periodo_vago', `Não entendi o período: "últimos ${l.tempo.n} anos" não combina com outro ano da pergunta. Diga só o ano ou o intervalo.`);
       if (!vago && (quando.de < primeiro || quando.ate > ultimo)) {
         const [de, ate] = [Math.max(quando.de, primeiro), Math.min(quando.ate, ultimo)];
         return recusa('ano_fora_da_serie', `A série vai de ${primeiro} a ${ultimo}. ${quando.de === quando.ate ? `Não há estimativa de ${quando.de} no site.` : 'O período pedido passa dela.'}`,

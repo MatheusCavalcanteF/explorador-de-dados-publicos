@@ -18,6 +18,8 @@ Este documento parte do que os dados mostraram. As medições da Etapa 0 foram f
 
 **Segurança pública, em 26/12/2026.** O SINESP VDE está medido, com coleta e contrato prontos e desligados. A planilha só traz UF e nome do município, e a ligação com o código do IBGE cobre os 5.570 que ela tem, com seis exceções. Quase toda contagem anual de vítimas é de 1 a 4: nenhum evento passa por ano, e quatro passam com os cinco anos de 2021 a 2025 somados. Mandados de prisão passam por ano. Medido também no runner, em 467 s. Faltam o ataque entre versões, as páginas e a licença (ver [Fases](plano/fases.md)).
 
+**Meio ambiente, em 26/12/2026.** O INPE está medido, com coleta e contrato prontos e desligados: desmatamento anual por município em seis biomas (PRODES) e focos de queimada por município e mês, de 2003 a 2025, só do satélite de referência. O PRODES por município já vem pronto da origem, com código do IBGE, e não pede cruzamento de mapas, como se pensava. O DETER fica fora, porque é alerta do que o PRODES mede depois. Os dois arquivos saem sob CC BY-SA 4.0, como a origem. Faltam a medida no runner e as páginas (ver [Fases](plano/fases.md)).
+
 ## Índice
 
 O plano está dividido por assunto, em [`docs/plano/`](plano/).

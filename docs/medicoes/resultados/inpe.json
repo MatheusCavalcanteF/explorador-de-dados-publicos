@@ -1,0 +1,2580 @@
+{
+ "medido_em": "2026-12-27T00:42:38Z",
+ "municipios_da_dtb": 5571,
+ "licencas": {
+  "prodes_e_deter": {
+   "pagina": "https://terrabrasilis.dpi.inpe.br/citacoes-e-licenca-de-uso/",
+   "aponta_para": [
+    "http://creativecommons.org/licenses/by-sa/4.0/"
+   ],
+   "texto": "O trabalho Programa de monitoramento dos biomas brasileiros. de INSTITUTO NACIONAL DE PESQUISAS ESPACIAIS. COORDENAÇÃO-GERAL DE CIÊNCIAS DA TERRA. está licenciado com uma Licença Creative Commons – Atribuição-CompartilhaIgual 4.0 Internacional"
+  },
+  "focos": {
+   "pagina": "https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_informacoes/faq/index.html",
+   "aponta_para": [
+    "https://creativecommons.org/licenses/by-sa/4.0/"
+   ],
+   "texto": "Os dados produzidos e disponibilizados pelo Programa Queimadas do Instituto Nacional de Pesquisas Espaciais (INPE) são de acesso livre e gratuito. Sua utilização segue os termos da licença Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) que permite o uso, compartilhamento e adaptação dos dados incluindo para fins comerciais."
+  }
+ },
+ "prodes": {
+  "atualizado_em": "2026-10-16",
+  "recortes": {
+   "amazonia_floresta": {
+    "arquivo": "prodes_amazon.json",
+    "municipios": 559,
+    "codigos_fora_da_dtb": [],
+    "codigos_repetidos": 0,
+    "uf_diferente_da_dtb": 0,
+    "ufs": 9,
+    "periodos_de_mais_de_um_ano": [],
+    "maior_diferenca_numa_uf_depois_do_mapa_inicial_km2": 0.0001,
+    "anos": {
+     "2007": {
+      "desde": 1500,
+      "total_km2": 657824.197,
+      "soma_dos_municipios_km2": 657824.325,
+      "maior_diferenca_numa_uf_km2": 0.1206,
+      "municipios_com_area": 556
+     },
+     "2008": {
+      "desde": 2007,
+      "total_km2": 12398.684,
+      "soma_dos_municipios_km2": 12398.684,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 495
+     },
+     "2009": {
+      "desde": 2008,
+      "total_km2": 5873.038,
+      "soma_dos_municipios_km2": 5873.038,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 478
+     },
+     "2010": {
+      "desde": 2009,
+      "total_km2": 5829.167,
+      "soma_dos_municipios_km2": 5829.167,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 481
+     },
+     "2011": {
+      "desde": 2010,
+      "total_km2": 5394.371,
+      "soma_dos_municipios_km2": 5394.371,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 467
+     },
+     "2012": {
+      "desde": 2011,
+      "total_km2": 4127.209,
+      "soma_dos_municipios_km2": 4127.209,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 427
+     },
+     "2013": {
+      "desde": 2012,
+      "total_km2": 5147.827,
+      "soma_dos_municipios_km2": 5147.827,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 442
+     },
+     "2014": {
+      "desde": 2013,
+      "total_km2": 4870.93,
+      "soma_dos_municipios_km2": 4870.93,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 449
+     },
+     "2015": {
+      "desde": 2014,
+      "total_km2": 5908.734,
+      "soma_dos_municipios_km2": 5908.734,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 445
+     },
+     "2016": {
+      "desde": 2015,
+      "total_km2": 7077.57,
+      "soma_dos_municipios_km2": 7077.57,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 451
+     },
+     "2017": {
+      "desde": 2016,
+      "total_km2": 6758.364,
+      "soma_dos_municipios_km2": 6758.364,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 458
+     },
+     "2018": {
+      "desde": 2017,
+      "total_km2": 6957.774,
+      "soma_dos_municipios_km2": 6957.774,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 441
+     },
+     "2019": {
+      "desde": 2018,
+      "total_km2": 10700.581,
+      "soma_dos_municipios_km2": 10700.581,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 453
+     },
+     "2020": {
+      "desde": 2019,
+      "total_km2": 10351.511,
+      "soma_dos_municipios_km2": 10351.511,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 473
+     },
+     "2021": {
+      "desde": 2020,
+      "total_km2": 12177.19,
+      "soma_dos_municipios_km2": 12177.19,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 459
+     },
+     "2022": {
+      "desde": 2021,
+      "total_km2": 12473.981,
+      "soma_dos_municipios_km2": 12473.981,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 433
+     },
+     "2023": {
+      "desde": 2022,
+      "total_km2": 7806.282,
+      "soma_dos_municipios_km2": 7806.282,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 441
+     },
+     "2024": {
+      "desde": 2023,
+      "total_km2": 6070.824,
+      "soma_dos_municipios_km2": 6070.824,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 458
+     },
+     "2025": {
+      "desde": 2024,
+      "total_km2": 5110.682,
+      "soma_dos_municipios_km2": 5110.682,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 400
+     },
+     "2026": {
+      "desde": 2025,
+      "total_km2": 3362.945,
+      "soma_dos_municipios_km2": 3362.945,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 321
+     }
+    }
+   },
+   "amazonia_nao_floresta": {
+    "arquivo": "prodes_amazon_nf.json",
+    "municipios": 559,
+    "codigos_fora_da_dtb": [],
+    "codigos_repetidos": 0,
+    "uf_diferente_da_dtb": 0,
+    "ufs": 9,
+    "periodos_de_mais_de_um_ano": [
+     "2000 a 2002",
+     "2002 a 2004",
+     "2004 a 2006",
+     "2006 a 2008",
+     "2008 a 2010",
+     "2010 a 2013",
+     "2014 a 2016",
+     "2016 a 2018"
+    ],
+    "maior_diferenca_numa_uf_depois_do_mapa_inicial_km2": 0.0001,
+    "anos": {
+     "2000": {
+      "desde": 1500,
+      "total_km2": 13071.795,
+      "soma_dos_municipios_km2": 13071.795,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 362
+     },
+     "2002": {
+      "desde": 2000,
+      "total_km2": 3103.593,
+      "soma_dos_municipios_km2": 3103.593,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 339
+     },
+     "2004": {
+      "desde": 2002,
+      "total_km2": 2760.038,
+      "soma_dos_municipios_km2": 2760.038,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 309
+     },
+     "2006": {
+      "desde": 2004,
+      "total_km2": 1882.48,
+      "soma_dos_municipios_km2": 1882.48,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 326
+     },
+     "2008": {
+      "desde": 2006,
+      "total_km2": 1163.067,
+      "soma_dos_municipios_km2": 1163.067,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 316
+     },
+     "2010": {
+      "desde": 2008,
+      "total_km2": 756.333,
+      "soma_dos_municipios_km2": 756.333,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 285
+     },
+     "2013": {
+      "desde": 2010,
+      "total_km2": 1054.657,
+      "soma_dos_municipios_km2": 1054.657,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 304
+     },
+     "2014": {
+      "desde": 2013,
+      "total_km2": 642.273,
+      "soma_dos_municipios_km2": 642.273,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 268
+     },
+     "2016": {
+      "desde": 2014,
+      "total_km2": 1029.121,
+      "soma_dos_municipios_km2": 1029.121,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 273
+     },
+     "2018": {
+      "desde": 2016,
+      "total_km2": 1112.089,
+      "soma_dos_municipios_km2": 1112.089,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 291
+     },
+     "2019": {
+      "desde": 2018,
+      "total_km2": 679.654,
+      "soma_dos_municipios_km2": 679.654,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 281
+     },
+     "2020": {
+      "desde": 2019,
+      "total_km2": 668.548,
+      "soma_dos_municipios_km2": 668.548,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 282
+     },
+     "2021": {
+      "desde": 2020,
+      "total_km2": 719.338,
+      "soma_dos_municipios_km2": 719.338,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 267
+     },
+     "2022": {
+      "desde": 2021,
+      "total_km2": 726.329,
+      "soma_dos_municipios_km2": 726.329,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 261
+     },
+     "2023": {
+      "desde": 2022,
+      "total_km2": 584.821,
+      "soma_dos_municipios_km2": 584.821,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 253
+     },
+     "2024": {
+      "desde": 2023,
+      "total_km2": 554.039,
+      "soma_dos_municipios_km2": 554.039,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 275
+     },
+     "2025": {
+      "desde": 2024,
+      "total_km2": 454.079,
+      "soma_dos_municipios_km2": 454.079,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 248
+     }
+    }
+   },
+   "caatinga": {
+    "arquivo": "prodes_caatinga.json",
+    "municipios": 1209,
+    "codigos_fora_da_dtb": [],
+    "codigos_repetidos": 0,
+    "uf_diferente_da_dtb": 0,
+    "ufs": 10,
+    "periodos_de_mais_de_um_ano": [
+     "2000 a 2004",
+     "2004 a 2006",
+     "2006 a 2008",
+     "2008 a 2010",
+     "2011 a 2013",
+     "2014 a 2016"
+    ],
+    "maior_diferenca_numa_uf_depois_do_mapa_inicial_km2": 0.0001,
+    "anos": {
+     "2000": {
+      "desde": 1500,
+      "total_km2": 248924.548,
+      "soma_dos_municipios_km2": 248924.548,
+      "maior_diferenca_numa_uf_km2": 0.0017,
+      "municipios_com_area": 1204
+     },
+     "2004": {
+      "desde": 2000,
+      "total_km2": 48745.643,
+      "soma_dos_municipios_km2": 48745.643,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 1199
+     },
+     "2006": {
+      "desde": 2004,
+      "total_km2": 16345.197,
+      "soma_dos_municipios_km2": 16345.197,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1188
+     },
+     "2008": {
+      "desde": 2006,
+      "total_km2": 12702.912,
+      "soma_dos_municipios_km2": 12702.912,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1195
+     },
+     "2010": {
+      "desde": 2008,
+      "total_km2": 7886.153,
+      "soma_dos_municipios_km2": 7886.153,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1174
+     },
+     "2011": {
+      "desde": 2010,
+      "total_km2": 4059.434,
+      "soma_dos_municipios_km2": 4059.434,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1080
+     },
+     "2013": {
+      "desde": 2011,
+      "total_km2": 7895.129,
+      "soma_dos_municipios_km2": 7895.129,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1174
+     },
+     "2014": {
+      "desde": 2013,
+      "total_km2": 3602.163,
+      "soma_dos_municipios_km2": 3602.163,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1185
+     },
+     "2016": {
+      "desde": 2014,
+      "total_km2": 4865.747,
+      "soma_dos_municipios_km2": 4865.747,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1178
+     },
+     "2017": {
+      "desde": 2016,
+      "total_km2": 2246.171,
+      "soma_dos_municipios_km2": 2246.171,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1162
+     },
+     "2018": {
+      "desde": 2017,
+      "total_km2": 2169.546,
+      "soma_dos_municipios_km2": 2169.546,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1154
+     },
+     "2019": {
+      "desde": 2018,
+      "total_km2": 1868.165,
+      "soma_dos_municipios_km2": 1868.165,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1126
+     },
+     "2020": {
+      "desde": 2019,
+      "total_km2": 2226.049,
+      "soma_dos_municipios_km2": 2226.049,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1142
+     },
+     "2021": {
+      "desde": 2020,
+      "total_km2": 2096.164,
+      "soma_dos_municipios_km2": 2096.164,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1130
+     },
+     "2022": {
+      "desde": 2021,
+      "total_km2": 2627.629,
+      "soma_dos_municipios_km2": 2627.629,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1130
+     },
+     "2023": {
+      "desde": 2022,
+      "total_km2": 3169.61,
+      "soma_dos_municipios_km2": 3169.61,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1176
+     },
+     "2024": {
+      "desde": 2023,
+      "total_km2": 3484.376,
+      "soma_dos_municipios_km2": 3484.376,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1156
+     },
+     "2025": {
+      "desde": 2024,
+      "total_km2": 2289.537,
+      "soma_dos_municipios_km2": 2289.536,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1143
+     }
+    }
+   },
+   "cerrado": {
+    "arquivo": "prodes_cerrado.json",
+    "municipios": 1433,
+    "codigos_fora_da_dtb": [],
+    "codigos_repetidos": 0,
+    "uf_diferente_da_dtb": 0,
+    "ufs": 13,
+    "periodos_de_mais_de_um_ano": [
+     "2000 a 2002",
+     "2002 a 2004",
+     "2004 a 2006",
+     "2006 a 2008",
+     "2008 a 2010",
+     "2010 a 2012"
+    ],
+    "maior_diferenca_numa_uf_depois_do_mapa_inicial_km2": 0.0001,
+    "anos": {
+     "2000": {
+      "desde": 1500,
+      "total_km2": 708768.089,
+      "soma_dos_municipios_km2": 708768.084,
+      "maior_diferenca_numa_uf_km2": 0.0119,
+      "municipios_com_area": 1415
+     },
+     "2002": {
+      "desde": 2000,
+      "total_km2": 53866.045,
+      "soma_dos_municipios_km2": 53866.045,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1330
+     },
+     "2004": {
+      "desde": 2002,
+      "total_km2": 57540.651,
+      "soma_dos_municipios_km2": 57540.651,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1324
+     },
+     "2006": {
+      "desde": 2004,
+      "total_km2": 33754.894,
+      "soma_dos_municipios_km2": 33754.894,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1331
+     },
+     "2008": {
+      "desde": 2006,
+      "total_km2": 26623.12,
+      "soma_dos_municipios_km2": 26623.12,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 1298
+     },
+     "2010": {
+      "desde": 2008,
+      "total_km2": 19820.682,
+      "soma_dos_municipios_km2": 19820.682,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1303
+     },
+     "2012": {
+      "desde": 2010,
+      "total_km2": 17952.337,
+      "soma_dos_municipios_km2": 17952.337,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1087
+     },
+     "2013": {
+      "desde": 2012,
+      "total_km2": 13481.597,
+      "soma_dos_municipios_km2": 13481.597,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1250
+     },
+     "2014": {
+      "desde": 2013,
+      "total_km2": 10904.419,
+      "soma_dos_municipios_km2": 10904.419,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1234
+     },
+     "2015": {
+      "desde": 2014,
+      "total_km2": 11131.645,
+      "soma_dos_municipios_km2": 11131.646,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 1057
+     },
+     "2016": {
+      "desde": 2015,
+      "total_km2": 7497.117,
+      "soma_dos_municipios_km2": 7497.117,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1094
+     },
+     "2017": {
+      "desde": 2016,
+      "total_km2": 7117.38,
+      "soma_dos_municipios_km2": 7117.38,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 982
+     },
+     "2018": {
+      "desde": 2017,
+      "total_km2": 7259.819,
+      "soma_dos_municipios_km2": 7259.819,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1154
+     },
+     "2019": {
+      "desde": 2018,
+      "total_km2": 6319.02,
+      "soma_dos_municipios_km2": 6319.02,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 992
+     },
+     "2020": {
+      "desde": 2019,
+      "total_km2": 7902.654,
+      "soma_dos_municipios_km2": 7902.654,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1155
+     },
+     "2021": {
+      "desde": 2020,
+      "total_km2": 8531.442,
+      "soma_dos_municipios_km2": 8531.442,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1082
+     },
+     "2022": {
+      "desde": 2021,
+      "total_km2": 10688.607,
+      "soma_dos_municipios_km2": 10688.607,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1113
+     },
+     "2023": {
+      "desde": 2022,
+      "total_km2": 11011.691,
+      "soma_dos_municipios_km2": 11011.691,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 1095
+     },
+     "2024": {
+      "desde": 2023,
+      "total_km2": 8174.168,
+      "soma_dos_municipios_km2": 8174.168,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 1089
+     },
+     "2025": {
+      "desde": 2024,
+      "total_km2": 7235.272,
+      "soma_dos_municipios_km2": 7235.272,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 1066
+     },
+     "2026": {
+      "desde": 2025,
+      "total_km2": 5516.694,
+      "soma_dos_municipios_km2": 5516.694,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1048
+     }
+    }
+   },
+   "mata_atlantica": {
+    "arquivo": "prodes_mata_atlantica.json",
+    "municipios": 3083,
+    "codigos_fora_da_dtb": [],
+    "codigos_repetidos": 0,
+    "uf_diferente_da_dtb": 0,
+    "ufs": 16,
+    "periodos_de_mais_de_um_ano": [
+     "2000 a 2004",
+     "2004 a 2006",
+     "2006 a 2008",
+     "2008 a 2010",
+     "2011 a 2013",
+     "2014 a 2016"
+    ],
+    "maior_diferenca_numa_uf_depois_do_mapa_inicial_km2": 0.0,
+    "anos": {
+     "2000": {
+      "desde": 1500,
+      "total_km2": 730094.463,
+      "soma_dos_municipios_km2": 730094.458,
+      "maior_diferenca_numa_uf_km2": 0.0545,
+      "municipios_com_area": 3077
+     },
+     "2004": {
+      "desde": 2000,
+      "total_km2": 22503.628,
+      "soma_dos_municipios_km2": 22503.628,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2988
+     },
+     "2006": {
+      "desde": 2004,
+      "total_km2": 12768.307,
+      "soma_dos_municipios_km2": 12768.307,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2886
+     },
+     "2008": {
+      "desde": 2006,
+      "total_km2": 8008.835,
+      "soma_dos_municipios_km2": 8008.835,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2781
+     },
+     "2010": {
+      "desde": 2008,
+      "total_km2": 4040.87,
+      "soma_dos_municipios_km2": 4040.87,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2705
+     },
+     "2011": {
+      "desde": 2010,
+      "total_km2": 1879.877,
+      "soma_dos_municipios_km2": 1879.877,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2193
+     },
+     "2013": {
+      "desde": 2011,
+      "total_km2": 2855.61,
+      "soma_dos_municipios_km2": 2855.61,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2523
+     },
+     "2014": {
+      "desde": 2013,
+      "total_km2": 1887.334,
+      "soma_dos_municipios_km2": 1887.334,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2306
+     },
+     "2016": {
+      "desde": 2014,
+      "total_km2": 2413.292,
+      "soma_dos_municipios_km2": 2413.292,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2426
+     },
+     "2017": {
+      "desde": 2016,
+      "total_km2": 1166.122,
+      "soma_dos_municipios_km2": 1166.122,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2143
+     },
+     "2018": {
+      "desde": 2017,
+      "total_km2": 1344.346,
+      "soma_dos_municipios_km2": 1344.346,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2247
+     },
+     "2019": {
+      "desde": 2018,
+      "total_km2": 1067.366,
+      "soma_dos_municipios_km2": 1067.366,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2136
+     },
+     "2020": {
+      "desde": 2019,
+      "total_km2": 790.613,
+      "soma_dos_municipios_km2": 790.613,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2055
+     },
+     "2021": {
+      "desde": 2020,
+      "total_km2": 926.981,
+      "soma_dos_municipios_km2": 926.981,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 2176
+     },
+     "2022": {
+      "desde": 2021,
+      "total_km2": 1032.659,
+      "soma_dos_municipios_km2": 1032.659,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1905
+     },
+     "2023": {
+      "desde": 2022,
+      "total_km2": 765.165,
+      "soma_dos_municipios_km2": 765.165,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1856
+     },
+     "2024": {
+      "desde": 2023,
+      "total_km2": 475.185,
+      "soma_dos_municipios_km2": 475.185,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1529
+     },
+     "2025": {
+      "desde": 2024,
+      "total_km2": 402.363,
+      "soma_dos_municipios_km2": 402.363,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 1431
+     }
+    }
+   },
+   "pampa": {
+    "arquivo": "prodes_pampa.json",
+    "municipios": 230,
+    "codigos_fora_da_dtb": [],
+    "codigos_repetidos": 0,
+    "uf_diferente_da_dtb": 0,
+    "ufs": 1,
+    "periodos_de_mais_de_um_ano": [
+     "2000 a 2004",
+     "2004 a 2006",
+     "2006 a 2008",
+     "2008 a 2010",
+     "2011 a 2013",
+     "2014 a 2016"
+    ],
+    "maior_diferenca_numa_uf_depois_do_mapa_inicial_km2": 0.2258,
+    "anos": {
+     "2000": {
+      "desde": 1500,
+      "total_km2": 79985.16,
+      "soma_dos_municipios_km2": 79977.947,
+      "maior_diferenca_numa_uf_km2": 7.2131,
+      "municipios_com_area": 230
+     },
+     "2004": {
+      "desde": 2000,
+      "total_km2": 11464.016,
+      "soma_dos_municipios_km2": 11463.79,
+      "maior_diferenca_numa_uf_km2": 0.2258,
+      "municipios_com_area": 210
+     },
+     "2006": {
+      "desde": 2004,
+      "total_km2": 4008.712,
+      "soma_dos_municipios_km2": 4008.546,
+      "maior_diferenca_numa_uf_km2": 0.1658,
+      "municipios_com_area": 186
+     },
+     "2008": {
+      "desde": 2006,
+      "total_km2": 2899.437,
+      "soma_dos_municipios_km2": 2899.429,
+      "maior_diferenca_numa_uf_km2": 0.0081,
+      "municipios_com_area": 189
+     },
+     "2010": {
+      "desde": 2008,
+      "total_km2": 2055.842,
+      "soma_dos_municipios_km2": 2055.839,
+      "maior_diferenca_numa_uf_km2": 0.0029,
+      "municipios_com_area": 184
+     },
+     "2011": {
+      "desde": 2010,
+      "total_km2": 1699.814,
+      "soma_dos_municipios_km2": 1699.802,
+      "maior_diferenca_numa_uf_km2": 0.0118,
+      "municipios_com_area": 167
+     },
+     "2013": {
+      "desde": 2011,
+      "total_km2": 2251.94,
+      "soma_dos_municipios_km2": 2251.784,
+      "maior_diferenca_numa_uf_km2": 0.156,
+      "municipios_com_area": 185
+     },
+     "2014": {
+      "desde": 2013,
+      "total_km2": 2118.723,
+      "soma_dos_municipios_km2": 2118.721,
+      "maior_diferenca_numa_uf_km2": 0.002,
+      "municipios_com_area": 166
+     },
+     "2016": {
+      "desde": 2014,
+      "total_km2": 1848.763,
+      "soma_dos_municipios_km2": 1848.632,
+      "maior_diferenca_numa_uf_km2": 0.1308,
+      "municipios_com_area": 180
+     },
+     "2017": {
+      "desde": 2016,
+      "total_km2": 925.88,
+      "soma_dos_municipios_km2": 925.872,
+      "maior_diferenca_numa_uf_km2": 0.008,
+      "municipios_com_area": 172
+     },
+     "2018": {
+      "desde": 2017,
+      "total_km2": 917.766,
+      "soma_dos_municipios_km2": 917.766,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 175
+     },
+     "2019": {
+      "desde": 2018,
+      "total_km2": 1027.399,
+      "soma_dos_municipios_km2": 1027.399,
+      "maior_diferenca_numa_uf_km2": 0.0003,
+      "municipios_com_area": 165
+     },
+     "2020": {
+      "desde": 2019,
+      "total_km2": 888.62,
+      "soma_dos_municipios_km2": 888.518,
+      "maior_diferenca_numa_uf_km2": 0.1012,
+      "municipios_com_area": 168
+     },
+     "2021": {
+      "desde": 2020,
+      "total_km2": 1526.573,
+      "soma_dos_municipios_km2": 1526.357,
+      "maior_diferenca_numa_uf_km2": 0.2153,
+      "municipios_com_area": 163
+     },
+     "2022": {
+      "desde": 2021,
+      "total_km2": 755.252,
+      "soma_dos_municipios_km2": 755.032,
+      "maior_diferenca_numa_uf_km2": 0.2209,
+      "municipios_com_area": 156
+     },
+     "2023": {
+      "desde": 2022,
+      "total_km2": 654.585,
+      "soma_dos_municipios_km2": 654.571,
+      "maior_diferenca_numa_uf_km2": 0.0144,
+      "municipios_com_area": 158
+     },
+     "2024": {
+      "desde": 2023,
+      "total_km2": 524.193,
+      "soma_dos_municipios_km2": 524.193,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 141
+     },
+     "2025": {
+      "desde": 2024,
+      "total_km2": 305.483,
+      "soma_dos_municipios_km2": 305.483,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 136
+     }
+    }
+   },
+   "pantanal": {
+    "arquivo": "prodes_pantanal.json",
+    "municipios": 22,
+    "codigos_fora_da_dtb": [],
+    "codigos_repetidos": 0,
+    "uf_diferente_da_dtb": 0,
+    "ufs": 2,
+    "periodos_de_mais_de_um_ano": [
+     "2000 a 2004",
+     "2004 a 2006",
+     "2006 a 2008",
+     "2008 a 2010",
+     "2011 a 2013",
+     "2014 a 2016"
+    ],
+    "maior_diferenca_numa_uf_depois_do_mapa_inicial_km2": 0.0001,
+    "anos": {
+     "2000": {
+      "desde": 1500,
+      "total_km2": 15034.651,
+      "soma_dos_municipios_km2": 15034.65,
+      "maior_diferenca_numa_uf_km2": 0.0005,
+      "municipios_com_area": 22
+     },
+     "2004": {
+      "desde": 2000,
+      "total_km2": 4000.242,
+      "soma_dos_municipios_km2": 4000.242,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 18
+     },
+     "2006": {
+      "desde": 2004,
+      "total_km2": 1691.925,
+      "soma_dos_municipios_km2": 1691.925,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 17
+     },
+     "2008": {
+      "desde": 2006,
+      "total_km2": 1036.89,
+      "soma_dos_municipios_km2": 1036.89,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 20
+     },
+     "2010": {
+      "desde": 2008,
+      "total_km2": 1329.779,
+      "soma_dos_municipios_km2": 1329.779,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 17
+     },
+     "2011": {
+      "desde": 2010,
+      "total_km2": 510.386,
+      "soma_dos_municipios_km2": 510.386,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 14
+     },
+     "2013": {
+      "desde": 2011,
+      "total_km2": 859.651,
+      "soma_dos_municipios_km2": 859.651,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 15
+     },
+     "2014": {
+      "desde": 2013,
+      "total_km2": 369.726,
+      "soma_dos_municipios_km2": 369.726,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 15
+     },
+     "2016": {
+      "desde": 2014,
+      "total_km2": 1237.101,
+      "soma_dos_municipios_km2": 1237.101,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 16
+     },
+     "2017": {
+      "desde": 2016,
+      "total_km2": 711.6,
+      "soma_dos_municipios_km2": 711.6,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 16
+     },
+     "2018": {
+      "desde": 2017,
+      "total_km2": 498.517,
+      "soma_dos_municipios_km2": 498.517,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 16
+     },
+     "2019": {
+      "desde": 2018,
+      "total_km2": 514.477,
+      "soma_dos_municipios_km2": 514.477,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 15
+     },
+     "2020": {
+      "desde": 2019,
+      "total_km2": 677.862,
+      "soma_dos_municipios_km2": 677.862,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 16
+     },
+     "2021": {
+      "desde": 2020,
+      "total_km2": 824.467,
+      "soma_dos_municipios_km2": 824.467,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 15
+     },
+     "2022": {
+      "desde": 2021,
+      "total_km2": 789.413,
+      "soma_dos_municipios_km2": 789.413,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 15
+     },
+     "2023": {
+      "desde": 2022,
+      "total_km2": 723.133,
+      "soma_dos_municipios_km2": 723.133,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 16
+     },
+     "2024": {
+      "desde": 2023,
+      "total_km2": 842.443,
+      "soma_dos_municipios_km2": 842.444,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 15
+     },
+     "2025": {
+      "desde": 2024,
+      "total_km2": 291.21,
+      "soma_dos_municipios_km2": 291.21,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 15
+     }
+    }
+   },
+   "amazonia_legal": {
+    "arquivo": "prodes_legal_amazon.json",
+    "municipios": 805,
+    "codigos_fora_da_dtb": [],
+    "codigos_repetidos": 0,
+    "uf_diferente_da_dtb": 0,
+    "ufs": 9,
+    "periodos_de_mais_de_um_ano": [],
+    "maior_diferenca_numa_uf_depois_do_mapa_inicial_km2": 0.0001,
+    "anos": {
+     "2007": {
+      "desde": 1500,
+      "total_km2": 723882.11,
+      "soma_dos_municipios_km2": 723882.21,
+      "maior_diferenca_numa_uf_km2": 0.095,
+      "municipios_com_area": 677
+     },
+     "2008": {
+      "desde": 2007,
+      "total_km2": 13269.075,
+      "soma_dos_municipios_km2": 13269.075,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 601
+     },
+     "2009": {
+      "desde": 2008,
+      "total_km2": 6280.558,
+      "soma_dos_municipios_km2": 6280.558,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 572
+     },
+     "2010": {
+      "desde": 2009,
+      "total_km2": 6278.656,
+      "soma_dos_municipios_km2": 6278.656,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 582
+     },
+     "2011": {
+      "desde": 2010,
+      "total_km2": 5687.362,
+      "soma_dos_municipios_km2": 5687.362,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 569
+     },
+     "2012": {
+      "desde": 2011,
+      "total_km2": 4428.249,
+      "soma_dos_municipios_km2": 4428.249,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 530
+     },
+     "2013": {
+      "desde": 2012,
+      "total_km2": 5393.28,
+      "soma_dos_municipios_km2": 5393.28,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 524
+     },
+     "2014": {
+      "desde": 2013,
+      "total_km2": 5108.042,
+      "soma_dos_municipios_km2": 5108.042,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 530
+     },
+     "2015": {
+      "desde": 2014,
+      "total_km2": 6115.143,
+      "soma_dos_municipios_km2": 6115.143,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 535
+     },
+     "2016": {
+      "desde": 2015,
+      "total_km2": 7266.516,
+      "soma_dos_municipios_km2": 7266.516,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 548
+     },
+     "2017": {
+      "desde": 2016,
+      "total_km2": 7001.071,
+      "soma_dos_municipios_km2": 7001.071,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 545
+     },
+     "2018": {
+      "desde": 2017,
+      "total_km2": 7096.386,
+      "soma_dos_municipios_km2": 7096.386,
+      "maior_diferenca_numa_uf_km2": 0.0001,
+      "municipios_com_area": 526
+     },
+     "2019": {
+      "desde": 2018,
+      "total_km2": 10892.938,
+      "soma_dos_municipios_km2": 10892.938,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 538
+     },
+     "2020": {
+      "desde": 2019,
+      "total_km2": 10495.961,
+      "soma_dos_municipios_km2": 10495.961,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 557
+     },
+     "2021": {
+      "desde": 2020,
+      "total_km2": 12406.459,
+      "soma_dos_municipios_km2": 12406.459,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 553
+     },
+     "2022": {
+      "desde": 2021,
+      "total_km2": 12691.402,
+      "soma_dos_municipios_km2": 12691.402,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 520
+     },
+     "2023": {
+      "desde": 2022,
+      "total_km2": 8020.439,
+      "soma_dos_municipios_km2": 8020.439,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 533
+     },
+     "2024": {
+      "desde": 2023,
+      "total_km2": 6263.565,
+      "soma_dos_municipios_km2": 6263.565,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 539
+     },
+     "2025": {
+      "desde": 2024,
+      "total_km2": 5257.209,
+      "soma_dos_municipios_km2": 5257.209,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 464
+     },
+     "2026": {
+      "desde": 2025,
+      "total_km2": 3467.157,
+      "soma_dos_municipios_km2": 3467.157,
+      "maior_diferenca_numa_uf_km2": 0.0,
+      "municipios_com_area": 370
+     }
+    }
+   }
+  },
+  "cobertura": {
+   "municipios_em_algum_bioma": 5570,
+   "em_nenhum": {
+    "5101837": "Boa Esperança do Norte"
+   },
+   "em_quantos_biomas": {
+    "1": 4608,
+    "2": 958,
+    "3": 4
+   },
+   "da_amazonia_legal_fora_de_amazonia_cerrado_e_pantanal": 0
+  },
+  "amazonia_legal_taxa_contra_incremento": {
+   "2008": {
+    "taxa_km2": 12911,
+    "incremento_km2": 13269.075,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2009": {
+    "taxa_km2": 7464,
+    "incremento_km2": 6280.558,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2010": {
+    "taxa_km2": 7000,
+    "incremento_km2": 6278.656,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2011": {
+    "taxa_km2": 6418,
+    "incremento_km2": 5687.362,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2012": {
+    "taxa_km2": 4571,
+    "incremento_km2": 4428.249,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2013": {
+    "taxa_km2": 5891,
+    "incremento_km2": 5393.28,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2014": {
+    "taxa_km2": 5012,
+    "incremento_km2": 5108.042,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2015": {
+    "taxa_km2": 6207,
+    "incremento_km2": 6115.143,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2016": {
+    "taxa_km2": 7893,
+    "incremento_km2": 7266.516,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2017": {
+    "taxa_km2": 6947,
+    "incremento_km2": 7001.071,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2018": {
+    "taxa_km2": 7536,
+    "incremento_km2": 7096.386,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2019": {
+    "taxa_km2": 10129,
+    "incremento_km2": 10892.938,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2020": {
+    "taxa_km2": 10851,
+    "incremento_km2": 10495.961,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2021": {
+    "taxa_km2": 13038,
+    "incremento_km2": 12406.459,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2022": {
+    "taxa_km2": 11594,
+    "incremento_km2": 12691.402,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2023": {
+    "taxa_km2": 9064,
+    "incremento_km2": 8020.439,
+    "taxa_na_nota_tecnica_km2": null
+   },
+   "2024": {
+    "taxa_km2": 6518,
+    "incremento_km2": 6263.565,
+    "taxa_na_nota_tecnica_km2": 6518
+   },
+   "2025": {
+    "taxa_km2": 5731,
+    "incremento_km2": 5257.209,
+    "taxa_na_nota_tecnica_km2": 5731
+   },
+   "2026": {
+    "taxa_km2": 3335,
+    "incremento_km2": 3467.157,
+    "taxa_na_nota_tecnica_km2": 3335
+   }
+  },
+  "notas_tecnicas": {
+   "amazonia_nao_floresta": {
+    "2024": {
+     "nota_km2": 554.04,
+     "arquivo_km2": 554.039,
+     "diferenca_km2": -0.001
+    },
+    "2025": {
+     "nota_km2": 454.08,
+     "arquivo_km2": 454.079,
+     "diferenca_km2": -0.001
+    }
+   },
+   "caatinga": {
+    "2023": {
+     "nota_km2": 3169.61,
+     "arquivo_km2": 3169.61,
+     "diferenca_km2": 0.0
+    },
+    "2024": {
+     "nota_km2": 3484.37,
+     "arquivo_km2": 3484.376,
+     "diferenca_km2": 0.006
+    },
+    "2025": {
+     "nota_km2": 2289.54,
+     "arquivo_km2": 2289.537,
+     "diferenca_km2": -0.003
+    }
+   },
+   "cerrado": {
+    "2024": {
+     "nota_km2": 8174.17,
+     "arquivo_km2": 8174.168,
+     "diferenca_km2": -0.002
+    },
+    "2025": {
+     "nota_km2": 7235.27,
+     "arquivo_km2": 7235.272,
+     "diferenca_km2": 0.002
+    },
+    "2026": {
+     "nota_km2": 5516.69,
+     "arquivo_km2": 5516.694,
+     "diferenca_km2": 0.004
+    }
+   },
+   "mata_atlantica": {
+    "2023": {
+     "nota_km2": 765.17,
+     "arquivo_km2": 765.165,
+     "diferenca_km2": -0.005
+    },
+    "2024": {
+     "nota_km2": 475.18,
+     "arquivo_km2": 475.185,
+     "diferenca_km2": 0.005
+    },
+    "2025": {
+     "nota_km2": 402.37,
+     "arquivo_km2": 402.363,
+     "diferenca_km2": -0.007
+    }
+   },
+   "pampa": {
+    "2023": {
+     "nota_km2": 654.58,
+     "arquivo_km2": 654.585,
+     "diferenca_km2": 0.005
+    },
+    "2024": {
+     "nota_km2": 523.14,
+     "arquivo_km2": 524.193,
+     "diferenca_km2": 1.053
+    },
+    "2025": {
+     "nota_km2": 305.45,
+     "arquivo_km2": 305.483,
+     "diferenca_km2": 0.033
+    }
+   },
+   "pantanal": {
+    "2024": {
+     "nota_km2": 842.44,
+     "arquivo_km2": 842.443,
+     "diferenca_km2": 0.003
+    },
+    "2025": {
+     "nota_km2": 291.21,
+     "arquivo_km2": 291.21,
+     "diferenca_km2": 0.0
+    }
+   }
+  },
+  "nota_do_pantanal_2025": {
+   "municipios_na_nota": 15,
+   "no_arquivo": 15,
+   "maior_diferenca_km2": 0.01,
+   "conferidos_pelo_nome": {
+    "5003207": true,
+    "5006903": true
+   }
+  },
+  "nota_da_mata_atlantica_2024": {
+   "ufs_na_nota": 15,
+   "maior_diferenca_km2": 0.005
+  },
+  "camada_de_poligonos": {
+   "camada": "prodes-pantanal-nb:yearly_deforestation",
+   "poligonos": 37130,
+   "colunas": [
+    "FID",
+    "fid",
+    "geom",
+    "state",
+    "path_row",
+    "main_class",
+    "class_name",
+    "def_cloud",
+    "julian_day",
+    "image_date",
+    "year",
+    "area_km",
+    "scene_id",
+    "source",
+    "satellite",
+    "sensor",
+    "uuid",
+    "publish_year"
+   ],
+   "anos_comparados": 17,
+   "maior_diferenca_km2": 6.156,
+   "maior_diferenca_pct": 0.71
+  }
+ },
+ "deter": {
+  "amazonia": {
+   "camada": "deter-amz:deter_amz",
+   "linhas": 475312,
+   "de": "2016-08-02",
+   "ate": "2026-12-18",
+   "tem_codigo_do_ibge": true,
+   "segundos_do_pedido": 33.0,
+   "codigos_fora_da_dtb": 0,
+   "nomes_fora_da_dtb": [
+    "Eldorado dos Carajas, PA",
+    "Poxoreo, MT",
+    "Santa Isabel do Para, PA",
+    "Santo Antonio do Leverger, MT",
+    "Sao Luiz, RR"
+   ],
+   "alertas_em_mais_de_uma_linha": 95900,
+   "classes": {
+    "DESMATAMENTO_CR": 275793,
+    "CICATRIZ_DE_QUEIMADA": 126741,
+    "DEGRADACAO": 41068,
+    "DESMATAMENTO_VEG": 9980,
+    "MINERACAO": 8940,
+    "CS_DESORDENADO": 7128,
+    "CS_GEOMETRICO": 5661,
+    "CORTE_SELETIVO": 1
+   },
+   "alerta_de_desmatamento_contra_prodes_km2": {
+    "2017": {
+     "deter": 4640.0,
+     "prodes": 6758.364
+    },
+    "2018": {
+     "deter": 4571.4,
+     "prodes": 6957.774
+    },
+    "2019": {
+     "deter": 6844.6,
+     "prodes": 10700.581
+    },
+    "2020": {
+     "deter": 9216.1,
+     "prodes": 10351.511
+    },
+    "2021": {
+     "deter": 8780.7,
+     "prodes": 12177.19
+    },
+    "2022": {
+     "deter": 8591.9,
+     "prodes": 12473.981
+    },
+    "2023": {
+     "deter": 7952.7,
+     "prodes": 7806.282
+    },
+    "2024": {
+     "deter": 4322.7,
+     "prodes": 6070.824
+    },
+    "2025": {
+     "deter": 4495.4,
+     "prodes": 5110.682
+    },
+    "2026": {
+     "deter": 2874.9,
+     "prodes": 3362.945
+    }
+   }
+  },
+  "cerrado": {
+   "camada": "deter-cerrado-nb:deter_cerrado",
+   "linhas": 138734,
+   "de": "2018-05-01",
+   "ate": "2026-12-17",
+   "tem_codigo_do_ibge": false,
+   "segundos_do_pedido": 7.7,
+   "codigos_fora_da_dtb": null,
+   "nomes_fora_da_dtb": [
+    "FORTALEZA DO TABOCÃO, TO",
+    "MUQUÉM DE SÃO FRANCISCO, BA",
+    "SANTO ANTÔNIO DO LEVERGER, MT"
+   ],
+   "alertas_em_mais_de_uma_linha": 2946,
+   "classes": {
+    "DESMATAMENTO_CR": 138734
+   },
+   "alerta_de_desmatamento_contra_prodes_km2": {
+    "2018": {
+     "deter": 4520.7,
+     "prodes": 7259.819
+    },
+    "2019": {
+     "deter": 5640.9,
+     "prodes": 6319.02
+    },
+    "2020": {
+     "deter": 3922.1,
+     "prodes": 7902.654
+    },
+    "2021": {
+     "deter": 4866.7,
+     "prodes": 8531.442
+    },
+    "2022": {
+     "deter": 5458.5,
+     "prodes": 10688.607
+    },
+    "2023": {
+     "deter": 6341.7,
+     "prodes": 11011.691
+    },
+    "2024": {
+     "deter": 7014.9,
+     "prodes": 8174.168
+    },
+    "2025": {
+     "deter": 5555.2,
+     "prodes": 7235.272
+    },
+    "2026": {
+     "deter": 5120.8,
+     "prodes": 5516.694
+    }
+   }
+  }
+ },
+ "focos": {
+  "arquivos_na_listagem": [
+   "focos_br_ref_2003.zip",
+   "focos_br_ref_2004.zip",
+   "focos_br_ref_2005.zip",
+   "focos_br_ref_2006.zip",
+   "focos_br_ref_2007.zip",
+   "focos_br_ref_2008.zip",
+   "focos_br_ref_2009.zip",
+   "focos_br_ref_2010.zip",
+   "focos_br_ref_2011.zip",
+   "focos_br_ref_2012.zip",
+   "focos_br_ref_2013.zip",
+   "focos_br_ref_2014.zip",
+   "focos_br_ref_2015.zip",
+   "focos_br_ref_2016.zip",
+   "focos_br_ref_2017.zip",
+   "focos_br_ref_2018.zip",
+   "focos_br_ref_2019.zip",
+   "focos_br_ref_2020.zip",
+   "focos_br_ref_2021.zip",
+   "focos_br_ref_2022.zip",
+   "focos_br_ref_2023.zip",
+   "focos_br_ref_2024.zip",
+   "focos_br_ref_2025.zip"
+  ],
+  "colunas_do_arquivo_anual": [
+   [
+    "id_bdq",
+    "foco_id",
+    "lat",
+    "lon",
+    "data_pas",
+    "pais",
+    "estado",
+    "municipio",
+    "bioma"
+   ]
+  ],
+  "satelite_de_referencia": {
+   "pasta_em_uso": "aqua_m-t",
+   "faixas": [
+    {
+     "satelite": "NOAA-12",
+     "inicio": "1998-05-01",
+     "fim": "2002-07-03"
+    },
+    {
+     "satelite": "AQUA_M-T",
+     "inicio": "2002-07-04",
+     "fim": "2026-12-25"
+    }
+   ],
+   "troca_preparada": {
+    "disponivel": false,
+    "pastas": [
+     "aqua_m-t",
+     "noaa-20"
+    ]
+   },
+   "noaa_20": [
+    {
+     "satelite": "NOAA-20",
+     "inicio": "2019-01-01",
+     "fim": "2026-12-25"
+    }
+   ],
+   "focos_por_ano_nos_dois": {
+    "2019": {
+     "aqua_m-t": 197632,
+     "noaa-20": 1305406
+    },
+    "2020": {
+     "aqua_m-t": 222797,
+     "noaa-20": 1325456
+    },
+    "2021": {
+     "aqua_m-t": 184081,
+     "noaa-20": 1289031
+    },
+    "2022": {
+     "aqua_m-t": 200763,
+     "noaa-20": 1441484
+    },
+    "2023": {
+     "aqua_m-t": 189901,
+     "noaa-20": 1304395
+    },
+    "2024": {
+     "aqua_m-t": 278299,
+     "noaa-20": 1961930
+    },
+    "2025": {
+     "aqua_m-t": 136393,
+     "noaa-20": 833657
+    }
+   }
+  },
+  "anos": {
+   "2003": {
+    "focos": 341237,
+    "oficial": 341237,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 5008,
+    "bytes_aberto": 46449654,
+    "todos_os_satelites": {
+     "focos": 966656,
+     "vezes_o_de_referencia": 2.8,
+     "aqua_m-t_igual_ao_arquivo_de_referencia": true,
+     "satelites": {
+      "AQUA_M-T": 341237,
+      "NOAA-12": 211012,
+      "NOAA-16": 163530,
+      "TERRA_M-T": 104187,
+      "TERRA_M-M": 69805,
+      "AQUA_M-M": 32250,
+      "GOES-12": 31047,
+      "ATSR": 10507,
+      "GOES-08": 1874,
+      "NOAA-12D": 813,
+      "NOAA-16N": 394
+     }
+    }
+   },
+   "2004": {
+    "focos": 380445,
+    "oficial": 380445,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4778,
+    "bytes_aberto": 51707044
+   },
+   "2005": {
+    "focos": 362563,
+    "oficial": 362563,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4596,
+    "bytes_aberto": 49205600
+   },
+   "2006": {
+    "focos": 249179,
+    "oficial": 249179,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4730,
+    "bytes_aberto": 33837932
+   },
+   "2007": {
+    "focos": 393915,
+    "oficial": 393915,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4729,
+    "bytes_aberto": 53471504
+   },
+   "2008": {
+    "focos": 211933,
+    "oficial": 211933,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4540,
+    "bytes_aberto": 28641754
+   },
+   "2009": {
+    "focos": 155102,
+    "oficial": 155102,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4302,
+    "bytes_aberto": 20888475
+   },
+   "2010": {
+    "focos": 319383,
+    "oficial": 319383,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4608,
+    "bytes_aberto": 43307332
+   },
+   "2011": {
+    "focos": 158099,
+    "oficial": 158099,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4491,
+    "bytes_aberto": 21366948
+   },
+   "2012": {
+    "focos": 217234,
+    "oficial": 217234,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4337,
+    "bytes_aberto": 29303000,
+    "todos_os_satelites": {
+     "focos": 2562540,
+     "vezes_o_de_referencia": 11.8,
+     "aqua_m-t_igual_ao_arquivo_de_referencia": true,
+     "satelites": {
+      "NPP-375": 1120131,
+      "NPP-375D": 470767,
+      "GOES-12": 329740,
+      "AQUA_M-T": 217234,
+      "TERRA_M-T": 100371,
+      "MSG-02": 87387,
+      "NOAA-15": 70209,
+      "TERRA_M-M": 56203,
+      "AQUA_M-M": 26675,
+      "NOAA-18": 16372,
+      "NOAA-16": 14461,
+      "NOAA-16N": 14284,
+      "GOES-13": 12223,
+      "TRMM": 11996,
+      "NOAA-19": 6248,
+      "NOAA-19D": 3685,
+      "NOAA-18D": 2502,
+      "NOAA-15D": 1900,
+      "ATSR": 152
+     }
+    }
+   },
+   "2013": {
+    "focos": 128145,
+    "oficial": 128145,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4062,
+    "bytes_aberto": 17427109
+   },
+   "2014": {
+    "focos": 175892,
+    "oficial": 175892,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4273,
+    "bytes_aberto": 23912530
+   },
+   "2015": {
+    "focos": 216778,
+    "oficial": 216778,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4086,
+    "bytes_aberto": 29415591
+   },
+   "2016": {
+    "focos": 184217,
+    "oficial": 184217,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4448,
+    "bytes_aberto": 25094020
+   },
+   "2017": {
+    "focos": 207508,
+    "oficial": 207508,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4264,
+    "bytes_aberto": 28239398
+   },
+   "2018": {
+    "focos": 132870,
+    "oficial": 132870,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4063,
+    "bytes_aberto": 18042022
+   },
+   "2019": {
+    "focos": 197632,
+    "oficial": 197632,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4417,
+    "bytes_aberto": 27146363
+   },
+   "2020": {
+    "focos": 222797,
+    "oficial": 222797,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4447,
+    "bytes_aberto": 30610574
+   },
+   "2021": {
+    "focos": 184081,
+    "oficial": 184081,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4503,
+    "bytes_aberto": 25225283
+   },
+   "2022": {
+    "focos": 200763,
+    "oficial": 200763,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4038,
+    "bytes_aberto": 27366245
+   },
+   "2023": {
+    "focos": 189901,
+    "oficial": 189901,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4129,
+    "bytes_aberto": 24687644
+   },
+   "2024": {
+    "focos": 278299,
+    "oficial": 278299,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4502,
+    "bytes_aberto": 36489357,
+    "todos_os_satelites": {
+     "focos": 8144823,
+     "vezes_o_de_referencia": 29.3,
+     "aqua_m-t_igual_ao_arquivo_de_referencia": true,
+     "satelites": {
+      "NOAA-20": 1961930,
+      "NOAA-21": 1937024,
+      "GOES-16": 1536049,
+      "NPP-375": 1109209,
+      "NPP-375D": 732385,
+      "AQUA_M-T": 278299,
+      "METOP-B": 158203,
+      "METOP-C": 146701,
+      "TERRA_M-M": 117093,
+      "TERRA_M-T": 91048,
+      "AQUA_M-M": 45394,
+      "MSG-03": 31488
+     }
+    }
+   },
+   "2025": {
+    "focos": 136393,
+    "oficial": 136393,
+    "ufs_e_meses_diferentes": 0,
+    "id_repetido": 0,
+    "municipios_com_foco": 4287,
+    "bytes_aberto": 17817910,
+    "todos_os_satelites": {
+     "focos": 3466399,
+     "vezes_o_de_referencia": 25.4,
+     "aqua_m-t_igual_ao_arquivo_de_referencia": true,
+     "satelites": {
+      "NOAA-20": 833657,
+      "NOAA-21": 816238,
+      "GOES-19": 683118,
+      "NPP-375": 589783,
+      "NPP-375D": 250951,
+      "AQUA_M-T": 136393,
+      "TERRA_M-M": 47318,
+      "TERRA_M-T": 39188,
+      "METOP-B": 23047,
+      "METOP-C": 22138,
+      "GOES-16": 12418,
+      "AQUA_M-M": 11907,
+      "MSG-03": 243
+     }
+    }
+   }
+  },
+  "correspondencia": {
+   "municipios_com_foco_em_algum_ano": 5538,
+   "sem_nenhum": {
+    "2401503": "Barcelona",
+    "2411429": "Santana do Seridó",
+    "2501203": "Areial",
+    "2501807": "Bayeux",
+    "2504850": "Coxixola",
+    "2505006": "Cubati",
+    "2509503": "Montadas",
+    "2510303": "Nova Palmeira",
+    "2516755": "Tenório",
+    "2605459": "Fernando de Noronha",
+    "2607604": "Ilha de Itamaracá",
+    "2608305": "Jupi",
+    "2609600": "Olinda",
+    "2610707": "Paulista",
+    "2701803": "Carneiros",
+    "2910206": "Dom Macedo Costa",
+    "2919926": "Madre de Deus",
+    "3305109": "São João de Meriti",
+    "3500600": "Águas de São Pedro",
+    "3510609": "Carapicuíba",
+    "3534401": "Osasco",
+    "4115705": "Matinhos",
+    "4120853": "Quatro Pontes",
+    "4202453": "Bombinhas",
+    "4217402": "Schroeder",
+    "4218202": "Timbó",
+    "4301958": "Barra Funda",
+    "4311270": "Lagoa dos Três Cantos",
+    "4312153": "Mato Leitão",
+    "4313011": "Nova Candelária",
+    "4318499": "São José do Inhacorá",
+    "4320230": "Sede Nova",
+    "5101837": "Boa Esperança do Norte"
+   },
+   "desses_vistos_por_outro_satelite": 32,
+   "nunca_vistos": [
+    "5101837"
+   ],
+   "nomes_com_codigo_do_inpe": 5196,
+   "nome_igual_ao_da_dtb_com_outro_codigo_no_inpe": [],
+   "nomes_diferentes": {
+    "1400605": {
+     "inpe": "SÃO LUIZ",
+     "ibge": "São Luiz do Anauá",
+     "uf": "RR",
+     "focos": 1674
+    },
+    "1708254": {
+     "inpe": "FORTALEZA DO TABOCÃO",
+     "ibge": "Tabocão",
+     "uf": "TO",
+     "focos": 331
+    },
+    "2400208": {
+     "inpe": "AÇU",
+     "ibge": "Assú",
+     "uf": "RN",
+     "focos": 156
+    },
+    "2401206": {
+     "inpe": "ARÊS",
+     "ibge": "Arez",
+     "uf": "RN",
+     "focos": 33
+    },
+    "2401305": {
+     "inpe": "AUGUSTO SEVERO",
+     "ibge": "Campo Grande",
+     "uf": "RN",
+     "focos": 41
+    },
+    "2800100": {
+     "inpe": "AMPARO DE SÃO FRANCISCO",
+     "ibge": "Amparo do São Francisco",
+     "uf": "SE",
+     "focos": 19
+    },
+    "2802601": {
+     "inpe": "GRACHO CARDOSO",
+     "ibge": "Graccho Cardoso",
+     "uf": "SE",
+     "focos": 81
+    },
+    "3105509": {
+     "inpe": "BARÃO DE MONTE ALTO",
+     "ibge": "Barão do Monte Alto",
+     "uf": "MG",
+     "focos": 17
+    },
+    "3122900": {
+     "inpe": "DONA EUSÉBIA",
+     "ibge": "Dona Euzébia",
+     "uf": "MG",
+     "focos": 19
+    },
+    "3165206": {
+     "inpe": "SÃO THOMÉ DAS LETRAS",
+     "ibge": "São Tomé das Letras",
+     "uf": "MG",
+     "focos": 48
+    },
+    "5107800": {
+     "inpe": "SANTO ANTÔNIO DO LEVERGER",
+     "ibge": "Santo Antônio de Leverger",
+     "uf": "MT",
+     "focos": 8041
+    }
+   }
+  }
+ },
+ "parquets": {
+  "prodes": {
+   "linhas": 124914,
+   "repetidas": 0,
+   "diferentes": 0,
+   "bytes": 1201526
+  },
+  "focos": {
+   "linhas": 128133,
+   "esperadas": 128133,
+   "nulas": 23,
+   "diferentes": 0,
+   "soma": 5244366,
+   "soma_da_origem": 5244366,
+   "bytes": 1396805
+  }
+ },
+ "fontes": {
+  "areas_amazon.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/data/prodes_amazon.json",
+   "bytes": 1131073,
+   "sha256": "78829a6c847464481e1360a9c373003a0fd9e4f6e6c16c7e51309e4aa6062dea",
+   "last_modified": "Thu, 15 Oct 2026 14:03:41 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "areas_amazon_nf.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/data/prodes_amazon_nf.json",
+   "bytes": 499487,
+   "sha256": "1cbe8c74813b70cb78a484d95576589227f5fef4ab16b26b384b2b9f90580ff3",
+   "last_modified": "Thu, 15 Oct 2026 14:03:42 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "areas_caatinga.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/data/prodes_caatinga.json",
+   "bytes": 1684061,
+   "sha256": "6c7b2d924e0cb44f8b8cb61873a690da88b6e90ea540ebc729ac670668505167",
+   "last_modified": "Thu, 15 Oct 2026 14:03:42 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "areas_cerrado.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/data/prodes_cerrado.json",
+   "bytes": 2103690,
+   "sha256": "1ff4ad9122988e7ecdf6b74d1d49a99dfd69e747ad5c6f248f2f9743b63e809e",
+   "last_modified": "Thu, 15 Oct 2026 14:03:41 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "areas_legal_amazon.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/data/prodes_legal_amazon.json",
+   "bytes": 1288183,
+   "sha256": "362bbe4f30e4146ead9224ddba88e9a0156be1c0f39c91ecc7b7eebc5b33d070",
+   "last_modified": "Thu, 15 Oct 2026 14:03:41 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "areas_mata_atlantica.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/data/prodes_mata_atlantica.json",
+   "bytes": 3500278,
+   "sha256": "a9b5fb588816683a390fdd728fe67f560bd8c7a5707e7595b9a08b34a5424a88",
+   "last_modified": "Thu, 15 Oct 2026 14:03:42 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "areas_pampa.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/data/prodes_pampa.json",
+   "bytes": 246121,
+   "sha256": "ff07c70b82d7b0f4055e00aff7077b4ebbca181dfa42fa18b5aaa44f786875c8",
+   "last_modified": "Thu, 15 Oct 2026 14:03:41 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "areas_pantanal.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/data/prodes_pantanal.json",
+   "bytes": 32890,
+   "sha256": "b2c3e227e712fad1df41241a33ae4c9bb0fe3f9370aa6f04ece1178707be625a",
+   "last_modified": "Thu, 15 Oct 2026 14:03:42 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "deter_amazonia.csv": {
+   "url": "https://terrabrasilis.dpi.inpe.br/geoserver/deter-amz/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=deter-amz:deter_amz&outputFormat=csv&propertyName=gid,classname,view_date,areauckm,uc,areamunkm,municipality,mun_geocod,uf",
+   "bytes": 45340375,
+   "sha256": "360ca0dc9f1716e177d94f4de020349e9e7e72b1c65acf3fe4134d130b8b8158",
+   "last_modified": null,
+   "etag": false,
+   "segundos": 33.0
+  },
+  "deter_cerrado.csv": {
+   "url": "https://terrabrasilis.dpi.inpe.br/geoserver/deter-cerrado-nb/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=deter-cerrado-nb:deter_cerrado&outputFormat=csv&propertyName=gid,classname,view_date,areauckm,uc,areamunkm,municipality,uf",
+   "bytes": 13113788,
+   "sha256": "b9fdfcbda16eb13fef8b7821b607eff8bc1914daaf997b14fc9cb600c19dbbd8",
+   "last_modified": null,
+   "etag": false,
+   "segundos": 7.7
+  },
+  "estatisticas_aqua_m-t.json": {
+   "url": "https://data.inpe.br/queimadas/estatisticas/media/estatistica/aqua_m-t/paises/brasil.json",
+   "bytes": 1263568,
+   "sha256": "4df7fe3b8b2e1d368b3c80c67bf4106d8e8a5011fba80c78034fb21a01dd9d8f",
+   "last_modified": "Sat, 26 Dec 2026 23:03:33 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "estatisticas_noaa-20.json": {
+   "url": "https://data.inpe.br/queimadas/estatisticas/media/estatistica/noaa-20/paises/brasil.json",
+   "bytes": 911218,
+   "sha256": "7631bfe522829a230f17294f72653fb31bf61c23221782aa19719335a380eb6e",
+   "last_modified": "Sat, 26 Dec 2026 23:13:42 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "focos_listagem.html": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/",
+   "bytes": 8623,
+   "sha256": "28941a2ce84a8a07b9abc26ed30a79eeee9e67bc9b34204589c0963e5674a76a",
+   "last_modified": null,
+   "etag": false,
+   "segundos": 0.1
+  },
+  "last_update_date.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/last_update_date.json",
+   "bytes": 27,
+   "sha256": "11e951df42ef08dae798231da7c278309e09f9a90dcc1804dbf9a826590918fe",
+   "last_modified": "Fri, 16 Oct 2026 16:45:45 GMT",
+   "etag": true,
+   "segundos": 0.0
+  },
+  "licenca_focos.html": {
+   "url": "https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_informacoes/faq/index.html",
+   "bytes": 94313,
+   "sha256": "ba061d91ab6f80fee6ec4b365f95c2e71473a881c9ee2de7c02e499d59b38ddb",
+   "last_modified": "Wed, 23 Dec 2026 19:12:56 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "licenca_prodes_e_deter.html": {
+   "url": "https://terrabrasilis.dpi.inpe.br/citacoes-e-licenca-de-uso/",
+   "bytes": 118487,
+   "sha256": "b63519f350b0a1cd406d7be164a2beb4d03089c46b53c42a9769d84c1b17bd57",
+   "last_modified": null,
+   "etag": false,
+   "segundos": 0.4
+  },
+  "lugares_amazon.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/config/loinames/prodes_amazon.json",
+   "bytes": 71353,
+   "sha256": "4be4a6227148ac6a2d8402d1ad05f21a79f5774ee53e2e7cf6532182d9e38516",
+   "last_modified": "Thu, 15 Oct 2026 13:57:51 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "lugares_amazon_nf.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/config/loinames/prodes_amazon_nf.json",
+   "bytes": 71356,
+   "sha256": "3a0184066798e2061a035a6e04c76bdc9a1e8330877ae9cd0f476555787528b4",
+   "last_modified": "Thu, 15 Oct 2026 13:57:51 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "lugares_caatinga.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/config/loinames/prodes_caatinga.json",
+   "bytes": 96816,
+   "sha256": "36eb93c1757b1f6a82fa98725b821b9367d40bd98b7a09cada645d4e39a85a6c",
+   "last_modified": "Thu, 15 Oct 2026 13:57:51 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "lugares_cerrado.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/config/loinames/prodes_cerrado.json",
+   "bytes": 127795,
+   "sha256": "92724b0d8a444a144764da5f46399c4ae05bd3ae72921e538921229873f25b72",
+   "last_modified": "Thu, 15 Oct 2026 13:57:51 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "lugares_legal_amazon.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/config/loinames/prodes_legal_amazon.json",
+   "bytes": 86927,
+   "sha256": "0173c323300ce2eb4660ce2e1492d9cdb5c9f152bd48340b6d62336a2d6b8525",
+   "last_modified": "Thu, 15 Oct 2026 13:57:51 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "lugares_mata_atlantica.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/config/loinames/prodes_mata_atlantica.json",
+   "bytes": 311859,
+   "sha256": "fe368f192d72dafba1a8f05e4a60a35d416ac4546e5b90f898eb0dfdf5757c3b",
+   "last_modified": "Thu, 15 Oct 2026 13:57:51 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "lugares_pampa.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/config/loinames/prodes_pampa.json",
+   "bytes": 20123,
+   "sha256": "6d26dc468b369847e533d48114a6949748d4c45c957095303569bacd09c250f6",
+   "last_modified": "Thu, 15 Oct 2026 13:57:51 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "lugares_pantanal.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/config/loinames/prodes_pantanal.json",
+   "bytes": 3744,
+   "sha256": "8cc09a20ea040f4ad2bddba198cf9de2613d6e5575d9fc37a8986e33e42853d4",
+   "last_modified": "Thu, 15 Oct 2026 13:57:51 GMT",
+   "etag": true,
+   "segundos": 0.0
+  },
+  "mensal_202601.csv": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/mensal/Brasil/focos_mensal_br_202601.csv",
+   "bytes": 13586384,
+   "sha256": "d497f7c85bcd0c3a3efa3b4ed2309734fa12b5128b8850127d2ef544a889bf71",
+   "last_modified": "Fri, 17 Jul 2026 14:51:14 GMT",
+   "etag": true,
+   "segundos": 0.3
+  },
+  "mensal_202603.csv": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/mensal/Brasil/focos_mensal_br_202603.csv",
+   "bytes": 6832706,
+   "sha256": "c5253b7f00be76ca5d9d4e56bfd3544f5607dc1bfd6d9532ad79aa85bbcd83a7",
+   "last_modified": "Fri, 17 Jul 2026 14:54:23 GMT",
+   "etag": true,
+   "segundos": 0.3
+  },
+  "mensal_202608.csv": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/mensal/Brasil/focos_mensal_br_202608.csv",
+   "bytes": 103708076,
+   "sha256": "4574013b15b785f42078fe72dfa73b0b48a773666e88025ebe5ef440cc3694da",
+   "last_modified": "Tue, 01 Sep 2026 23:56:24 GMT",
+   "etag": true,
+   "segundos": 1.3
+  },
+  "mensal_202609.csv": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/mensal/Brasil/focos_mensal_br_202609.csv",
+   "bytes": 123024987,
+   "sha256": "69ecef072d0e0db63698f7e3adc101cd68f593294eefc3dcd97eeaf554bd0248",
+   "last_modified": "Thu, 01 Oct 2026 23:56:29 GMT",
+   "etag": true,
+   "segundos": 1.6
+  },
+  "mensal_202610.csv": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/mensal/Brasil/focos_mensal_br_202610.csv",
+   "bytes": 144148591,
+   "sha256": "e8e09447152280c85935c83d65d818900593246070c96fbac61260a6ba94b64f",
+   "last_modified": "Sun, 01 Nov 2026 23:56:43 GMT",
+   "etag": true,
+   "segundos": 1.7
+  },
+  "poligonos_pantanal.csv": {
+   "url": "https://terrabrasilis.dpi.inpe.br/geoserver/prodes-pantanal-nb/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=prodes-pantanal-nb:yearly_deforestation&outputFormat=csv",
+   "bytes": 76052135,
+   "sha256": "fbe15e877854bbfe05ca1f535c4d83157bca862d3a9caf6bc94c2e21f3579f16",
+   "last_modified": null,
+   "etag": false,
+   "segundos": 8.3
+  },
+  "rates2026.json": {
+   "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/rates2026.json",
+   "bytes": 24480,
+   "sha256": "b906b595f4797130a967a7baaa51263f69080b47b3374c5741294ac68f18bcae",
+   "last_modified": "Fri, 16 Oct 2026 16:50:26 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "ref_2003.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2003.zip",
+   "bytes": 6704985,
+   "sha256": "6c0a71c0f35e5a02739b73b5544f69da73b7f95310558383ecf4ed0a60f9abc9",
+   "last_modified": "Wed, 09 Aug 2023 15:38:12 GMT",
+   "etag": true,
+   "segundos": 3.2
+  },
+  "ref_2004.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2004.zip",
+   "bytes": 7436286,
+   "sha256": "69b9f74ac8d86f4f18564f949440738f825550de36747bdd8432a32f5dca96e7",
+   "last_modified": "Wed, 09 Aug 2023 15:38:12 GMT",
+   "etag": true,
+   "segundos": 0.3
+  },
+  "ref_2005.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2005.zip",
+   "bytes": 6979318,
+   "sha256": "ebacf95a4489d7f5ef2ff3fd722f28b7b9547171e168b88f42cfd52693cf2b4e",
+   "last_modified": "Wed, 09 Aug 2023 15:38:14 GMT",
+   "etag": true,
+   "segundos": 0.3
+  },
+  "ref_2006.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2006.zip",
+   "bytes": 4969215,
+   "sha256": "9925ac3675b160653df44556b301389f44ffc9486b589527624595526db177fe",
+   "last_modified": "Wed, 09 Aug 2023 15:38:14 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2007.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2007.zip",
+   "bytes": 7677362,
+   "sha256": "f61aa2ee5c3451a4e739416d8c863c598e1440c0d1d4a9d088fc2bde99d35901",
+   "last_modified": "Wed, 09 Aug 2023 15:38:15 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2008.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2008.zip",
+   "bytes": 4214792,
+   "sha256": "1b68a545148d759f05fefa635a1b7db09e389549e29faca540f8e676b6d67615",
+   "last_modified": "Wed, 09 Aug 2023 15:38:15 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2009.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2009.zip",
+   "bytes": 3146137,
+   "sha256": "9bc43627ab1c25910fbd76060f1753dcb9b01f915b91cf9c5a2d11324a5f9dd1",
+   "last_modified": "Wed, 09 Aug 2023 15:38:15 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2010.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2010.zip",
+   "bytes": 6113841,
+   "sha256": "4537c5cdeee56e50ca6e7fa614eba77ea1eed5079394a8428f7d3ea75746c785",
+   "last_modified": "Wed, 09 Aug 2023 15:28:24 GMT",
+   "etag": true,
+   "segundos": 0.3
+  },
+  "ref_2011.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2011.zip",
+   "bytes": 3193268,
+   "sha256": "7b14ce9a8c98411bf8152de32892af25066a718a5c1c7bfe7928a885aca2f3e4",
+   "last_modified": "Wed, 09 Aug 2023 15:28:23 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2012.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2012.zip",
+   "bytes": 4242791,
+   "sha256": "cf8378a7dec65f869315cc9dded0e35e0dce54957a82ed11b12d69c1635359e7",
+   "last_modified": "Wed, 09 Aug 2023 15:28:24 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2013.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2013.zip",
+   "bytes": 2575630,
+   "sha256": "33cf264244d05ccc1b2bcbf1e62079a69582ad639b7c238d23011e3c622776a9",
+   "last_modified": "Wed, 09 Aug 2023 15:28:24 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "ref_2014.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2014.zip",
+   "bytes": 3712702,
+   "sha256": "db34a8c4bc4c1c77769a186f7d384bc0f866ce3699fa739c7cd34e2cd2048792",
+   "last_modified": "Wed, 09 Aug 2023 15:28:25 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2015.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2015.zip",
+   "bytes": 4469819,
+   "sha256": "72d1aac5db423d5226e0ba2efadb457c25df99fc3fdb5a3e7c271ebb69560d5e",
+   "last_modified": "Wed, 09 Aug 2023 15:28:25 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2016.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2016.zip",
+   "bytes": 3782229,
+   "sha256": "aa26dc356923f573eb80bb5bef1bfa9ff27423cd382e2cc240ab0cf2ee9be73b",
+   "last_modified": "Wed, 09 Aug 2023 15:28:25 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2017.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2017.zip",
+   "bytes": 4088867,
+   "sha256": "f1300f35c866ca7c2d699a3f806eba533d80272ab479a436005aa98451684d3c",
+   "last_modified": "Wed, 09 Aug 2023 15:28:25 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2018.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2018.zip",
+   "bytes": 5278250,
+   "sha256": "f6d6168071d365073a3ba7e277f9464739f3f502cc411c9f64399c4ea740390d",
+   "last_modified": "Wed, 09 Aug 2023 15:28:26 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2019.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2019.zip",
+   "bytes": 7766490,
+   "sha256": "58a6fe69d282d087822aade262826bf2139f2554781d0e37b672567369e4f733",
+   "last_modified": "Wed, 09 Aug 2023 15:28:27 GMT",
+   "etag": true,
+   "segundos": 0.3
+  },
+  "ref_2020.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2020.zip",
+   "bytes": 8786351,
+   "sha256": "fba793aa304863445dad6d434dd57bd0e904d97f50d9652a729c30ddf8fb7686",
+   "last_modified": "Wed, 09 Aug 2023 15:28:28 GMT",
+   "etag": true,
+   "segundos": 0.3
+  },
+  "ref_2021.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2021.zip",
+   "bytes": 7623094,
+   "sha256": "9edeb229c078b98df37d17b460bed74a0d13bd0688a530386ca815ba2f8a68e6",
+   "last_modified": "Wed, 09 Aug 2023 15:28:28 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2022.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2022.zip",
+   "bytes": 8256945,
+   "sha256": "75538cbfb99bbbe543cb786d7b8f7650537a1333327f8bf17cda7178c01878ea",
+   "last_modified": "Wed, 09 Aug 2023 15:28:29 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2023.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2023.zip",
+   "bytes": 7458410,
+   "sha256": "4cc635d1adf1a7f59d18640ff13a8779cb3b0f2aecbc867dacc86959d892b880",
+   "last_modified": "Fri, 12 Jul 2024 17:53:24 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "ref_2024.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2024.zip",
+   "bytes": 10727110,
+   "sha256": "a2cec2f67483a4a95956a471d5cbdb7b3cbd93b21c9b87c845a649ef89abf4e1",
+   "last_modified": "Fri, 06 Jun 2025 13:13:55 GMT",
+   "etag": true,
+   "segundos": 0.3
+  },
+  "ref_2025.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2025.zip",
+   "bytes": 5906397,
+   "sha256": "63b144c47279991dca0f2007e23e15b4a932355b6c93d033d81a245a8eab56ca",
+   "last_modified": "Wed, 11 Feb 2026 18:32:07 GMT",
+   "etag": true,
+   "segundos": 0.2
+  },
+  "satelite.yaml": {
+   "url": "https://data.inpe.br/queimadas/estatisticas/config-sa/satelite.yaml",
+   "bytes": 1282,
+   "sha256": "fedf139e7c7980776b95bb23fb31c82a75022f5cbdbec421ca40fc2e378eb480",
+   "last_modified": "Wed, 23 Dec 2026 19:43:27 GMT",
+   "etag": true,
+   "segundos": 0.1
+  },
+  "todos_2003.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_todos_sats/focos_br_todos-sats_2003.zip",
+   "bytes": 16559430,
+   "sha256": "894dc6f2eb8e7d5806e436794a9b77618407828ae488651dad3c8705873470b5",
+   "last_modified": "Mon, 08 Sep 2025 17:10:23 GMT",
+   "etag": true,
+   "segundos": 0.5
+  },
+  "todos_2012.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_todos_sats/focos_br_todos-sats_2012.zip",
+   "bytes": 49838810,
+   "sha256": "bff6bdb876563aa8640e59b6f19c155b981b546dbd112b0ed7f3d0012140fdc0",
+   "last_modified": "Mon, 08 Sep 2025 17:25:37 GMT",
+   "etag": true,
+   "segundos": 0.6
+  },
+  "todos_2014.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_todos_sats/focos_br_todos-sats_2014.zip",
+   "bytes": 38283754,
+   "sha256": "1d0cecd96cee3955b8867a806ff1c9cb05b3b98f70149e92d42fa1d828234086",
+   "last_modified": "Mon, 08 Sep 2025 17:29:16 GMT",
+   "etag": true,
+   "segundos": 0.6
+  },
+  "todos_2019.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_todos_sats/focos_br_todos-sats_2019.zip",
+   "bytes": 65814921,
+   "sha256": "83f426e8d33f6f2f637f74b2442714dbe37ce9aa371c3da235371cb76b8b14d3",
+   "last_modified": "Tue, 10 Oct 2023 19:10:15 GMT",
+   "etag": true,
+   "segundos": 1.1
+  },
+  "todos_2023.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_todos_sats/focos_br_todos-sats_2023.zip",
+   "bytes": 70978124,
+   "sha256": "0bae914f20997b4eaaf8537257097d473d41d80d8eafd20130f6ce3427ea5858",
+   "last_modified": "Fri, 03 May 2024 12:33:36 GMT",
+   "etag": true,
+   "segundos": 1.2
+  },
+  "todos_2024.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_todos_sats/focos_br_todos-sats_2024.zip",
+   "bytes": 117030540,
+   "sha256": "5a742d9be4224e6affc080fb95fc71d0d03eede48b3ccb136650df2158c90bc5",
+   "last_modified": "Fri, 06 Jun 2025 13:23:42 GMT",
+   "etag": true,
+   "segundos": 1.5
+  },
+  "todos_2025.zip": {
+   "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_todos_sats/focos_br_todos-sats_2025.zip",
+   "bytes": 64935356,
+   "sha256": "1d6feed15d235405740cc6b0465e56fdf129ba6b7b05f96ea5474e23038aa0b1",
+   "last_modified": "Wed, 11 Feb 2026 17:18:50 GMT",
+   "etag": true,
+   "segundos": 1.0
+  }
+ }
+}

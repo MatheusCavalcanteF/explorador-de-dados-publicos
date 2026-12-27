@@ -1,0 +1,181 @@
+# Regras do meio ambiente (INPE), F9a: de onde vêm o desmatamento anual (PRODES) e os focos de queimada, o que cada número é, o que
+# fica de fora e por quê, o contrato e as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site. O Publicar não lê este arquivo.
+#
+# Os números deste arquivo saíram da medição de 26/12/2026 na fonte oficial (docs/medicoes/resultados/inpe.json).
+versao: 1
+
+# O pipeline recusa true: faltam as páginas e a publicação isolada (docs/plano/fases.md).
+publicacao: { site: false }
+
+# A licença pede uma pasta só para estes arquivos: nenhum arquivo daqui leva número de outra base, e nenhum de fora leva número daqui.
+# O limite é o do que um celular baixa inteiro (docs/plano/limites-de-tamanho.md).
+superficie: { pasta: dados/inpe, maximo_bytes_por_arquivo: 5000000 }
+
+base:
+  id: inpe_meio_ambiente
+  nome: "Desmatamento e focos de queimada por município (INPE)"
+  orgao: Instituto Nacional de Pesquisas Espaciais (INPE)
+  # Os dois programas declaram a mesma licença, cada um na sua página. O derivado sai por ela, e o aviso vai em inpe.json, em licenca.txt e
+  # dentro de cada Parquet. A coleta relê as duas páginas: se uma deixar de declarar, para. O código do projeto segue sob a licença dele.
+  licenca:
+    id: CC-BY-SA-4.0
+    nome: "Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional"
+    url: "https://creativecommons.org/licenses/by-sa/4.0/"
+    compartilha_igual: true
+    # A licença pede que se diga o que foi mudado.
+    alteracoes: "Dados modificados: números por município, com o código do IBGE. O INPE não endossa este uso."
+  # Sem supressão, e o motivo fica escrito: sem ele, o catálogo não valida.
+  supressao:
+    aplica: false
+    motivo: "São áreas desmatadas e detecções de fogo por satélite, somadas por município. A origem não tem registro de pessoa, e nenhum valor conta pessoas. Coordenada de foco, polígono e imóvel não saem em arquivo nenhum."
+
+# Município que a malha do INPE ainda não tem. O que acontece nele está nos números do município de onde ele saiu. Se aparecer na origem,
+# a malha mudou, e a coleta para.
+fora_da_malha:
+  "5101837": { nome: Boa Esperança do Norte, motivo: "Instalado em 2025. O INPE ainda usa a malha anterior." }
+
+# Um arquivo por conjunto. PRODES é área, em km²; foco é contagem de detecções. Um não se soma ao outro nem se converte no outro.
+conjuntos:
+  prodes:
+    arquivo: prodes.parquet
+    nome: "PRODES, incremento anual de supressão da vegetação nativa"
+    atribuicao: "Contém dados do PRODES, do Programa de Monitoramento dos Biomas Brasileiros (BiomasBR), do Instituto Nacional de Pesquisas Espaciais (INPE), sob CC BY-SA 4.0."
+    declarada_em: "https://terrabrasilis.dpi.inpe.br/citacoes-e-licenca-de-uso/"
+    # Os arquivos que o painel do TerraBrasilis lê para montar os gráficos e o CSV por município. Já vêm somados pelo INPE.
+    raiz: "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files"
+    # A data em last_update_date.json. Outra data quer dizer que a origem trocou os números, e ela revê os anos antigos: meça de novo.
+    atualizado_em: "2026-10-16"
+    # O ano PRODES vai de 1º de agosto do ano anterior a 31 de julho. `totais_km2` traz o ano final de cada período, e o período começa onde
+    # o anterior acaba: um salto de 2014 para 2016 é um número só para dois anos. O painel divide esse número por dois; aqui, não.
+    # `base_ate` é o ano até onde vai o mapa inicial, com tudo o que foi desmatado antes. Não é desmatamento anual, e fica fora.
+    # `tolerancia_km2` é o quanto a soma dos municípios pode diferir da UF, no mesmo arquivo. `notas_tecnicas_km2` é o total que o INPE
+    # divulgou em nota: diferença de mais de 0,02 km² só passa com o motivo em `diferencas`.
+    recortes:
+      amazonia_floresta:
+        rotulo: Floresta no bioma Amazônia
+        arquivo: prodes_amazon
+        nome_na_origem: PRODES AMAZON
+        municipios: 559
+        base_ate: 2007
+        tolerancia_km2: 0.01
+        preliminares: { 2026: "A estimativa de 2026 analisou 271 dos 516 recortes de imagem da Amazônia Legal. Em município não analisado, a falta de desmatamento seria um zero falso." }
+        totais_km2: { 2008: 12398.68, 2009: 5873.04, 2010: 5829.17, 2011: 5394.37, 2012: 4127.21, 2013: 5147.83, 2014: 4870.93, 2015: 5908.73, 2016: 7077.57, 2017: 6758.36,
+                      2018: 6957.77, 2019: 10700.58, 2020: 10351.51, 2021: 12177.19, 2022: 12473.98, 2023: 7806.28, 2024: 6070.82, 2025: 5110.68, 2026: 3362.94 }
+      amazonia_nao_floresta:
+        rotulo: Vegetação não florestal no bioma Amazônia
+        arquivo: prodes_amazon_nf
+        nome_na_origem: PRODES AMAZON NF
+        municipios: 559
+        base_ate: 2000
+        tolerancia_km2: 0.01
+        totais_km2: { 2002: 3103.59, 2004: 2760.04, 2006: 1882.48, 2008: 1163.07, 2010: 756.33, 2013: 1054.66, 2014: 642.27, 2016: 1029.12, 2018: 1112.09, 2019: 679.65,
+                      2020: 668.55, 2021: 719.34, 2022: 726.33, 2023: 584.82, 2024: 554.04, 2025: 454.08 }
+        notas_tecnicas_km2: { 2024: 554.04, 2025: 454.08 }
+      caatinga:
+        rotulo: Caatinga
+        arquivo: prodes_caatinga
+        nome_na_origem: PRODES CAATINGA
+        municipios: 1209
+        base_ate: 2000
+        tolerancia_km2: 0.01
+        totais_km2: { 2004: 48745.64, 2006: 16345.20, 2008: 12702.91, 2010: 7886.15, 2011: 4059.43, 2013: 7895.13, 2014: 3602.16, 2016: 4865.75, 2017: 2246.17, 2018: 2169.55,
+                      2019: 1868.16, 2020: 2226.05, 2021: 2096.16, 2022: 2627.63, 2023: 3169.61, 2024: 3484.38, 2025: 2289.54 }
+        notas_tecnicas_km2: { 2023: 3169.61, 2024: 3484.37, 2025: 2289.54 }
+      cerrado:
+        rotulo: Cerrado
+        arquivo: prodes_cerrado
+        nome_na_origem: PRODES CERRADO
+        municipios: 1433
+        base_ate: 2000
+        tolerancia_km2: 0.01
+        totais_km2: { 2002: 53866.04, 2004: 57540.65, 2006: 33754.89, 2008: 26623.12, 2010: 19820.68, 2012: 17952.34, 2013: 13481.60, 2014: 10904.42, 2015: 11131.65, 2016: 7497.12,
+                      2017: 7117.38, 2018: 7259.82, 2019: 6319.02, 2020: 7902.65, 2021: 8531.44, 2022: 10688.61, 2023: 11011.69, 2024: 8174.17, 2025: 7235.27, 2026: 5516.69 }
+        notas_tecnicas_km2: { 2024: 8174.17, 2025: 7235.27, 2026: 5516.69 }
+      mata_atlantica:
+        rotulo: Mata Atlântica
+        arquivo: prodes_mata_atlantica
+        nome_na_origem: PRODES MATA ATLANTICA
+        municipios: 3083
+        base_ate: 2000
+        tolerancia_km2: 0.01
+        totais_km2: { 2004: 22503.63, 2006: 12768.31, 2008: 8008.83, 2010: 4040.87, 2011: 1879.88, 2013: 2855.61, 2014: 1887.33, 2016: 2413.29, 2017: 1166.12, 2018: 1344.35,
+                      2019: 1067.37, 2020: 790.61, 2021: 926.98, 2022: 1032.66, 2023: 765.17, 2024: 475.18, 2025: 402.36 }
+        notas_tecnicas_km2: { 2023: 765.17, 2024: 475.18, 2025: 402.37 }
+      pampa:
+        rotulo: Pampa
+        arquivo: prodes_pampa
+        nome_na_origem: PRODES PAMPA
+        municipios: 230
+        base_ate: 2000
+        tolerancia_km2: 0.25
+        totais_km2: { 2004: 11464.02, 2006: 4008.71, 2008: 2899.44, 2010: 2055.84, 2011: 1699.81, 2013: 2251.94, 2014: 2118.72, 2016: 1848.76, 2017: 925.88, 2018: 917.77,
+                      2019: 1027.40, 2020: 888.62, 2021: 1526.57, 2022: 755.25, 2023: 654.58, 2024: 524.19, 2025: 305.48 }
+        notas_tecnicas_km2: { 2023: 654.58, 2024: 523.14, 2025: 305.45 }
+        diferencas: { 2024: "A nota técnica traz 1,05 km² a menos. A origem não explica.", 2025: "A nota técnica traz 0,03 km² a menos. A origem não explica." }
+      pantanal:
+        rotulo: Pantanal
+        arquivo: prodes_pantanal
+        nome_na_origem: PRODES PANTANAL
+        municipios: 22
+        base_ate: 2000
+        tolerancia_km2: 0.01
+        totais_km2: { 2004: 4000.24, 2006: 1691.93, 2008: 1036.89, 2010: 1329.78, 2011: 510.39, 2013: 859.65, 2014: 369.73, 2016: 1237.10, 2017: 711.60, 2018: 498.52,
+                      2019: 514.48, 2020: 677.86, 2021: 824.47, 2022: 789.41, 2023: 723.13, 2024: 842.44, 2025: 291.21 }
+        notas_tecnicas_km2: { 2024: 842.44, 2025: 291.21 }
+
+  focos:
+    arquivo: focos_satelite_referencia.parquet
+    nome: "Focos de queimada detectados pelo satélite de referência"
+    atribuicao: "Contém dados do Programa Queimadas, do Instituto Nacional de Pesquisas Espaciais (INPE), sob CC BY-SA 4.0."
+    declarada_em: "https://terrabrasilis.dpi.inpe.br/queimadas/portal/pages/secao_informacoes/faq/index.html"
+    listagem: "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/"
+    nome_do_arquivo: "focos_br_ref_{ano}"
+    cabecalho: [id_bdq, foco_id, lat, lon, data_pas, pais, estado, municipio, bioma]
+    # Só o satélite de referência serve para comparar anos: o total de todos cresce porque entram satélites novos. O arquivo não diz qual é
+    # ele. Quem diz é a página de estatísticas do INPE, nestes dois endereços, e a coleta confere os dois.
+    satelite:
+      id: AQUA_M-T
+      desde: "2002-07-04"
+      pasta: aqua_m-t
+      configuracao: "https://data.inpe.br/queimadas/estatisticas/config-sa/satelite.yaml"
+      # Focos por UF, bioma e mês desde 1998. Cada UF e mês do arquivo precisa ser igual.
+      estatisticas: "https://data.inpe.br/queimadas/estatisticas/media/estatistica/aqua_m-t/paises/brasil.json"
+    # De 2003 em diante. Em 2002, a referência mudou em 4 de julho, do NOAA-12 para o AQUA_M-T, e o ano mistura os dois.
+    # O total do país. Um ano só entra aqui depois de fechado e medido: arquivo a mais na listagem reprova.
+    totais: { 2003: 341237, 2004: 380445, 2005: 362563, 2006: 249179, 2007: 393915, 2008: 211933, 2009: 155102, 2010: 319383,
+              2011: 158099, 2012: 217234, 2013: 128145, 2014: 175892, 2015: 216778, 2016: 184217, 2017: 207508, 2018: 132870,
+              2019: 197632, 2020: 222797, 2021: 184081, 2022: 200763, 2023: 189901, 2024: 278299, 2025: 136393 }
+    # O arquivo anual só tem UF e nome. Sem acento e sem sinal, o nome precisa ser o da DTB na mesma UF, ou um destes. O código de cada um
+    # é o que o próprio INPE usa nos arquivos mensais, que têm código.
+    nomes_diferentes:
+      "1400605": { inpe: "SÃO LUIZ", ibge: "São Luiz do Anauá" }
+      "1708254": { inpe: "FORTALEZA DO TABOCÃO", ibge: "Tabocão" }
+      "2400208": { inpe: "AÇU", ibge: "Assú" }
+      "2401206": { inpe: "ARÊS", ibge: "Arez" }
+      "2401305": { inpe: "AUGUSTO SEVERO", ibge: "Campo Grande" }
+      "2800100": { inpe: "AMPARO DE SÃO FRANCISCO", ibge: "Amparo do São Francisco" }
+      "2802601": { inpe: "GRACHO CARDOSO", ibge: "Graccho Cardoso" }
+      "3105509": { inpe: "BARÃO DE MONTE ALTO", ibge: "Barão do Monte Alto" }
+      "3122900": { inpe: "DONA EUSÉBIA", ibge: "Dona Euzébia" }
+      "3165206": { inpe: "SÃO THOMÉ DAS LETRAS", ibge: "São Tomé das Letras" }
+      "5107800": { inpe: "SANTO ANTÔNIO DO LEVERGER", ibge: "Santo Antônio de Leverger" }
+
+# O que foi medido e não entra, com o motivo.
+fora:
+  deter: "DETER é alerta, para orientar a fiscalização, e o desmatamento que ele aponta volta a ser medido pelo PRODES: somar os dois conta a mesma área duas vezes. Os números mudam toda semana. As camadas públicas só cobrem Amazônia e Cerrado, e a do Cerrado não tem código do IBGE."
+  prodes_amazonia_legal: "A Amazônia Legal se sobrepõe aos biomas Amazônia, Cerrado e Pantanal. A taxa anual que o INPE divulga para ela só existe por UF, e é uma conta diferente da soma dos incrementos."
+  focos_de_todos_os_satelites: "O número de satélites muda de um ano para outro. O total de 2024 é 29 vezes o do satélite de referência; o de 2003, menos de 3 vezes."
+  focos_do_ano_em_curso: "O ano só entra depois de fechado, quando o INPE publica o arquivo anual do satélite de referência."
+
+ressalvas:
+  - "PRODES e focos de queimada não se somam: um é área desmatada, em km², e o outro, número de detecções por satélite."
+  - "O ano do PRODES vai de agosto a julho: 2025 é de agosto de 2024 a julho de 2025."
+  - "Nem todo período do PRODES tem um ano. A coluna anos_no_periodo diz quantos anos o número cobre: ele não foi dividido."
+  - "A área do PRODES é a da parte do município naquele bioma. Um município pode ter mais de um bioma, e então tem mais de uma linha por ano."
+  - "Na floresta da Amazônia, só entram áreas desmatadas maiores que 6,25 hectares."
+  - "Na floresta da Amazônia, o incremento é a área mapeada no ano. Não é a taxa anual da Amazônia Legal, que o INPE calcula por outra conta."
+  - "Zero no PRODES quer dizer que o INPE não mapeou supressão ali no período. Área coberta por nuvem pode aparecer só em um ano seguinte."
+  - "Foco não é incêndio nem área queimada: um incêndio grande pode ter muitos focos, e um pequeno, nenhum."
+  - "Os focos são só os do satélite de referência, o AQUA, na passagem da tarde. Ele vê uma parte do fogo, e serve para comparar anos e lugares."
+  - "O mês do foco é o do horário de Greenwich, como na origem."
+  - "A malha de municípios é a mesma em todos os anos. Um município criado há pouco tem números de antes de existir."

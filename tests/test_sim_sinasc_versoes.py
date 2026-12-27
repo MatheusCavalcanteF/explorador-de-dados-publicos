@@ -1,5 +1,5 @@
-"""Ataque conjunto do SIM e do SINASC (pipeline/sim_sinasc_versoes.py): herança do que já estava oculto, diferenças entre duas versões nos
-dois motores, reforço, leitura da versão no ar e o comando com --no-ar.
+"""O SIM e o SINASC entre versões (pipeline/sim_sinasc_versoes.py): o ano publicado, que fica congelado, a leitura da versão no ar e o ataque
+conjunto, que hoje é só do SINESP: herança do que já estava oculto, diferenças entre duas versões nos dois motores e reforço.
 
 Quem julga o resultado é um deduzidor escrito aqui, por contas de subtração e sem usar nenhum dos motores. A origem é a de
 test_sim_sinasc.py, com registros inventados. Sem rede. Precisa de requirements-sih.txt.
@@ -10,6 +10,7 @@ import copy
 import hashlib
 import json
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -20,12 +21,14 @@ pytest.importorskip("scipy")
 pytest.importorskip("datasus_dbc")
 
 import pyarrow as pa  # noqa: E402
+import pyarrow.compute as pc  # noqa: E402
 import pyarrow.parquet as pq  # noqa: E402
 import test_sim_sinasc as base  # noqa: E402
 from test_sih_algoritmo import _nomes, _sem_docstrings  # noqa: E402
-from test_sim_sinasc import FECHADOS, REAIS, REGRAS, Ftp, Origem, arquivos, dbc_sem_compressao, registros, sem_registro  # noqa: E402, F401
+from test_sim_sinasc import (FECHADOS, REAIS, REGRAS, SAO_PAULO, Ftp, Origem, arquivos, ate, como_em_27_12, dbc_sem_compressao, registros,  # noqa: E402, F401
+                             regravada, sem_registro)
 
-from pipeline import educacao, educacao_versoes, sim_sinasc, sim_sinasc_versoes as versoes  # noqa: E402
+from pipeline import educacao, educacao_versoes, isoladas, sim_sinasc, sim_sinasc_versoes as versoes  # noqa: E402
 from pipeline.educacao_versoes import ErroDeVersoes  # noqa: E402
 from pipeline.sim_sinasc import ErroDeDeducao  # noqa: E402
 
@@ -336,108 +339,153 @@ def publicada(tmp_path, dbc_sem_compressao):  # noqa: F811
     return tmp_path / "publicada"
 
 
-def corrigida(nome="obitos", ano=2023, municipio="3550308", a_mais=2):
-    """A origem com registros a mais num município de um ano fechado, e o catálogo com o total novo."""
-    contagem = base.quantos(nome, ano)
-    origem = Origem({(nome, ano): registros(nome, ano, contagem=contagem | {municipio: contagem[municipio] + a_mais})})
-    return origem, base.regras_de_teste(origem)
+PARQUETS = ("obitos.parquet", "nascidos_vivos.parquet")
+DIAS = [datetime(2026, 12, 27, 6, tzinfo=timezone.utc), datetime(2027, 1, 3, 6, tzinfo=timezone.utc), datetime(2027, 1, 10, 6, tzinfo=timezone.utc)]
+INSTANTES = [d.strftime("%Y-%m-%dT%H:%M:%SZ") for d in DIAS]
 
 
-def situacoes(resumo):
-    return {(n, int(a)): i["versoes"]["situacao"] for n, anos in resumo["anos"].items() for a, i in anos.items()}
+def resumo_de(pasta):
+    return json.loads((pasta / "sim_sinasc.json").read_text(encoding="utf-8"))
 
 
-def test_mesma_origem_reaproveita_todos_os_anos_com_os_mesmos_bytes(tmp_path, publicada):
-    resumo = coletar(tmp_path, no_ar=publicada)
-    antes, depois = arquivos(publicada), arquivos(tmp_path / "nova")
-    assert all(antes[n] == depois[n] for n in ("obitos.parquet", "nascidos_vivos.parquet")) and set(situacoes(resumo).values()) == {"reaproveitado"}
-    assert resumo["versoes"]["no_ar"] == {"sim_sinasc_json_sha256": hashlib.sha256(antes["sim_sinasc.json"]).hexdigest()}
-    velho = json.loads(antes["sim_sinasc.json"])
-    assert velho["versoes"] == {"calculo": resumo["versoes"]["calculo"]} and all(i["supressao"] == velho["anos"][n][a]["supressao"] for n, x in resumo["anos"].items() for a, i in x.items())
-    # A terceira parte da segunda, na própria pasta dela.
-    coletar(tmp_path, nome="nova", no_ar=tmp_path / "nova")
-    assert arquivos(tmp_path / "nova")["obitos.parquet"] == antes["obitos.parquet"]
+def celulas(pasta, nome, *anos):
+    return {(l["ano"], l["codigo"]): l[nome] for l in pq.read_table(pasta / f"{nome}.parquet").to_pylist() if l["ano"] in anos}
 
 
-@pytest.mark.parametrize("nome", ["obitos", "nascidos_vivos"])
-def test_ano_que_mudou_passa_pelo_ataque_e_a_diferenca_some(tmp_path, publicada, nome):
-    origem, r = corrigida(nome)
-    sem = coletar(tmp_path, origem, "sem", r=r)
-    com = coletar(tmp_path, origem, "com", publicada, r)
-    ler = lambda pasta: {(l["ano"], l["codigo"]): l[nome] for l in pq.read_table(tmp_path / pasta / f"{nome}.parquet").to_pylist()}
-    antes, solta, protegida = ler("publicada"), ler("sem"), ler("com")
-    alvo = 2023, "3550308"
-    assert solta[alvo] - antes[alvo] == 2 and protegida[alvo] is None and "versoes" not in sem["anos"][nome]["2023"]
-    for ano in FECHADOS:
-        contagem = {c: base.quantos(nome, ano).get(c, 0) for a, c in antes if a == ano}
-        nova = contagem | ({"3550308": contagem["3550308"] + 2} if ano == 2023 else {})
-        de = lambda t: {c: v for (a, c), v in t.items() if a == ano}
-        assert vazamentos(de(antes), contagem, de(protegida), nova, base.MUNICIPIOS) == set()
-        assert bool(vazamentos(de(antes), contagem, de(solta), nova, base.MUNICIPIOS)) == (ano == 2023)
-    item = com["anos"][nome]["2023"]["versoes"]
-    assert item["situacao"] == "recalculado" and item["motivo"] == "o arquivo do DATASUS mudou (SHA-256 diferente)"
-    assert item["conjunto"]["ataque_ao_arquivo_pronto"] == {"intervalos": 0, "programacao_linear": 0}
-    assert {c: s for c, s in situacoes(com).items() if s != "reaproveitado"} == {(nome, 2023): "recalculado"}
+def igual_ao_que_estava_no_ar(depois, antes):
+    """Tudo o que se publica dos anos fechados: as células, a ficha de cada ano e a origem dele."""
+    assert [(depois / p).read_bytes() == (antes / p).read_bytes() for p in PARQUETS] == [True, True]
+    novo, velho = resumo_de(depois), resumo_de(antes)
+    assert novo["anos"] == velho["anos"] and all(novo["fontes"][n][str(a)] == velho["fontes"][n][str(a)] for n in base.COLUNAS for a in FECHADOS)
 
 
-def test_arquivo_regravado_com_os_mesmos_dados_da_as_mesmas_celulas(tmp_path, publicada):
-    linhas = registros("obitos", 2023)[::-1]
-    resumo = coletar(tmp_path, Origem({("obitos", 2023): linhas}), no_ar=publicada)
-    assert situacoes(resumo)["obitos", 2023] == "recalculado" and arquivos(tmp_path / "nova")["obitos.parquet"] == arquivos(publicada)["obitos.parquet"]
+def test_tres_execucoes_com_a_origem_mudando_dao_uma_versao_so_de_cada_ano(tmp_path, publicada):
+    """São Paulo com 80, 90 e 81: quem guarda as três não acha a mudança de 1, porque o site só mostrou 80."""
+    no_ar = publicada
+    for n, a_mais in ((1, 10), (2, 1)):
+        resumo = coletar(tmp_path, nome=str(n), no_ar=no_ar, agora=DIAS[n], **regravada(a_mais))
+        assert resumo["coletado_em"] == INSTANTES[n]
+        assert resumo["versoes"]["no_ar"] == {"sim_sinasc_json_sha256": hashlib.sha256((no_ar / "sim_sinasc.json").read_bytes()).hexdigest()}
+        no_ar = tmp_path / str(n)
+        igual_ao_que_estava_no_ar(no_ar, publicada)
+    # Também quando a saída é a própria pasta da versão no ar.
+    coletar(tmp_path, nome="2", no_ar=no_ar, **regravada(4))
+    igual_ao_que_estava_no_ar(no_ar, publicada)
 
 
-def test_ano_novo_e_regra_nova(tmp_path, publicada):
-    # A versão no ar sem um ano: ele entra como novo, e os outros ficam.
-    curta = copy.deepcopy(REGRAS)
-    for t in curta["tabelas"].values():
-        t["fechados"].pop(2022)
-        t["data_sem_zero"] = []
-    coletar(tmp_path, nome="curta", r=curta)
-    resumo = coletar(tmp_path, no_ar=tmp_path / "curta")
-    assert situacoes(resumo) == {(n, a): "novo" if a == 2022 else "reaproveitado" for n in ("obitos", "nascidos_vivos") for a in FECHADOS}
-    # Uma regra que decide células mudou: tudo é recalculado, e passa pelo ataque.
-    outra = copy.deepcopy(REGRAS)
-    outra["supressao"]["reforco_max_rodadas"] = 7
-    resumo = coletar(tmp_path, nome="b", no_ar=publicada, r=outra)
-    assert set(situacoes(resumo).values()) == {"recalculado"} and resumo["anos"]["obitos"]["2023"]["versoes"]["motivo"] == "as regras ou o algoritmo mudaram"
-    assert arquivos(tmp_path / "b")["obitos.parquet"] == arquivos(publicada)["obitos.parquet"]
+def test_nenhum_pedido_de_ano_congelado(tmp_path, publicada):
+    """Os arquivos deles nem precisam mais existir na origem."""
+    origem, ftp, log = Origem(), Ftp(), []
+    abertos = {REAIS["tabelas"][n]["origem"]["arquivo"].format(ano=a) for n in base.COLUNAS for a in (2025, 2026)}
+    origem.arquivos = {c: v for c, v in origem.arquivos.items() if c in abertos}
+    ftp.ficha = ftp.baixar = lambda caminho: pytest.fail(f"pedido de {caminho}")
+    # Com cache, cada arquivo tem também um HEAD.
+    coletar(tmp_path, origem, no_ar=publicada, ftp=ftp, cache=tmp_path / "cache", registrar=log.append)
+    assert {c for _, c in origem.pedidos} == abertos
+    igual_ao_que_estava_no_ar(tmp_path / "nova", publicada)
+    assert len([l for l in log if "congelado" in l]) == 2 * len(FECHADOS)
 
 
-def test_lista_de_municipios_que_mudou_recalcula(tmp_path, publicada):
-    resumo = coletar(tmp_path, no_ar=publicada, municipios=base.MUNICIPIOS | {"3599999": "SP"})
-    assert set(situacoes(resumo).values()) == {"recalculado"} and "a lista de municípios mudou" in resumo["anos"]["obitos"]["2023"]["versoes"]["motivo"]
+def test_ano_novo_entra_protegido_e_fica_congelado_na_execucao_seguinte(tmp_path, publicada):
+    primeira, segunda, terceira = (tmp_path / n for n in "123")
+    coletar(tmp_path, nome="1", r=ate(2023), ftp=Ftp(definitivos=(2022, 2023), preliminares=(2024, 2025)), agora=DIAS[0])
+    resumo = coletar(tmp_path, nome="2", no_ar=primeira, agora=DIAS[1], **regravada(10, (2022, 2023)))
+    for nome in base.COLUNAS:
+        assert celulas(segunda, nome, 2022, 2023) == celulas(primeira, nome, 2022, 2023, 2024)
+        # O ano novo sai como numa primeira publicação: a contagem de 3 e uma vizinha ocultas, o zero à vista e zero nos dois motores.
+        novo, anos = celulas(segunda, nome, 2024), resumo["anos"][nome]
+        assert novo == celulas(publicada, nome, 2024) and novo[2024, base.BORA] is None and novo[2024, base.VAZIO] == 0 and list(novo.values()).count(None) >= 2
+        assert anos["2024"]["ataque_ao_arquivo_pronto"] == {"intervalos": 0, "programacao_linear": 0}
+        assert [anos[a]["coletado_em"] for a in ("2022", "2023", "2024")] == [INSTANTES[0], INSTANTES[0], INSTANTES[1]]
+    coletar(tmp_path, nome="3", no_ar=segunda, agora=DIAS[2], **regravada(1))
+    igual_ao_que_estava_no_ar(terceira, segunda)
 
 
-def test_versao_sem_as_regras_registradas_e_recalculada(tmp_path, publicada):
-    """É o caso das versões feitas antes desta etapa, como a do primeiro run no runner."""
-    editar(publicada, lambda r: r.pop("versoes"))
-    resumo = coletar(tmp_path, no_ar=publicada)
-    assert set(situacoes(resumo).values()) == {"recalculado"} and arquivos(tmp_path / "nova")["obitos.parquet"] == arquivos(publicada)["obitos.parquet"]
-    assert resumo["anos"]["obitos"]["2023"]["versoes"]["motivo"] == "a versão no ar não registra as regras com que foi calculada"
+def test_cada_tabela_tem_os_proprios_anos_congelados(tmp_path, publicada):
+    """2024 está no ar só nos óbitos: nos nascidos vivos, ele é novo."""
+    def sem_2024(resumo):
+        for campo in ("anos", "fontes"):
+            del resumo[campo]["nascidos_vivos"]["2024"]
+    editar(publicada, sem_2024, "nascidos_vivos", lambda t: t.filter(pc.not_equal(t["ano"], 2024)))
+    opcoes = regravada(10)
+    coletar(tmp_path, no_ar=publicada, **opcoes)
+    pedidos = [c for _, c in opcoes["origem"].pedidos if "2025" not in c and "2026" not in c]
+    assert pedidos == ["SINASC/csv/SINASC_2024_csv.zip"] and opcoes["ftp"].baixados == []
+    assert celulas(tmp_path / "nova", "nascidos_vivos", 2024)[2024, SAO_PAULO] == base.quantos("nascidos_vivos", 2024)[SAO_PAULO] + 10
+    assert celulas(tmp_path / "nova", "obitos", 2024)[2024, SAO_PAULO] == base.quantos("obitos", 2024)[SAO_PAULO]
 
 
-def test_republicacao_que_nao_cabe_no_criterio_nao_grava_e_preserva_a_anterior(tmp_path, publicada):
-    """Santos some com um vizinho: uns 20% do total. É o que acontece com uma republicação de verdade."""
-    origem, r = corrigida(municipio="3548500")
-    r["supressao"]["criterio_publicacao"] = {"valor_oculto_pct_max": 15, "celulas_ocultas_pct_max": 60}
+@pytest.mark.parametrize("mudar", [
+    lambda r, m: r["supressao"].update(reforco_max_rodadas=7), lambda r, m: r["coleta"].update(minimo_do_mes_pct=4),
+    # O critério vale para o ano que entra: nenhum destes passaria nele.
+    lambda r, m: r["supressao"].update(criterio_publicacao={"valor_oculto_pct_max": 0, "celulas_ocultas_pct_max": 0}),
+    lambda r, m: m.setattr(versoes, "ALGORITMO_DO_SIM_SINASC", 99)])
+def test_regra_ou_algoritmo_novo_nao_descongela(tmp_path, publicada, monkeypatch, mudar):
+    r, antigo = copy.deepcopy(REGRAS), resumo_de(publicada)["versoes"]["calculo"]
+    mudar(r, monkeypatch)
+    resumo = coletar(tmp_path, no_ar=publicada, r=r, **regravada(10))
+    igual_ao_que_estava_no_ar(tmp_path / "nova", publicada)
+    # Cada ano diz com que regras foi calculado, e a execução, as dela.
+    assert resumo["versoes"]["calculo"] != antigo and all(i["calculo"] == antigo for anos in resumo["anos"].values() for i in anos.values())
+
+
+def test_lista_de_municipios_nova_nao_descongela(tmp_path, publicada):
+    """Um município entrou na DTB, e outro saiu: o ano publicado fica com os de quando foi publicado."""
+    lista = {c: u for c, u in base.MUNICIPIOS.items() if c != "1100023"} | {"3599999": "SP"}
+    linhas = {(n, 2025): registros(n, 2025, 7, {c: q for c, q in base.quantos(n, 2025).items() if c in lista}) for n in base.COLUNAS}
+    coletar(tmp_path, Origem(linhas), no_ar=publicada, municipios=lista)
+    igual_ao_que_estava_no_ar(tmp_path / "nova", publicada)
+
+
+@pytest.mark.parametrize("mudar, mensagem", [
+    (lambda r: r["tabelas"]["obitos"]["fechados"].pop(2022), "obitos: 2022 está no ar e saiu de fechados.*devolva o ano a fechados"),
+    # O ano que voltaria a ser preliminar.
+    (lambda r: r["tabelas"].update(ate(2023)["tabelas"]), "obitos: 2024 está no ar e saiu de fechados"),
+    (lambda r: r["tabelas"]["obitos"]["fechados"][2023].update(registros=999),
+     r"obitos: 2023 está no ar com \d+ registros e 6 de residência ignorada, e o catálogo diz 999 e 6.*volte o número do catálogo"),
+    (lambda r: r["tabelas"]["nascidos_vivos"]["fechados"][2024].update(residencia_ignorada=0), "nascidos_vivos: 2024 está no ar com .* e 0.*volte o número do catálogo"),
+])
+def test_catalogo_que_contradiz_o_que_esta_no_ar_para_sem_pedir_nem_gravar(tmp_path, publicada, mudar, mensagem):
+    r, opcoes = copy.deepcopy(REGRAS), regravada(10)
+    mudar(r)
     shutil.copytree(publicada, tmp_path / "saida")
-    with pytest.raises(ErroDeDeducao, match="SIM de 2023, com a versão no ar: pct_valor_oculto"):
-        coletar(tmp_path, origem, "saida", publicada, r)
-    assert arquivos(tmp_path / "saida")["obitos.parquet"] == arquivos(publicada)["obitos.parquet"]
+    with pytest.raises(sim_sinasc.ErroDeRegras, match=mensagem) as erro:
+        coletar(tmp_path, nome="saida", no_ar=publicada, r=r, **opcoes)
+    assert opcoes["origem"].pedidos == [] and arquivos(tmp_path / "saida") == arquivos(publicada)
+    # Não é falha da fonte: --isolar não a alcança, e o job para.
+    assert not isinstance(erro.value, isoladas.FALHAS_DE_FONTE)
+
+
+def test_procedencia_de_cada_ano_vem_da_versao_de_hoje_e_sobrevive_as_seguintes(tmp_path, publicada):
+    editar(publicada, como_em_27_12)
+    velho, no_ar, r = resumo_de(publicada), publicada, copy.deepcopy(REGRAS)
+    r["supressao"]["reforco_max_rodadas"] = 7
+    for n in (1, 2):
+        resumo = coletar(tmp_path, nome=str(n), no_ar=no_ar, r=r, agora=DIAS[n], **regravada(n))
+        no_ar = tmp_path / str(n)
+        for nome, anos in velho["anos"].items():
+            for ano, item in anos.items():
+                esperado = {c: v for c, v in item.items() if c != "versoes"} | {"coletado_em": velho["coletado_em"], "calculo": velho["versoes"]["calculo"]}
+                assert resumo["anos"][nome][ano] == esperado and resumo["fontes"][nome][ano] == velho["fontes"][nome][ano]
+        assert resumo["coletado_em"] == INSTANTES[n] != velho["coletado_em"] and resumo["versoes"]["calculo"] != velho["versoes"]["calculo"]
 
 
 def test_linha_de_comando_com_a_versao_no_ar(tmp_path, publicada, monkeypatch, capsys):
     lista, original = tmp_path / "ibge.json", sim_sinasc.coletar
     lista.write_text(json.dumps({"municipios": [{"codigo": c, "uf": u} for c, u in base.MUNICIPIOS.items()]}), encoding="utf-8")
-    origem, r = corrigida()
-    monkeypatch.setattr(sim_sinasc, "coletar", lambda municipios, saida, cache, _, registrar, no_ar, isolar: original(municipios, saida, cache, r, origem, Ftp(), base.AGORA, registrar, no_ar, isolar))
+    (origem, ftp), r = regravada(10).values(), copy.deepcopy(REGRAS)
+    monkeypatch.setattr(sim_sinasc, "coletar", lambda municipios, saida, cache, _, registrar, no_ar, isolar: original(municipios, saida, cache, r, origem, ftp, DIAS[1], registrar, no_ar, isolar))
     comando = ["coletar", "--municipios", str(lista), "--saida", str(tmp_path / "nova"), "--no-ar"]
     assert sim_sinasc.main([*comando, str(publicada)]) == 0
     lido = capsys.readouterr().out
-    assert "obitos de 2023: " in lido and "; recalculado em relação à versão no ar" in lido and "; reaproveitado em relação à versão no ar" in lido
+    assert "obitos de 2023: congelado, como está no ar desde a coleta de 2026-12-25T06:00:00Z" in lido and "obitos de 2025, preliminar: " in lido
     sem_registro(lido + "".join(b.decode("latin-1") for b in arquivos(tmp_path / "nova").values()))
-    # Sem saber o que está no ar, para antes de pedir qualquer coisa.
+    # Alguém aceitou a revisão no catálogo: o comando para, e a mensagem diz o que fazer.
     origem.pedidos.clear()
+    r["tabelas"]["obitos"]["fechados"][2023]["registros"] += 2
+    assert sim_sinasc.main([*comando, str(publicada)]) == 1
+    assert "::error title=SIM e SINASC, ErroDeRegras::" in (lido := capsys.readouterr().out) and "volte o número do catálogo" in lido and origem.pedidos == []
+    # Sem saber o que está no ar, para antes de pedir qualquer coisa.
     assert sim_sinasc.main([*comando, str(tmp_path / "nao-existe")]) == 1
     assert "ErroNoAr::" in (lido := capsys.readouterr().out) and "não dá para saber se há versão no ar do SIM e do SINASC" in lido and origem.pedidos == []
 
@@ -475,7 +523,7 @@ def trocar(ano, codigo, valor):
     (lambda r: r["supressao"].update(aplica=False), None, "foi calculada com k = 5"),
     (lambda r: r["supressao"].update(motores=["intervalos"]), None, "não passou pelos motores"),
     (lambda r: r["base"].update(id="ms_cnes"), None, "não é uma versão do SIM e do SINASC"),
-    (lambda r: r["arquivos"].pop("obitos.parquet"), None, "não são os que o ataque conjunto conhece"),
+    (lambda r: r["arquivos"].pop("obitos.parquet"), None, "não são os dois do SIM e do SINASC"),
     (lambda r: r["arquivos"]["obitos.parquet"].update(sha256="0" * 64), None, "obitos.parquet: não confere com o SHA-256"),
     (lambda r: r["anos"]["obitos"]["2023"]["ataque_ao_arquivo_pronto"].update(intervalos=1), None, "obitos de 2023: não passou no teste de dedução"),
     (lambda r: r["anos"]["obitos"]["2023"].update(municipios=5), None, "obitos de 2023: linhas ou ocultas diferentes"),
@@ -514,26 +562,7 @@ def test_pasta_no_ar_estragada_para(tmp_path, publicada, estragar, mensagem):
         coletar(tmp_path, no_ar=publicada)
 
 
-def test_mesmo_arquivo_com_outro_valor_e_uma_versao_que_nao_e_daqui(tmp_path, publicada):
-    """Fecha com as somas, mas não é o que sai do arquivo que ela diz ter lido."""
-    def mexer(t):
-        return trocar(2023, "3550308", 72)(trocar(2023, "3548500", 72)(t))
-    linhas = {(l["ano"], l["codigo"]): l["obitos"] for l in pq.read_table(publicada / "obitos.parquet").to_pylist()}
-    assert linhas[2023, "3550308"] + linhas[2023, "3548500"] == 144 != 2 * linhas[2023, "3550308"]
-    editar(publicada, tabela="obitos", mexer=mexer)
-    with pytest.raises(ErroDeVersoes, match=r"SIM de 2023: diz sair do mesmo arquivo, e tem 2 município\(s\) com outro valor"):
-        coletar(tmp_path, no_ar=publicada)
-
-
 # --- Regras, algoritmo e medição ------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("ruim", [None, {}, {"ataque_conjunto_obrigatorio": False, "herdar_ocultas": True}, {"ataque_conjunto_obrigatorio": True, "herdar_ocultas": False}])
-def test_catalogo_nao_desliga_a_protecao_entre_versoes(ruim):
-    r = copy.deepcopy(REAIS)
-    r["versoes"] = ruim
-    with pytest.raises(sim_sinasc.ErroDeRegras, match="duas versões entregam a diferença"):
-        sim_sinasc.validar(r)
 
 
 def test_impressao_das_regras_muda_com_o_que_decide_as_celulas_e_nao_com_um_ano_novo():
@@ -552,7 +581,7 @@ def test_impressao_das_regras_muda_com_o_que_decide_as_celulas_e_nao_com_um_ano_
 # O que decide uma célula publicada: tudo, menos quem pede, guarda, mede alcance e lê a linha de comando.
 MODULOS, FORA = ("sim_sinasc", "sim_sinasc_versoes"), {"main", "alcance", "_no_ftp", "ROTAS", "ARQUIVO_FTP", "UM_KB", "Datasus", "_do_cache", "_guardar", "do_s3", "do_ftp", "gravar",
                                                       "publicar_no_site", "ALGORITMO_DO_SIM_SINASC"}
-IMPRESSOES = {1: "bae01bcea1986f390d201d5b447f3952f8a2bf21e131bebfce34ee232f06a97f"}
+IMPRESSOES = {1: "8a54376a5c4420507eb44624de02e23dc0d6540a31adfc84a9fc641ace9ad30f"}
 
 
 def impressao(pasta=RAIZ / "pipeline"):
@@ -564,8 +593,8 @@ def impressao(pasta=RAIZ / "pipeline"):
 
 
 def test_algoritmo_acompanha_o_codigo():
-    """Um ano só é reaproveitado de uma versão no ar com o mesmo número. Se o código mudar e o número não, um ano antigo ficaria no ar com
-    o cálculo antigo. Se alguma célula ou veredito pode mudar, suba ALGORITMO_DO_SIM_SINASC e registre a impressão; se não, troque-a."""
+    """Cada ano publicado diz com que algoritmo foi calculado, e fica com ele. Se alguma célula ou veredito do ano que entra pode mudar, suba
+    ALGORITMO_DO_SIM_SINASC e registre a impressão; se não, troque-a."""
     atual = impressao()
     assert IMPRESSOES.get(versoes.ALGORITMO_DO_SIM_SINASC) == atual, f"a impressão do código agora é {atual}"
 

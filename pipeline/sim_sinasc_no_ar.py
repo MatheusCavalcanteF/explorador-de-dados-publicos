@@ -15,8 +15,8 @@ como base isolada. O molde é educacao_no_ar.py.
 
 "Não existe" e "não consegui consultar" são diferentes. Só um 404 em sim_sinasc.json com o site respondendo é a primeira publicação, e só
 se o manifesto não registrar versão nenhuma. Qualquer outra falha para com ErroNoAr, inclusive a versão no site que não é a do manifesto:
-quem guardou a registrada a compararia com a nova, e o ataque conjunto (sim_sinasc_versoes) é só com a que foi baixada. ErroNoAr nunca é
-falha de fonte, e --isolar não o alcança. Uma consulta que falha não deixa pasta nenhuma, nem a de antes.
+os anos publicados são copiados da que foi baixada (sim_sinasc_versoes), e coletá-los de novo daria uma segunda versão deles a quem guardou a
+primeira. ErroNoAr nunca é falha de fonte, e --isolar não o alcança. Uma consulta que falha não deixa pasta nenhuma, nem a de antes.
 
 Os três arquivos têm nome fixo, e nenhum tem registro de pessoa: só contagens já suprimidas. Só precisa de requirements.txt.
 """
@@ -40,7 +40,7 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 class ErroNoAr(RuntimeError):
-    """A versão no ar não pôde ser consultada ou conferida. Para o job: sem ela não há ataque conjunto."""
+    """A versão no ar não pôde ser consultada ou conferida. Para o job: os anos publicados saem dela."""
 
 
 def _medida(dados: bytes) -> dict:
@@ -101,10 +101,12 @@ def isolada(regras: dict) -> dict[str, dict]:
 
     def conferir(copia: Path) -> str | None:
         """O que impede a página de ser desenhada com a versão que está no site: arquivo que falta ou que o catálogo de hoje já não
-        descreve."""
+        descreve. Se o catálogo contradiz um ano congelado, a base não sai do site: ErroDeRegras para o job, como na coleta."""
         from . import site_sim_sinasc
         try:
             arquivos_da_versao(copia, pasta)
+            anos = json.loads((copia / pasta / RESUMO).read_text(encoding="utf-8"))["anos"]
+            sim_sinasc.conferir_congelados(regras, {(nome, int(ano)): item for nome, itens in anos.items() for ano, item in itens.items()})
             site_sim_sinasc.carregar(copia / pasta)
         except (ErroNoAr, site_sim_sinasc.ErroSimSinasc) as erro:
             return str(erro)
@@ -165,7 +167,7 @@ def consultar(destino: Path, regras: dict, pedir=rede.pedir, site: str | None = 
         if registrada:
             raise ErroNoAr(
                 f"{base + RESUMO} respondeu 404, mas {Path(manifesto).name} registra uma versão do SIM e do SINASC que já foi ao ar {da_registrada}. "
-                "Não é a primeira publicação: quem guardou aquela versão a compararia com a nova, e o ataque conjunto precisa dos arquivos dela. "
+                "Não é a primeira publicação: os anos daquela versão estão congelados, e só podem ser copiados dos arquivos dela. "
                 "Enquanto isso não se resolve, publicacao: {site: false} em catalogo/sim_sinasc.yaml deixa o resto do site sair")
         estado["motivo"] = "primeira publicação"
     elif resumo.status != 200:
@@ -181,8 +183,8 @@ def consultar(destino: Path, regras: dict, pedir=rede.pedir, site: str | None = 
         estado |= {"existe": True, "arquivos": {nome: _medida(dados) for nome, dados in baixados.items()}}
         if registrada and registrada["arquivos"] != {f"{pasta}/{nome}": item for nome, item in estado["arquivos"].items()}:
             raise ErroNoAr(
-                f"{base}: a versão que está no site não é a que {Path(manifesto).name} registra {da_registrada}. Quem guardou a registrada a compararia "
-                "com a nova, e o ataque conjunto seria só com a do site. Se a execução anterior publicou e parou antes de gravar o manifesto, rode "
+                f"{base}: a versão que está no site não é a que {Path(manifesto).name} registra {da_registrada}. Os anos "
+                "publicados são copiados dela, e não dá para saber qual das duas vale. Se a execução anterior publicou e parou antes de gravar o manifesto, rode "
                 "de novo os jobs dela que falharam")
     # Só depois de tudo conferido, e de uma vez: a pasta com o nome certo é sempre de uma consulta que terminou.
     try:

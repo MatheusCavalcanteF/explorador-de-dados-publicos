@@ -311,14 +311,28 @@ Quando uma republicação corrige centenas de escolas (atingindo redes de grande
 
 ### Óbitos e nascidos vivos, entre versões
 
-O DATASUS regrava anos fechados, e cada município do SIM e do SINASC tem um número só por ano: quem guarda duas versões subtrai uma da outra. Com `python -m pipeline.sim_sinasc coletar --no-ar PASTA` (`pipeline/sim_sinasc_versoes.py`, 25/12/2026), a candidata é comparada com a versão no ar, lida só do que ela publicou. O molde é o da educação:
+**Decidido em 27/12/2026: ano fechado que já foi ao ar fica congelado.** O DATASUS regrava anos fechados, e cada município do SIM e do SINASC tem um número só por ano: quem guarda duas versões subtrai uma da outra. Até então, a candidata era comparada com a versão no ar, e só com ela. Num município com 100, 110 e 101 óbitos em três versões seguidas, cada comparação vê uma mudança grande, de 10 e de 9, e quem guardou a primeira e a última acha a de 1. Com uma versão só de cada ano, não há o que subtrair, por mais execuções que alguém guarde.
+
+`python -m pipeline.sim_sinasc coletar --no-ar PASTA` copia da versão no ar todo ano fechado que ela tem, em cada uma das duas tabelas:
+
+- **Sai tudo igual:** as linhas, as células ocultas, o total do país, a residência ignorada, o resultado dos motores e a origem (endereço, tamanho, SHA-256 e data do arquivo). Cada ano diz também quando foi coletado e com que regras, em `coletado_em` e `calculo`, no `sim_sinasc.json`.
+- **O arquivo dele no DATASUS nem é pedido.** Revisão da origem, regra, algoritmo ou lista de municípios nova não muda ano publicado. Outro k ou outros motores param a coleta: os anos antigos não podem ficar ao lado de anos protegidos de outro jeito.
+- **Ano novo entra como numa primeira publicação,** com o contrato, a supressão e os dois motores, e na execução seguinte já está congelado.
+- **O catálogo não pode contradizer o que está no ar.** Se um ano publicado sai de `fechados`, ou se alguém troca o total dele, o job para e diz o que desfazer.
+
+**O limite.** A cópia que está no ar passa a ser a referência dos anos publicados, e não mais o DATASUS:
+
+- **Um ano congelado com erro continua com erro,** seja do DATASUS, seja nosso. Ele só muda por decisão de quem mantém o projeto, e não há comando para isso: publicar um segundo número devolve a conta a quem guardou o primeiro.
+- **Quem compara com o TabNet pode ver diferença,** porque lá o ano revisto muda. A página diz isso ao lado da data em que os arquivos de cada ano foram baixados.
+- **Os anos congelados só existem nos três arquivos publicados.** Se eles saírem do site, coletar de novo daria uma segunda versão: o job para até alguém os devolver (ver [O que é isolado no SIM e no SINASC](ci-e-historico.md#o-que-é-isolado-no-sim-e-no-sinasc)).
+
+**O ataque conjunto que existia antes,** em `pipeline/sim_sinasc_versoes.py`, já não roda nestas tabelas. Quem o usa é o SINESP (ver [Vítimas e mandados, entre versões](#vítimas-e-mandados-entre-versões)). O molde é o da educação:
 
 - **Herança.** O que já estava oculto continua oculto. O que mudou de 1 a 4 começa oculto.
-- **Ataque conjunto, com os dois motores.** Uma vez com o total de cada UF e do Brasil conhecidos, porque o TabNet os mostra: nenhuma contagem nem diferença de 1 a 4 pode sair em município nenhum. E outra só com o que está nos nossos arquivos: nem a mudança de 1 a 4 no total de uma UF pode sair da soma dos municípios dela. No fim, o ataque recomeça da tabela que vai para o disco.
-- **O total do Brasil não é alvo,** nem o dos óbitos e nascimentos com residência ignorada. Os dois estão no catálogo, que é público, porque são o contrato de cada ano fechado.
-- **Ano com o mesmo arquivo de origem e as mesmas regras** (`ALGORITMO_DO_SIM_SINASC`) não é recalculado: as linhas são as da versão no ar.
+- **Os dois motores, sobre as duas versões.** Uma vez com o total de cada UF e do Brasil conhecidos: nenhuma contagem nem diferença de 1 a 4 pode sair em município nenhum. E outra só com o que está nos nossos arquivos: nem a mudança de 1 a 4 no total de uma UF pode sair da soma dos municípios dela. No fim, o ataque recomeça da tabela que vai para o disco.
+- **O total do Brasil não é alvo,** nem o dos óbitos e nascimentos com residência ignorada, que estão no catálogo, público.
 
-Medido em 25/12/2026 ([`sim_sinasc_versoes.json`](../medicoes/resultados/sim_sinasc_versoes.json), `medir_sim_sinasc_versoes.py`). O caso real são as duas versões oficiais dos óbitos de 2024, a do OpenDataSUS, de outubro de 2025, e a definitiva do FTP. Os simulados somam registros à definitiva, sorteados na proporção dos óbitos de cada município, em três sorteios de cada tamanho:
+**Comparar também custava caro.** Medido em 25/12/2026 ([`sim_sinasc_versoes.json`](../medicoes/resultados/sim_sinasc_versoes.json), `medir_sim_sinasc_versoes.py`). O caso real são as duas versões oficiais dos óbitos de 2024, a do OpenDataSUS, de outubro de 2025, e a definitiva do FTP. Os simulados somam registros à definitiva, sorteados na proporção dos óbitos de cada município, em três sorteios de cada tamanho:
 
 | Republicação | Diferenças de 1 a 4 sem a comparação | Municípios ocultos com ela | Óbitos ocultos | Critério (≤ 5% do valor) |
 |---|---:|---:|---:|---|
@@ -330,9 +344,9 @@ Medido em 25/12/2026 ([`sim_sinasc_versoes.json`](../medicoes/resultados/sim_sin
 | 1.000 | 541 a 576 | 544 a 581 | 27,3% a 30,8% | Reprova nos 3 |
 | 5.000 | 1.661 a 1.662 | 1.663 a 1.664 | 31,6% a 32,0% | Reprova nos 3 |
 
-Em todos, os dois motores deram zero no fim, em até 147 s por ano. **O preço está no valor escondido, e não no número de municípios:** a cidade de São Paulo sozinha tem 5,7% dos óbitos, e basta ela mudar de 1 a 4 para o ano passar do limite. Na prática, um ano que o DATASUS regravar não passa no critério. No `Publicar`, o total de registros fixado no catálogo reprova antes: a base inteira fica como está no ar, e a execução termina vermelha. Se alguém aceitar o número novo no catálogo e o ano não couber no critério, o job para, e o site anterior continua no ar (ver [O que é isolado no SIM e no SINASC](ci-e-historico.md#o-que-é-isolado-no-sim-e-no-sinasc)). Ainda não há como atualizar os outros anos e deixar um deles como estava.
+Em todos, os dois motores deram zero no fim, em até 147 s por ano. **O preço está no valor escondido, e não no número de municípios:** a cidade de São Paulo sozinha tem 5,7% dos óbitos, e basta ela mudar de 1 a 4 para o ano passar do limite. Na prática, um ano que o DATASUS regravasse não passaria no critério, e a base inteira ficaria parada por causa dele.
 
-**Não coberto:** três versões ou mais guardadas juntas, como na educação. E, numa correção mínima, a dúvida é pequena: se o país muda em 1 registro, sobram os dois municípios que a versão nova escondeu, e quem lê sabe que foi num deles, sem saber em qual.
+**O que a comparação não cobre:** três versões ou mais guardadas juntas, como na educação. E, numa correção mínima, a dúvida é pequena: se o país muda em 1 registro, sobram os dois municípios que a versão nova escondeu, e quem lê sabe que foi num deles, sem saber em qual.
 
 ### Vítimas e mandados, por município
 

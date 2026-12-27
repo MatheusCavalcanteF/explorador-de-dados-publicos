@@ -7,8 +7,8 @@ arquivos agregados. Fora do site enquanto o catálogo não mandar publicar.
         município de residência, oculta as contagens pequenas e ataca o resultado com os dois motores. Grava obitos.parquet,
         nascidos_vivos.parquet e sim_sinasc.json. Se algo não passa, nada é gravado. **Precisa de requirements-sih.txt**: a supressão
         usa numpy e pandas, a programação linear usa scipy, e o .dbc do FTP usa datasus-dbc. São 2,2 GB de download. Com --no-ar, a
-        pasta de `sim_sinasc_no_ar consultar` ou uma saída deste comando que já foi publicada, a candidata também passa pelo ataque conjunto
-        com ela (sim_sinasc_versoes.py).
+        pasta de `sim_sinasc_no_ar consultar` ou uma saída deste comando que já foi publicada, os anos fechados dela são copiados, e só os
+        outros são baixados.
 
     python -m pipeline.sim_sinasc consultar [--isolar build/coleta]
         Só pergunta ao DATASUS se os anos fechados e preliminares são os do catálogo, sem baixar arquivo nenhum. É o primeiro passo no
@@ -31,18 +31,24 @@ o comando recusa a opção junto com --isolar, que é a do Publicar.
 
 **O que --isolar cobre.** Só `ler_da_origem`: os pedidos ao S3 e ao FTP e o contrato do que veio deles. Falha ali vai para reprovadas.json,
 e a base segue com a versão que está no site (isoladas.py). Tudo o que vem depois dela, ou antes, para o job sem gravar nada, e o site
-anterior continua no ar: motor que falta, regra errada, lista de municípios, versão no ar que não se lê, supressão, os dois motores,
-ataque conjunto e critério de publicação. A fronteira é o lugar da falha, e não o tipo dela, porque ErroDeVersoes, do ataque conjunto, é
-um ErroDeContrato, como o de um .csv sem uma coluna.
+anterior continua no ar: motor que falta, regra errada, lista de municípios, versão no ar que não se lê, supressão, os dois motores e
+critério de publicação. A fronteira é o lugar da falha, e não o tipo dela, porque ErroDeVersoes, da versão no ar, é um ErroDeContrato, como o
+de um .csv sem uma coluna. A exceção é o catálogo que contradiz a versão no ar: `ler_da_origem` o confere antes do primeiro pedido, com
+ErroDeRegras, que nunca é falha de fonte.
 
 **Residência, e nunca ocorrência.** O município é o de residência de quem morreu ou da mãe (CODMUNRES). O do óbito ou do parto
 (CODMUNOCOR, CODMUNNASC) nem é lido. O código tem 6 dígitos e vira o de 7 pela DTB, como no SIH e no CNES. UF com 0000 é residência
 ignorada: conta no total do país e em nenhum município.
 
 **Fechado e preliminar.** O DATASUS diz o que é definitivo pela pasta do FTP, e a coleta reprova se ela não disser o mesmo que o
-catálogo. Ano fechado tem o número exato de registros fixado no catálogo, que é o do TabNet. O preliminar passa pelo mesmo contrato e só
+catálogo. Ano fechado tem o número exato de registros fixado no catálogo, o do TabNet quando ele entra. O preliminar passa pelo mesmo contrato e só
 aparece em sim_sinasc.json, com o total do país: um ano pela metade não é total anual, e a cada prévia nova a diferença para a anterior
 entregaria contagens pequenas.
+
+**Ano publicado fica congelado.** O DATASUS regrava anos fechados, e quem guardasse duas versões do mesmo ano acharia contagens pequenas por
+subtração. Com --no-ar, todo ano fechado que está no ar sai de lá como está: linhas, células ocultas, totais, origem, data da coleta e regras
+do cálculo. O arquivo dele nem é pedido, e regra ou lista de municípios nova não o muda. O catálogo precisa continuar dizendo dele o que está
+no ar. Ano novo passa por tudo, como numa primeira publicação, e na execução seguinte já é um dos congelados.
 
 **Contrato.** A coleta reprova quando:
 - o .zip não abre, está cifrado ou tem outro arquivo dentro; ou o .csv perdeu uma coluna, ou tem linha com outra largura;
@@ -135,8 +141,6 @@ def validar(regras: dict) -> None:
     exigir(isinstance(regras, dict) and regras.get("versao") == 1, "versão 1")
     publicacao, superficie = regras.get("publicacao"), regras.get("superficie")
     exigir(isinstance(publicacao, dict) and set(publicacao) == {"site"} and type(publicacao["site"]) is bool, "publicacao só aceita site, como true ou false")
-    exigir(regras.get("versoes") == {"ataque_conjunto_obrigatorio": True, "herdar_ocultas": True},
-           "versoes.ataque_conjunto_obrigatorio e versoes.herdar_ocultas são true: sem eles, duas versões entregam a diferença")
     exigir(isinstance(superficie, dict) and set(superficie) == {"pasta", "maximo_bytes_por_arquivo"}
            and PASTA_NO_SITE.fullmatch(str(superficie["pasta"])) and type(superficie["maximo_bytes_por_arquivo"]) is int,
            "superficie só aceita pasta, como dados/sim_sinasc, e maximo_bytes_por_arquivo")
@@ -600,14 +604,30 @@ def _da_fonte(isolar: Path | None, etapa: str, ler):
     return lido
 
 
-def ler_da_origem(municipios: dict[str, str], de6: dict[str, str], regras: dict, cache: Path | None, pedir, ftp, registrar) -> tuple[dict, dict, dict]:
-    """({tabela: {ano fechado: Ano}}, fontes, preliminares): todos os pedidos ao DATASUS e o contrato inteiro, antes de qualquer supressão.
-    Os registros viram contagem arquivo a arquivo e não saem da memória."""
+def conferir_congelados(regras: dict, congelados: dict) -> None:
+    """O catálogo diz de cada ano publicado, {(tabela, ano): a ficha dele em sim_sinasc.json}, o que está no ar. Se não diz, quem está errado é
+    ele: ErroDeRegras."""
+    for (nome, ano), item in congelados.items():
+        fixado, no_ar = regras["tabelas"][nome]["fechados"].get(ano), (item["brasil"], item["residencia_ignorada"])
+        onde = f"catalogo/sim_sinasc.yaml, {nome}: {ano} está no ar"
+        if fixado is None:
+            raise ErroDeRegras(f"{onde} e saiu de fechados. Ano publicado não sai do site nem volta a ser preliminar: devolva o ano a fechados")
+        if (fixado["registros"], fixado["residencia_ignorada"]) != no_ar:
+            raise ErroDeRegras(f"{onde} com {no_ar[0]} registros e {no_ar[1]} de residência ignorada, e o catálogo diz {fixado['registros']} e "
+                               f"{fixado['residencia_ignorada']}. Ano publicado não muda, ainda que o DATASUS o tenha revisto: volte o número do catálogo")
+
+
+def ler_da_origem(municipios: dict[str, str], de6: dict[str, str], regras: dict, cache: Path | None, pedir, ftp, registrar, congelados: dict) -> tuple[dict, dict, dict]:
+    """({tabela: {ano fechado: Ano}}, fontes, preliminares): todos os pedidos ao DATASUS e o contrato inteiro, antes de qualquer supressão. Os
+    `congelados`, os de conferir_congelados, não são pedidos. Os registros viram contagem arquivo a arquivo e não saem da memória."""
+    conferir_congelados(regras, congelados)
     conferir_anos(regras, pedir, ftp)
     k, contados, fontes, preliminares = regras["supressao"]["k"], {}, {}, {}
     for nome, t in regras["tabelas"].items():
         origem, contados[nome], fontes[nome], preliminares[nome] = t["origem"], {}, {}, {}
         for ano in [*t["fechados"], *t["preliminares"]]:
+            if (nome, ano) in congelados:
+                continue
             onde = f"{ONDE}: {t['sistema']} de {ano}"
             if ano in (t.get("do_ftp") or {}):
                 arquivo = f"{origem['ftp']['prefixo']}{ano}.dbc"
@@ -630,19 +650,20 @@ def ler_da_origem(municipios: dict[str, str], de6: dict[str, str], regras: dict,
 def coletar(municipios: dict[str, str], saida: Path, cache: Path | None = None, regras: dict | None = None, pedir=rede.pedir, ftp=None,
             agora: datetime | None = None, registrar=lambda texto: None, no_ar: Path | None = None, isolar: Path | None = None) -> dict | None:
     """Os dois Parquets e o resumo, numa pasta que só muda quando tudo passou. `no_ar` é a pasta da versão já publicada, uma saída desta
-    função: cada ano dela é mantido ou passa pelo ataque conjunto (sim_sinasc_versoes). Com `isolar`, a pasta da coleta do IBGE, falha do
-    DATASUS é registrada nela, e a função devolve None sem gravar nada em `saida`."""
+    função: os anos fechados dela são copiados como estão. Com `isolar`, a pasta da coleta do IBGE, falha do DATASUS é registrada nela, e a
+    função devolve None sem gravar nada em `saida`."""
     regras, ftp = regras or carregar_regras(), ftp or Datasus()
     coletado_em = (agora or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
     exigir_motores()
     from . import sim_sinasc_versoes as versoes
     # Lida inteira antes de tudo: a pasta dela pode ser a própria saída.
     anterior, calculo = None if no_ar is None else versoes.ler_no_ar(no_ar, regras), versoes.calculo(regras)
+    congelados = {chave: antes.item for chave, antes in anterior.anos.items()} if anterior else {}
     de6, sup, base = correspondencia(municipios), regras["supressao"], regras["base"]
     if cache is not None:
         cache = Path(cache)
         cache.mkdir(parents=True, exist_ok=True)
-    lido = _da_fonte(isolar, "coleta", lambda: ler_da_origem(municipios, de6, regras, cache, pedir, ftp, registrar))
+    lido = _da_fonte(isolar, "coleta", lambda: ler_da_origem(municipios, de6, regras, cache, pedir, ftp, registrar, congelados))
     if lido is None:
         return None
     # Daqui em diante o DATASUS já respondeu, e nada é isolado: qualquer erro sobe e para o job antes do site.
@@ -650,26 +671,20 @@ def coletar(municipios: dict[str, str], saida: Path, cache: Path | None = None, 
     tabelas, anos = {}, {}
     for nome, t in regras["tabelas"].items():
         prontos, anos[nome] = {}, {}
-        for ano, conferido in contados[nome].items():
-            onde = f"{ONDE}: {t['sistema']} de {ano}"
-            antes, comparacao = None if anterior is None else anterior.anos.get((nome, ano)), {}
-            if anterior is not None:
-                plano, conjunto = versoes.planejar(anterior, nome, ano, fontes[nome][str(ano)]["sha256"], set(conferido.contagem), calculo), None
-            if antes is None:
-                prontos[ano], situacao = suprimir(conferido.contagem, municipios, regras, onde)
-            elif plano.situacao == "reaproveitado":
-                prontos[ano], situacao = versoes.reaproveitar(nome, conferido.contagem, municipios, antes, sup["k"], onde)
-            else:
-                prontos[ano], situacao, conjunto = versoes.suprimir(nome, conferido.contagem, municipios, regras, antes, onde)
-            if anterior is not None:
-                comparacao = {"versoes": versoes.registro(plano, conjunto)}
+        for ano in t["fechados"]:
+            if item := congelados.get((nome, ano)):
+                prontos[ano], anos[nome][str(ano)], fontes[nome][str(ano)] = anterior.anos[nome, ano].valores, item, anterior.fontes[nome][str(ano)]
+                registrar(f"{nome} de {ano}: congelado, como está no ar desde a coleta de {item['coletado_em']}")
+                continue
+            onde, conferido = f"{ONDE}: {t['sistema']} de {ano}", contados[nome][ano]
+            prontos[ano], situacao = suprimir(conferido.contagem, municipios, regras, onde)
             ataque = atacar(prontos[ano], conferido.contagem, municipios, sup["k"], onde)
             anos[nome][str(ano)] = {
                 "situacao": "fechado", "brasil": conferido.registros, "residencia_ignorada": conferido.ignorada, "municipios": len(prontos[ano]),
-                "municipios_com_zero": sorted(c for c, n in prontos[ano].items() if n == 0), "supressao": situacao, "ataque_ao_arquivo_pronto": ataque} | comparacao
+                "municipios_com_zero": sorted(c for c, n in prontos[ano].items() if n == 0), "supressao": situacao, "ataque_ao_arquivo_pronto": ataque,
+                "coletado_em": coletado_em, "calculo": calculo}
             registrar(f"{nome} de {ano}: {conferido.registros} registros, {situacao['celulas_ocultas']} de {len(prontos[ano])} municípios ocultos, "
-                      f"{situacao['pct_valor_oculto']}% do total; dedução: zero nos dois motores"
-                      + (f"; {plano.situacao} em relação à versão no ar" if comparacao else ""))
+                      f"{situacao['pct_valor_oculto']}% do total; dedução: zero nos dois motores")
         tabelas[t["arquivo"]] = tabela_final(nome, prontos)
     resumo = {
         "coletado_em": coletado_em, "catalogo": "catalogo/sim_sinasc.yaml", "publicacao": regras["publicacao"],
@@ -724,8 +739,8 @@ def main(argv=None) -> int:
     p.add_argument("--saida", type=Path, required=True)
     p.add_argument("--cache", type=Path, metavar="PASTA", help="guarda os arquivos da origem, com registros individuais: nunca no git, e apague no fim")
     p.add_argument("--no-ar", type=Path, metavar="PASTA",
-                   help="a versão já publicada, de `pipeline.sim_sinasc_no_ar consultar` ou uma saída deste comando: nenhuma diferença de 1 a k-1 pode "
-                        "sair das duas juntas. Se a consulta não achou versão, é a primeira publicação")
+                   help="a versão já publicada, de `pipeline.sim_sinasc_no_ar consultar` ou uma saída deste comando: os anos fechados dela são copiados "
+                        "como estão, sem baixar o arquivo deles. Se a consulta não achou versão, é a primeira publicação")
     p.add_argument("--isolar", type=Path, metavar="PASTA",
                    help="a pasta da coleta do IBGE: falha do DATASUS vai para reprovadas.json dela, e o comando termina sem erro. Exige --no-ar e recusa --cache")
     p = sub.add_parser("consultar", help="se os anos do DATASUS ainda são os do catálogo, sem baixar os arquivos")
@@ -759,7 +774,7 @@ def main(argv=None) -> int:
                 print("DATASUS: os anos fechados e preliminares são os do catálogo")
             return 0
         if args.isolar is not None and args.no_ar is None:
-            raise ErroDeRegras("--isolar pede --no-ar: o que vai ao site passa antes pelo ataque conjunto com a versão que está no ar")
+            raise ErroDeRegras("--isolar pede --no-ar: os anos já publicados saem da versão que está no ar")
         if args.isolar is not None and args.cache is not None:
             raise ErroDeRegras("--isolar não aceita --cache: os arquivos da origem têm um registro por pessoa e não ficam no disco do Publicar")
         no_ar = None if args.no_ar is None else sim_sinasc_no_ar.pasta_no_ar(args.no_ar)

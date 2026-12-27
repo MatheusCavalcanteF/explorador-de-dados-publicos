@@ -21,9 +21,10 @@ Release que a coleta mensal deixou. Na educação, só
 durante os pedidos ao INEP e a leitura do que veio deles (inep.py), e no SIM com o SINASC, só em sim_sinasc.ler_da_origem:
 supressão, teste de dedução e comparação com a versão no ar nunca passam por aqui, e `ErroDeVersoes`, que é um
 `ErroDeContrato`, para tudo como os outros. Uma base que sai do site leva o registro da última versão publicada: para as que
-têm supressão, é ele que impede a volta de parecer uma primeira publicação, sem o ataque conjunto (`consultar`, em
-educacao_no_ar.py e sim_sinasc_no_ar.py). Qualquer outro erro é do próprio build e continua parando tudo, como a falha dos testes
-sem rede, o site acima do limite de tamanho, ou um estado que estas funções não esperam (`ErroDeIsolamento`).
+têm supressão, é ele que impede a volta de parecer uma primeira publicação, sem a comparação com ela, na educação, ou sem os anos
+congelados, no SIM com o SINASC (`consultar`, em educacao_no_ar.py e sim_sinasc_no_ar.py). Qualquer outro erro é do próprio build e continua
+parando tudo, como a falha dos testes sem rede, o site acima do limite de tamanho, o catálogo que contradiz um ano congelado, ainda que a fonte
+esteja fora do ar, ou um estado que estas funções não esperam (`ErroDeIsolamento`).
 
 A lista de municípios, a estimativa e o Censo não são isolados: todas as páginas saem deles, e a série por
 ano também (a cobertura confere com a DTB, e o último ano, com a estimativa). Se um deles falhar, nada é

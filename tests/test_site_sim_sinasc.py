@@ -213,7 +213,7 @@ def test_celula_oculta_sai_igual_em_todo_lugar_e_sem_motivo(dados):
 
 
 def test_os_dados_da_pagina_nao_guardam_o_motivo(dados, pasta):
-    assert set(vars(dados)) == {"anos", "valores", "fontes", "coletado_em", "regras", "arquivos", "resumo_sha256"} and REAIS["supressao"]["motivo_por_celula"] is False
+    assert set(vars(dados)) == {"anos", "valores", "fontes", "coletas", "regras", "arquivos", "resumo_sha256"} and REAIS["supressao"]["motivo_por_celula"] is False
     assert not re.search(r"primaria|complementar|motivo", (pasta / "sim_sinasc.json").read_text(encoding="utf-8"))
 
 
@@ -264,7 +264,7 @@ def test_fonte_diz_orgao_acesso_periodo_arquivos_licenca_privacidade_e_ressalvas
     assert links[:2] == [medido[s]["catalogo"]["url"] for s in ("sim", "sinasc")] and all(l.startswith(site_sim_sinasc.TABNET) for l in links[2:]) and len(links) == 4
     assert fichas["Período de referência"] == "Anos que o DATASUS dá como definitivos, de 2016 a 2025. O dado preliminar, em 2026, está incompleto e não entra."
     # 01:30 UTC de 25/12 ainda é 24/12 em Brasília, e 01:30 de 01/09, 31/08.
-    assert fichas["Coleta"] == "Arquivos baixados em 24/12/2026."
+    assert fichas["Coleta"] == "Arquivos baixados em 24/12/2026 (de 2016 a 2025). O ano já publicado não é mais atualizado aqui, e o TabNet pode mostrar outro número."
     origem = fichas["Arquivos de origem"]
     assert "Óbitos: 2016 (95,4 MB, 31/08/2026)" in origem and origem.count("95,4 MB") == 20 and "2026 (" not in origem
     # Cada arquivo tem um registro por pessoa: a página não leva a ele, e sim ao conjunto.
@@ -275,6 +275,26 @@ def test_fonte_diz_orgao_acesso_periodo_arquivos_licenca_privacidade_e_ressalvas
     for trecho in ("Contagem de 1 a 4 não é publicada", "totais da UF e do Brasil", "um por intervalos e outro por programação linear", "sem dizer por que foi ocultada nem quanto pode valer"):
         assert trecho in fichas["Privacidade"]
     assert fichas["Ressalvas"].count("<li>") == len(REAIS["ressalvas"]) and all(r in fichas["Ressalvas"] for r in REAIS["ressalvas"])
+
+
+def test_a_data_da_coleta_e_a_de_cada_ano_e_nunca_a_da_execucao(tmp_path):
+    """O ano congelado guarda quando foi baixado. 02:00 UTC de 27/12 ainda é 26/12 em Brasília, e as duas coletas do dia saem juntas."""
+    def mudar(resumo):
+        resumo["coletado_em"] = "2027-11-14T06:00:00Z"
+        for nome in (OBITOS, NASCIDOS):
+            for ano, item in resumo["anos"][nome].items():
+                item["coletado_em"] = "2027-11-07T06:00:00Z" if ano == "2025" else "2026-12-27T02:00:00Z" if ano == "2016" else "2026-12-26T12:00:00Z"
+    dados = site_sim_sinasc.carregar(sim_sinasc_sintetico(tmp_path / "v", mudar))
+    texto = site_sim_sinasc.fonte(dados)
+    assert "<dd>Arquivos baixados em 26/12/2026 (de 2016 a 2024); em 07/11/2027 (de 2025). O ano já publicado" in texto and "14/11/2027" not in texto
+
+
+def test_endereco_novo_no_catalogo_vale_para_os_anos_seguintes(tmp_path, monkeypatch):
+    """O DATASUS mudou o arquivo de lugar: o do ano congelado continua sendo o de quando ele foi baixado."""
+    pasta, regras = sim_sinasc_sintetico(tmp_path / "v"), copy.deepcopy(REAIS)
+    regras["tabelas"][OBITOS]["origem"]["arquivo"] = "SIM/novo/DO_{ano}.zip"
+    monkeypatch.setattr(site_sim_sinasc, "_regras", lambda: regras)
+    assert site_sim_sinasc.carregar(pasta).anos == ANOS
 
 
 # --- Escape ---------------------------------------------------------------------------------------------------
@@ -362,6 +382,7 @@ def test_coluna_ou_tipo_diferente_e_recusado(tmp_path, colunas, mensagem):
     (lambda r: r["anos"][OBITOS]["2020"]["ataque_ao_arquivo_pronto"].update(programacao_linear=2), "obitos de 2020: não passou no teste de dedução"),
     (lambda r: r["anos"][NASCIDOS]["2020"].update(brasil=1), "nascidos_vivos de 2020: o total do país não é o do catálogo"),
     (lambda r: r["anos"][NASCIDOS]["2020"].pop("supressao"), "nascidos_vivos de 2020: sem a cobertura"),
+    (lambda r: r["anos"][OBITOS]["2020"].update(coletado_em=None), "obitos de 2020: sem a data da coleta"),
     (lambda r: r["preliminares"][OBITOS]["2026"].update(na_tabela=True), "obitos: ano preliminar sem a marca"), (lambda r: r["preliminares"][OBITOS].clear(), "obitos: ano preliminar"),
     (lambda r: r["fontes"][OBITOS].pop("2020"), "obitos: fontes de outros anos"),
     (lambda r: r["fontes"][OBITOS]["2024"].update(url=REAIS["coleta"]["origem"] + "SIM/csv/Mortalidade_Geral_2024_csv.zip"), "fontes de obitos, 2024: o endereço diverge"),

@@ -134,7 +134,7 @@ def test_primeira_publicacao_e_a_seguinte(publicar):
     assert len(e.site[SANTOS]) < 100_000
     for secao in ("educacao", "pib", "agropecuaria", "cnes", "sim-sinasc", "tse"):
         assert html.count(f'<h2 id="{secao}">') == 1, secao
-    # A seguinte confere no site as duas que passam pelo ataque conjunto, e publica tudo de novo.
+    # A seguinte confere no site as duas que têm supressão, e publica tudo de novo.
     antes = e.das_seis()
     e = publicar(coleta=SEMANA_SEGUINTE)
     assert (e.codigo, e.erros) == (0, []) and e.das_seis() == antes and set(e.situacoes().values()) == {"publicada"}

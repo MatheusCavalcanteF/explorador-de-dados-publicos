@@ -53,7 +53,7 @@ class DadosSimSinasc:
     anos: list[int]                                                  # os fechados, do mais antigo para o mais novo
     valores: dict[str, dict[str, dict[int, int | None]]]             # {tabela: {código: {ano: valor, ou None se oculto}}}
     fontes: dict[str, dict[str, dict]]
-    coletado_em: str
+    coletas: dict[str, set[int]]                                     # {dia em que os arquivos foram baixados: anos}, do mais antigo para o mais novo
     regras: dict
     arquivos: dict[str, dict]                                        # {Parquet: {linhas, bytes, sha256}}, de sim_sinasc.json
     resumo_sha256: str                                               # do próprio sim_sinasc.json
@@ -71,9 +71,10 @@ def _megabytes(n: int) -> str:
     return f"{n / 1e6:.1f}".replace(".", ",") + " MB"
 
 
-def _data(valor: object, formato: str) -> datetime | None:
+def _dia_iso(instante: object) -> str | None:
+    """O dia de um instante em UTC, no horário de Brasília, como DD/MM/AAAA, ou None se não for um."""
     try:
-        return datetime.strptime(valor, formato)
+        return datetime.strptime(instante, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone(BRASILIA).strftime("%d/%m/%Y")
     except (TypeError, ValueError):
         return None
 
@@ -120,11 +121,16 @@ def _exigencia(onde: str):
     return exigir
 
 
+def _coletado_em(item: dict, resumo: dict) -> object:
+    """Quando os arquivos de um ano foram baixados. Na versão publicada antes de cada ano guardar a data, vale a do resumo."""
+    return item.get("coletado_em", resumo["coletado_em"])
+
+
 def _conferir_resumo(resumo: object, regras: dict, onde: Path) -> None:
     """sim_sinasc.json tem tudo o que a página mostra, e é o que catalogo/sim_sinasc.yaml diz hoje."""
     exigir = _exigencia(str(onde))
     exigir(isinstance(resumo, dict), "estrutura inválida")
-    base, sup, coleta = regras["base"], regras["supressao"], regras["coleta"]
+    base, sup = regras["base"], regras["supressao"]
     esperado = {
         "base": {c: base[c] for c in ("id", "nome", "orgao", "licenca")}, "ressalvas": regras["ressalvas"],
         "supressao": {c: sup[c] for c in ("aplica", "k", "regra", "motores", "margens_supostas_conhecidas", "criterio_publicacao")},
@@ -133,12 +139,12 @@ def _conferir_resumo(resumo: object, regras: dict, onde: Path) -> None:
         exigir(campo in resumo, f"falta {campo}")
         exigir(resumo[campo] == valor, f"{campo} diverge de catalogo/sim_sinasc.yaml: rode de novo `python -m pipeline.sim_sinasc coletar`")
     exigir(sup["aplica"] is True and sup["motores"] == list(ZERO_NOS_DOIS), "publicado sem supressão ou sem os dois motores")
-    exigir(_data(resumo.get("coletado_em"), "%Y-%m-%dT%H:%M:%SZ"), "sem a data da coleta")
+    exigir(_dia_iso(resumo.get("coletado_em")), "sem a data da coleta")
     anos, fontes, preliminares = (resumo.get(c) for c in ("anos", "fontes", "preliminares"))
     for campo, valor in (("anos", anos), ("fontes", fontes), ("preliminares", preliminares)):
         exigir(isinstance(valor, dict) and set(valor) == set(regras["tabelas"]) and all(isinstance(v, dict) for v in valor.values()), f"{campo} sem uma das tabelas")
     for nome, t in regras["tabelas"].items():
-        fechados, origem = {str(a) for a in t["fechados"]}, t["origem"]
+        fechados = {str(a) for a in t["fechados"]}
         exigir(set(anos[nome]) == fechados, f"{nome}: os anos não são os fechados de catalogo/sim_sinasc.yaml")
         exigir(set(preliminares[nome]) == {str(a) for a in t["preliminares"]}
                and all(isinstance(p, dict) and p.get("situacao") == "preliminar" and p.get("na_tabela") is False for p in preliminares[nome].values()),
@@ -149,12 +155,13 @@ def _conferir_resumo(resumo: object, regras: dict, onde: Path) -> None:
             exigir(isinstance(item, dict) and item.get("situacao") == "fechado" and item.get("ataque_ao_arquivo_pronto") == ZERO_NOS_DOIS, f"{aqui}: não passou no teste de dedução")
             exigir((item.get("brasil"), item.get("residencia_ignorada")) == (fixado["registros"], fixado["residencia_ignorada"]), f"{aqui}: o total do país não é o do catálogo")
             exigir(type(item.get("municipios")) is int and isinstance(item.get("supressao"), dict) and type(item["supressao"].get("celulas_ocultas")) is int, f"{aqui}: sem a cobertura")
+            exigir(_dia_iso(_coletado_em(item, resumo)), f"{aqui}: sem a data da coleta")
         for ano, item in fontes[nome].items():
             aqui = f"fontes de {nome}, {ano}"
-            do_ftp = int(ano) in (t.get("do_ftp") or {})
-            url = (f"ftp://{coleta['ftp']}{origem['ftp']['definitivos']}/{origem['ftp']['prefixo']}{ano}.dbc" if do_ftp
-                   else coleta["origem"] + origem["arquivo"].format(ano=ano))
-            exigir(isinstance(item, dict) and item.get("url") == url, f"{aqui}: o endereço diverge de catalogo/sim_sinasc.yaml")
+            # O endereço do ano congelado é o de quando ele foi baixado, e o do catálogo pode ter mudado para os seguintes. A página diz quais
+            # vieram do FTP.
+            exigir(isinstance(item, dict) and str(item.get("url")).startswith("ftp://" if int(ano) in (t.get("do_ftp") or {}) else "https://"),
+                   f"{aqui}: o endereço diverge de catalogo/sim_sinasc.yaml")
             exigir(type(item.get("bytes")) is int and item["bytes"] > 0 and isinstance(item.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", item["sha256"]),
                    f"{aqui}: sem bytes ou SHA-256")
             exigir(_dia_http(item.get("last_modified")), f"{aqui}: sem a data de modificação na origem")
@@ -230,7 +237,10 @@ def carregar(pasta: Path) -> DadosSimSinasc:
     anos = sorted({int(a) for nome in tabelas for a in resumo["anos"][nome]})
     if any({int(a) for a in resumo["anos"][nome]} != set(anos) for nome in tabelas):
         raise ErroSimSinasc(f"{caminho}: as duas tabelas têm anos fechados diferentes")
-    return DadosSimSinasc(anos=anos, valores=valores, fontes=resumo["fontes"], coletado_em=resumo["coletado_em"], regras=regras,
+    coletas: dict[str, set[int]] = {}
+    for instante, ano in sorted((_coletado_em(item, resumo), int(a)) for nome in tabelas for a, item in resumo["anos"][nome].items()):
+        coletas.setdefault(_dia_iso(instante), set()).add(ano)
+    return DadosSimSinasc(anos=anos, valores=valores, fontes=resumo["fontes"], coletas=coletas, regras=regras,
                           arquivos=resumo["arquivos"], resumo_sha256=hashlib.sha256(bruto_do_resumo).hexdigest())
 
 
@@ -321,11 +331,11 @@ def _origem(nome: str, dados: DadosSimSinasc) -> str:
 
 
 def fonte(dados: DadosSimSinasc, coleta: dict | None = None) -> str:
-    """Bloco dos óbitos e nascidos vivos no painel Fonte e método. `coleta` é a do IBGE, das outras seções: a data mostrada aqui é a de
-    sim_sinasc.json."""
+    """Bloco dos óbitos e nascidos vivos no painel Fonte e método. `coleta` é a do IBGE, das outras seções: as datas mostradas aqui são as de
+    sim_sinasc.json, ano a ano, porque o ano publicado fica como está."""
     regras, base, sup = dados.regras, dados.regras["base"], dados.regras["supressao"]
     licenca, endereco = LICENCAS[base["licenca"]["id"]]
-    coletado = _data(dados.coletado_em, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone(BRASILIA).strftime("%d/%m/%Y")
+    coletas = "; ".join(f"em {dia} ({_faixas(sorted(anos)).replace('em ', 'de ')})" for dia, anos in dados.coletas.items())
     conjuntos = " e ".join(f'<a href="{OPENDATASUS}{c}">{r.lower()}</a>' for r, c, _ in TABELAS.values())
     tabnet = " e ".join(f'<a href="{TABNET}{f}">{r.lower()}</a>' for r, _, f in TABELAS.values())
     preliminares = sorted({a for t in regras["tabelas"].values() for a in t["preliminares"]})
@@ -336,7 +346,7 @@ def fonte(dados: DadosSimSinasc, coleta: dict | None = None) -> str:
 <dt>Órgão e pesquisa</dt><dd>{escape(base['orgao'], quote=True)}. {escape(base['nome'], quote=True)}.</dd>
 <dt>Acesso</dt><dd>No OpenDataSUS, {conjuntos}. Para conferir no TabNet, escolha a linha Município e o conteúdo por residência: {tabnet}.</dd>
 <dt>Período de referência</dt><dd>Anos que o DATASUS dá como definitivos, {_faixas(dados.anos)}. O dado preliminar, {_faixas(preliminares)}, está incompleto e não entra.</dd>
-<dt>Coleta</dt><dd>Arquivos baixados em {coletado}.</dd>
+<dt>Coleta</dt><dd>Arquivos baixados {coletas}. O ano já publicado não é mais atualizado aqui, e o TabNet pode mostrar outro número.</dd>
 <dt>Arquivos de origem</dt><dd><ul>{''.join(_origem(n, dados) for n in TABELAS)}</ul>{do_ftp}</dd>
 <dt>Licença</dt><dd><a href="{endereco}">{licenca}</a>, sem a versão, como declara o OpenDataSUS. Atribuição: {escape(base['licenca']['atribuicao'], quote=True)}.</dd>
 <dt>Privacidade</dt><dd>Contagem de 1 a {sup['k'] - 1} não é publicada, e outras são ocultadas junto para que nenhuma conta com os totais da UF e do Brasil a devolva. Dois motores de dedução, um por intervalos e outro por programação linear, atacam o resultado, e nada é gravado se um deles descobre alguma coisa. Toda célula oculta aparece do mesmo jeito, sem dizer por que foi ocultada nem quanto pode valer. Zero aparece como zero.</dd>

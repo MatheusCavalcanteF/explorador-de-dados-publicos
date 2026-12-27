@@ -1,6 +1,6 @@
 """A publicação do SIM e do SINASC: a versão no ar (pipeline/sim_sinasc_no_ar.py), `construir --sim-sinasc`, os passos
-do Publicar e a base isolada. Falha do DATASUS mantém a versão que está no ar, e a execução termina vermelha. Falha de supressão, de dedução,
-do ataque conjunto ou da versão no ar para o job antes do site.
+do Publicar e a base isolada. Falha do DATASUS mantém a versão que está no ar, e a execução termina vermelha. Falha de supressão, de dedução
+ou da versão no ar para o job antes do site, e também o catálogo que contradiz um ano congelado.
 
 As execuções seguem o próprio publicar.yml, com o executor de test_educacao_isolada.py: os passos são lidos dele, com as condições e os
 comandos. A coleta, a supressão, os dois motores, a consulta e o site são os de verdade; só o DATASUS e o site no ar são falsos, com registros
@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import sys
 import types
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -28,7 +28,7 @@ from test_educacao_isolada import DECISOES, FIM, SEMANA_SEGUINTE, Parou, Publica
 from test_educacao_no_ar import no_ar
 from test_isoladas import SERIE, ler
 from test_populacao_por_ano import coleta_com_serie
-from test_sim_sinasc import PESSOAIS, arquivos, cifrar, precisa_dos_motores, registros, zipar
+from test_sim_sinasc import PESSOAIS, SAO_PAULO, arquivos, ate, cifrar, como_em_27_12, precisa_dos_motores, regravada, registros, zipar
 from test_site import coleta
 from test_site_agropecuaria import agro_sintetica
 from test_site_cnes import cnes_sintetico
@@ -51,7 +51,8 @@ RESUMO, OBITOS, NASCIDOS = (PASTA + n for n in ("sim_sinasc.json", "obitos.parqu
 OS_TRES = sorted([RESUMO, OBITOS, NASCIDOS])
 SANTOS = "municipio/3548500/index.html"
 AGORA = datetime(2026, 12, 27, 1, 0, tzinfo=timezone.utc)
-COLETAR, CONFERIR_ANOS = sim_sinasc.coletar, sim_sinasc.conferir_anos
+UMA_SEMANA_DEPOIS = AGORA + timedelta(days=7)
+COLETAR, CONFERIR_ANOS, GRAVAR = sim_sinasc.coletar, sim_sinasc.conferir_anos, sim_sinasc.gravar
 CONSULTA, NO_AR, DEPENDENCIAS, COLETA = ("SIM e SINASC: consulta ao DATASUS", "SIM e SINASC: versão no ar (dados/sim_sinasc no site)", "SIM e SINASC: dependências",
                                          "SIM e SINASC: coleta, supressão e ataque conjunto com a versão no ar")
 ATE_A_CONSULTA = [*DECISOES, FIM[0], CONSULTA]
@@ -286,7 +287,7 @@ def test_base_ja_publicada_que_sumiu_do_site_nao_volta_como_primeira(situacao, t
     lambda a: a[OBITOS].update(sha256="0" * 64), lambda a: a[RESUMO].update(sha256="0" * 64), lambda a: a[NASCIDOS].update(bytes=1), lambda a: a.pop(NASCIDOS),
     lambda a: a.update({PASTA + "outro.parquet": {"sha256": "0" * 64, "bytes": 1}})])
 def test_versao_no_site_que_nao_e_a_do_manifesto_para(mudar, tmp_path, publicada):
-    """Confere com ela mesma, e não é a que o manifesto registra: quem tem a registrada ficaria fora do ataque conjunto."""
+    """Confere com ela mesma, e não é a que o manifesto registra: os anos congelados seriam os de outra versão."""
     registro = manifesto_de(publicada, tmp_path / "publicado.json")
     dados = ler(registro)
     mudar(dados["bases"][BASE]["arquivos"])
@@ -324,7 +325,7 @@ def test_linha_de_comando_da_consulta(tmp_path, publicada, monkeypatch, capsys):
     (lambda p: (p / "estado.json").write_text("[]", encoding="utf-8"), "não é o estado de uma consulta"),
     (lambda p: (p / "estado.json").write_text('{"existe": "false"}', encoding="utf-8"), "não é o estado de uma consulta"),
     (lambda p: (p / "estado.json").write_text('{"existe": true, "arquivos": {}}', encoding="utf-8"), "não é o estado de uma consulta"),
-    # Uma versão na pasta com o estado de primeira publicação desligaria o ataque conjunto.
+    # Uma versão na pasta com o estado de primeira publicação coletaria de novo os anos congelados.
     (lambda p: (p / "estado.json").write_text('{"existe": false}', encoding="utf-8"), "diz que não há versão no ar, e a pasta não corresponde"),
     (lambda p: (p / "sim_sinasc.json").unlink(), r"faltam: \['sim_sinasc.json'\]"),
     (lambda p: (p / "obitos.parquet").write_bytes(b"x"), "obitos.parquet: diferente do que a consulta baixou"),
@@ -537,12 +538,12 @@ class Execucoes(Publicar):
         self.raiz, self.mp, self.capsys = raiz, monkeypatch, capsys
         self.numero, self.no_ar_dir, self.manifesto_dir, self.cache = 0, raiz / "vazio", None, {}
         self.no_ar_dir.mkdir(parents=True)
-        self.inep, self.consultar = types.SimpleNamespace(falhar=None, pedidos=[]), educacao_no_ar.consultar
+        self.inep, self.consultar, self.agora = types.SimpleNamespace(falhar=None, pedidos=[]), educacao_no_ar.consultar, AGORA
 
     def __call__(self, origem=None, ftp=None, **opcoes):
         origem, ftp = origem or Origem(), ftp or fonte.Ftp()
         self.mp.setattr(sim_sinasc, "conferir_anos", lambda regras, pedir, _: CONFERIR_ANOS(regras, origem, ftp))
-        self.mp.setattr(sim_sinasc, "coletar", functools.partial(COLETAR, pedir=origem, ftp=ftp, agora=AGORA))
+        self.mp.setattr(sim_sinasc, "coletar", functools.partial(COLETAR, pedir=origem, ftp=ftp, agora=self.agora))
         # Os municípios da origem falsa são doze, e a coleta do IBGE do teste tem três.
         self.mp.setattr(sim_sinasc, "ler_municipios", lambda caminho: fonte.MUNICIPIOS)
         return super().__call__(**opcoes)
@@ -602,43 +603,77 @@ def test_desligada_o_publicar_nao_pede_nada_e_o_site_sai_igual(publicar, tmp_pat
 
 
 @precisa_dos_motores
-def test_primeira_publicacao_e_a_seguinte_comparada_com_ela(execucoes, capsys):
+def test_primeira_publicacao_e_a_seguinte_com_os_anos_congelados(execucoes):
     e = execucoes()
     assert e.rodaram == LIGADO and (e.codigo, e.erros, e.reprovadas()) == (0, [], {}) and e.pedidos_ao_site("consulta") == ["", RESUMO]
     assert "Sem versão no ar do SIM e do SINASC: primeira publicação" in e.log and sorted(e.da_base()) == OS_TRES
     item, primeira = e.registro[BASE], e.da_base()
     assert (item["situacao"], item["execucao"]) == ("publicada", "1") and item["arquivos"] == {n: {"sha256": rede.sha256(d), "bytes": len(d)} for n, d in primeira.items()}
-    assert len(blocos(e.pagina())) == 2 and "versoes" not in json.loads(primeira[RESUMO])["anos"]["obitos"]["2023"]
-    # A seguinte recebe esta, que está no site, e o DATASUS corrigiu um ano: a diferença de 2 não sai das duas juntas.
-    contagem = fonte.quantos("obitos", 2023)
-    origem = Origem(linhas={("obitos", 2023): registros("obitos", 2023, contagem=contagem | {"3550308": contagem["3550308"] + 2})})
-    usar(fonte.regras_de_teste(origem), e.raiz.parent, e.mp)
-    e = execucoes(origem, coleta=SEMANA_SEGUINTE)
+    assert len(blocos(e.pagina())) == 2 and "Arquivos baixados em 26/12/2026 (de 2022 a 2024)." in e.pagina()
+    da_primeira = e.pagina()
+    # Na seguinte, o DATASUS regravou os três anos. Os números, as ocultas e a data da coleta deles são os que já estavam no site.
+    e.agora = UMA_SEMANA_DEPOIS
+    e = execucoes(**regravada(2), coleta=SEMANA_SEGUINTE)
     assert (e.codigo, e.erros) == (0, []) and e.pedidos_ao_site("consulta") == OS_TRES and e.registro[BASE]["execucao"] == "2"
-    resumo = json.loads(e.da_base()[RESUMO])
-    assert resumo["versoes"]["no_ar"] == {"sim_sinasc_json_sha256": rede.sha256(primeira[RESUMO])}
-    assert {(n, a): i["versoes"]["situacao"] for n, anos in resumo["anos"].items() for a, i in anos.items() if i["versoes"]["situacao"] != "reaproveitado"} == {("obitos", "2023"): "recalculado"}
-    assert resumo["anos"]["obitos"]["2023"]["versoes"]["conjunto"]["ataque_ao_arquivo_pronto"] == {"intervalos": 0, "programacao_linear": 0}
-    valores = {b: site_sim_sinasc._ler_parquet(d[OBITOS], "obitos", 33, 5, "x") for b, d in (("antes", primeira), ("depois", e.da_base()))}
-    assert ("3550308", 2023, contagem["3550308"]) in valores["antes"] and ("3550308", 2023, None) in valores["depois"]
+    assert e.log.count(": congelado, como está no ar desde a coleta de 2026-12-27T01:00:00Z") == 6
+    antes, resumo = json.loads(primeira[RESUMO]), json.loads(e.da_base()[RESUMO])
+    assert {n: e.da_base()[n] for n in (OBITOS, NASCIDOS)} == {n: primeira[n] for n in (OBITOS, NASCIDOS)} and resumo["anos"] == antes["anos"]
+    assert resumo["versoes"]["no_ar"] == {"sim_sinasc_json_sha256": rede.sha256(primeira[RESUMO])} and resumo["coletado_em"] == "2027-01-03T01:00:00Z"
+    assert blocos(e.pagina()) == blocos(da_primeira)
+
+
+@precisa_dos_motores
+def test_ano_novo_entra_na_segunda_execucao_e_a_pagina_diz_a_data_de_cada_um(execucoes, tmp_path, monkeypatch):
+    usar(ate(2023), tmp_path, monkeypatch)
+    execucoes(ftp=fonte.Ftp(definitivos=(2022, 2023), preliminares=(2024, 2025)))
+    usar(fonte.REGRAS, tmp_path, monkeypatch)
+    execucoes.agora = UMA_SEMANA_DEPOIS
+    e = execucoes(**regravada(10, (2022, 2023)))
+    assert (e.codigo, e.erros) == (0, []) and "Arquivos baixados em 26/12/2026 (de 2022 a 2023); em 02/01/2027 (de 2024)." in e.pagina()
+    entrou, execucoes.agora = e.da_base(), UMA_SEMANA_DEPOIS + timedelta(days=7)
+    e = execucoes(**regravada(1))
+    assert {n: e.da_base()[n] for n in (OBITOS, NASCIDOS)} == {n: entrou[n] for n in (OBITOS, NASCIDOS)}
+    assert "Arquivos baixados em 26/12/2026 (de 2022 a 2023); em 02/01/2027 (de 2024)." in e.pagina()
+
+
+@precisa_dos_motores
+def test_fonte_fora_do_ar_na_primeira_execucao_depois_de_27_12_mantem_a_base(execucoes):
+    """A versão que está no ar nesse dia não tem a data nem as regras de cada ano. Ela continua servindo para a página, e as execuções
+    seguintes copiam os anos dela com a data que ela tem no topo."""
+    with execucoes.mp.context() as m:
+        m.setattr(sim_sinasc, "gravar", lambda tabelas, resumo, *resto: GRAVAR(tabelas, como_em_27_12(resumo), *resto))
+        hoje = execucoes().da_base()
+    velho = json.loads(hoje[RESUMO])
+    assert set(velho["anos"]["obitos"]["2023"]) & {"coletado_em", "calculo", "versoes"} == {"versoes"}
+    execucoes.agora = UMA_SEMANA_DEPOIS
+    e = execucoes(Origem(fora_do_ar), coleta=SEMANA_SEGUINTE)
+    assert (e.registro[BASE]["situacao"], e.da_base(), e.codigo) == ("mantida", hoje, 1)
+    assert len(blocos(e.pagina())) == 2 and "Arquivos baixados em 26/12/2026 (de 2022 a 2024)." in e.pagina()
+    # O DATASUS volta, com os anos regravados.
+    for _ in range(2):
+        e = execucoes(**regravada(3))
+        assert (e.registro[BASE]["situacao"], e.codigo) == ("publicada", 0) and "Arquivos baixados em 26/12/2026 (de 2022 a 2024)." in e.pagina()
+        assert {n: e.da_base()[n] for n in (OBITOS, NASCIDOS)} == {n: hoje[n] for n in (OBITOS, NASCIDOS)}
+        assert {(i["coletado_em"], i["calculo"]["regras_sha256"]) for anos in json.loads(e.da_base()[RESUMO])["anos"].values() for i in anos.values()} == {
+            (velho["coletado_em"], velho["versoes"]["calculo"]["regras_sha256"])}
 
 
 @precisa_dos_motores
 def test_nenhum_registro_fica_no_disco_no_log_nem_no_manifesto(execucoes):
-    ruim = registros("nascidos_vivos", 2024)
+    ruim = registros("nascidos_vivos", 2025, 7)
     ruim[0]["DTNASC"] = PESSOAIS[1]
-    for origem in (None, Origem(linhas={("nascidos_vivos", 2024): ruim})):
+    for origem in (None, Origem(linhas={("nascidos_vivos", 2025): ruim})):
         e = execucoes(origem)
         assert not [n for n in arquivos(e.pasta) if re.search(r"\.(zip|dbc|dbf|csv|part)$|cache", n)]
         juntos = e.log.encode() + b"".join(arquivos(e.pasta).values())
         assert not [p for p in PESSOAIS if p.encode() in juntos]
-    assert e.reprovadas()[BASE]["motivo"].startswith("SIM e SINASC: SINASC de 2024: DTNASC que não é uma data de 2024 em menos de 5 registro(s)")
+    assert e.reprovadas()[BASE]["motivo"].startswith("SIM e SINASC: SINASC de 2025: DTNASC que não é uma data de 2025 em menos de 5 registro(s)")
 
 
 # --- Falha da fonte: isolada ------------------------------------------------------------------------------------
 
-DE_2023, DE_2025, DE_2026 = (f"SIM/csv/Mortalidade_Geral_{a}_csv.zip" for a in (2023, 2025, 2026))
-BOM = fonte.Origem().arquivos[DE_2023][0]
+DE_2025, DE_2026 = (f"SIM/csv/Mortalidade_Geral_{a}_csv.zip" for a in (2025, 2026))
+BOM = fonte.Origem().arquivos[DE_2025][0]
 
 
 def fora_do_ar(metodo, caminho):
@@ -646,7 +681,7 @@ def fora_do_ar(metodo, caminho):
 
 
 def cai_no_download(metodo, caminho):
-    if (metodo, caminho) == ("GET", DE_2023):
+    if (metodo, caminho) == ("GET", DE_2025):
         fora_do_ar(metodo, caminho)
 
 
@@ -658,8 +693,8 @@ def ano_novo(metodo, caminho):
     return resposta(b"") if (metodo, caminho) == ("HEAD", DE_2026) else None
 
 
-com_corpo = lambda corpo, data=fonte.DATA_S3: Origem(trocar={DE_2023: (corpo, data)})
-SEM_COLUNA = zipar(fonte.BOM.replace(b"CODMUNRES", b"CODMUNRESI"), fonte.MEMBRO)
+com_corpo = lambda corpo, data=fonte.DATA_S3: Origem(trocar={DE_2025: (corpo, data)})
+SEM_COLUNA = zipar(fonte.em_csv(registros("obitos", 2025, 7), fonte.COLUNAS["obitos"]).replace(b"CODMUNRES", b"CODMUNRESI"), "Mortalidade_Geral_2025.csv")
 # (origem, FTP, erro, etapa, motivo)
 NA_CONSULTA = [
     (lambda: Origem(fora_do_ar), None, "ErroDeRede", "consulta ao DATASUS", f"{sim_sinasc.S3}{DE_2026} não respondeu"),
@@ -669,20 +704,23 @@ NA_CONSULTA = [
     (None, lambda: fonte.Ftp(definitivos=(2022, 2023)), "ErroDeContrato", "consulta ao DATASUS", r"SIM e SINASC, obitos: \[2024\] fechado"),
 ]
 NA_COLETA = [
-    (lambda: Origem(cai_no_download), None, "ErroDeRede", "coleta", f"{sim_sinasc.S3}{DE_2023} não respondeu"),
+    (lambda: Origem(cai_no_download), None, "ErroDeRede", "coleta", f"{sim_sinasc.S3}{DE_2025} não respondeu"),
     (lambda: Origem(recusa_o_download), None, "ErroDeContrato", "coleta", "SIM e SINASC: HTTP 403 em"),
-    (None, FtpQueCai, "ErroDeRede", "coleta", "ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/DOBR2024.dbc não respondeu"),
-    (None, lambda: fonte.Ftp(corpo=b"<html>"), "ErroDeContrato", "coleta", "SIM e SINASC: SIM de 2024: o .dbc não abre"),
-    (None, lambda: fonte.Ftp(modificado="ontem"), "ErroDeContrato", "coleta", "SIM e SINASC: ftp://.*sem data de modificação válida"),
-    (lambda: com_corpo(b"<html>manutencao</html>"), None, "ErroDeContrato", "coleta", r"SIM e SINASC: SIM de 2023: o arquivo da origem não abre \(BadZipFile"),
-    (lambda: com_corpo(BOM[:-30]), None, "ErroDeContrato", "coleta", r"SIM e SINASC: SIM de 2023: o arquivo da origem não abre \(BadZipFile"),
-    (lambda: com_corpo(BOM[40:]), None, "ErroDeContrato", "coleta", r"SIM e SINASC: SIM de 2023: o arquivo da origem não abre \(ValueError"),
-    (lambda: com_corpo(cifrar(BOM)), None, "ErroDeContrato", "coleta", r"SIM e SINASC: SIM de 2023: o arquivo da origem não abre \(RuntimeError"),
+    (lambda: com_corpo(b"<html>manutencao</html>"), None, "ErroDeContrato", "coleta", r"SIM e SINASC: SIM de 2025: o arquivo da origem não abre \(BadZipFile"),
+    (lambda: com_corpo(BOM[:-30]), None, "ErroDeContrato", "coleta", r"SIM e SINASC: SIM de 2025: o arquivo da origem não abre \(BadZipFile"),
+    (lambda: com_corpo(BOM[40:]), None, "ErroDeContrato", "coleta", r"SIM e SINASC: SIM de 2025: o arquivo da origem não abre \(ValueError"),
+    (lambda: com_corpo(cifrar(BOM)), None, "ErroDeContrato", "coleta", r"SIM e SINASC: SIM de 2025: o arquivo da origem não abre \(RuntimeError"),
     # O contrato reprova dentro do mesmo try que apanha ValueError, e ErroDeContrato é um: a mensagem precisa ser a dele.
-    (lambda: com_corpo(SEM_COLUNA), None, "ErroDeContrato", "coleta", "SIM e SINASC: SIM de 2023: o .csv não tem, ou tem mais de uma vez, .'CODMUNRES'"),
+    (lambda: com_corpo(SEM_COLUNA), None, "ErroDeContrato", "coleta", "SIM e SINASC: SIM de 2025: o .csv não tem, ou tem mais de uma vez, .'CODMUNRES'"),
     (lambda: com_corpo(BOM, None), None, "ErroDeContrato", "coleta", "SIM e SINASC: .*sem cabeçalho Last-Modified válido"),
-    (lambda: Origem(linhas={("obitos", 2023): registros("obitos", 2023, meses=11)}), None, "ErroDeContrato", "coleta", "SIM e SINASC: SIM de 2023: ano fechado com 11 meses"),
-    (lambda: Origem(linhas={("obitos", 2023): registros("obitos", 2023)[:-1]}), None, "ErroDeContrato", "coleta", "SIM e SINASC: SIM de 2023: .*A origem trocou o arquivo"),
+]
+# As que só um ano fechado que ainda não está no ar pode ter.
+NO_ANO_QUE_ENTRA = [
+    (None, FtpQueCai, "ErroDeRede", "ftp://ftp.datasus.gov.br/dissemin/publicos/SIM/CID10/DORES/DOBR2024.dbc não respondeu"),
+    (None, lambda: fonte.Ftp(corpo=b"<html>"), "ErroDeContrato", "SIM e SINASC: SIM de 2024: o .dbc não abre"),
+    (None, lambda: fonte.Ftp(modificado="ontem"), "ErroDeContrato", "SIM e SINASC: ftp://.*sem data de modificação válida"),
+    (lambda: Origem(linhas={("obitos", 2023): registros("obitos", 2023, meses=11)}), None, "ErroDeContrato", "SIM e SINASC: SIM de 2023: ano fechado com 11 meses"),
+    (lambda: Origem(linhas={("obitos", 2023): registros("obitos", 2023)[:-1]}), None, "ErroDeContrato", "SIM e SINASC: SIM de 2023: .*A origem trocou o arquivo"),
 ]
 
 
@@ -696,6 +734,15 @@ def test_falha_na_consulta_pula_o_resto_e_na_primeira_publicacao_o_site_sai_sem_
     assert e.site == arquivos(tmp_path / "sem") and e.site_no_ar.pedidos == [] and sem_ela(e)
     assert (e.registro[BASE]["situacao"], e.registro[BASE]["ultima_publicada"], e.registro["ibge_pop_ano"]["situacao"]) == ("fora", None, "publicada")
     assert e.codigo == 1 and len(e.erros) == 1 and "o site saiu sem ela, porque o manifesto da última publicação não tem versão" in e.erros[0]
+
+
+@pytest.mark.parametrize("origem, ftp, erro, motivo", NO_ANO_QUE_ENTRA)
+@precisa_dos_motores
+def test_ano_que_entra_e_reprova_tambem_e_isolado(origem, ftp, erro, motivo, execucoes):
+    e = execucoes(origem and origem(), ftp and ftp())
+    assert e.rodaram == LIGADO and not (e.pasta / "build" / "sim_sinasc").exists() and sem_ela(e)
+    assert (e.reprovadas()[BASE]["erro"], e.reprovadas()[BASE]["etapa"]) == (erro, "coleta") and re.match(motivo, e.reprovadas()[BASE]["motivo"])
+    assert (e.registro[BASE]["situacao"], e.registro["ibge_pop_ano"]["situacao"], e.codigo) == ("fora", "publicada", 1)
 
 
 @pytest.mark.parametrize("origem, ftp, erro, etapa, motivo", [*NA_CONSULTA[:1], *NA_CONSULTA[3:4], *NA_COLETA])
@@ -718,13 +765,14 @@ def test_falha_da_fonte_mantem_a_versao_que_esta_no_ar(origem, ftp, erro, etapa,
 
 
 @precisa_dos_motores
-def test_a_volta_depois_da_falha_e_comparada_com_a_versao_que_ficou(execucoes):
+def test_a_volta_depois_da_falha_copia_os_anos_da_versao_que_ficou(execucoes):
     primeira = execucoes().da_base()
     for _ in range(2):
         assert execucoes(Origem(fora_do_ar)).registro[BASE]["execucao"] == "1" and execucoes.codigo == 1
-    e = execucoes()
+    e = execucoes(**regravada(1))
     assert (e.codigo, e.registro[BASE]["situacao"], e.registro[BASE]["execucao"], e.reprovadas()) == (0, "publicada", "4", {})
     assert json.loads(e.da_base()[RESUMO])["versoes"]["no_ar"] == {"sim_sinasc_json_sha256": rede.sha256(primeira[RESUMO])}
+    assert e.da_base()[OBITOS] == primeira[OBITOS] and e.da_base()[NASCIDOS] == primeira[NASCIDOS]
 
 
 @pytest.mark.parametrize("trocas, porque", [
@@ -736,7 +784,10 @@ def test_copia_que_nao_confere_tira_a_base_e_ela_nao_volta_como_primeira(trocas,
     e = execucoes(Origem(fora_do_ar), trocas=trocas)
     assert e.registro[BASE]["situacao"] == "fora" and re.search(porque, e.registro[BASE]["porque"]) and sem_ela(e) and set(SERIE) <= set(e.site) and e.codigo == 1
     assert set(arquivos(e.pasta / "build" / "mantidos")) == {"mantidas.json"}
-    # Sem os arquivos da versão que saiu não há ataque conjunto: o job para, com o DATASUS respondendo.
+    # Mais uma semana sem o DATASUS: ela segue fora, e o manifesto não esquece a versão que saiu.
+    e = execucoes(Origem(fora_do_ar))
+    assert (e.registro[BASE]["situacao"], e.registro[BASE]["ultima_publicada"]["execucao"]) == ("fora", "1") and sem_ela(e)
+    # Os anos congelados só existem nos arquivos dela: o job para, com o DATASUS respondendo.
     antes = execucoes.no_ar_dir
     with pytest.raises(Parou, match="respondeu 404, mas publicado.json registra uma versão do SIM e do SINASC que já foi ao ar"):
         execucoes()
@@ -793,29 +844,30 @@ def _levantar(erro, *a, **o):
 
 
 @precisa_dos_motores
-def test_falha_depois_da_origem_para_o_job_qualquer_que_seja_o_erro(execucoes):
+def test_falha_depois_da_origem_para_o_job_qualquer_que_seja_o_erro(execucoes, tmp_path, monkeypatch):
     """A fronteira é o lugar, e não o tipo: ErroDeVersoes é um ErroDeContrato, e mesmo um ErroDeRede levantado dali em diante não se isola."""
     from pipeline import sim_sinasc_versoes as versoes
     assert issubclass(versoes.ErroDeVersoes, ErroDeContrato) and issubclass(versoes.ErroDeVersoes, isoladas.FALHAS_DE_FONTE)
     assert not issubclass(sim_sinasc.ErroDeDeducao, isoladas.FALHAS_DE_FONTE) and not issubclass(sim_sinasc_no_ar.ErroNoAr, isoladas.FALHAS_DE_FONTE)
-    execucoes()
+    # 2024 entra na segunda execução, e passa pela supressão com a versão no ar ao lado.
+    usar(ate(2023), tmp_path, monkeypatch)
+    execucoes(ftp=fonte.Ftp(definitivos=(2022, 2023), preliminares=(2024, 2025)))
+    usar(fonte.REGRAS, tmp_path, monkeypatch)
     antes = execucoes.no_ar_dir
-    # Uma origem com um ano regravado, para passar também pela supressão com a versão no ar.
-    origem = lambda: Origem(linhas={("obitos", 2023): registros("obitos", 2023)[::-1]})
-    pontos = [(sim_sinasc, "atacar"), (sim_sinasc, "gravar"), (sim_sinasc, "tabela_final"), (versoes, "ler_no_ar"), (versoes, "planejar"), (versoes, "suprimir"), (versoes, "reaproveitar")]
+    pontos = [(sim_sinasc, "suprimir"), (versoes, "ler_no_ar"), (sim_sinasc, "atacar"), (sim_sinasc, "tabela_final"), (sim_sinasc, "gravar")]
     erros = [sim_sinasc.ErroDeDeducao("deduziu"), versoes.ErroDeVersoes("já revela"), ErroDeContrato("do contrato"), rede.ErroDeRede("da rede")]
     for i, (modulo, nome) in enumerate(pontos):
         erro = erros[i % len(erros)]
         with execucoes.mp.context() as m:
             m.setattr(modulo, nome, functools.partial(_levantar, erro))
             with pytest.raises(Parou, match=f"{COLETA}(?s:.*){type(erro).__name__}::{erro}"):
-                execucoes(origem())
+                execucoes()
         execucoes.parou_sem_site(antes)
     # Erro de programação também sobe, sem virar reprovação.
     with execucoes.mp.context() as m:
         m.setattr(sim_sinasc, "atacar", functools.partial(_levantar, KeyError("chave")))
         with pytest.raises(KeyError):
-            execucoes(origem())
+            execucoes()
     execucoes.parou_sem_site(antes)
 
 
@@ -835,22 +887,29 @@ def test_supressao_da_primeira_publicacao_e_motor_que_falta_tambem_param(execuco
 
 
 @precisa_dos_motores
-def test_republicacao_que_nao_cabe_no_criterio_para_o_job_e_o_site_anterior_fica(execucoes, tmp_path, monkeypatch):
-    """O caso real medido: o DATASUS corrige um ano, o catálogo aceita o número novo, e esconder as diferenças tira gente demais."""
-    apertar = lambda regras: regras["supressao"].update(criterio_publicacao={"valor_oculto_pct_max": 15, "celulas_ocultas_pct_max": 60}) or regras
-    usar(apertar(copy.deepcopy(fonte.REGRAS)), tmp_path, monkeypatch)
-    execucoes()
-    antes, contagem = execucoes.no_ar_dir, fonte.quantos("obitos", 2023)
-    origem = lambda: Origem(linhas={("obitos", 2023): registros("obitos", 2023, contagem=contagem | {"3548500": contagem["3548500"] + 2})})
-    # Com o número antigo no catálogo, é a origem que não confere: isolada, e a versão no ar fica.
-    e = execucoes(origem())
-    assert e.registro[BASE]["situacao"] == "mantida" and "A origem trocou o arquivo" in e.reprovadas()[BASE]["motivo"]
-    # Aceito o número novo, quem reprova é a supressão com a versão no ar: para tudo.
+def test_revisao_aceita_no_catalogo_para_o_job_e_o_site_anterior_fica(execucoes, tmp_path, monkeypatch):
+    """O DATASUS reviu 2023. Com o número de sempre no catálogo, a revisão nem é vista. Se alguém o troca, o job para, com o DATASUS
+    respondendo ou não: tirar a base do site por isso deixaria os anos congelados sem de onde sair."""
+    primeira, contagem = execucoes().da_base(), fonte.quantos("obitos", 2023)
+    revista = lambda: Origem(linhas={("obitos", 2023): registros("obitos", 2023, contagem=contagem | {SAO_PAULO: contagem[SAO_PAULO] + 2})})
+    e = execucoes(revista())
+    assert (e.codigo, e.reprovadas(), e.da_base()[OBITOS]) == (0, {}, primeira[OBITOS])
     antes = execucoes.no_ar_dir
-    usar(apertar(fonte.regras_de_teste(origem())), tmp_path, monkeypatch)
-    with pytest.raises(Parou, match="ErroDeDeducao::SIM e SINASC: SIM de 2023, com a versão no ar: pct_valor_oculto"):
-        execucoes(origem())
+    usar(fonte.regras_de_teste(revista()), tmp_path, monkeypatch)
+    with pytest.raises(Parou, match=f"{COLETA}(?s:.*)ErroDeRegras::catalogo/sim_sinasc.yaml, obitos: 2023 está no ar com .*volte o número do catálogo"):
+        execucoes(revista())
     execucoes.parou_sem_site(antes)
+    # 2024 de volta a preliminar reprova já na consulta ao DATASUS, que o dá como definitivo.
+    for regras, origem, mensagem in ((fonte.regras_de_teste(revista()), Origem(fora_do_ar), "2023 está no ar com .*volte o número do catálogo"),
+                                     (ate(2023), None, "2024 está no ar e saiu de fechados.*devolva o ano a fechados")):
+        usar(regras, tmp_path, monkeypatch)
+        with pytest.raises(sim_sinasc.ErroDeRegras, match=mensagem):
+            execucoes(origem)
+        assert not (execucoes.pasta / "build" / "site").exists() and execucoes.no_ar_dir == antes
+    # Com o catálogo de volta ao que era, a execução seguinte sai como antes.
+    usar(fonte.REGRAS, tmp_path, monkeypatch)
+    e = execucoes(revista())
+    assert (e.codigo, e.registro[BASE]["situacao"], e.da_base()[OBITOS]) == (0, "publicada", primeira[OBITOS])
 
 
 @precisa_dos_motores
@@ -880,7 +939,7 @@ def test_so_a_leitura_da_origem_passa_pelo_isolamento():
         if (nome := fila.pop()) not in alcancadas:
             alcancadas.add(nome)
             fila += nomes(funcoes[nome]) & set(funcoes)
-    assert {"ler_zip", "ler_dbc", "conferir_ano", "do_s3", "do_ftp"} <= alcancadas
+    assert {"conferir_congelados", "ler_zip", "ler_dbc", "conferir_ano", "do_s3", "do_ftp"} <= alcancadas
     assert not alcancadas & {"suprimir", "atacar", "publicado", "montar_vista", "gravar", "tabela_final", "exigir_motores", "correspondencia", "coletar"}
     assert not {"versoes", "sim_sinasc_versoes", "sim_sinasc_no_ar"} & set().union(*(nomes(funcoes[f]) for f in alcancadas))
     for modulo in ("sim_sinasc_versoes", "sim_sinasc_no_ar", "site_sim_sinasc"):

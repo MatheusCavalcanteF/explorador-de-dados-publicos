@@ -122,7 +122,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **Com o limite antigo, de 30 min, esta execução teria sido cancelada.** Dos 60, sobraram 29.
 - **A agropecuária levou metade do job.** Foram 905 s, contra 118 s dois dias antes, também no runner. A coleta local do mesmo dia levou 894 s, o que aponta para a API do IBGE. O prazo dela é de 1.200 s, e sobraram 295. Se passar disso, ela reprova sozinha e fica com a versão que está no ar.
 - **O tamanho do site não pesou no deploy:** 25 s, para um limite de 10 min do Pages.
-- **Ainda não rodou no runner** a segunda publicação, em que a educação e o SIM com SINASC conferem a versão no ar e podem passar pelo ataque conjunto.
+- **Ainda não rodou no runner** a segunda publicação, em que a educação confere a versão no ar e pode passar pelo ataque conjunto, e o SIM com o SINASC copia dela os anos publicados.
 
 **O job `construir` passou de 30 para 60 minutos.** A conta foi feita antes da primeira publicação, somando medições à parte no runner:
 
@@ -134,16 +134,16 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 | Agropecuária | 118 s | 20 min, o prazo da coleta |
 | Educação: consulta e coleta | 54 s, com o cache do INEP | 14 min, com o cache vazio |
 | Educação: tabelas, supressão e motores | 220 s | 220 s |
-| SIM e SINASC, com a supressão e os motores | 268 s | 268 s |
+| SIM e SINASC, com a supressão e os motores, na primeira publicação | 268 s | 268 s |
 | Dependências dos motores e construção do site | cerca de 1 min 30 s | cerca de 1 min 30 s |
 | **Soma** | **cerca de 20 min** | **cerca de 51 min** |
 
 - **A agropecuária tem prazo.** Em 26/12/2026, com a API do IBGE lenta, a coleta levou 894 s numa máquina local, contra 118 s no runner dois dias antes. Servidor lento não é falha, então nada o isolava: se ele fosse mais lento, o job estouraria o limite, e nenhuma base seria publicada. Desde então, a coleta com `--isolar` que passa de 20 min (`PRAZO_S`, em `pipeline/agropecuaria.py`) é falha da fonte: a agropecuária fica com a versão que está no ar, e o resto segue.
-- **Com 30 minutos, o pior caso não cabia.** Com 60, sobram uns 9, que cobrem um ano republicado no ataque conjunto (de 48 a 95 s na educação e até 147 s no SIM, numa máquina local). Se o limite estourar, o job é cancelado, e o site inteiro fica como está.
+- **Com 30 minutos, o pior caso não cabia.** Com 60, sobram uns 9, que cobrem um ano republicado da educação no ataque conjunto (de 48 a 95 s, numa máquina local). No SIM e no SINASC, ano publicado não é refeito. Se o limite estourar, o job é cancelado, e o site inteiro fica como está.
 - **O cache pode estar vazio numa execução comum.** O GitHub apaga a entrada que passa de 7 dias sem uso, e o `Publicar` roda uma vez por semana, com atraso que varia. Uma execução que comece mais tarde que a anterior pode não achar o cache.
 - **Memória e disco cabem.** O maior pico é o do SIM e SINASC, 3,8 GB, num runner de 16 GB. As etapas rodam uma de cada vez.
 
-**Na primeira publicação,** `manifesto/publicado.json` só registrava a população por ano. As duas bases com supressão perguntam ao site pela versão no ar. O `404` com o site respondendo e sem registro no manifesto é a primeira publicação, e a coleta segue sem ataque conjunto, porque não há versão anterior. Conferido em 26/12/2026 contra o site de verdade, com o manifesto de hoje: as duas consultas responderam "primeira publicação". Se uma fonte falhar justo nessa execução, a base dela fica fora, sem registro, e a seguinte ainda é a primeira. `tests/test_seis_bases_ligadas.py` roda os passos do próprio `publicar.yml` com as seis ligadas: a primeira publicação, a seguinte, cada fonte fora do ar e todas de uma vez.
+**Na primeira publicação,** `manifesto/publicado.json` só registrava a população por ano. As duas bases com supressão perguntam ao site pela versão no ar. O `404` com o site respondendo e sem registro no manifesto é a primeira publicação, e a coleta segue com todos os anos, porque não há versão anterior. Conferido em 26/12/2026 contra o site de verdade, com o manifesto de hoje: as duas consultas responderam "primeira publicação". Se uma fonte falhar justo nessa execução, a base dela fica fora, sem registro, e a seguinte ainda é a primeira. `tests/test_seis_bases_ligadas.py` roda os passos do próprio `publicar.yml` com as seis ligadas: a primeira publicação, a seguinte, cada fonte fora do ar e todas de uma vez.
 
 **Tamanho, no ensaio local com as fontes de verdade:** 5.672 arquivos e 426,0 MB, para um limite de 1 GB no GitHub Pages. As páginas de município são quase tudo, e os arquivos de dados somam 27,4 MB. A mediana da página é de 71,4 KB (17,0 KB com gzip), e a maior tem 78,1 KB. Construir o site levou 42 s, e a sequência inteira, sem os testes, 26 min 42 s, com o cache do INEP vazio e a API do IBGE lenta. As medidas anteriores da página, base a base, usavam a educação até 2024: com 2025, a maior ganha 1,6 KB.
 
@@ -188,17 +188,20 @@ Em 25/12/2026, e ligada em 26/12/2026. A coleta lê registros de pessoas e o res
 
 | O que falha | O que acontece |
 |---|---|
-| S3 ou FTP fora do ar ou recusando o runner; `.zip` ou `.dbc` corrompido, truncado ou cifrado; coluna que mudou; mês que falta; ano fechado que o DATASUS regravou, promoveu ou acrescentou | **Isolado.** O motivo vai para `reprovadas.json` com o id `ms_sim_sinasc`, a base fica com a versão que está no ar, e a execução termina vermelha |
+| S3 ou FTP fora do ar ou recusando o runner; `.zip` ou `.dbc` corrompido, truncado ou cifrado; coluna que mudou; mês que falta; ano que o DATASUS promoveu, acrescentou ou tirou dos definitivos; ano que entra com outro total de registros | **Isolado.** O motivo vai para `reprovadas.json` com o id `ms_sim_sinasc`, a base fica com a versão que está no ar, e a execução termina vermelha |
 | Consulta ou conferência da versão no ar (`ErroNoAr`) | **Para o job** antes do site, e o site anterior continua no ar |
-| Supressão, os dois motores, ataque conjunto com a versão no ar, critério de publicação, `scipy` que falta | **Para o job**, do mesmo jeito |
+| Catálogo que contradiz um ano congelado: ele saiu de `fechados`, ou o total é outro | **Para o job**, do mesmo jeito, também com o DATASUS fora do ar |
+| Supressão, os dois motores, critério de publicação, `scipy` que falta | **Para o job**, do mesmo jeito |
 | Regra errada no catálogo, lista de municípios ruim, arquivo acima do limite, erro de programação | **Para o job**, do mesmo jeito |
 
-- **A linha é um lugar, e não um tipo de erro.** `--isolar` só envolve `ler_da_origem`, que faz todos os pedidos e o contrato dos 22 arquivos antes de a supressão começar. `ErroDeVersoes`, do ataque conjunto, é um `ErroDeContrato`, e um filtro por tipo o trataria como falha da fonte. Os testes levantam cada tipo de erro em cada etapa depois da leitura, e o job para em todas.
-- **O comando recusa duas combinações.** `--isolar` sem `--no-ar`, que publicaria sem o ataque conjunto, e `--isolar` com `--cache`, que deixaria registros de pessoas no disco do runner. O cache do Actions, que o INEP usa, não existe para esta base.
+- **A linha é um lugar, e não um tipo de erro.** `--isolar` só envolve `ler_da_origem`, que faz todos os pedidos e o contrato de todos os arquivos antes de a supressão começar. `ErroDeVersoes`, da versão no ar, é um `ErroDeContrato`, e um filtro por tipo o trataria como falha da fonte. O catálogo que contradiz um ano congelado é conferido ali, antes do primeiro pedido, e para o job porque `ErroDeRegras` nunca é falha da fonte. Os testes levantam cada tipo de erro em cada etapa depois da leitura, e o job para em todas.
+- **O comando recusa duas combinações.** `--isolar` sem `--no-ar`, que coletaria de novo os anos já publicados, e `--isolar` com `--cache`, que deixaria registros de pessoas no disco do runner. O cache do Actions, que o INEP usa, não existe para esta base.
 - **A versão no ar precisa ser a do manifesto.** `python -m pipeline.sim_sinasc_no_ar consultar` baixa os três arquivos de `dados/sim_sinasc/`, confere tamanho e SHA-256 com o `sim_sinasc.json` e com o `publicado.json`, e só grava a pasta quando tudo bate. Um `404` só é a primeira publicação se o manifesto não registrar versão nenhuma. Se uma execução publicar o site e cair antes de gravar o manifesto, a seguinte para aqui: rodar de novo os jobs que falharam na anterior grava o manifesto.
 - **Uma consulta curta vem antes.** Ela pergunta ao S3 e ao FTP que anos existem, sem baixar arquivo. Se falhar, `segue=false` pula a versão no ar, as dependências e a coleta.
-- **Ano que o DATASUS regravar com outro total de registros não entra sozinho.** O total está fixado no catálogo: a coleta reprova, e o site fica com a versão de antes, com todos os anos, até alguém rever o catálogo. Aceito o número novo, a supressão com a versão no ar decide, e, se não couber no critério, o job para.
-- **Mexer no catálogo com o DATASUS fora do ar tira a base do site,** porque a versão que está lá já não é a que ele descreve. E ela não volta sozinha: sem os arquivos da versão que saiu, não há ataque conjunto, e o job para até `publicacao: {site: false}`. É a mesma trava da educação.
+- **Ano publicado fica congelado,** por decisão de 27/12/2026 (ver [Óbitos e nascidos vivos, entre versões](privacidade-e-supressao.md#óbitos-e-nascidos-vivos-entre-versões)). Todo ano fechado que está no ar é copiado de lá, e o arquivo dele não é pedido ao DATASUS: uma revisão não reprova nada, e a página continua com o número antigo. Se alguém puser o número revisto no catálogo, o job para, porque a página diria uma coisa, e o catálogo, outra. A saída é voltar o número.
+- **A execução semanal baixa só o preliminar,** e o ano que entrar. Pelos tamanhos medidos em 25/12/2026, são 121 MB, no lugar de 2,2 GB. O tempo dela no runner ainda não foi medido.
+- **Os anos congelados só existem nos três arquivos publicados.** Se a base sai do site, ela não volta sozinha: o `404`, com a versão registrada no manifesto, para o job até alguém devolver os arquivos ou usar `publicacao: {site: false}`. Coletar tudo de novo daria uma segunda versão dos mesmos anos.
+- **Mexer no catálogo com o DATASUS fora do ar ainda pode tirar a base do site,** quando a versão que está lá já não é a que ele descreve: uma ressalva nova ou o ano que entra em `fechados`. É a mesma trava da educação. Vale conferir se o DATASUS responde antes de mandar uma mudança dessas.
 - **Uma falha da fonte escapava do isolamento** e foi corrigida antes de ligar: o descompressor de `.dbc` entra em pânico com alguns cabeçalhos estragados, e esse erro, que não é uma exceção comum do Python, pararia o `Publicar` inteiro.
 
 ### Superfície pública do SIH
@@ -507,10 +510,10 @@ Medido em 25/12/2026 com o workflow `SIM e SINASC (medição)`, só de disparo m
 
 - **O S3 e o FTP respondem ao runner, e a coleta inteira passa no contrato.** Os 22 arquivos da origem têm o mesmo SHA-256 dos de uma coleta local do mesmo dia, e as contagens por ano são as mesmas. Os Parquets têm o mesmo tamanho e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
 - **A API e a página do catálogo recusam a conexão do runner,** como no CNES. O pipeline não usa nenhuma das duas.
-- **Cabe no job de publicação.** Esta coleta leva 4 min e meio do `construir`, e é a que mais usa memória: 3,8 GB. Um ano recalculado contra a versão no ar soma até 147 s, medidos numa máquina local.
+- **Cabe no job de publicação.** Esta coleta leva 4 min e meio do `construir`, e é a que mais usa memória: 3,8 GB. É a conta de uma primeira publicação: depois dela, os anos publicados são copiados da versão no ar.
 - **Nenhum registro individual saiu de lá.** O artefato tem só o alcance e o `sim_sinasc.json`, com totais do país e SHA-256.
 
-**SIM e SINASC no `Publicar`, ligados em 26/12/2026.** Os passos estão em `publicar.yml`, depois dos da educação: decisão, consulta ao DATASUS, versão no ar, dependências, se o SIH e a educação não as instalaram, coleta com supressão e ataque conjunto, e site com `--sim-sinasc`. Com `publicacao: {site: false}` em `catalogo/sim_sinasc.yaml`, só a decisão roda, sem nenhum pedido de rede, e `construir --sim-sinasc` é recusado (ver [O que é isolado no SIM e no SINASC](#o-que-é-isolado-no-sim-e-no-sinasc)). **Não medido:** a sequência dentro do `Publicar`.
+**SIM e SINASC no `Publicar`, ligados em 26/12/2026.** Os passos estão em `publicar.yml`, depois dos da educação: decisão, consulta ao DATASUS, versão no ar, dependências, se o SIH e a educação não as instalaram, coleta, que copia os anos publicados e protege o que entra, e site com `--sim-sinasc`. O nome do passo da coleta ainda fala em ataque conjunto, que não roda mais ali desde 27/12/2026. Com `publicacao: {site: false}` em `catalogo/sim_sinasc.yaml`, só a decisão roda, sem nenhum pedido de rede, e `construir --sim-sinasc` é recusado (ver [O que é isolado no SIM e no SINASC](#o-que-é-isolado-no-sim-e-no-sinasc)). **Não medido:** a sequência dentro do `Publicar`.
 
 ### TSE no runner
 

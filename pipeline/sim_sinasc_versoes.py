@@ -1,35 +1,34 @@
-"""Ataque conjunto do SIM e do SINASC: a versão no ar e a candidata, vistas por quem guardou as duas.
+"""O SIM e o SINASC entre versões: o que está no ar, de onde a coleta copia os anos publicados, e o ataque conjunto a duas versões.
 
 O DATASUS regrava anos fechados. Se um município passa de 57 para 59 óbitos, quem tem as duas versões acha essas 2 pessoas por
-subtração, ainda que cada versão passe sozinha no teste de dedução. `python -m pipeline.sim_sinasc coletar --no-ar PASTA` põe esta
-etapa entre a supressão e a gravação. O molde é educacao_versoes.py, de onde vêm os dois motores sobre as duas versões; o que muda é o
-que se supõe de quem lê.
+subtração, ainda que cada versão passe sozinha no teste de dedução. Por isso, **ano publicado do SIM e do SINASC fica congelado**: `python -m
+pipeline.sim_sinasc coletar --no-ar PASTA` o copia da versão no ar, lida aqui (`ler_no_ar`), e nem pede o arquivo dele ao DATASUS. Com uma
+versão só de cada ano, não há o que subtrair, por mais execuções que alguém guarde. Regra, algoritmo ou lista de municípios nova também não
+muda ano publicado.
 
-**A versão no ar** é lida só do que ela publicou: os dois Parquets e o sim_sinasc.json, conferidos pelo SHA-256. Nada dos arquivos
-antigos do DATASUS entra. Para quem lê, uma célula dela é:
+**A versão no ar** é lida só do que ela publicou: os dois Parquets e o sim_sinasc.json, conferidos pelo SHA-256. Cada ano leva junto quando
+foi coletado e com que regras (`calculo`). Na versão publicada antes de o ano guardar isso, vale o que está no topo do resumo dela.
+
+**O ataque conjunto** (`suprimir` e `atacar`) já não roda nestas duas tabelas. Quem o usa é o SINESP (sinesp_versoes.py), em que a versão nova
+substitui a que está no ar. O molde é educacao_versoes.py, de onde vêm os dois motores sobre as duas versões; o que muda é o que se supõe de
+quem lê. Para ele, uma célula da versão no ar é:
 - visível: o valor exato; nula: ao menos 1, porque zero é sempre publicado; município sem linha: zero no código dele;
-- o total de uma UF: exato quando todas as parcelas são. O do Brasil está em sim_sinasc.json.
+- o total de uma UF: exato quando todas as parcelas são. O do Brasil está no resumo.
 
-**O que quem lê sabe.** O ataque roda duas vezes, com os dois motores em cada uma:
-1. com o total de cada UF e o do Brasil da candidata conhecidos, como no teste de uma versão só (o TabNet os mostra). Nenhuma contagem
-   nem diferença de 1 a k-1 pode sair em município nenhum. O município sozinho na UF é o próprio total dela, e fica para a outra;
+O ataque roda duas vezes, com os dois motores em cada uma:
+1. com o total de cada UF e o do Brasil da candidata conhecidos, como no teste de uma versão só. Nenhuma contagem nem diferença de 1 a k-1
+   pode sair em município nenhum. O município sozinho na UF é o próprio total dela, e fica para a outra;
 2. só com o que está nos arquivos daqui, em que o total da UF não sai. Também a diferença de 1 a k-1 no total de uma UF não pode sair da
    subtração, e ela sairia sempre que os municípios dela aparecessem todos nas duas versões.
-O total do Brasil e o dos ignorados ficam fora dos alvos: estão em catalogo/sim_sinasc.yaml, que é público, e são o contrato de cada
-ano fechado.
-
-**Um ano** da versão no ar (`planejar`) pode ser:
-- reaproveitado: o mesmo SHA-256 do arquivo do DATASUS, as mesmas regras (`calculo`) e os mesmos municípios. As linhas são as dela;
-- recalculado: alguma dessas coisas mudou, e o ano só sai se passar no ataque conjunto;
-- novo: a versão no ar não tem o ano.
+O total do Brasil e o dos ignorados ficam fora dos alvos.
 
 **A proteção** só mexe na candidata. Começam ocultas as células que já estavam ocultas no ar e as que mudaram de 1 a k-1. A supressão
 normal completa o resto, e os motores atacam até darem zero. No fim, o ataque recomeça da tabela que vai para o disco. O que a versão no
 ar já revela sozinha não tem conserto: a coleta para com erro.
 
 O critério de publicação é medido depois disso, e uma republicação grande não passa: as duas versões oficiais do SIM de 2024 diferem de 1
-a 4 óbitos em 1.111 municípios, que têm 35,8% dos óbitos (docs/medicoes/resultados/sim_sinasc_versoes.json). Não cobre: quem guarda três
-versões ou mais, porque cada uma só é comparada com a anterior; a herança das ocultas reduz esse risco, mas não o elimina.
+a 4 óbitos em 1.111 municípios, que têm 35,8% dos óbitos (docs/medicoes/resultados/sim_sinasc_versoes.json). Não cobre quem guarda três
+versões ou mais, porque cada uma só é comparada com a anterior: foi o que levou o SIM e o SINASC a congelar.
 """
 from __future__ import annotations
 
@@ -46,8 +45,8 @@ import pyarrow.parquet as pq
 from . import deducao, educacao, educacao_versoes, sim_sinasc, supressao
 from .educacao_versoes import ErroDeVersoes, Juntas
 
-# Versão do código que decide as células. Um ano só é reaproveitado de uma versão no ar com o mesmo número. Suba quando uma mudança puder
-# mudar uma célula publicada ou o veredito de um teste: test_sim_sinasc_versoes.py confere.
+# Versão do código que decide as células, para cada ano dizer com qual foi calculado. Suba quando uma mudança puder mudar uma célula ou o
+# veredito de um teste no ano que entra: test_sim_sinasc_versoes.py confere.
 ALGORITMO_DO_SIM_SINASC = 1
 MUNICIPIO, UF, BRASIL = ("codigo",), ("uf",), ()
 
@@ -62,26 +61,20 @@ class AnoNoAr:
     valores: dict[str, int | None]        # {código: valor, ou None se oculto}
     em_municipios: int                    # o total do Brasil sem os de residência ignorada
     origem_sha256: str
-    item: dict                            # o ano em sim_sinasc.json
+    item: dict                            # o ano em sim_sinasc.json, com quando foi coletado e com que regras
 
 
 @dataclass
 class VersaoNoAr:
     anos: dict[tuple[str, int], AnoNoAr]
-    calculo: dict | None                  # as regras com que foi calculada
+    fontes: dict[str, dict[str, dict]]    # {tabela: {ano: url, bytes, sha256 e last_modified}}
     sha256: str                           # do sim_sinasc.json
 
 
-@dataclass
-class Plano:
-    situacao: str                         # reaproveitado, recalculado ou novo
-    motivo: str
-
-
 def calculo(regras: dict) -> dict:
-    """As regras que decidem as células, para registrar na versão e comparar com a seguinte. Qualquer mudança conta, inclusive de texto:
-    recalcular é sempre seguro. O que é de um ano só (o total fixado, de onde ele vem) fica de fora: muda o arquivo, e não a regra."""
-    partes = {"supressao": regras["supressao"], "versoes": regras["versoes"], "coleta": regras["coleta"],
+    """As regras que decidem as células, para registrar em cada ano. Qualquer mudança conta, inclusive de texto. O que é de um ano só (o total
+    fixado, de onde ele vem) fica de fora: muda o arquivo, e não a regra."""
+    partes = {"supressao": regras["supressao"], "coleta": regras["coleta"],
               "tabelas": {nome: {c: t.get(c) for c in ("chave", "origem", "municipios_novos")} for nome, t in regras["tabelas"].items()}}
     texto = json.dumps(partes, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
     return {"regras_sha256": hashlib.sha256(texto.encode("utf-8")).hexdigest(), "algoritmo_do_sim_sinasc": ALGORITMO_DO_SIM_SINASC,
@@ -107,7 +100,7 @@ def _ler_tabela(nome: str, bruto: bytes, k: int, exigir) -> dict[int, dict[str, 
 
 def ler_no_ar(pasta: Path, regras: dict) -> VersaoNoAr:
     """Uma saída de `pipeline.sim_sinasc coletar`, inteira na memória, depois de conferida. ErroDeVersoes se faltar arquivo, se algum não
-    bater com o SHA-256 declarado ou com o próprio resumo, ou se as regras não permitirem a comparação: outro k, outros motores."""
+    bater com o SHA-256 declarado ou com o próprio resumo, ou se foi protegida com outro k ou por outros motores."""
     pasta, sup = Path(pasta), regras["supressao"]
 
     def exigir(condicao, mensagem: str) -> None:
@@ -120,12 +113,13 @@ def ler_no_ar(pasta: Path, regras: dict) -> VersaoNoAr:
         resumo = json.loads(bruto)
         exigir(resumo["base"]["id"] == sim_sinasc.BASE, "não é uma versão do SIM e do SINASC")
         dela = resumo["supressao"]
-        exigir(dela["aplica"] is True and dela["k"] == sup["k"], f"foi calculada com k = {dela['k']}, e as regras de agora têm k = {sup['k']}. O ataque "
-               "conjunto não compara versões com k diferente")
+        exigir(dela["aplica"] is True and dela["k"] == sup["k"], f"foi calculada com k = {dela['k']}, e as regras de agora têm k = {sup['k']}. Os "
+               "anos dela não podem ficar ao lado de outros com k diferente")
         exigir(dela["motores"] == sim_sinasc.MOTORES, f"não passou pelos motores {sim_sinasc.MOTORES}: {dela['motores']}")
         declarados, anos = resumo["arquivos"], {}
+        do_topo = {"coletado_em": resumo["coletado_em"], "calculo": (resumo.get("versoes") or {}).get("calculo")}
         exigir(set(declarados) == {t["arquivo"] for t in regras["tabelas"].values()} and set(resumo["anos"]) == set(regras["tabelas"]),
-               f"arquivos {sorted(declarados)}: não são os que o ataque conjunto conhece")
+               f"arquivos {sorted(declarados)}: não são os dois do SIM e do SINASC")
         sobra = sorted({p.relative_to(pasta).as_posix() for p in pasta.rglob("*.parquet")} - set(declarados))
         exigir(not sobra, f"{', '.join(sobra)}: fora da lista de {sim_sinasc.RESUMO}")
         for nome, t in regras["tabelas"].items():
@@ -144,31 +138,13 @@ def ler_no_ar(pasta: Path, regras: dict) -> VersaoNoAr:
                 # Cada oculta tem ao menos uma pessoa.
                 exigir(em_municipios >= vista + ocultas if ocultas else em_municipios == vista, f"{onde}: o total do Brasil não fecha com a tabela")
                 exigir(isinstance(origem, str) and len(origem) == 64, f"{onde}: sem o SHA-256 da origem")
-                anos[nome, ano] = AnoNoAr(valores, em_municipios, origem, item)
-        return VersaoNoAr(anos, (resumo.get("versoes") or {}).get("calculo"), hashlib.sha256(bruto).hexdigest())
+                # `versoes` era a comparação da execução que gravou o ano com a anterior a ela, e não é do ano.
+                anos[nome, ano] = AnoNoAr(valores, em_municipios, origem, do_topo | {c: v for c, v in item.items() if c != "versoes"})
+        return VersaoNoAr(anos, resumo["fontes"], hashlib.sha256(bruto).hexdigest())
     except ErroDeVersoes:
         raise
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as erro:
         raise ErroDeVersoes(f"Versão no ar do SIM e do SINASC, {pasta}: não é uma saída de pipeline.sim_sinasc ({type(erro).__name__})") from None
-
-
-def planejar(no_ar: VersaoNoAr, nome: str, ano: int, origem_sha256: str, municipios: set[str], atual: dict) -> Plano:
-    """O que fazer com um ano desta execução, dada a versão no ar."""
-    antes = no_ar.anos.get((nome, ano))
-    if antes is None:
-        return Plano("novo", "a versão no ar não tem este ano")
-    motivos = []
-    if antes.origem_sha256 != origem_sha256:
-        motivos.append("o arquivo do DATASUS mudou (SHA-256 diferente)")
-    if no_ar.calculo is None:
-        motivos.append("a versão no ar não registra as regras com que foi calculada")
-    elif no_ar.calculo != atual:
-        motivos.append("as regras ou o algoritmo mudaram")
-    if set(antes.valores) != municipios:
-        motivos.append("a lista de municípios mudou")
-    if motivos:
-        return Plano("recalculado", " e ".join(motivos))
-    return Plano("reaproveitado", "mesmo arquivo do DATASUS e mesmas regras: as linhas são as da versão no ar")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -326,18 +302,3 @@ def atacar(nome: str, publicado: dict[str, int | None], contagem: dict[str, int]
     if any(quantos.values()):
         raise sim_sinasc.ErroDeDeducao(f"{onde}: o ataque às duas versões prontas deduziu contagem ou diferença ({quantos})")
     return quantos
-
-
-def reaproveitar(nome: str, contagem: dict[str, int], ufs: dict[str, str], antes: AnoNoAr, k: int, onde: str) -> tuple[dict[str, int | None], dict]:
-    """As linhas da versão no ar, depois de conferir que elas são mesmo deste arquivo e não revelam nada sozinhas."""
-    vista, codigos = sim_sinasc.montar_vista(contagem, ufs, k)
-    alinhar(nome, contagem, vista, codigos, ufs, antes, onde)
-    if diferentes := sum(v != contagem[c] if v is not None else not contagem[c] for c, v in antes.valores.items()):
-        raise ErroDeVersoes(f"Versão no ar, {onde}: diz sair do mesmo arquivo, e tem {diferentes} município(s) com outro valor")
-    return dict(antes.valores), antes.item["supressao"]
-
-
-def registro(plano: Plano, conjunto: dict | None = None) -> dict:
-    """O que o resumo do ano diz da comparação com a versão no ar. Sem conjunto, não há diferença: ou as linhas são as mesmas, ou não há
-    versão anterior do ano."""
-    return {"situacao": plano.situacao, "motivo": plano.motivo, "conjunto": conjunto}

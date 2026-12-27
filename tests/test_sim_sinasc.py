@@ -35,7 +35,7 @@ REAIS = sim_sinasc.carregar_regras()
 MEDIDO = json.loads((RAIZ / "docs" / "medicoes" / "resultados" / "sim_sinasc.json").read_text(encoding="utf-8"))
 AGORA = datetime(2026, 12, 25, 6, 0, tzinfo=timezone.utc)
 SISTEMA = {"obitos": "sim", "nascidos_vivos": "sinasc"}
-SANTOS, BORA, VAZIO, BRASILIA, NOVO = "3548500", "3507209", "3500105", "5300108", "5101837"
+SANTOS, SAO_PAULO, BORA, VAZIO, BRASILIA, NOVO = "3548500", "3550308", "3507209", "3500105", "5300108", "5101837"
 MUNICIPIOS = {SANTOS: "SP", BORA: "SP", VAZIO: "SP", "3550308": "SP", "3509502": "SP", BRASILIA: "DF", NOVO: "MT", "5107925": "MT", "5103403": "MT",
               "1100205": "RO", "1100015": "RO", "1100023": "RO"}
 ANOS, FECHADOS = (2022, 2023, 2024, 2025), (2022, 2023, 2024)
@@ -181,8 +181,39 @@ def dbc_sem_compressao(monkeypatch):
         monkeypatch.setattr(datasus_dbc, "decompress_bytes", bytes)
 
 
-def coletar(tmp_path, origem=None, ftp=None, regras=REGRAS, nome="saida", municipios=MUNICIPIOS, **opcoes):
-    return sim_sinasc.coletar(municipios, tmp_path / nome, regras=regras, pedir=origem or Origem(), ftp=ftp or Ftp(), agora=AGORA, **opcoes)
+def coletar(tmp_path, origem=None, ftp=None, regras=REGRAS, nome="saida", municipios=MUNICIPIOS, agora=AGORA, **opcoes):
+    return sim_sinasc.coletar(municipios, tmp_path / nome, regras=regras, pedir=origem or Origem(), ftp=ftp or Ftp(), agora=agora, **opcoes)
+
+
+def ate(ultimo):
+    """As regras de quando `ultimo` era o último ano fechado: os seguintes ainda são preliminares."""
+    r = copy.deepcopy(REGRAS)
+    for t in r["tabelas"].values():
+        t["preliminares"] = [*(a for a in t["fechados"] if a > ultimo), *t["preliminares"]]
+        t["fechados"] = {a: f for a, f in t["fechados"].items() if a <= ultimo}
+        t["do_ftp"] = {a: m for a, m in (t.get("do_ftp") or {}).items() if a <= ultimo}
+    sim_sinasc.validar(r)
+    return r
+
+
+def regravada(a_mais, anos=FECHADOS):
+    """O DATASUS depois de regravar `anos` nas duas tabelas: gente que passa de Santos para São Paulo, com o mesmo total no país."""
+    linhas = {}
+    for nome in COLUNAS:
+        for ano in anos:
+            c = quantos(nome, ano)
+            linhas[nome, ano] = registros(nome, ano, contagem=c | {SANTOS: c[SANTOS] - a_mais, SAO_PAULO: c[SAO_PAULO] + a_mais})
+    return {"origem": Origem(linhas), "ftp": Ftp(linhas.get(("obitos", 2024)))}
+
+
+def como_em_27_12(resumo):
+    """O formato da versão que está no ar em 27/12/2026: a data e as regras só no topo, e em cada ano a comparação que a coleta fazia."""
+    for anos in resumo["anos"].values():
+        for item in anos.values():
+            item.pop("coletado_em", None)
+            item.pop("calculo", None)
+            item["versoes"] = {"situacao": "reaproveitado", "motivo": "mesmo arquivo do DATASUS e mesmas regras: as linhas são as da versão no ar", "conjunto": None}
+    return resumo
 
 
 def valores(tmp_path, tabela="obitos", nome="saida"):

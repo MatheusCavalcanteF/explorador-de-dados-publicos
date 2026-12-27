@@ -249,13 +249,15 @@ jobs:
       # Os óbitos (SIM) e nascidos vivos (SINASC) seguem a mesma regra: só rodam quando catalogo/sim_sinasc.yaml manda publicar
       # (publicacao.site), como hoje. Com eles desligados, os passos seguintes são pulados, sem nenhum pedido ao S3 nem ao FTP e sem
       # requirements-sih.txt por causa deles. A versão anterior é a que está no ar, em dados/sim_sinasc, baixada e conferida com o
-      # manifesto. São 2,2 GB: medidas no runner em 25/12/2026, a coleta, a supressão e os motores levaram 268 s, com 3,8 GB de memória.
+      # manifesto. Os anos fechados que ela tem ficam congelados: a coleta os copia dela e só baixa do DATASUS o ano que entra e o
+      # preliminar. Sem versão no ar, são 2,2 GB: medidas no runner em 25/12/2026, a coleta, a supressão e os motores levaram 268 s, com
+      # 3,8 GB de memória.
       # Cada arquivo da origem tem um registro por pessoa. Eles só existem na memória do comando: não vão para o disco, para artefato
       # nem para o cache do Actions, que a educação usa e esta base nunca pode usar.
-      # É base isolada só no que fala com o DATASUS: origem que não responde, contrato reprovado ou ano que mudou vão para
+      # É base isolada só no que fala com o DATASUS: origem que não responde, contrato reprovado ou ano que ele promoveu vão para
       # build/coleta/reprovadas.json, o passo que mantém as bases reprovadas busca a versão que está no ar, e a execução termina
-      # vermelha. Versão no ar que não se consegue conferir, supressão, dedução e ataque conjunto param o job antes do site, e o site
-      # anterior continua no ar.
+      # vermelha. Versão no ar que não se consegue conferir, catálogo que contradiz um ano congelado, supressão e dedução param o job antes
+      # do site, e o site anterior continua no ar.
       - name: O catálogo manda publicar o SIM e o SINASC?
         id: sim-sinasc
         run: python -m pipeline.sim_sinasc_no_ar publicacao >> "$GITHUB_OUTPUT"
@@ -278,6 +280,8 @@ jobs:
         if: steps.sim-sinasc-consulta.outputs.segue == 'true' && steps.sih.outputs.publicar != 'true' && steps.inep-coleta.outputs.segue != 'true'
         run: pip install -r requirements-sih.txt
 
+      # Os anos publicados saem de --no-ar como estão. A supressão e os motores rodam só no ano que entra, e já não há ataque conjunto:
+      # com uma versão só de cada ano, não há duas para comparar.
       - name: "SIM e SINASC: coleta, supressão e ataque conjunto com a versão no ar"
         if: steps.sim-sinasc-consulta.outputs.segue == 'true'
         run: >

@@ -11,6 +11,7 @@ import json
 import re
 import shutil
 import unicodedata
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
@@ -751,6 +752,10 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     dados_inpe, situacao_inpe, pasta_inpe = _resolver_isolada(
         pipeline_inpe, lambda pasta, coletado_em=None: site_inpe.carregar(pasta), "--inpe",
         "o desmatamento e os focos de queimada, e catalogo/inpe.yaml", inpe, inpe_local, reprovadas or {}, mantidos)
+    if situacao_inpe == "publicado":
+        site_inpe.conferir_municipios(dados_inpe, [m["codigo"] for m in coleta["municipios"]])
+    elif situacao_inpe == "local":
+        dados_inpe = replace(dados_inpe, aviso_no_site=False)
     if saida.exists():
         shutil.rmtree(saida)
     fora = ([] if sih else ["sih.js"]) + ([] if construtor else list(site_consulta.ARQUIVOS_WEB)) + [site_consulta.ESTILO_DO_LINK]

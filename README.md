@@ -258,7 +258,7 @@ Para gerar localmente os arquivos do meio ambiente (fora do site; cerca de 150 M
 .venv/bin/python -m pipeline construir --coleta build/coleta --saida build/site-inpe --inpe-local build/inpe
 ```
 
-A opção `--inpe-local` para com erro no CI, e pode ser usada junto com as outras sete. Os arquivos não vão para o site montado, nem o aviso da licença que a página cita.
+A opção `--inpe-local` para com erro no CI, e pode ser usada junto com as outras sete. Os arquivos não vão para o site montado, nem o aviso da licença: a página traz a atribuição e o link para a licença, sem o link para o aviso.
 
 Os testes bloqueiam o acesso à rede e usam dados sintéticos no formato da DTB, das planilhas do IBGE e dos arquivos do INEP. Para publicar em outro endereço, como um fork, basta mudar `projeto.yaml`.
 

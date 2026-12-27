@@ -419,8 +419,8 @@ a:hover { text-decoration-thickness: 2px; }
 .siconfi .tabela tbody th { min-width: 8.5rem; max-width: 22rem; white-space: normal; }
 .siconfi .tabela .total th, .siconfi .tabela .total td { font-weight: 800; }
 
-/* Desmatamento e focos: o nome do bioma quebra de linha, para a área caber na tela do celular. */
-.inpe .tabela tbody th { white-space: normal; }
+/* Nomes de biomas e indicadores de saúde podem quebrar a linha nas telas estreitas. */
+.inpe .tabela tbody th, .sim-sinasc .tabela tbody th { white-space: normal; }
 
 /* No papel, ou em PDF: a página vira um relatório, sempre com tinta escura no branco, mesmo com o tema escuro ligado. Tabela recolhida
    sai só com o título, e quem quer imprimi-la a abre antes. Fonte e método sai sempre, porque sem ela o número fica sem origem. */

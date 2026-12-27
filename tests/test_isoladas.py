@@ -345,3 +345,14 @@ def test_publicar_mantem_as_bases_reprovadas_logo_antes_do_site_e_exige_no_fim()
     conferir = jobs["conferir"]["steps"]
     assert "pipeline exigir --coleta build/coleta" in conferir[-1]["run"] and "continue-on-error" not in conferir[-1]
     assert any("git add manifesto" in p.get("run", "") for p in conferir)
+
+
+# --- O dia do aviso -------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("iso, dia", [("2027-01-17T01:00:00Z", "16/01/2027"), ("2027-01-17T02:59:59Z", "16/01/2027"), ("2027-01-17T03:00:00Z", "17/01/2027"),
+                                      ("2027-01-01T01:00:00Z", "31/12/2026"), ("2026-11-07T23:23:20Z", "07/11/2026"), ("2027-01-17", "17/01/2027"), (None, "data desconhecida")])
+def test_aviso_da_versao_mantida_usa_o_dia_de_brasilia(iso, dia):
+    """O manifesto guarda UTC, e as páginas mostram o dia de Brasília: o aviso diz o mesmo que elas."""
+    item = {"rotulo": "Base", "situacao": "mantida", "coletado_em": iso, "reprovada": {"etapa": "coleta", "motivo": "x"}}
+    assert f"coletada em {dia}, igual byte a byte" in isoladas.mensagem("base", item)

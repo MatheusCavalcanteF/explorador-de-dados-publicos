@@ -66,8 +66,8 @@ def bases(catalogo: dict) -> dict[str, dict]:
 
     Com `reconhecer`, que diz se um caminho pode ser da base, os arquivos a manter são os que o manifesto registra, e não os de
     `arquivos`: `conferir` decide se eles ainda servem. A base em que eles mudam de uma versão para outra tem, no lugar de
-    `arquivos`, `listar`, que dá os da versão numa pasta com a estrutura do site. `coletado_em` só existe na base que não é coletada na
-    própria execução: diz, pela pasta do site, de quando são os dados."""
+    `arquivos`, `listar`, que dá os da versão numa pasta com a estrutura do site. `coletado_em` só existe na base que não usa a data
+    da coleta do IBGE, como o Siconfi e o INPE: diz, pela pasta do site, de quando são os dados."""
     # Aqui, porque as coletas registram a própria reprovação por este módulo.
     from . import agropecuaria, cnes, educacao_no_ar, inpe, pib, siconfi, sim_sinasc, sim_sinasc_no_ar, tse
     return ((catalogo.get("isoladas") or {}) | pib.isolada(pib.carregar_regras())
@@ -288,7 +288,11 @@ def aplicar(saida: Path, catalogo: dict, coletado_em: str, execucao: str, reprov
 
 
 def _data(iso: str | None) -> str:
-    return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}" if iso else "data desconhecida"
+    """O dia em Brasília, como nas páginas, de um instante em UTC. Data sem hora fica como está."""
+    from .site import data, dia                     # aqui, porque site.py importa este módulo
+    if not iso:
+        return "data desconhecida"
+    return dia(iso) if "T" in iso else data(iso)
 
 
 def mensagem(base: str, item: dict) -> str:

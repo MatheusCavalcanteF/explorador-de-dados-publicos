@@ -15,17 +15,17 @@ from pathlib import Path
 
 import pytest
 import test_inpe as pequena
+import test_populacao_por_ano
 import yaml
 from conftest import catalogo_com_chave, resposta
 from test_educacao_isolada import DECISOES, FIM, SEMANA_SEGUINTE, Publicar, passos_do
 from test_isoladas import REPROVACAO, SERIE, SiteNoAr, arquivos, ler
 from test_populacao_por_ano import coleta_com_serie
-from test_site import coleta
 from test_site_agropecuaria import agro_sintetica
 from test_site_cnes import cnes_sintetico
 from test_site_educacao import educacao_sintetica
 from test_site_pib import Pagina, ligar, pib_sintetico
-from test_site_inpe import inpe_sintetico
+from test_site_inpe import FOCOS, PRODES, coleta_do_pais as coleta, inpe_sintetico, linhas_de
 from test_site_siconfi import siconfi_sintetico
 from test_site_sim_sinasc import sim_sinasc_sintetico
 from test_site_tse import tse_sintetico
@@ -85,6 +85,12 @@ def fora_do_ci(monkeypatch):
     monkeypatch.delenv("CI", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def ibge_com_os_seis(monkeypatch):
+    """A coleta do IBGE do Publicar traz os municípios que os focos trazem: sem isso, uma publicação nova para."""
+    monkeypatch.setattr(test_populacao_por_ano, "coleta_do_site", coleta)
+
+
 def modificada(quando, coletado):
     """A versão em que o INPE publicou o arquivo de focos de 2025 em `quando`."""
     def mudar(resumo):
@@ -137,6 +143,15 @@ class Execucoes(Publicar):
 @pytest.fixture
 def publicar(tmp_path, monkeypatch, capsys, versao):
     return Execucoes(tmp_path / "execucoes", monkeypatch, capsys, versao)
+
+
+AVISO = ' <a href="../../dados/inpe/licenca.txt">Aviso completo</a>.'
+
+
+def leva_ao_aviso(paginas):
+    """Toda página de município tem um link para o aviso da licença, e o arquivo está no site."""
+    dos_municipios = [d.decode("utf-8") for n, d in paginas.items() if n.startswith("municipio/")]
+    return len(dos_municipios) == 6 and all(html.count(AVISO) == 1 for html in dos_municipios) and PASTA + "licenca.txt" in paginas
 
 
 def blocos(html):
@@ -269,15 +284,19 @@ def test_coleta_que_passa_leva_a_secao_e_os_quatro_arquivos(ligada, publicar, ve
     assert e.do_inpe() == {PASTA + n: d for n, d in arquivos(versao).items()} and sorted(e.do_inpe()) == OS_QUATRO
     item = e.registro[BASE]
     assert (item["rotulo"], item["situacao"], item["execucao"], item["reprovada"]) == ("Desmatamento e focos de queimada", "publicada", "1", None)
+    # A data é a da coleta do INPE, em UTC, e não a do IBGE.
+    assert item["coletado_em"] == json.loads(e.do_inpe()[PASTA + "inpe.json"])["coletado_em"] == "2026-12-26T06:00:00Z"
+    assert e.registro["ibge_pop_ano"]["coletado_em"] == "2026-11-07T23:23:20Z" and leva_ao_aviso(e.site)
     assert item["arquivos"] == {n: {"sha256": rede.sha256(d), "bytes": len(d)} for n, d in e.do_inpe().items()}
     assert json.loads(e.site["versao.json"])["inpe"] == "publicados, com os arquivos em dados/inpe"
-    # As páginas são as que o build local mostra, e o resto do site é o de sempre. A data do IBGE é mais nova: o sitemap não muda.
+    # As páginas são as que o build local mostra, fora o link para o aviso, que ele não copia, e o resto do site é o de sempre. A data do
+    # IBGE é mais nova: o sitemap não muda.
     cat, base = catalogo.carregar(), coleta_com_serie()[0]
     site.construir(base, cat, tmp_path / "sem", execucao="1")
     site.construir(base, cat, tmp_path / "local", execucao="1", inpe_local=versao)
     sem, local = arquivos(tmp_path / "sem"), arquivos(tmp_path / "local")
     paginas = {n for n in sem if n.startswith("municipio/")}
-    assert len(paginas) == 3 and all(e.site[n] == local[n] != sem[n] for n in paginas) and local.keys() == sem.keys()
+    assert len(paginas) == 6 and all(e.site[n].decode("utf-8").replace(AVISO, "") == local[n].decode("utf-8") != sem[n].decode("utf-8") for n in paginas) and local.keys() == sem.keys()
     assert {n for n in sem if e.site[n] != sem[n]} == paginas | {"versao.json"} and e.site.keys() - sem.keys() == set(OS_QUATRO)
 
 
@@ -295,9 +314,9 @@ def test_revisao_na_origem_muda_sitemap_e_data_so_quando_publicada(ligada, tmp_p
     data = b"2027-01-15T02:30:00Z"
     assert local["sitemap.xml"] == sem["sitemap.xml"] and data not in local["sitemap.xml"] and data not in local[SANTOS]
     # Todas as páginas de município, e só elas: a inicial e as de UF não mostram o INPE.
-    assert publicado["sitemap.xml"].count(b"<lastmod>" + data + b"</lastmod>") == len(coleta()["municipios"]) == 3
+    assert publicado["sitemap.xml"].count(b"<lastmod>" + data + b"</lastmod>") == len(coleta()["municipios"]) == 6
     assert b'"dateModified":"' + data + b'"' in publicado[SANTOS].replace(b" ", b"")
-    assert blocos(publicado[SANTOS].decode("utf-8")) == blocos(local[SANTOS].decode("utf-8"))
+    assert blocos(publicado[SANTOS].decode("utf-8").replace(AVISO, "")) == blocos(local[SANTOS].decode("utf-8"))
     assert "baixados em 16/01/2027" in blocos(publicado[SANTOS].decode("utf-8"))[1]
 
 
@@ -308,6 +327,51 @@ def test_alteracao_do_municipio_e_a_mais_nova_entre_todas(ligada, versao, versao
     assert site.alteracao_municipio(fontes, None, inpe=antiga) == site.alteracao_municipio(fontes, None) > "2026-10-16T00:00:00Z"
     assert site.alteracao_municipio(fontes, None, inpe=nova) == "2027-01-15T02:30:00Z"
     assert site_inpe.ultima_alteracao(copy.replace(nova, focos_modificados=None)) == "2026-10-16T00:00:00Z"
+
+
+def com_o_codigo(velho, novo):
+    """O código de um município trocado em todas as linhas dos dois Parquets: as contagens e as somas por UF continuam iguais."""
+    def mexer(tabelas):
+        for nome in (PRODES, FOCOS):
+            linhas_de(nome, lambda ls: [l | {"codigo": novo} if l["codigo"] == velho else l for l in ls])(tabelas)
+    return mexer
+
+
+def test_publicacao_nova_para_com_codigo_que_a_dtb_do_build_nao_tem(ligada, tmp_path):
+    trocada, saida = inpe_sintetico(tmp_path, mexer=com_o_codigo("3548500", "3599999"), ligado=True), tmp_path / "site"
+    assert "3599999" in site_inpe.carregar(trocada).focos                   # sozinhos, os quatro arquivos conferem
+    saida.mkdir()
+    (saida / "index.html").write_text("site anterior", encoding="utf-8")
+    with pytest.raises(site_inpe.ErroInpe, match=r"não são os da DTB deste build: faltam 1 \(\['3548500'\]\) e sobram 1 \(\['3599999'\]\)"):
+        site.construir(coleta(), catalogo.carregar(), saida, inpe=trocada)
+    assert list(arquivos(saida)) == ["index.html"]
+    # No ensaio local, a pasta pode ser de outra malha: a página diz que a coleta não traz o município.
+    site.construir(coleta(), catalogo.carregar(), saida, inpe_local=trocada)
+    assert "A coleta do INPE não traz Santos. A ausência não é zero." in (saida / SANTOS).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("mudar, mensagem", [
+    (lambda ms: ms.pop(), r"faltam 0 \(\[\]\) e sobram 1 \(\['2400208'\]\)"),
+    (lambda ms: ms.append(ms[0] | {"codigo": "3500105"}), r"faltam 1 \(\['3500105'\]\) e sobram 0 \(\[\]\)"),
+    # Seis linhas, como nos focos, com Santos duas vezes no lugar de Assú.
+    (lambda ms: ms.__setitem__(-1, dict(ms[0])), r"município repetido na DTB deste build \(\['3548500'\]\)"),
+], ids=["a_menos", "a_mais", "repetido"])
+def test_publicacao_nova_compara_codigos_e_nao_quantidades(ligada, tmp_path, versao, mudar, mensagem):
+    base = coleta()
+    mudar(base["municipios"])
+    with pytest.raises(site_inpe.ErroInpe, match=mensagem):
+        site.construir(base, catalogo.carregar(), tmp_path / "s", inpe=versao)
+    assert not (tmp_path / "s").exists()
+
+
+def test_versao_mantida_pode_ser_da_malha_anterior(ligada, publicar, monkeypatch):
+    """A DTB ganhou um município, e a coleta nova falhou: a versão no ar é de antes dele, e a página dele diz isso."""
+    antes, base = publicar().do_inpe(), coleta()
+    base["municipios"].append(base["municipios"][0] | {"codigo": "3500105", "nome": "Adamantina"})
+    monkeypatch.setattr(test_populacao_por_ano, "coleta_do_site", lambda: copy.deepcopy(base))
+    e = publicar(recusa)
+    assert e.registro[BASE]["situacao"] == "mantida" and e.do_inpe() == antes
+    assert "A coleta do INPE não traz Adamantina. A ausência não é zero." in e.pagina("municipio/3500105/index.html") and len(blocos(e.pagina())) == 2
 
 
 def test_arquivos_passam_pelo_limite_do_site(tmp_path, ligada, versao):
@@ -352,14 +416,16 @@ def test_falha_da_fonte_mantem_a_versao_que_esta_no_ar(fonte, erro, motivo, liga
     assert e.pedidos_ao_site() == OS_QUATRO and e.do_inpe() == {n: site_antes[n] for n in OS_QUATRO}
     # As páginas saem deles, com a data da coleta da versão, e não a desta execução. O sitemap também não anda.
     assert blocos(e.pagina()) == blocos(site_antes[SANTOS].decode("utf-8")) and len(blocos(e.pagina())) == 2 and "baixados em 16/01/2027" in blocos(e.pagina())[1]
-    assert e.site["sitemap.xml"].count(b"<lastmod>2027-01-15T02:30:00Z</lastmod>") == 3
+    assert e.site["sitemap.xml"].count(b"<lastmod>2027-01-15T02:30:00Z</lastmod>") == 6 and leva_ao_aviso(e.site)
     assert json.loads(e.site["versao.json"])["inpe"] == "mantidos como estavam no site, com os arquivos em dados/inpe"
     item = e.registro[BASE]
-    assert (item["situacao"], item["arquivos"], item["execucao"], item["coletado_em"]) == ("mantida", registro_antes["arquivos"], "1", registro_antes["coletado_em"])
-    # O resto não reprova junto, e a execução fica vermelha com uma linha só, que diz o que houve e o que foi ao ar.
+    assert (item["situacao"], item["arquivos"], item["execucao"], item["coletado_em"]) == ("mantida", registro_antes["arquivos"], "1", "2027-01-17T01:00:00Z")
+    assert registro_antes["coletado_em"] == "2027-01-17T01:00:00Z"
+    # O resto não reprova junto, e a execução fica vermelha com uma linha só, que diz o que houve e o que foi ao ar. O dia é o da página: 01:00
+    # UTC de 17/01 ainda é 16/01 em Brasília.
     assert (e.registro["ibge_pop_ano"]["situacao"], e.registro["ibge_pop_ano"]["execucao"], e.codigo) == ("publicada", "2", 1)
     assert e.erros == [f"::error::Desmatamento e focos de queimada ({BASE}) reprovou na coleta, e o resto do site foi publicado; o site saiu com a versão anterior dela, coletada em "
-                       f"07/11/2026, igual byte a byte à registrada no manifesto. Motivo: {item['reprovada']['motivo']}"]
+                       f"16/01/2027, igual byte a byte à registrada no manifesto. Motivo: {item['reprovada']['motivo']}"]
 
 
 def test_falha_que_se_repete_mantem_a_mesma_versao_e_a_volta_publica(ligada, publicar):
@@ -442,7 +508,7 @@ def test_caminho_fora_da_lista_nao_e_reconhecido_nem_pedido(caminho, ligada, pub
 
 
 @pytest.mark.parametrize("falta", OS_QUATRO)
-def test_manifesto_com_arquivo_a_menos_tira_o_tse(falta, ligada, publicar):
+def test_manifesto_com_arquivo_a_menos_tira_o_inpe(falta, ligada, publicar):
     publicar()
     registro = ler(publicar.manifesto_dir / "publicado.json")
     del registro["bases"][BASE]["arquivos"][falta]

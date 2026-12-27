@@ -656,10 +656,10 @@ def test_release_que_nao_serve_mantem_a_versao_que_esta_no_ar(estragar, motivo, 
     assert json.loads(e.site["versao.json"])["siconfi"] == "mantidas como estavam no site, com os arquivos em dados/siconfi"
     item = e.registro[BASE]
     assert (item["situacao"], item["arquivos"], item["execucao"], item["coletado_em"]) == ("mantida", registro_antes["arquivos"], "1", "2027-01-15T02:30:00Z")
-    # O resto não reprova junto, e a execução fica vermelha com uma linha só.
+    # O resto não reprova junto, e a execução fica vermelha com uma linha só, com o dia que a página mostra, o de Brasília.
     assert (e.registro["ibge_pop_ano"]["situacao"], e.registro["ibge_pop_ano"]["execucao"], e.codigo) == ("publicada", "2", 1)
     assert e.erros == [f"::error::Finanças públicas ({BASE}) reprovou na leitura da Release, e o resto do site foi publicado; o site saiu com a versão anterior dela, "
-                       f"coletada em 15/01/2027, igual byte a byte à registrada no manifesto. Motivo: {reprovada['motivo']}"]
+                       f"coletada em 14/01/2027, igual byte a byte à registrada no manifesto. Motivo: {reprovada['motivo']}"]
     # A volta publica de novo.
     e = publicar()
     assert (e.codigo, e.registro[BASE]["situacao"], e.registro[BASE]["execucao"], e.reprovadas()) == (0, "publicada", "3", {})

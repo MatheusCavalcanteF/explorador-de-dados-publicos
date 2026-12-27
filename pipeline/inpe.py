@@ -31,7 +31,7 @@ INPE não tem fica nulo.
 **Contrato.** A coleta reprova quando:
 - uma das duas páginas deixa de declarar a licença;
 - a data de atualização do PRODES não é a do catálogo, ou mudou um período, a lista de municípios ou o total de um recorte;
-- a soma dos municípios não é a da UF;
+- a soma dos municípios não é a da UF, ou há área em UF sem município no recorte;
 - há arquivo anual de focos que o catálogo não conhece, ou falta um dele;
 - o satélite de referência mudou, ou as colunas do arquivo de focos mudaram;
 - os focos de alguma UF e mês não são os da página de estatísticas do INPE, ou o total do ano não é o do catálogo;
@@ -129,8 +129,12 @@ def isolada(regras: dict) -> dict[str, dict]:
             return str(erro)
         return None
 
+    def coletado_em(saida: Path) -> str:
+        """A data que a página mostra, do resumo já conferido: a coleta do INPE é outro passo, depois da do IBGE."""
+        return json.loads((saida / pasta / RESUMO).read_text(encoding="utf-8"))["coletado_em"]
+
     # Só os nomes da lista viram caminho no disco: o que o manifesto trouxer além deles não é pedido nem gravado.
-    return {BASE: {"rotulo": "Desmatamento e focos de queimada", "arquivos": arquivos, "reconhecer": arquivos.__contains__, "conferir": conferir}}
+    return {BASE: {"rotulo": "Desmatamento e focos de queimada", "arquivos": arquivos, "reconhecer": arquivos.__contains__, "conferir": conferir, "coletado_em": coletado_em}}
 
 
 def _texto(valor) -> bool:
@@ -304,7 +308,7 @@ def ler_prodes(dados: bytes, lugares: bytes, nome: str, prodes: dict, municipios
     """{linhas: {(código, ano): km²}, anos: {ano: totais}}, depois do contrato. Preliminar é conferido, e não vira linha."""
     recorte, onde = prodes["recortes"][nome], f"{ONDE}, PRODES, {nome}"
     ufs, codigos = _ler_lugares(lugares, recorte, onde, municipios, fora_da_malha)
-    corpo, problemas = _json(dados, onde), _Problemas()
+    corpo, problemas, com_municipio = _json(dados, onde), _Problemas(), {municipios[c][0] for c in codigos.values()}
     if (corpo.get("name"), corpo.get("clazz")) != (recorte["nome_na_origem"], "deforestation"):
         raise ErroDeContrato(f"{onde}: o arquivo diz ser {corpo.get('name')!r}, {corpo.get('clazz')!r}")
     lidos = {}
@@ -321,6 +325,8 @@ def ler_prodes(dados: bytes, lugares: bytes, nome: str, prodes: dict, municipios
                 valor, chave = area["area"], (ufs if lugar["loi"] == UF else codigos).get(lugar["loiname"])
                 if chave is None:
                     problemas("área de lugar que não está na lista", lugar["loiname"])
+                elif lugar["loi"] == UF and chave not in com_municipio:
+                    problemas("UF sem município no recorte", f"{chave} em {fim['year']}")
                 elif chave in areas[lugar["loi"]]:
                     problemas("lugar repetido no período", f"{chave} em {fim['year']}")
                 elif area["type"] != CORTE_RASO or type(valor) not in (int, float) or not math.isfinite(valor) or valor < 0:

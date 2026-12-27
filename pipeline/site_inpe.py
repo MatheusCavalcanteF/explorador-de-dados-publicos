@@ -12,7 +12,8 @@ O HTML usa só tabelas puras e semânticas, sem SVG inline e sem JavaScript, e �
 - área com duas casas. Zero é só o zero da origem: o que arredondaria para ele sai como "menos de 0,01";
 - município que a malha do INPE não tem, e município fora de todos os biomas do PRODES, têm uma frase, e nunca zero;
 - inpe.json que não corresponde a catalogo/inpe.yaml, aviso da licença trocado, arquivo que falta ou sobra, SHA-256 ou tamanho divergente,
-  município, bioma ou ano a mais ou a menos, meses que não somam o ano e soma diferente da declarada param o build com ErroInpe.
+  município, bioma ou ano a mais ou a menos, meses que não somam o ano e soma diferente da declarada param o build com ErroInpe;
+- na publicação de uma coleta nova, os municípios dos focos são os da DTB do build, um por um (`conferir_municipios`).
 """
 from __future__ import annotations
 
@@ -24,6 +25,7 @@ import math
 import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from fractions import Fraction
 from html import escape
 from pathlib import Path
 
@@ -37,6 +39,7 @@ from .tse import modificado
 # Como em site.py: o Brasil não tem horário de verão desde 2019.
 BRASILIA = timezone(timedelta(hours=-3))
 SHA256 = re.compile(r"[0-9a-f]{64}")
+MEIO_CENTESIMO, MEIA_CASA = Fraction(1, 200), Fraction(1, 2 * 10 ** inpe.CASAS)     # km²: o quanto arredondar muda uma área do resumo e uma do Parquet
 ESQUEMAS = {"prodes": {"codigo": pa.string(), "recorte": pa.string(), "ano": pa.int16(), "anos_no_periodo": pa.int8(), "incremento_km2": pa.float64()},
             "focos": {"codigo": pa.string(), "ano": pa.int16(), "focos_ano": pa.int32(), **dict.fromkeys(MESES, pa.int32())}}
 NOMES_DOS_MESES = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
@@ -57,6 +60,7 @@ class DadosInpe:
     focos_modificados: str | None                                   # a modificação mais recente entre os arquivos anuais, em UTC
     sha256: dict[str, str]                                          # {arquivo: SHA-256} dos quatro, como foram lidos aqui
     regras: dict
+    aviso_no_site: bool = True                                      # False no build local, que não copia o licenca.txt
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -113,6 +117,26 @@ def _anos_do_recorte(recorte: dict) -> dict[int, int]:
     return {ano: ano - desde for ano, desde in inpe.periodos(recorte).items() if ano not in recorte.get("preliminares", {})}
 
 
+def _antes_de_arredondar(km2: float) -> tuple[float, float]:
+    """Menor e maior valor em ponto flutuante que a coleta arredonda para a área estadual publicada."""
+    def ponta(valor: Fraction) -> float:
+        limite = float(valor)
+        return limite if round(limite, 2) == km2 else math.nextafter(limite, km2)
+    meio = Fraction(str(km2))
+    return max(0.0, ponta(meio - MEIO_CENTESIMO)), ponta(meio + MEIO_CENTESIMO)
+
+
+def _cabem(ufs: list[tuple[float, float]], total: float) -> bool:
+    """Repete a ordem da coleta nos dois extremos, inclusive o arredondamento da soma pelo math.fsum."""
+    return round(math.fsum(a for a, _ in ufs), 2) <= total <= round(math.fsum(b for _, b in ufs), 2)
+
+
+def _limites_municipais(soma: float, positivas: int, quantidade: int, tolerancia: float) -> tuple[float, float]:
+    """Uma área arredondada para zero só pode aumentar a soma original, nunca reduzi-la."""
+    valor, margem = Fraction(str(round(soma, 9))), Fraction(str(tolerancia))
+    return max(0.0, float(valor - margem - positivas * MEIA_CASA)), float(valor + margem + quantidade * MEIA_CASA)
+
+
 def _conferir_resumo(resumo: object, regras: dict, onde: Path) -> None:
     """inpe.json tem tudo o que a página mostra, e é o que catalogo/inpe.yaml diz hoje."""
     exigir = _exigencia(str(onde))
@@ -130,6 +154,7 @@ def _conferir_resumo(resumo: object, regras: dict, onde: Path) -> None:
     for nome, regra in regras["conjuntos"].items():
         exigir(isinstance(conjuntos[nome], dict) and all(conjuntos[nome].get(c) == regra[c] for c in ("nome", "arquivo", "atribuicao", "declarada_em")),
                f"{nome}: nome, arquivo ou atribuição diverge de catalogo/inpe.yaml")
+    siglas = set(inpe.UFS.values())
     prodes, regra = conjuntos["prodes"], regras["conjuntos"]["prodes"]
     exigir(prodes.get("atualizado_em") == regra["atualizado_em"], "prodes: a data de atualização não é a de catalogo/inpe.yaml")
     exigir(isinstance(prodes.get("recortes"), dict) and list(prodes["recortes"]) == list(regra["recortes"]), "prodes: os biomas não são os de catalogo/inpe.yaml")
@@ -140,12 +165,23 @@ def _conferir_resumo(resumo: object, regras: dict, onde: Path) -> None:
         exigir(isinstance(anos, dict) and all(isinstance(a, dict) for a in anos.values())
                and {a: (v.get("anos_no_periodo"), v.get("preliminar")) for a, v in anos.items()} == {str(a): (a - desde, preliminares.get(a)) for a, desde in periodos.items()},
                f"prodes, {nome}: os períodos não são os de catalogo/inpe.yaml")
-        exigir(all(isinstance(v.get("ufs_km2"), dict) and type(v.get("total_km2")) in (int, float) and abs(v["total_km2"] - r["totais_km2"][int(a)]) <= inpe.ARREDONDAMENTO for a, v in anos.items()),
+        exigir(all(isinstance(v.get("ufs_km2"), dict) and type(v.get("total_km2")) in (int, float)
+                   and r["totais_km2"][int(a)] - inpe.ARREDONDAMENTO <= v["total_km2"] <= r["totais_km2"][int(a)] + inpe.ARREDONDAMENTO
+                   and round(v["total_km2"], 2) == v["total_km2"] for a, v in anos.items()),
                f"prodes, {nome}: os totais não são os de catalogo/inpe.yaml")
+        for ano, dados in anos.items():
+            ufs = dados["ufs_km2"]
+            exigir(ufs.keys() <= siglas and all(type(v) in (int, float) and 0 <= v <= dados["total_km2"] and round(v, 2) == v for v in ufs.values()),
+                   f"prodes, {nome}, {ano}: UF ou área estadual inválida")
     focos, regra = conjuntos["focos"], regras["conjuntos"]["focos"]
     exigir(focos.get("satelite") == {c: regra["satelite"][c] for c in ("id", "desde")}, "focos: o satélite de referência não é o de catalogo/inpe.yaml")
     exigir(isinstance(focos.get("anos"), dict) and all(isinstance(a, dict) and isinstance(a.get("ufs"), dict) and isinstance(a.get("fonte"), dict) for a in focos["anos"].values())
            and {a: v.get("focos") for a, v in focos["anos"].items()} == {str(a): n for a, n in regra["totais"].items()}, "focos: os anos ou os totais não são os de catalogo/inpe.yaml")
+
+    for ano, dados in focos["anos"].items():
+        ufs = dados["ufs"]
+        exigir(ufs.keys() == siglas and all(type(v) is int and v >= 0 for v in ufs.values()), f"focos, {ano}: UFs ou contagens estaduais inválidas")
+        exigir(sum(ufs.values()) == dados["focos"], f"focos, {ano}: a soma das UFs não confere com o total nacional")
 
     arquivos = resumo.get("arquivos")
     exigir(isinstance(arquivos, dict) and list(arquivos) == [c["arquivo"] for c in regras["conjuntos"].values()], "arquivos não são os de catalogo/inpe.yaml")
@@ -173,25 +209,45 @@ def _ler_parquet(bruto: bytes, conjunto: str, chave: list[str], linhas: int, reg
 
 
 def _indexar_prodes(linhas: list[dict], resumo: dict, regras: dict, onde: str) -> dict:
-    """{código: {recorte: [(ano, anos no período, km²)]}}, na ordem dos biomas do catálogo, com a cobertura e a soma de cada UF conferidas."""
+    """{código: {recorte: [(ano, anos no período, km²)]}}, na ordem dos biomas do catálogo, com a cobertura, a soma de cada UF e a do país conferidas."""
     exigir, recortes = _exigencia(onde), regras["conjuntos"]["prodes"]["recortes"]
     anos = {nome: _anos_do_recorte(r) for nome, r in recortes.items()}
-    lidas, somas = collections.defaultdict(list), collections.defaultdict(float)
+    lidas, somas, positivas = collections.defaultdict(list), collections.defaultdict(float), collections.Counter()
     for l in linhas:
         codigo, recorte, ano, no_periodo, km2 = l["codigo"], l["recorte"], l["ano"], l["anos_no_periodo"], l["incremento_km2"]
         exigir(ano in anos.get(recorte, {}), f"bioma ou ano que catalogo/inpe.yaml não traz ({codigo}, {recorte}, {ano})")
         exigir(no_periodo == anos[recorte][ano], f"anos no período diferente do catálogo ({codigo}, {recorte}, {ano})")
         exigir(km2 is not None and math.isfinite(km2) and km2 >= 0, f"área que não é número positivo ({codigo}, {recorte}, {ano})")
         lidas[codigo, recorte].append((ano, no_periodo, km2))
-        somas[recorte, ano, dtb.UFS[codigo[:2]][0]] += km2
+        chave = recorte, ano, dtb.UFS[codigo[:2]][0]
+        somas[chave] += km2
+        if km2 > 0:
+            positivas[chave] += 1
     por_recorte = collections.Counter(recorte for _, recorte in lidas)
+    por_uf = collections.Counter((recorte, dtb.UFS[codigo[:2]][0]) for codigo, recorte in lidas)
     for nome, r in recortes.items():
         exigir(por_recorte[nome] == r["municipios"], f"{nome}: {por_recorte[nome]} municípios, e catalogo/inpe.yaml traz {r['municipios']}")
-        for ano in anos[nome]:
-            ufs = resumo["conjuntos"]["prodes"]["recortes"][nome]["anos"][str(ano)]["ufs_km2"]
-            siglas = set(ufs) | {uf for rec, a, uf in somas if (rec, a) == (nome, ano)}
-            fora = [uf for uf in sorted(siglas) if abs(somas.get((nome, ano, uf), 0) - ufs.get(uf, 0)) > r["tolerancia_km2"] + inpe.ARREDONDAMENTO]
+        do_bioma = {uf for recorte, uf in por_uf if recorte == nome}
+        for ano, declarado in resumo["conjuntos"]["prodes"]["recortes"][nome]["anos"].items():
+            ano, total = int(ano), declarado["total_km2"]
+            ufs = {uf: _antes_de_arredondar(v) for uf, v in declarado["ufs_km2"].items()}
+            exigir(ufs.keys() <= do_bioma, f"prodes, {nome}, {ano}: UF sem município no bioma ({sorted(ufs.keys() - do_bioma)[:3]})")
+            exigir(_cabem(list(ufs.values()), total), f"prodes, {nome}, {ano}: a soma das UFs não confere com o total nacional")
+            if ano not in anos[nome]:                      # o preliminar não tem linha de município
+                continue
+            # O contrato da coleta, ao contrário: que área cada UF podia ter na origem, dadas a declarada e a soma dos municípios dela. A UF que o
+            # resumo não traz não tinha área nenhuma.
+            fora = []
+            for uf in sorted(do_bioma):
+                chave = nome, ano, uf
+                piso, teto = _limites_municipais(somas[chave], positivas[chave], por_uf[nome, uf], r["tolerancia_km2"])
+                menor, maior = ufs.get(uf, (0.0, 0.0))
+                menor, maior = max(menor, piso), min(maior, teto)
+                if menor > maior:
+                    fora.append(uf)
+                ufs[uf] = menor, maior
             exigir(not fora, f"{nome}, {ano}: a soma dos municípios não é a que {RESUMO} declara em {fora[:3]}")
+            exigir(_cabem(list(ufs.values()), total), f"{nome}, {ano}: a soma dos municípios não confere com o total nacional")
     saida: dict[str, dict] = {}
     for (codigo, recorte), periodos in sorted(lidas.items(), key=lambda par: list(recortes).index(par[0][1])):
         exigir(len(periodos) == len(anos[recorte]), f"falta um período do PRODES ({codigo}, {recorte})")
@@ -264,6 +320,16 @@ def carregar(pasta: Path) -> DadosInpe:
     datas = [d for ano in resumo["conjuntos"]["focos"]["anos"].values() if (d := modificado(ano["fonte"].get("last_modified")))]
     return DadosInpe(prodes=prodes, focos=focos, coletado_em=resumo["coletado_em"], focos_modificados=max(datas).strftime("%Y-%m-%dT%H:%M:%SZ") if datas else None,
                      sha256={RESUMO: hashlib.sha256(lido).hexdigest(), LICENCA: hashlib.sha256(aviso).hexdigest()} | {n: m["sha256"] for n, m in resumo["arquivos"].items()}, regras=regras)
+
+
+def conferir_municipios(dados: DadosInpe, codigos: list[str]) -> None:
+    """Os focos trazem os municípios de `codigos`, a DTB do build, e nenhum outro. Só vale para uma coleta nova, que usa a mesma lista: a versão
+    mantida e a pasta de um build local podem ser de outra malha. O PRODES não traz município que os focos não tenham (`carregar`)."""
+    if repetidos := sorted(c for c, n in collections.Counter(codigos).items() if n > 1):
+        raise ErroInpe(f"INPE: município repetido na DTB deste build ({repetidos[:3]})")
+    faltam, sobram = sorted(set(codigos) - set(dados.focos)), sorted(set(dados.focos) - set(codigos))
+    if faltam or sobram:
+        raise ErroInpe(f"INPE: os municípios dos focos não são os da DTB deste build: faltam {len(faltam)} ({faltam[:3]}) e sobram {len(sobram)} ({sobram[:3]})")
 
 
 def copiar(pasta: Path, destino: Path, dados: DadosInpe) -> list[str]:
@@ -374,6 +440,7 @@ def fonte(municipio: dict, dados: DadosInpe) -> str:
     ate = f"PRODES, em anos de agosto a julho: {'; '.join(f'{_html(recortes[r]['rotulo'])}, até {serie[-1][0]}' for r, serie in dele.items())}. " if dele else ""
     anos, satelite = list(focos["totais"]), focos["satelite"]
     fora = [regras["fora"]["deter"], f"Focos de todos os satélites. {regras['fora']['focos_de_todos_os_satelites']}", *(m for r in recortes.values() for m in r.get("preliminares", {}).values())]
+    aviso = f' <a href="../../{_html(inpe.pasta_no_site(regras))}/{LICENCA}">Aviso completo</a>.' if dados.aviso_no_site else ""
     lista = lambda itens: "<ul>" + "".join(f"<li>{_html(i)}</li>" for i in itens) + "</ul>"
     ressalvas = [*map(_na_pagina, regras["ressalvas"]), "Nesta página, as áreas estão arredondadas para duas casas decimais."]
     return f"""<section class="fonte__bloco" aria-labelledby="f-inpe">
@@ -385,7 +452,7 @@ def fonte(municipio: dict, dados: DadosInpe) -> str:
 <dt>Atualização do PRODES</dt><dd>{_barras(prodes['atualizado_em'])}, como informa o INPE.</dd>
 <dt>Satélite de referência</dt><dd>{_html(satelite['id'])}, desde {_barras(satelite['desde'])}.</dd>
 <dt>Coleta</dt><dd>Arquivos baixados em {_dia(dados.coletado_em)}.</dd>
-<dt>Licença</dt><dd><a href="{_html(licenca['url'])}">{_html(licenca['nome'])}</a> (CC BY-SA 4.0). {_html(prodes['atribuicao'])} {_html(focos['atribuicao'])} {_html(licenca['alteracoes'])} Quem adaptar e distribuir precisa usar a mesma licença. <a href="../../{_html(inpe.pasta_no_site(regras))}/{LICENCA}">Aviso completo</a>.</dd>
+<dt>Licença</dt><dd><a href="{_html(licenca['url'])}">{_html(licenca['nome'])}</a> (CC BY-SA 4.0). {_html(prodes['atribuicao'])} {_html(focos['atribuicao'])} {_html(licenca['alteracoes'])} Quem adaptar e distribuir precisa usar a mesma licença.{aviso}</dd>
 <dt>Supressão</dt><dd>Não se aplica. {_html(base['supressao']['motivo'])}</dd>
 <dt>O que fica fora</dt><dd>{lista(fora)}</dd>
 <dt>Ressalvas</dt><dd>{lista(ressalvas)}</dd>

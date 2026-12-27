@@ -15,7 +15,7 @@ import pyarrow.parquet as pq
 import pytest
 import test_inpe as origem_falsa
 import yaml
-from conftest import com_fechos
+from conftest import NOMES_UF, com_fechos
 from test_inpe import ACU, MT, NOVO, RO
 from test_site import coleta
 from test_site_agropecuaria import agro_sintetica
@@ -41,16 +41,17 @@ FOCOS_A_MAIS = {2024: [("h", "2024-08-15 16:10:00", "SANTA CATARINA", NOMES[HERV
                 2025: [(f"s{i}", f"2025-0{1 + i % 9}-10 16:10:00", "SÃO PAULO", "SANTOS") for i in range(1203)]}
 
 
-def inpe_sintetico(raiz, mudar=lambda resumo: None, mexer=lambda tabelas: None, ligado=False):
+def inpe_sintetico(raiz, mudar=lambda resumo: None, mexer=lambda tabelas: None, ligado=False, cerrado=CERRADO, origem=lambda fonte: None):
     """A saída de `python -m pipeline.inpe coletar` em `raiz`/inpe, e em `raiz`/inpe.yaml o catálogo dela. `mexer` troca as tabelas, com o
-    SHA-256 refeito, e `mudar`, o resumo no fim."""
+    SHA-256 refeito, `mudar`, o resumo no fim, `cerrado`, as áreas que a origem traz, e `origem`, o resto dela."""
     pasta = Path(raiz) / "inpe"
     with mock.patch.dict(origem_falsa.MUNICIPIOS, {SANTOS: ("SP", "Santos"), HERVAL: ("SC", NOMES[HERVAL])}), \
          mock.patch.dict(origem_falsa.ESTADOS, {"SP": "São Paulo", "SC": "Santa Catarina"}), \
-         mock.patch.dict(origem_falsa.AREAS, {"cerrado": CERRADO, "mata_atlantica": MATA}), \
+         mock.patch.dict(origem_falsa.AREAS, {"cerrado": cerrado, "mata_atlantica": MATA}), \
          mock.patch.dict(origem_falsa.LISTAS, {"cerrado": [MT, RO, SANTOS], "mata_atlantica": [MT, SANTOS]}), \
          mock.patch.dict(origem_falsa.FOCOS_DE, {a: f + FOCOS_A_MAIS[a] for a, f in origem_falsa.FOCOS_DE.items()}):
         fonte = origem_falsa.Fonte()
+        origem(fonte)
         inpe.coletar(dict(origem_falsa.MUNICIPIOS), pasta, fonte.regras, fonte)
     regras = fonte.regras
     regras["publicacao"]["site"] = ligado
@@ -98,6 +99,14 @@ def montar(destino, **opcoes):
 
 def do_municipio(codigo, nome=None):
     return {"codigo": codigo, "nome": nome or NOMES.get(codigo) or origem_falsa.MUNICIPIOS[codigo][1]}
+
+
+def coleta_do_pais():
+    """A coleta do IBGE com os seis municípios que os focos trazem. Uma publicação nova só passa com essa cobertura."""
+    base = coleta()
+    ufs = {c: origem_falsa.MUNICIPIOS[c][0] for c in (RO, MT, ACU)}
+    base["municipios"] += [base["municipios"][0] | do_municipio(c) | {"uf": uf, "uf_nome": NOMES_UF[uf]} for c, uf in ufs.items()]
+    return base
 
 
 def secao(dados, codigo, nome=None):
@@ -179,9 +188,7 @@ def test_todas_as_celulas_da_pagina_sao_as_dos_parquets(tmp_path, pasta):
     """Da página gravada no site, e não da função que a desenha."""
     prodes, focos = ler_linhas(pasta)
     rotulos = {n: r["rotulo"] for n, r in inpe.carregar_regras()["conjuntos"]["prodes"]["recortes"].items()}
-    base = coleta()
-    base["municipios"] += [base["municipios"][0] | do_municipio(c) for c in (RO, MT, ACU)]
-    site.construir(base, catalogo.carregar(), tmp_path / "site", inpe_local=pasta)
+    site.construir(coleta_do_pais(), catalogo.carregar(), tmp_path / "site", inpe_local=pasta)
     conferidas = {c: conferir_celulas((tmp_path / "site" / "municipio" / c / "index.html").read_text(encoding="utf-8"), prodes.get(c, []), focos[c], rotulos) for c in focos}
     # Cada município tem 1 total e 2 anos de 13 números de focos, mais o último ano e a série de cada bioma dele.
     assert conferidas == {RO: 27 + 2 + 4, MT: 27 + 3 + 6, SANTOS: 27 + 2 + 4, ACU: 27, HERVAL: 27, NOVO: 0}
@@ -204,7 +211,7 @@ def test_a_conferencia_pega_celula_trocada_e_linha_que_falta(dados, pasta, velho
 
 def test_a_opcao_so_acrescenta_dois_blocos_as_paginas_de_municipio(tmp_path, pasta, dados):
     sem, com = montar(tmp_path / "sem"), montar(tmp_path / "com", inpe_local=pasta)
-    paginas = {f"municipio/{c}/index.html": c for c in NOMES}
+    paginas, dados = {f"municipio/{c}/index.html": c for c in NOMES}, copy.replace(dados, aviso_no_site=False)
     assert sem.keys() == com.keys()                        # nem os Parquets nem licenca.txt vão para o site, e o sitemap não muda
     assert {n for n in sem if sem[n] != com[n]} == {"versao.json", *paginas}
     assert not any(termo in sem[p].decode("utf-8") for p in paginas for termo in ("INPE", "PRODES", "queimada"))
@@ -312,6 +319,17 @@ def test_fonte_diz_atribuicao_alteracoes_licenca_atualizacao_e_satelite(dados):
     assert all(sum(frase in r for r in REGRAS["ressalvas"]) == 1 for frase in site_inpe.NA_PAGINA)
 
 
+def test_build_local_nao_aponta_para_o_aviso_que_ele_nao_copia(tmp_path, pasta):
+    com, licenca = montar(tmp_path / "s", inpe_local=pasta), REGRAS["base"]["licenca"]
+    assert not any(n.startswith("dados/inpe/") for n in com)
+    for codigo in NOMES:
+        html = com[f"municipio/{codigo}/index.html"].decode("utf-8")
+        assert "licenca.txt" not in html and "Aviso completo" not in html
+        # O que a licença pede continua na página: a atribuição, o que mudou e o texto dela, no endereço de fora.
+        assert f'<a href="{licenca["url"]}">{licenca["nome"]}</a> (CC BY-SA 4.0)' in html and licenca["alteracoes"] in html
+        assert all(c["atribuicao"] in html for c in REGRAS["conjuntos"].values()) and "precisa usar a mesma licença.</dd>" in com_fechos(html)
+
+
 def test_fonte_leva_ao_arquivo_de_cada_bioma_do_municipio_e_so_dele(dados):
     raiz = REGRAS["conjuntos"]["prodes"]["raiz"]
     links = lambda codigo: re.findall(rf'href="{re.escape(raiz)}/data/(\w+)\.json"', site_inpe.fonte(do_municipio(codigo), dados))
@@ -344,7 +362,15 @@ def em(caminho, valor):
     return mudar
 
 
+def juntas(*mudancas):
+    def mudar(resumo):
+        for m in mudancas:
+            m(resumo)
+    return mudar
+
+
 P, F = "conjuntos/prodes", "conjuntos/focos"
+UFS_DE_2012 = f"{P}/recortes/cerrado/anos/2012/ufs_km2"
 
 
 @pytest.mark.parametrize("mudar, mensagem", [
@@ -354,8 +380,21 @@ P, F = "conjuntos/prodes", "conjuntos/focos"
     (em(f"{P}/atribuicao", "INPE"), "prodes: nome, arquivo ou atribuição diverge"), (em(f"{P}/atualizado_em", "2026-10-17"), "data de atualização não é a de"),
     (lambda r: r["conjuntos"]["prodes"]["recortes"].pop("cerrado"), "os biomas não são os de"), (em(f"{P}/recortes/cerrado/rotulo", "x"), "prodes, cerrado: rotulo"),
     (em(f"{P}/recortes/cerrado/anos/2012/anos_no_periodo", 1), "os períodos não são os de"), (lambda r: r["conjuntos"]["prodes"]["recortes"]["amazonia_floresta"]["anos"]["2026"].pop("preliminar"), "os períodos não são"),
-    (em(f"{P}/recortes/cerrado/anos/2012/total_km2", 1.0), "os totais não são os de"), (em(f"{P}/recortes/cerrado/anos/2012/ufs_km2/SP", 9.0), r"cerrado, 2012: a soma dos municípios não é a que inpe.json declara em \['SP'\]"),
-    (em(f"{F}/satelite/id", "NOAA-20"), "satélite de referência não é o de"), (em(f"{F}/anos/2025/focos", 1), "os anos ou os totais não são"), (em(f"{F}/anos/2025/ufs/SP", 1), "2025: a soma dos municípios não é a que"),
+    (em(f"{P}/recortes/cerrado/anos/2012/total_km2", 1.0), "os totais não são os de"), (em(f"{P}/recortes/cerrado/anos/2012/total_km2", 11.254), "os totais não são os de"),
+    (em(f"{UFS_DE_2012}/SP", 9.0), "prodes, cerrado, 2012: a soma das UFs não confere com o total nacional"),
+    # A área que sai de SP e entra em MT mantém o total nacional, e não a soma de cada UF.
+    (juntas(em(f"{UFS_DE_2012}/MT", 8.02), em(f"{UFS_DE_2012}/SP", 3.23)), r"cerrado, 2012: a soma dos municípios não é a que inpe.json declara em \['MT', 'SP'\]"),
+    # O ano preliminar não vira linha: só o resumo o traz.
+    (em(f"{P}/recortes/amazonia_floresta/anos/2026/ufs_km2/MT", 8.0), "prodes, amazonia_floresta, 2026: a soma das UFs não confere com o total nacional"),
+    (lambda r: r["conjuntos"]["prodes"]["recortes"]["amazonia_floresta"]["anos"]["2026"]["ufs_km2"].clear(), "amazonia_floresta, 2026: a soma das UFs não confere"),
+    (em(f"{F}/satelite/id", "NOAA-20"), "satélite de referência não é o de"), (em(f"{F}/anos/2025/focos", 1), "os anos ou os totais não são"),
+    (em(f"{F}/anos/2025/ufs/SP", 1), "2025: a soma das UFs não confere"),
+    (em(f"{P}/recortes/cerrado/anos/2012/ufs_km2/ZZ", 0), "UF ou área estadual inválida"),
+    (em(f"{F}/anos/2025/ufs/ZZ", 0), "UFs ou contagens estaduais inválidas"),
+    (lambda r: r["conjuntos"]["focos"]["anos"]["2025"]["ufs"].pop("DF"), "UFs ou contagens estaduais inválidas"),
+    *[(em(f"{P}/recortes/cerrado/anos/2012/ufs_km2/SP", v), "UF ou área estadual inválida")
+      for v in (float("nan"), float("inf"), -1, False, None, "3.25", 3.254)],
+    *[(em(f"{F}/anos/2025/ufs/DF", v), "UFs ou contagens estaduais inválidas") for v in (None, False, -1, 0.0)],
     (lambda r: r["arquivos"].pop(PRODES), "arquivos não são"), (lambda r: r["arquivos"].update({"deter.parquet": {}}), "arquivos não são"),
     (em(f"arquivos/{PRODES}/sha256", "0" * 64), f"SHA-256 de {PRODES} não confere"), (em(f"arquivos/{PRODES}/sha256", "x"), "metadados inválidos"),
     (em(f"arquivos/{PRODES}/bytes", 1), "bytes, mas inpe.json declara 1"), (em(f"arquivos/{PRODES}/linhas", 1), "linhas, e inpe.json declara 1"),
@@ -415,6 +454,128 @@ sem = lambda **filtro: lambda ls: [l for l in ls if not all(l[c] == v for c, v i
 def test_parquet_que_nao_confere_para(tmp_path, mexer, mensagem):
     with pytest.raises(site_inpe.ErroInpe, match=mensagem):
         site_inpe.carregar(inpe_sintetico(tmp_path, mexer=mexer))
+
+
+def cerrado_de_2012(**km2):
+    """`mexer` que troca a área de 2012 no Cerrado em cada município de `km2`."""
+    codigos = {"mt": MT, "sp": SANTOS, "ro": RO}
+    def mudar(linhas):
+        for nome, v in km2.items():
+            uma({"incremento_km2": v}, codigo=codigos[nome], recorte="cerrado", ano=2012)(linhas)
+    return linhas_de(PRODES, mudar)
+
+
+# O total de 2012 é 11,25 km²: 8 em MT e 3,25 em SP. Com duas UFs, os três arredondamentos para duas casas somam até 0,015 km².
+@pytest.mark.parametrize("no_resumo, km2", [(em(f"{UFS_DE_2012}/SP", 0.0), 0.0), (lambda r: r["conjuntos"]["prodes"]["recortes"]["cerrado"]["anos"]["2012"]["ufs_km2"].pop("SP"), 0.0),
+                                            (em(f"{UFS_DE_2012}/SP", 3.23), 3.23), (em(f"{UFS_DE_2012}/SP", 3.27), 3.27)], ids=["zero", "sem_sp", "a_menos", "a_mais"])
+def test_sp_adulterado_no_resumo_e_no_parquet_ao_mesmo_tempo_para(tmp_path, no_resumo, km2):
+    """Com o SHA-256 refeito, as UFs e os municípios concordam entre si, e só o total nacional os desmente."""
+    pasta = inpe_sintetico(tmp_path, no_resumo, cerrado_de_2012(sp=km2))
+    with pytest.raises(site_inpe.ErroInpe, match="prodes, cerrado, 2012: a soma das UFs não confere com o total nacional"):
+        site_inpe.carregar(pasta)
+
+
+@pytest.mark.parametrize("uf, sp, mensagem", [("SC", 3.27, "2012: UF sem município no bioma"), ("SC", 3.23, "2012: UF sem município no bioma"),
+                                              ("RO", 3.27, "2012: a soma das UFs não confere"), ("RO", 3.23, "2012: a soma das UFs não confere")])
+def test_uf_com_zero_a_mais_nao_aumenta_a_folga(tmp_path, uf, sp, mensagem):
+    """SC não tem município no Cerrado, e RO tem um, sem área em 2012: nenhuma das duas explica 0,02 km² de diferença."""
+    no_resumo = juntas(em(f"{UFS_DE_2012}/SP", sp), em(f"{UFS_DE_2012}/{uf}", 0.0))
+    with pytest.raises(site_inpe.ErroInpe, match=mensagem):
+        site_inpe.carregar(inpe_sintetico(tmp_path, no_resumo, cerrado_de_2012(sp=sp)))
+
+
+@pytest.mark.parametrize("no_resumo, ro", [(lambda r: None, 0.0), (em(f"{UFS_DE_2012}/RO", 0.0), 0.0), (em(f"{UFS_DE_2012}/RO", 0.0), 0.0001)], ids=["duas_ufs", "ro_com_zero", "ro_com_area_minima"])
+def test_municipios_sao_conferidos_tambem_com_o_total_nacional(tmp_path, no_resumo, ro):
+    """0,014 km² a mais em MT e em SP cabem na regra de cada uma. Mas, com 0,01 de tolerância, elas têm ao menos 8,004 e 3,254 km²: 11,258, que não
+    arredonda para 11,25. RO não muda isso: a área dela não é negativa."""
+    with pytest.raises(site_inpe.ErroInpe, match="cerrado, 2012: a soma dos municípios não confere com o total nacional"):
+        site_inpe.carregar(inpe_sintetico(tmp_path, no_resumo, cerrado_de_2012(mt=8.014, sp=3.264, ro=ro)))
+
+
+def test_municipio_com_area_em_uf_que_o_resumo_nao_traz_so_passa_na_tolerancia(tmp_path):
+    assert site_inpe.carregar(inpe_sintetico(tmp_path / "a", mexer=cerrado_de_2012(ro=0.01)))
+    with pytest.raises(site_inpe.ErroInpe, match=r"cerrado, 2012: a soma dos municípios não é a que inpe.json declara em \['RO'\]"):
+        site_inpe.carregar(inpe_sintetico(tmp_path / "b", mexer=cerrado_de_2012(ro=0.0101)))
+
+
+def test_zeros_de_outros_municipios_nao_diminuem_a_area_minima_da_uf():
+    recorte = {"municipios": 3, "base_ate": 2011, "totais_km2": {2012: 0.0}, "tolerancia_km2": 0.01}
+    regras = {"conjuntos": {"prodes": {"recortes": {"cerrado": recorte}}}, "fora_da_malha": {}}
+    ano = {"total_km2": 0.0, "ufs_km2": {}}
+    resumo = {"conjuntos": {"prodes": {"recortes": {"cerrado": {"anos": {"2012": ano}}}}}}
+    linhas = [{"codigo": f"110000{i}", "ano": 2012, "anos_no_periodo": 1, "recorte": "cerrado", "incremento_km2": v}
+              for i, v in enumerate((0.0, 0.0, 0.010001), 1)]
+    with pytest.raises(site_inpe.ErroInpe, match="a soma dos municípios não é a que"):
+        site_inpe._indexar_prodes(linhas, resumo, regras, "teste")
+    linhas[-1]["incremento_km2"] = 0.01
+    assert len(site_inpe._indexar_prodes(linhas, resumo, regras, "teste")) == 3
+
+
+def test_uf_de_fora_do_bioma_para_tambem_no_ano_preliminar(tmp_path):
+    with pytest.raises(site_inpe.ErroInpe, match="prodes, amazonia_floresta, 2026: UF sem município no bioma"):
+        site_inpe.carregar(inpe_sintetico(tmp_path, em(f"{P}/recortes/amazonia_floresta/anos/2026/ufs_km2/SP", 0.0)))
+
+
+@pytest.mark.parametrize("km2", [2.99, 2.995])
+def test_com_uma_uf_so_ela_e_o_total_nacional(tmp_path, km2):
+    """Os dois saem do mesmo número antes de arredondar. Em 2013, só MT tem área no Cerrado: 3 km²."""
+    no_parquet = linhas_de(PRODES, uma({"incremento_km2": km2}, codigo=MT, recorte="cerrado", ano=2013))
+    with pytest.raises(site_inpe.ErroInpe, match="prodes, cerrado, 2013: a soma das UFs não confere com o total nacional"):
+        site_inpe.carregar(inpe_sintetico(tmp_path, em(f"{P}/recortes/cerrado/anos/2013/ufs_km2", {"MT": 2.99}), no_parquet))
+
+
+def test_uf_que_arredonda_para_zero_ainda_explica_o_total(tmp_path):
+    """Da própria coleta: 8,004 em MT e 0,004 em SP são 8,00 e 0,00 por UF, e 8,01 no país."""
+    pasta = inpe_sintetico(tmp_path, cerrado={2012: {MT: 8.004, SANTOS: 0.004}, 2013: CERRADO[2013]})
+    ano = json.loads((pasta / "inpe.json").read_text(encoding="utf-8"))["conjuntos"]["prodes"]["recortes"]["cerrado"]["anos"]["2012"]
+    assert (ano["ufs_km2"], ano["total_km2"]) == ({"MT": 8.0, "SP": 0.0}, 8.01)
+    with mock.patch.object(inpe, "CATALOGO", pasta.parent / "inpe.yaml"):
+        assert site_inpe.carregar(pasta).prodes[SANTOS]["cerrado"][0] == (2012, 2, 0.004)
+
+
+def so_na_uf(fonte):
+    """0,004 km² em SP que a origem não põe em município nenhum: cabe na tolerância do Cerrado, de 0,01."""
+    lugares, areas = fonte.prodes["cerrado"]
+    (sp,) = [l["gid"] for l in lugares["lois"][0]["loinames"] if l["loiname"] == "São Paulo"]
+    areas["periods"][0]["features"].append({"loi": 1, "loiname": sp, "areas": [{"type": 1, "area": 0.004}]})
+    fonte.regras["conjuntos"]["prodes"]["recortes"]["cerrado"]["totais_km2"][2012] = 8.01
+
+
+@pytest.mark.parametrize("de_2012, origem, ufs, total", [
+    ({MT: 8.004}, so_na_uf, {"MT": 8.0, "SP": 0.0}, 8.01),
+    # Empates: 0,125 vira 0,12, e 0,375 vira 0,38, nas UFs e no total.
+    ({MT: 0.125, RO: 0.125, SANTOS: 0.125}, lambda fonte: None, {"MT": 0.12, "RO": 0.12, "SP": 0.12}, 0.38),
+    ({MT: 0.375, RO: 0.375, SANTOS: 0.375}, lambda fonte: None, {"MT": 0.38, "RO": 0.38, "SP": 0.38}, 1.12),
+    ({MT: 5.005, RO: 5.005, SANTOS: 5.005}, lambda fonte: None, {"MT": 5.0, "RO": 5.0, "SP": 5.0}, 15.02),
+], ids=["area_so_na_uf", "empate_para_baixo", "empate_para_cima", "soma_em_ponto_flutuante"])
+def test_o_que_a_coleta_aceita_a_pagina_tambem_aceita(tmp_path, de_2012, origem, ufs, total):
+    pasta = inpe_sintetico(tmp_path, cerrado={2012: de_2012, 2013: CERRADO[2013]}, origem=origem)
+    ano = json.loads((pasta / "inpe.json").read_text(encoding="utf-8"))["conjuntos"]["prodes"]["recortes"]["cerrado"]["anos"]["2012"]
+    assert (ano["ufs_km2"], ano["total_km2"]) == (ufs, total)
+    with mock.patch.object(inpe, "CATALOGO", pasta.parent / "inpe.yaml"):
+        assert site_inpe.carregar(pasta).prodes[MT]["cerrado"][0] == (2012, 2, de_2012[MT])
+
+
+@pytest.mark.parametrize("ufs, total, confere", [
+    ([], 0.0, True), ([], 0.01, False), ([5.0], 5.0, True), ([5.0], 5.01, False), ([5.0], 4.99, False), ([5.0, 5.0], 10.01, True), ([5.0, 5.0], 9.99, True), ([5.0, 5.0], 10.02, False),
+    # A UF que saiu como zero tinha de 0 a 0,005 km²: só pode explicar um total maior que a soma.
+    ([5.0, 0.0], 5.01, True), ([5.0, 0.0], 4.99, False), ([5.0, 0.0], 5.02, False), ([5.0, 5.0, 0.0, 0.0], 10.02, True), ([5.0, 5.0, 0.0, 0.0], 9.98, False),
+    # Empates exatos e arredondamento da soma em ponto flutuante, como 5,005 três vezes.
+    ([0.12] * 3, 0.38, True), ([0.38] * 3, 1.12, True), ([0.13] * 3, 0.41, False), ([0.37] * 3, 1.09, False),
+    ([5.0] * 3, 15.02, True), ([5.0] * 3, 15.03, False), ([0.12], 0.13, False), ([0.38], 0.37, False)])
+def test_ufs_que_podem_dar_o_total_nacional(ufs, total, confere):
+    assert site_inpe._cabem([site_inpe._antes_de_arredondar(v) for v in ufs], total) is confere
+
+
+def test_diferenca_que_a_regra_da_uf_e_o_arredondamento_explicam_passa(tmp_path):
+    # 0,01 em cada UF, o que a tolerância do Cerrado aceita, e 0,003 do arredondamento do total.
+    assert site_inpe.carregar(inpe_sintetico(tmp_path / "a", mexer=cerrado_de_2012(mt=8.0115, sp=3.2615))).prodes[SANTOS]["cerrado"][0] == (2012, 2, 3.2615)
+    # Da própria coleta: 8,004 e 3,254 são 8,00 e 3,25 por UF, e 11,26 no país.
+    pasta = inpe_sintetico(tmp_path / "b", cerrado={2012: {MT: 8.004, SANTOS: 3.254}, 2013: CERRADO[2013]})
+    ano = json.loads((pasta / "inpe.json").read_text(encoding="utf-8"))["conjuntos"]["prodes"]["recortes"]["cerrado"]["anos"]["2012"]
+    assert (ano["ufs_km2"], ano["total_km2"]) == ({"MT": 8.0, "SP": 3.25}, 11.26)
+    with mock.patch.object(inpe, "CATALOGO", pasta.parent / "inpe.yaml"):
+        assert site_inpe.carregar(pasta).prodes[SANTOS]["cerrado"][0] == (2012, 2, 3.254)
 
 
 @pytest.mark.parametrize("estragar, mensagem", [

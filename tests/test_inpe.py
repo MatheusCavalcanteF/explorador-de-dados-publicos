@@ -261,6 +261,9 @@ def _area(valor):
     (_periodo(lambda p: p[0]["features"][-2]["areas"].append({"type": 2, "area": 1.0})), "mudou de forma"),
     (_periodo(lambda p: p[0]["features"].append(p[0]["features"][0])), "lugar repetido"),
     (_periodo(lambda p: p[0]["features"].append({"loi": 2, "loiname": 555, "areas": [{"type": 1, "area": 1.0}]})), "não está na lista"),
+    # Menos que a tolerância: a soma dos municípios não a pega, e a página não aceitaria.
+    (lambda l, a: (l["lois"][0]["loinames"].append({"gid": 99, "loiname": "Acre"}), a["periods"][0]["features"].append({"loi": 1, "loiname": 99, "areas": [{"type": 1, "area": 0.004}]})),
+     "UF sem município no recorte.*AC em 2012"),
     (_periodo(lambda p: p[0]["startDate"].update(month=1)), "agosto a julho"),
     (_periodo(lambda p: p[0]["startDate"].update(year=2011)), r"períodos mudaram: \[2012\]"),
     (_periodo(lambda p: p.pop(0)), r"períodos mudaram: \[2012\]"),

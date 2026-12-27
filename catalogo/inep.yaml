@@ -13,6 +13,8 @@ bases:
   inep_censo_escolar:
     nome: Censo Escolar da Educação Básica (microdados)
     orgao: INEP
+    # Ano que já foi ao ar não sai desta lista: ele está congelado (educacao.yaml), e o Publicar para se ele faltar. O arquivo dele não
+    # é mais pedido.
     anos: [2019, 2020, 2021, 2022, 2023, 2024, 2025]
     # Esquema v1, o dos anos que não estão em v2.anos: um CSV com uma linha por escola, inclusive paralisadas e
     # extintas. Os arquivos de 2019 a 2021 foram republicados nesse formato em 08/03/2023, e o de 2024, em 08/07/2026,

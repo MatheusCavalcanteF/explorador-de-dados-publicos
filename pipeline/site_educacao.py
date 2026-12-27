@@ -6,6 +6,8 @@
   educacao.json e os Parquets (`copiar`), que são a versão no ar para a execução seguinte (educacao_no_ar.py). Se o INEP
   falhar, as páginas saem da versão que já está no site (`conferir_mantida`), com a data em que ela foi coletada.
 
+A data da coleta do Censo Escolar é a de cada ano, porque o ano publicado fica congelado (educacao_versoes.py). A do Ideb é a da versão.
+
 O HTML usa só tabelas puras e semânticas, sem SVG inline e sem JavaScript:
 - nunca soma redes nem etapas para inventar um total do município: mostra estritamente o que está nos Parquets;
 - no Censo Escolar, valor nulo de matrículas ou docentes sai sempre como "oculto", uniforme, sem motivo nem intervalo;
@@ -97,7 +99,8 @@ class DadosEducacao:
     marcas_descricao: dict[str, str]
     regras: dict
     regras_inep: dict
-    coletado_em: str | None = None       # só na versão mantida, que é de outra execução; sem ele, vale a data desta
+    coletas: dict[str, list[int]]        # {dia em que os arquivos do Censo Escolar foram coletados: anos}, do mais antigo para o mais novo
+    coletado_em: str | None = None       # a do Ideb, só na versão mantida, que é de outra execução; sem ele, vale a data desta
 
 
 def numero(n: int) -> str:
@@ -294,6 +297,7 @@ def carregar(pasta: Path, coletado_em: str | None = None) -> DadosEducacao:
 
     anos_censo: list[int] = []
     nao_publicados: dict[int, dict[str, str]] = {}
+    instantes: list[tuple[str, int]] = []
     for ano_str, situacao in anos_bruto.items():
         if not isinstance(ano_str, str) or not re.fullmatch(r"\d{4}", ano_str) or not isinstance(situacao, dict):
             raise ErroEducacao(f"{caminho_resumo}: entrada de ano inválida ({ano_str!r})")
@@ -319,7 +323,13 @@ def carregar(pasta: Path, coletado_em: str | None = None) -> DadosEducacao:
             fora_limpo[tid] = _motivo(motivo)
         nao_publicados[ano] = fora_limpo
         anos_censo.append(ano)
+        # A versão publicada antes de cada ano guardar a data só tem a do manifesto. Sem nenhuma das duas, a página não inventa uma.
+        if instante := _data_http_iso(situacao.get("coletado_em", coletado_em)):
+            instantes.append((instante, ano))
     anos_censo.sort()
+    coletas: dict[str, list[int]] = {}
+    for instante, ano in sorted(instantes):
+        coletas.setdefault(_dia_iso(instante), []).append(ano)
 
     declarados = resumo.get("arquivos")
     if not isinstance(declarados, dict) or not declarados:
@@ -417,6 +427,7 @@ def carregar(pasta: Path, coletado_em: str | None = None) -> DadosEducacao:
         marcas_descricao=dict(regras_inep["bases"]["inep_ideb"]["marcas"]),
         regras=regras,
         regras_inep=regras_inep,
+        coletas=coletas,
         coletado_em=coletado_em,
     )
 
@@ -424,8 +435,9 @@ def carregar(pasta: Path, coletado_em: str | None = None) -> DadosEducacao:
 def conferir_mantida(pasta: Path) -> None:
     """A versão que está no site, para uma execução em que o INEP falhou: tudo o que `carregar` confere e, como ela é de outra
     execução, se as regras de hoje ainda a descrevem. A página diz o critério, as ressalvas, a unidade e a edição pelo
-    catálogo; se ele mudou, diria de uma versão o que vale para outra. Arquivo do INEP que o catálogo não lista mais também
-    tira a versão do site. Ano que só o catálogo de hoje tem não: a página mostra os anos da versão."""
+    catálogo; se ele mudou, diria de uma versão o que vale para outra. Planilha do Ideb que o catálogo não lista mais também
+    tira a versão do site. O .zip de um ano do Censo não: o do ano congelado é o de quando ele foi baixado. Nem o ano que só o
+    catálogo de hoje tem: a página mostra os da versão."""
     dados = carregar(pasta)
     resumo = json.loads((Path(pasta) / RESUMO).read_text(encoding="utf-8"))
     for campo, valor, de_hoje in (("supressao.criterio_publicacao", resumo["supressao"].get("criterio_publicacao"), dados.criterio),
@@ -433,7 +445,7 @@ def conferir_mantida(pasta: Path) -> None:
         if valor != de_hoje:
             raise ErroEducacao(f"{RESUMO}: {campo} diverge de catalogo/educacao.yaml")
     from . import inep
-    fora = sorted(set(dados.fontes) - {item["nome"] for item in inep.esperados(dados.regras_inep)})
+    fora = sorted({nome for nome, f in dados.fontes.items() if f.get("base") == "inep_ideb"} - {item["nome"] for item in inep.esperados(dados.regras_inep)})
     if fora:
         raise ErroEducacao(f"{RESUMO}: catalogo/inep.yaml não lista mais {', '.join(fora)}")
 
@@ -618,17 +630,10 @@ def ultima_alteracao(dados: DadosEducacao, base: str | None = None) -> str | Non
     return max(datas) if datas else None
 
 
-def _linha_coleta(sujeito: str, feminino: bool, ultima: str | None, coletado_em: str | None) -> str:
-    mod = "modificadas" if feminino else "modificados"
-    col = "coletadas" if feminino else "coletados"
-    coleta_iso = _data_http_iso(coletado_em)
-    if ultima and coleta_iso:
-        return f"<dt>Coleta</dt><dd>{sujeito} {mod} na origem até {_dia_iso(ultima)}, {col} em {_dia_iso(coleta_iso)}.</dd>\n"
-    if ultima:
-        return f"<dt>Coleta</dt><dd>{sujeito} {mod} na origem até {_dia_iso(ultima)}.</dd>\n"
-    if coleta_iso:
-        return f"<dt>Coleta</dt><dd>Coletado em {_dia_iso(coleta_iso)}.</dd>\n"
-    return ""
+def _linha_coleta(sujeito: str, genero: str, ultima: str | None, quando: str, nota: str = "") -> str:
+    partes = [f"modificad{genero}s na origem até {_dia_iso(ultima)}"] if ultima else []
+    partes += [f"coletad{genero}s {quando}"] if quando else []
+    return f"<dt>Coleta</dt><dd>{sujeito} {', '.join(partes)}.{nota}</dd>\n" if partes else ""
 
 
 def _item_fonte(prefixo: str, nome: str, info: dict) -> str:
@@ -701,14 +706,17 @@ def fonte(dados: DadosEducacao, coleta: dict | None = None) -> str:
     ressalvas_ideb = "".join(f"<li>{escape(r, quote=True)}</li>" for r in tabelas[IDEB]["ressalvas"])
     edicao = base_ideb["edicao"]
     coletado_em = dados.coletado_em or (coleta.get("coletado_em") if isinstance(coleta, dict) else None)
-    coleta_censo = _linha_coleta("Arquivos do INEP", False, ultima_alteracao(dados, "inep_censo_escolar"), coletado_em)
-    coleta_ideb = _linha_coleta("Planilhas do INEP", True, ultima_alteracao(dados, "inep_ideb"), coletado_em)
+    do_censo = "; ".join(f"em {dia} ({', '.join(map(str, anos))})" for dia, anos in dados.coletas.items())
+    coleta_iso = _data_http_iso(coletado_em)
+    coleta_censo = _linha_coleta("Arquivos do INEP", "o", ultima_alteracao(dados, "inep_censo_escolar"), do_censo,
+                                 " O ano já publicado não é mais atualizado aqui, e o INEP pode mostrar outro número.")
+    coleta_ideb = _linha_coleta("Planilhas do INEP", "a", ultima_alteracao(dados, "inep_ideb"), f"em {_dia_iso(coleta_iso)}" if coleta_iso else "")
     bloco_censo = f"""<section class="fonte__bloco" aria-labelledby="f-censo-escolar">
 <h3 id="f-censo-escolar">Censo Escolar (INEP)</h3>
 <dl class="ficha">
 <dt>Órgão e pesquisa</dt><dd>{escape(base_censo['orgao'], quote=True)}, {escape(base_censo['nome'], quote=True)}.</dd>
 <dt>Período de referência</dt><dd>{escape(_faixa_anos(dados.anos_censo), quote=True)}</dd>
-{coleta_censo}<dt>Privacidade</dt><dd>Contagens de 1 a {dados.k - 1} de matrículas e docentes não são publicadas, e outras células são ocultadas junto para que nenhuma possa ser descoberta por subtração, numa tabela, entre tabelas ou entre versões. Toda célula oculta aparece do mesmo jeito, como {OCULTO}, sem dizer por que foi ocultada nem quanto pode valer. Zero aparece como zero. Escolas e turmas contam estabelecimentos e turmas, não pessoas.</dd>
+{coleta_censo}<dt>Privacidade</dt><dd>Contagens de 1 a {dados.k - 1} de matrículas e docentes não são publicadas, e outras células são ocultadas junto para que nenhuma possa ser descoberta por subtração, numa tabela ou entre tabelas. Toda célula oculta aparece do mesmo jeito, como {OCULTO}, sem dizer por que foi ocultada nem quanto pode valer. Zero aparece como zero. Escolas e turmas contam estabelecimentos e turmas, não pessoas.</dd>
 <dt>Não publicado</dt><dd>{fora_html}{escape(criterio_txt, quote=True)}</dd>
 <dt>Arquivos de origem</dt><dd>{f"<ul>{lista_fontes_censo}</ul>" if lista_fontes_censo else "Não informados."}</dd>
 <dt>Ressalvas</dt><dd><ul>{ressalvas_censo}</ul></dd>

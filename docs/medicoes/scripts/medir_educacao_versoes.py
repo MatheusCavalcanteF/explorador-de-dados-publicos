@@ -190,7 +190,7 @@ def main() -> None:
     a = p.parse_args()
     origem = a.cache / REGRA["arquivo"].format(ano=ANO).rsplit("/", 1)[-1]
     versao, sha = educacao_versoes.ler_no_ar(a.no_ar, REGRAS, INEP), inep._sha256(origem)
-    if versao.origens[ANO] != sha:
+    if versao.origens[ANO][1]["sha256"] != sha:
         raise SystemExit("a versão no ar não saiu do arquivo que está no cache")
     pedidos = [(origem, a.municipios, a.no_ar, a.trabalho, n, s) for n in map(int, a.escolas.split(",")) for s in range(1, a.sementes + 1)]
     with ProcessPoolExecutor(a.processos) as executor:

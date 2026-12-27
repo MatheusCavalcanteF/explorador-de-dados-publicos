@@ -6,7 +6,8 @@ versao: 1
 # Ligada em 26/12/2026. Com site: false, nada da educação vai para o site nem roda no Publicar, como o SIH em catalogo.yaml:
 # os passos dela em publicar.yml são pulados, e `python -m pipeline construir --educacao` para com erro.
 # Ligada, a educação é base isolada (pipeline/isoladas.py) só na consulta e na coleta do INEP: se ele falhar, o resto do site é
-# publicado, e ela fica com a versão que está no ar. Falha de supressão, de dedução ou de regra para tudo.
+# publicado, e ela fica com a versão que está no ar. Falha de supressão, de dedução ou de regra para tudo, e também um catálogo que
+# contradiz o que está no ar.
 publicacao: { site: true }
 
 # Onde o site guarda o que publica da educação: educacao.json e os Parquets que ele lista, os mesmos das páginas. É dessa
@@ -23,11 +24,9 @@ supressao:
   # Sobre as células positivas de cada tabela e ano: os zeros nunca são ocultos e baixariam o percentual.
   criterio_publicacao: { valor_oculto_pct_max: 5, celulas_ocultas_pct_max: 50 }
 
-# Com a versão já publicada (`construir --no-ar PASTA`), quem guardou as duas não pode achar contagem nem diferença de 1
-# a k-1. O ataque usa os motores de supressao.motores, e o critério de publicação é medido depois dele.
-versoes:
-  ataque_conjunto_obrigatorio: true
-  herdar_ocultas: true          # a célula nula na versão no ar continua nula: mostrá-la entregaria o que ela protegia
+# Ano do Censo Escolar que já foi ao ar fica congelado, por decisão de 27/12/2026. O INEP republica anos antigos, e quem guardasse duas
+# versões do mesmo ano subtrairia uma da outra. `construir --no-ar PASTA` copia da versão no ar os anos que ela tem, sem ler o arquivo
+# deles, e eles não podem sair de inep.yaml. O que muda aqui (regra, critério) vale para o ano que entra. O Ideb não é congelado.
 
 censo:
   redes: { "1": federal, "2": estadual, "3": municipal, "4": privada }   # TP_DEPENDENCIA

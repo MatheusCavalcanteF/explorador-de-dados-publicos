@@ -407,7 +407,7 @@ Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes ca
 **O que pode mudar sem aviso:**
 - **Colunas e campos novos.** Leia pelo nome, não pela posição.
 - **Linhas e arquivos novos**, com o ano ou a eleição que a origem publicar, ou um município novo na DTB. Nos leitos, a competência do ano aberto é trocada pela mais recente.
-- **Valores**, quando a origem revisa um número ou uma prefeitura retifica a declaração. Uma contagem que estava à vista pode ficar oculta, para que a diferença entre as duas versões não entregue uma de 1 a 4.
+- **Valores**, quando a origem revisa um número ou uma prefeitura retifica a declaração. No Censo Escolar e nos óbitos e nascidos vivos, não: o ano publicado fica como está, ainda que a origem o reveja, para que a diferença entre duas versões não entregue uma contagem de 1 a 4.
 - **Uma tabela do Censo Escolar pode faltar num ano**, se não passar no critério de publicação. O motivo fica em `educacao.json`.
 - **A ordem das linhas e a compressão.** Hoje o arquivo não é comprimido por dentro, e o host manda em gzip.
 

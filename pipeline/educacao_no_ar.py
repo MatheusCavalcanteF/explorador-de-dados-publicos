@@ -13,10 +13,10 @@
         PASTA, com estado.json. É a pasta que `python -m pipeline.educacao construir --no-ar` recebe.
 
 "Não existe" e "não consegui consultar" são diferentes. Só um 404 em educacao.json com o site respondendo é a primeira
-publicação, e só se o manifesto não registrar versão nenhuma: a educação que já foi ao ar e saiu do site continua nas mãos de
-quem a guardou. Qualquer outra falha para com erro, porque seguir sem a versão anterior trocaria o que está publicado sem o
-ataque conjunto (educacao_versoes). Uma consulta que falha não deixa pasta nenhuma, nem a de antes: o que há em PASTA é sempre
-de uma consulta que terminou.
+publicação, e só se o manifesto não registrar versão nenhuma. Qualquer outra falha para com erro, inclusive a versão no site que não é
+a do manifesto: os anos publicados são copiados da que foi baixada (educacao_versoes), a coleta deixou de fora os que o manifesto
+registra, e coletá-los de novo daria uma segunda versão deles a quem guardou a primeira. Uma consulta que falha não deixa pasta
+nenhuma, nem a de antes: o que há em PASTA é sempre de uma consulta que terminou.
 
 Só precisa de requirements.txt: o Publicar roda os três comandos antes de instalar as dependências da educação.
 """
@@ -118,10 +118,10 @@ def isolada(regras: dict) -> dict[str, dict]:
 
     def conferir(copia: Path) -> str | None:
         """O que impede a página de ser desenhada com a versão que está no site: arquivo que falta ou que as regras de hoje já
-        não descrevem."""
-        from . import site_educacao
+        não descrevem. Se um ano publicado saiu do catálogo, a base não sai do site: ErroDeRegras para o job, como na coleta."""
+        from . import inep, site_educacao
         try:
-            arquivos_da_versao(copia, pasta)
+            inep.conferir_congelados(inep.carregar_regras(), _anos_dos_arquivos(arquivos_da_versao(copia, pasta)))
             site_educacao.conferir_mantida(copia / pasta)
         except (ErroNoAr, site_educacao.ErroEducacao) as erro:
             return str(erro)
@@ -168,6 +168,16 @@ def _descartar(destino: Path, novo: Path) -> None:
         shutil.rmtree(novo)
 
 
+def _anos_dos_arquivos(caminhos) -> list[int]:
+    """Os anos do Censo Escolar com alguma tabela entre `caminhos`, os do site: são os publicados."""
+    return sorted({int(ano) for caminho in caminhos for ano in re.findall(r"/ano=([0-9]{4})/", caminho)})
+
+
+def anos_publicados(manifesto: Path) -> list[int]:
+    """Os anos do Censo Escolar que já foram ao ar e estão congelados, pelo manifesto/publicado.json, sem pedir nada à rede."""
+    return _anos_dos_arquivos((_registrada(manifesto) or {}).get("arquivos") or {})
+
+
 def _registrada(manifesto: Path) -> dict | None:
     """A última versão da educação que foi ao ar, pelo manifesto/publicado.json, ainda que já tenha saído do site."""
     try:
@@ -178,15 +188,18 @@ def _registrada(manifesto: Path) -> dict | None:
 
 def consultar(destino: Path, regras: dict, pedir=rede.pedir, site: str | None = None, agora: datetime | None = None,
               manifesto: Path | None = None) -> dict:
-    """Baixa a versão no ar para `destino` e devolve o que gravou em estado.json. ErroNoAr se não der para saber qual é, ou se
-    não há nenhuma no site e o `manifesto` registra que já houve."""
+    """Baixa a versão no ar para `destino` e devolve o que gravou em estado.json. ErroNoAr se não der para saber qual é, ou se ela
+    não é a que o `manifesto` registra, inclusive por não haver nenhuma no site. A data da coleta vem dele: a versão publicada até
+    27/12/2026 não a diz."""
     destino, instante = Path(destino).resolve(), agora or datetime.now(timezone.utc)
-    site = (site or projeto.SITE).rstrip("/") + "/"
-    base = f"{site}{pasta_no_site(regras)}/"
+    site, pasta = (site or projeto.SITE).rstrip("/") + "/", pasta_no_site(regras)
+    base = f"{site}{pasta}/"
     # A marca evita uma cópia velha do cache do host, que misturaria duas versões.
     marca = f"?consulta={instante:%Y%m%dT%H%M%S}"
     novo = destino.with_name(f".{destino.name}.novo")
     _descartar(destino, novo)
+    registrada = _registrada(manifesto) if manifesto is not None else None
+    da_registrada = f"(execução {registrada['execucao']}, coleta de {registrada['coletado_em']})" if registrada else ""
 
     def baixar(url: str, **opcoes) -> rede.Resposta:
         try:
@@ -206,12 +219,11 @@ def consultar(destino: Path, regras: dict, pedir=rede.pedir, site: str | None = 
             if raiz.status != 200:
                 raise ErroNoAr(f"Não consegui consultar a versão no ar da educação: HTTP 404 em {base + RESUMO}, e o site respondeu "
                                f"HTTP {raiz.status}")
-            if anterior := _registrada(manifesto) if manifesto is not None else None:
+            if registrada:
                 raise ErroNoAr(
-                    f"{base + RESUMO} respondeu 404, mas {Path(manifesto).name} registra uma versão da educação que já foi ao ar (execução "
-                    f"{anterior['execucao']}, coleta de {anterior['coletado_em']}). Não é a primeira publicação: quem guardou aquela versão "
-                    "a compararia com a nova, e o ataque conjunto precisa dos arquivos dela. Enquanto isso não se resolve, publicacao: "
-                    "{site: false} em catalogo/educacao.yaml deixa o resto do site sair")
+                    f"{base + RESUMO} respondeu 404, mas {Path(manifesto).name} registra uma versão da educação que já foi ao ar {da_registrada}. "
+                    "Não é a primeira publicação: os anos daquela versão estão congelados, e só podem ser copiados dos arquivos dela. "
+                    "Enquanto isso não se resolve, publicacao: {site: false} em catalogo/educacao.yaml deixa o resto do site sair")
             estado["motivo"] = "primeira publicação"
         elif resumo.status != 200:
             raise ErroNoAr(f"Não consegui consultar a versão no ar da educação: HTTP {resumo.status} em {base + RESUMO}")
@@ -229,6 +241,13 @@ def consultar(destino: Path, regras: dict, pedir=rede.pedir, site: str | None = 
                 gravar(nome, resposta.corpo)
             do_resumo = {"bytes": len(resumo.corpo), "sha256": rede.sha256(resumo.corpo)}
             estado |= {"existe": True, "anos": anos, "arquivos": {RESUMO: do_resumo, **arquivos}}
+            if registrada:
+                if registrada["arquivos"] != {f"{pasta}/{nome}": item for nome, item in estado["arquivos"].items()}:
+                    raise ErroNoAr(
+                        f"{base}: a versão que está no site não é a que {Path(manifesto).name} registra {da_registrada}. Os anos publicados são "
+                        "copiados dela, e não dá para saber qual das duas vale. Se a execução anterior publicou e parou antes de gravar o "
+                        "manifesto, rode de novo os jobs dela que falharam")
+                estado["coletado_em"] = registrada["coletado_em"]
         gravar(ESTADO, (json.dumps(estado, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
         novo.rename(destino)
     finally:
@@ -279,7 +298,8 @@ def main(argv=None) -> int:
     sub.add_parser("segue").add_argument("--coleta", type=Path, required=True)
     p = sub.add_parser("consultar")
     p.add_argument("--destino", type=Path, required=True)
-    p.add_argument("--manifesto", type=Path, help="manifesto/publicado.json: se ele registra a educação, um 404 não é a primeira publicação")
+    p.add_argument("--manifesto", type=Path,
+                   help="manifesto/publicado.json: se ele registra a educação, um 404 não é a primeira publicação, e a versão no site precisa ser a dele")
     args = parser.parse_args(argv)
     try:
         regras = carregar_regras()

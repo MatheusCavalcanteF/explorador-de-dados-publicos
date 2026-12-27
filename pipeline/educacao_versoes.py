@@ -1,35 +1,34 @@
-"""Ataque conjunto da educação: a versão no ar e a candidata, vistas por quem guardou as duas.
+"""A educação entre versões: o que está no ar, de onde `construir` copia os anos publicados, e o ataque conjunto a duas versões.
 
-O INEP republica anos antigos (os microdados de 2024 mudaram em 08/07/2026). Se uma escola corrige 3 matrículas, a rede
-do município muda 3, e quem tem as duas versões acha essas 3 pessoas por subtração, ainda que cada versão passe sozinha
-no teste de dedução. `python -m pipeline.educacao construir --no-ar PASTA` põe esta etapa entre a supressão e a gravação.
+O INEP republica anos antigos (os microdados de 2024 mudaram em 08/07/2026). Se uma escola corrige 3 matrículas, a rede do município
+muda 3, e quem tem as duas versões acha essas 3 pessoas por subtração, ainda que cada versão passe sozinha no teste de dedução. Por
+isso, **ano do Censo Escolar que já foi ao ar fica congelado**: `python -m pipeline.educacao construir --no-ar PASTA` o copia da
+versão no ar, lida aqui (`ler_no_ar`), e não lê o arquivo dele. Com uma versão só de cada ano, não há o que subtrair, por mais
+execuções que alguém guarde. Arquivo, regra ou algoritmo novo também não muda ano publicado.
 
-**A versão no ar** é lida só do que ela publicou: as tabelas de cada ano e o educacao.json, conferidos pelo SHA-256.
-Nada dos microdados antigos entra. Para quem lê, uma célula dela é:
+**A versão no ar** é lida só do que ela publicou: as tabelas de cada ano e o educacao.json, conferidos pelo SHA-256. Cada ano leva
+junto quando foi coletado e com que regras (`calculo`). Na versão publicada antes de o ano guardar isso, valem as regras do topo do
+resumo e a data que a consulta copiou do manifesto para estado.json. Arquivo que este módulo não conhece para tudo.
+
+**O ataque conjunto** (`alinhar`, `suprimir_ate_passar`) já não roda no Publicar. Os dois motores dele são os do SINESP
+(sim_sinasc_versoes.py), em que a versão nova substitui a que está no ar, e docs/medicoes/scripts/medir_educacao_versoes.py o mede
+inteiro. Para ele, uma célula da versão no ar é:
 - visível: o valor exato. Par de município e rede que não aparece vale zero;
 - nula: ao menos 1; a matrícula da rede, ao menos o número de turmas, e os docentes, ao menos o de escolas;
 - FORA (o total menos as cinco etapas): exata, inclusive zero, onde o total e as etapas da rede aparecem; senão, de zero
   para cima, porque a versão no ar não diz em que rede ela existe;
 - uma soma: exata quando todas as parcelas são. As margens (educacao.MARGENS) não saem em arquivo nenhum, então a de
   uma versão no ar com parcela oculta não é conhecida aqui. As do Brasil que o resumo traz (relacao_etapas_total) são.
-Arquivo que este módulo não conhece para tudo: o dia em que uma página mostrar margens, elas têm de entrar no ataque.
 
-**A candidata** entra como no teste de uma versão só: as tabelas, as margens que não estão marcadas e onde existe FORA.
-
-**Um ano** da versão no ar (`planejar`) pode ser:
-- reaproveitado: o mesmo SHA-256 do arquivo do INEP e as mesmas regras (`calculo`). Os arquivos são copiados, byte a byte;
-- idêntico: a mesma origem, mas a versão no ar não registra as regras (foi construída sem --no-ar). O ano é refeito e,
-  se sai igual, ficam os arquivos dela. Nos dois casos toda diferença é zero;
-- recalculado: a origem ou as regras mudaram, e o ano só sai se passar no ataque conjunto;
-- novo: a versão no ar não publica nada dele.
+A candidata entra como no teste de uma versão só: as tabelas, as margens que não estão marcadas e onde existe FORA.
 
 **A proteção** só mexe na candidata. Começam ocultas as células que já estavam ocultas no ar e as que mudaram de 1 a k-1
 em relação a um valor que a versão no ar entrega. A supressão normal completa o resto, e os dois motores atacam as duas
 versões juntas até darem zero contagem e zero diferença de 1 a k-1, em toda soma que se pode montar. O que a versão no
 ar já revela sozinha não tem conserto: o ano para com erro.
 
-O critério de publicação é medido depois disso. Não cobre: quem guarda três versões ou mais, porque cada uma só é
-comparada com a anterior; a herança das células ocultas reduz esse risco, mas não o elimina.
+O critério de publicação é medido depois disso. Não cobre quem guarda três versões ou mais, porque cada uma só é comparada com a
+anterior: foi o que levou a educação a congelar.
 """
 from __future__ import annotations
 
@@ -45,12 +44,12 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from . import deducao, deducao_lp, educacao, supressao
+from . import deducao, deducao_lp, educacao, educacao_no_ar, supressao
 from .contrato import ErroDeContrato
 from .educacao import ETAPAS, FORA, MUN_REDE, MUN_REDE_ETAPA, REDE, REDE_ETAPA, No, Vista
 
-# Versão do código que decide as células da educação. Um ano só é reaproveitado de uma versão no ar com o mesmo número.
-# Suba quando uma mudança puder mudar uma célula publicada ou o veredito de um teste: test_educacao_algoritmo.py confere.
+# Versão do código que decide as células da educação, para cada ano dizer com qual foi calculado. Suba quando uma mudança
+# puder mudar uma célula ou o veredito de um teste no ano que entra: test_educacao_algoritmo.py confere.
 ALGORITMO_DA_EDUCACAO = 2
 OCULTA = -1                       # célula nula na versão no ar, dentro das tabelas lidas
 CATEGORIAS = [*ETAPAS, FORA]
@@ -73,31 +72,24 @@ class AnoNoAr:
     redes: pd.DataFrame            # codigo, uf, rede, escolas, turmas, matriculas e docentes, com OCULTA onde é nula
     etapas: np.ndarray | None      # linha de `redes` x etapa, com OCULTA; None se a tabela das etapas não saiu
     tabelas: dict[str, pa.Table]
-    situacao: dict
+    situacao: dict                 # o ano em educacao.json, com quando foi coletado e com que regras
 
 
 @dataclass
 class VersaoNoAr:
     anos: dict[int, AnoNoAr]       # só os que têm alguma tabela
-    origens: dict[int, str]        # SHA-256 do arquivo do INEP de cada ano
-    calculo: dict | None           # as regras com que foi calculada; None na que foi construída sem --no-ar
+    origens: dict[int, tuple[str, dict]]       # o arquivo do INEP de cada ano: o nome e o item dele em `fontes`
     arquivos: dict[str, tuple[dict, bytes]]
     sha256: str                    # do educacao.json
 
 
-@dataclass
-class Plano:
-    situacao: str                  # reaproveitado, verificar, recalculado ou novo
-    motivo: str
-
-
 def calculo(regras: dict, regras_inep: dict) -> dict:
-    """As regras que decidem as células do Censo Escolar, para registrar na versão e comparar com a seguinte. Qualquer
-    mudança conta, inclusive de texto: recalcular é sempre seguro. O Ideb fica de fora, porque não tem supressão."""
+    """As regras que decidem as células do Censo Escolar, para registrar em cada ano. Qualquer mudança conta, inclusive de
+    texto. O Ideb fica de fora, porque não tem supressão."""
     # Um ano novo não muda os outros: as listas de anos ficam de fora, a da base e a do esquema v2.
     coleta = {c: v for c, v in regras_inep["bases"]["inep_censo_escolar"].items() if c != "anos"}
     coleta["v2"] = {c: v for c, v in coleta["v2"].items() if c != "anos"}
-    partes = {"supressao": regras["supressao"], "versoes": regras["versoes"], "censo": regras["censo"], "tabelas": {t: regras["tabelas"][t] for t in (REDE, REDE_ETAPA)},
+    partes = {"supressao": regras["supressao"], "censo": regras["censo"], "tabelas": {t: regras["tabelas"][t] for t in (REDE, REDE_ETAPA)},
               "coleta": coleta, "margens": educacao.MARGENS}
     texto = json.dumps(partes, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
     return {"regras_sha256": hashlib.sha256(texto.encode("utf-8")).hexdigest(), "algoritmo_da_educacao": ALGORITMO_DA_EDUCACAO,
@@ -157,8 +149,8 @@ def ano_no_ar(ano: int, tabelas: dict[str, pa.Table], situacao: dict, regras: di
 
 def ler_no_ar(pasta: Path, regras: dict, regras_inep: dict) -> VersaoNoAr:
     """Uma saída de `pipeline.educacao construir`, inteira na memória, depois de conferida. ErroDeVersoes se faltar
-    arquivo, se algum não bater com o SHA-256 declarado, se ela não for publicável ou se as regras não permitirem a
-    comparação: outro k, outros motores ou contagem de pessoas sem supressão."""
+    arquivo, se algum não bater com o SHA-256 declarado, se ela não for publicável ou se não foi protegida como os anos que
+    entram: outro k, outros motores ou contagem de pessoas sem supressão."""
     pasta = Path(pasta)
 
     def exigir(condicao, mensagem: str) -> None:
@@ -172,14 +164,14 @@ def ler_no_ar(pasta: Path, regras: dict, regras_inep: dict) -> VersaoNoAr:
         sup, tabelas = resumo["supressao"], resumo["tabelas"]
         exigir(resumo["publicavel"] is True, "a versão não é publicável")
         exigir(sup["k"] == regras["supressao"]["k"], f"foi calculada com k = {sup['k']}, e as regras de agora têm k = "
-               f"{regras['supressao']['k']}. O ataque conjunto não compara versões com k diferente")
+               f"{regras['supressao']['k']}. Os anos dela não podem ficar ao lado de outros com k diferente")
         exigir(sup["motores"] == educacao.MOTORES, f"não passou pelos motores {educacao.MOTORES}: {sup['motores']}")
         for tid, nome in educacao.DE_PESSOAS:
             exigir(tabelas[tid]["metricas"][nome]["supressao"]["aplica"] is True, f"{tid}.{nome} foi publicada sem supressão")
         arquivos, por_ano = {}, {}
         for nome, item in declarados.items():
             partes = ARQUIVO.fullmatch(nome)
-            exigir(partes, f"{nome}: arquivo que o ataque conjunto não conhece")
+            exigir(partes, f"{nome}: não é um arquivo da educação")
             exigir((pasta / nome).is_file(), f"{nome}: falta o arquivo")
             dados = (pasta / nome).read_bytes()
             exigir(len(dados) == item["bytes"] and hashlib.sha256(dados).hexdigest() == item["sha256"],
@@ -190,37 +182,27 @@ def ler_no_ar(pasta: Path, regras: dict, regras_inep: dict) -> VersaoNoAr:
         sobra = sorted({p.relative_to(pasta).as_posix() for p in pasta.rglob("*.parquet")} - set(declarados))
         exigir(not sobra, f"{', '.join(sobra)}: fora da lista de {educacao.RESUMO}")
         exigir(set(por_ano) <= {int(a) for a in situacoes}, f"arquivos de um ano que não está em {educacao.RESUMO}")
-        origens = {f["ano"]: f["sha256"] for f in fontes.values() if f["base"] == "inep_censo_escolar"}
+        origens = {f["ano"]: (nome, f) for nome, f in fontes.items() if f["base"] == "inep_censo_escolar"}
+        estado = pasta / educacao_no_ar.ESTADO
+        do_topo = {"coletado_em": json.loads(estado.read_bytes()).get("coletado_em") if estado.is_file() else None,
+                   "calculo": (resumo.get("versoes") or {}).get("calculo")}
         anos = {}
         for ano, situacao in sorted((int(a), s) for a, s in situacoes.items()):
             exigir(situacao["publicavel"] is True, f"{ano} não é publicável")
             exigir(set(por_ano.get(ano, {})) == {REDE, REDE_ETAPA} - set(situacao["nao_publicados"]),
                    f"as tabelas de {ano} não são as que {educacao.RESUMO} diz publicar")
-            exigir(isinstance(origens.get(ano), str), f"fontes sem o arquivo do Censo Escolar de {ano}")
+            exigir(ano in origens and isinstance(origens[ano][1]["sha256"], str), f"fontes sem o arquivo do Censo Escolar de {ano}")
             if ano in por_ano:
+                # `versoes` era a comparação da execução que gravou o ano com a anterior a ela, e não é do ano.
+                situacao = do_topo | {c: v for c, v in situacao.items() if c != "versoes"}
+                exigir(isinstance(situacao["coletado_em"], str), f"{ano} sem a data da coleta. Consulte com --manifesto, que diz a dela")
                 anos[ano] = ano_no_ar(ano, por_ano[ano], situacao, regras)
-        return VersaoNoAr(anos, origens, (resumo.get("versoes") or {}).get("calculo"), arquivos, hashlib.sha256(bruto).hexdigest())
+        return VersaoNoAr(anos, origens, arquivos, hashlib.sha256(bruto).hexdigest())
     except ErroDeVersoes:
         raise
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as erro:
         raise ErroDeVersoes(f"Versão no ar da educação, {pasta}: não é uma saída de pipeline.educacao "
                             f"({educacao.RESUMO}: {type(erro).__name__}: {erro})") from None
-
-
-def planejar(no_ar: VersaoNoAr, ano: int, origem_sha256: str, atual: dict) -> Plano:
-    """O que fazer com um ano desta execução, dada a versão no ar."""
-    if ano not in no_ar.anos:
-        return Plano("novo", "a versão no ar não publica nada deste ano")
-    motivos = []
-    if no_ar.origens[ano] != origem_sha256:
-        motivos.append("o arquivo do INEP mudou (SHA-256 diferente)")
-    if no_ar.calculo is not None and no_ar.calculo != atual:
-        motivos.append("as regras da educação ou o algoritmo mudaram")
-    if motivos:
-        return Plano("recalculado", " e ".join(motivos))
-    if no_ar.calculo is None:
-        return Plano("verificar", "mesmo arquivo do INEP; a versão no ar não registra as regras com que foi calculada")
-    return Plano("reaproveitado", "mesmo arquivo do INEP e mesmas regras: os arquivos são os da versão no ar")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -349,13 +331,6 @@ def _onde(no_ar: AnoNoAr) -> str:
 
 def _relacao(no_ar: AnoNoAr, medida: str) -> dict | None:
     return no_ar.situacao["relacao_etapas_total"] if medida == "matriculas" else None
-
-
-def conferir_ano(no_ar: AnoNoAr, k: int) -> None:
-    """Confere um ano antes de reaproveitá-lo: fecha com as próprias somas e não revela nada sozinho."""
-    for medida in ("matriculas", "docentes"):
-        folhas = _folhas_no_ar(no_ar, medida)
-        _fechar_no_ar(_montar(medida, k, no_ar.redes, np.zeros_like(folhas[0]), folhas, _relacao(no_ar, medida), _onde(no_ar)), _onde(no_ar))
 
 
 def alinhar(medida: str, redes: pd.DataFrame, vista: Vista, no_ar: AnoNoAr, k: int) -> Juntas:
@@ -679,9 +654,3 @@ def relacao_publicavel(relacao: dict, vista: Vista) -> dict:
     etapas = bool((vista.visivel["etapa",] | vista.nunca["etapa",]).all())
     return relacao | {"qt_mat_bas": relacao["qt_mat_bas"] if total else None, "soma_etapas": relacao["soma_etapas"] if etapas else None,
                       "diferenca": relacao["diferenca"] if total and etapas else None}
-
-
-def registro(situacao: str, motivo: str, conjunto: dict | None = None) -> dict:
-    """O que o resumo do ano diz da comparação com a versão no ar. Sem conjunto, não há diferença: ou os arquivos são os
-    mesmos, ou não há versão anterior do ano."""
-    return {"situacao": situacao, "motivo": motivo, "conjunto": conjunto}

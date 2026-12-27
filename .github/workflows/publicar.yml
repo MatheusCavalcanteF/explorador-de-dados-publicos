@@ -26,7 +26,7 @@ env:
 jobs:
   construir:
     runs-on: ubuntu-latest
-    # Com as seis bases ligadas, a conta do pior caso passa de 30 min: cache do INEP vazio e API do IBGE lenta no mesmo dia
+    # Com as seis bases ligadas, a conta do pior caso passa de 30 min: primeira publicação, cache do INEP vazio e API do IBGE lenta
     # (docs/plano/ci-e-historico.md, "As seis bases no Publicar"). Passou do limite, o job é cancelado e o site fica como está.
     timeout-minutes: 60
     steps:
@@ -179,12 +179,14 @@ jobs:
 
       # A educação segue a mesma regra: só roda quando catalogo/educacao.yaml manda publicar (publicacao.site), como hoje. Com
       # ela desligada, os passos seguintes são pulados, inclusive os pedidos ao INEP. A versão anterior é a que está no ar, em
-      # dados/educacao, baixada e conferida arquivo por arquivo. Ano que mudou passa pelo ataque conjunto com ela, e os outros
-      # são reaproveitados.
+      # dados/educacao, baixada e conferida arquivo por arquivo e com o manifesto. Os anos do Censo Escolar que ela tem ficam
+      # congelados: são copiados dela, e o arquivo deles não é pedido ao INEP, que republica anos antigos. Quais são, a consulta
+      # e a coleta sabem por manifesto/publicado.json, antes de a versão no ar ser baixada. O Ideb é coletado sempre.
       # É base isolada só na consulta e na coleta: INEP que não responde, certificado que não fecha ou contrato reprovado
       # vão para build/coleta/reprovadas.json, os passos seguintes dela são pulados (segue=false), o passo que mantém as
-      # bases reprovadas busca a versão que está no ar, e a execução termina vermelha. Da versão no ar em diante, com a
-      # supressão e o teste de dedução, qualquer falha para o job antes do site, e o site anterior continua no ar.
+      # bases reprovadas busca a versão que está no ar, e a execução termina vermelha. Ano congelado que saiu do catálogo para o
+      # job antes do primeiro pedido. Da versão no ar em diante, com a supressão e o teste de dedução, qualquer falha também
+      # para o job antes do site, e o site anterior continua no ar.
       - name: O catálogo manda publicar a educação?
         id: educacao
         run: python -m pipeline.educacao_no_ar publicacao >> "$GITHUB_OUTPUT"
@@ -195,7 +197,7 @@ jobs:
         id: inep-consulta
         if: steps.educacao.outputs.publicar == 'true'
         run: |
-          python -m pipeline.inep consultar --saida build/inep --isolar build/coleta
+          python -m pipeline.inep consultar --saida build/inep --isolar build/coleta --manifesto manifesto/publicado.json
           python -m pipeline.educacao_no_ar segue --coleta build/coleta >> "$GITHUB_OUTPUT"
 
       - name: "Educação: chave do cache do INEP"
@@ -217,7 +219,8 @@ jobs:
         if: steps.inep-consulta.outputs.segue == 'true'
         run: |
           python -m pipeline.inep coletar --remoto build/inep/remoto.json --cache "$HOME/inep-cache" \
-            --municipios build/coleta/ibge.json --saida build/inep --anterior manifesto/inep.json --isolar build/coleta
+            --municipios build/coleta/ibge.json --saida build/inep --anterior manifesto/inep.json --isolar build/coleta \
+            --manifesto manifesto/publicado.json
           python -m pipeline.educacao_no_ar segue --coleta build/coleta >> "$GITHUB_OUTPUT"
 
       # Só quando a chave não estava no cache: com a origem igual, a entrada que existe já tem estes arquivos. E só com a
@@ -230,7 +233,8 @@ jobs:
           key: ${{ steps.inep-chave.outputs.chave }}
 
       # Um 404 com o site respondendo é a primeira publicação só se o manifesto não registrar versão nenhuma. Educação que já
-      # foi ao ar e saiu do site para o job aqui: sem os arquivos dela não há ataque conjunto.
+      # foi ao ar e saiu do site para o job aqui, porque os anos congelados só existem nos arquivos dela. Também para se a versão
+      # no site não é a do manifesto, que disse à coleta que anos deixar de fora.
       - name: "Educação: versão no ar (dados/educacao no site)"
         if: steps.inep-coleta.outputs.segue == 'true'
         run: python -m pipeline.educacao_no_ar consultar --destino build/educacao-no-ar --manifesto manifesto/publicado.json

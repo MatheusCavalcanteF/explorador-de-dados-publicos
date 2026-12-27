@@ -6,6 +6,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -610,12 +611,19 @@ def test_o_site_abre_2025_e_recolhe_os_anos_do_v1(saida):
 
 
 def test_mesma_entrada_da_os_mesmos_bytes_e_troca_a_versao_anterior(cache, ibge, saida, tmp_path, capsys):
+    def sem_a_data(pasta):
+        """A data da coleta de cada ano é a única coisa que muda de uma execução para outra."""
+        gravados = arquivos(pasta)
+        gravados["educacao.json"], datas = re.subn(rb'"coletado_em": "20[0-9T:-]+Z"', b"", gravados["educacao.json"])
+        assert datas == 7
+        return gravados
+
     outra = tmp_path / "educacao"
     comando = ["construir", "--cache", str(cache), "--municipios", str(ibge), "--saida", str(outra)]
-    assert educacao.main(comando) == 0 and arquivos(outra) == arquivos(saida)
+    assert educacao.main(comando) == 0 and sem_a_data(outra) == sem_a_data(saida)
     (outra / "ano=2018").mkdir()
     (outra / "ano=2018" / "censo_mun_rede.parquet").write_bytes(b"sobra de outra versao")
-    assert educacao.main(comando) == 0 and arquivos(outra) == arquivos(saida)
+    assert educacao.main(comando) == 0 and sem_a_data(outra) == sem_a_data(saida)
     assert [p.name for p in tmp_path.iterdir()] == ["educacao"]
     assert NOME_DA_ESCOLA not in capsys.readouterr().out
 

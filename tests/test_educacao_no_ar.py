@@ -131,8 +131,8 @@ def test_so_precisa_do_que_requirements_txt_instala():
             importados |= {a.name.split(".")[0] for a in no.names}
         elif isinstance(no, ast.ImportFrom):
             importados |= {a.name for a in no.names} if no.level else {no.module.split(".")[0]}
-    # site_educacao, que usa o pyarrow, só na conferência da cópia mantida; nada de numpy.
-    assert importados - set(sys.stdlib_module_names) == {"yaml", "isoladas", "projeto", "rede", "site_educacao"}
+    # inep e site_educacao, que usa o pyarrow, só na conferência da cópia mantida; nada de numpy.
+    assert importados - set(sys.stdlib_module_names) == {"yaml", "inep", "isoladas", "projeto", "rede", "site_educacao"}
 
 
 # --- Consulta ao site -----------------------------------------------------------------------------------------
@@ -179,6 +179,47 @@ def test_versao_no_ar_baixada_e_conferida(tmp_path, publicado):
     assert len(pedir.pedidos) == 6 and all(u.endswith("?consulta=20261224T123000") and o == {"descomprimir": False} for u, o in pedir.pedidos)
     assert educacao_no_ar.pasta_no_ar(destino) == destino
     assert site_educacao.carregar(destino).anos_censo == [2024, 2025]
+
+
+def registrar_no_manifesto(caminho, site, coletado_em="2026-12-27T06:39:35Z", **mais):
+    """O manifesto/publicado.json de quem publicou a educação que está em `site`."""
+    publicados = {n: {"sha256": hashlib.sha256(d).hexdigest(), "bytes": len(d)} for n, d in arquivos(site).items() if n.startswith("dados/educacao/")}
+    item = {"rotulo": "Educação", "situacao": "publicada", "coletado_em": coletado_em, "execucao": "7", "arquivos": publicados, "reprovada": None} | mais
+    caminho.write_text(json.dumps({"bases": {educacao_no_ar.BASE: item}}), encoding="utf-8")
+    return caminho
+
+
+def test_data_da_coleta_vem_do_manifesto(tmp_path, publicado):
+    manifesto = registrar_no_manifesto(tmp_path / "publicado.json", publicado)
+    estado = educacao_no_ar.consultar(tmp_path / "no-ar", REGRAS, no_ar(publicado), manifesto=manifesto)
+    assert estado["coletado_em"] == "2026-12-27T06:39:35Z" and json.loads((tmp_path / "no-ar" / "estado.json").read_text(encoding="utf-8")) == estado
+
+
+@pytest.mark.parametrize("mudar", [
+    lambda r: r["anos"]["2024"].update(coletado_em="2020-01-01T00:00:00Z"),                                 # só o resumo
+    lambda r: (r["anos"].pop("2024"), [r["arquivos"].pop(n) for n in list(r["arquivos"]) if "2024" in n]),   # a de antes de 2024 entrar
+])
+def test_versao_no_site_que_nao_e_a_do_manifesto_para(mudar, tmp_path, publicado):
+    """Confere com ela mesma, e não é a que o manifesto registra: a coleta deixou de fora anos que ela pode não ter."""
+    manifesto = registrar_no_manifesto(tmp_path / "publicado.json", publicado)
+    editar(publicado, mudar)
+    with pytest.raises(educacao_no_ar.ErroNoAr, match=r"não é a que publicado.json registra \(execução 7, coleta de 2026-12-27T06:39:35Z\)"):
+        educacao_no_ar.consultar(tmp_path / "no-ar", REGRAS, no_ar(publicado), manifesto=manifesto)
+    assert not (tmp_path / "no-ar").exists()
+
+
+def test_anos_publicados_sao_os_que_tem_tabela_no_manifesto(tmp_path, publicado):
+    manifesto = registrar_no_manifesto(tmp_path / "publicado.json", publicado)
+    assert educacao_no_ar.anos_publicados(manifesto) == [2024, 2025]
+    # A base que saiu do site continua publicada: quem guardou os anos dela não os perde.
+    fora = json.loads(manifesto.read_text(encoding="utf-8"))["bases"][educacao_no_ar.BASE]
+    registrar_no_manifesto(manifesto, publicado, situacao="fora", arquivos=None, ultima_publicada=fora)
+    assert educacao_no_ar.anos_publicados(manifesto) == [2024, 2025]
+    manifesto.write_text('{"bases": {}}', encoding="utf-8")
+    assert educacao_no_ar.anos_publicados(manifesto) == []
+    # Sem o manifesto não dá para saber, e isso não é "nenhum".
+    with pytest.raises(educacao_no_ar.ErroNoAr, match="não deu para saber se a educação já foi publicada"):
+        educacao_no_ar.anos_publicados(tmp_path / "nao-existe.json")
 
 
 def test_consulta_seguinte_troca_a_anterior_inteira(tmp_path, publicado):
@@ -363,7 +404,7 @@ def test_o_site_publicado_e_a_versao_no_ar_da_execucao_seguinte(tmp_path, ligada
 
 
 def test_volta_completa_com_as_tabelas_de_verdade(tmp_path, ligada, capsys):
-    """Primeira publicação, site, consulta, republicação de 2025 com o ataque conjunto e a versão seguinte, sem mudança."""
+    """Primeira publicação, no formato da que está no ar hoje, republicação de 2025 e do Ideb e a versão seguinte: o Censo não muda."""
     for modulo in ("numpy", "pandas", "scipy"):
         pytest.importorskip(modulo)
     import test_educacao as te
@@ -372,11 +413,12 @@ def test_volta_completa_com_as_tabelas_de_verdade(tmp_path, ligada, capsys):
     (tmp_path / "inep").mkdir()
     cache, ibge = te.montar_cache(tmp_path / "inep"), tmp_path / "ibge.json"
     ibge.write_text(json.dumps({"municipios": [{"codigo": c, "uf": u} for c, u in te.MUNICIPIOS.items()]}), encoding="utf-8")
-    baixada = tmp_path / "no-ar"
+    baixada, manifesto = tmp_path / "no-ar", tmp_path / "publicado.json"
+    manifesto.write_text('{"bases": {}}', encoding="utf-8")
 
     def publicar(numero, cache):
         """Uma execução do Publicar: consulta, tabelas e site. O site que estava no ar é o da execução anterior."""
-        educacao_no_ar.consultar(baixada, REGRAS, no_ar(tmp_path / f"site-{numero - 1}"))
+        educacao_no_ar.consultar(baixada, REGRAS, no_ar(tmp_path / f"site-{numero - 1}"), manifesto=manifesto)
         tabelas = tmp_path / f"educacao-{numero}"
         assert tv.rodar(cache, ibge, tabelas, "--no-ar", str(baixada), "--exigir-programacao-linear") == 0, capsys.readouterr().out
         site.construir(coleta(), catalogo.carregar(), tmp_path / f"site-{numero}", execucao=str(numero), educacao=tabelas)
@@ -386,18 +428,22 @@ def test_volta_completa_com_as_tabelas_de_verdade(tmp_path, ligada, capsys):
     resumo, primeira = publicar(1, cache)
     assert "Sem versão no ar da educação: primeira publicação" in capsys.readouterr().out
     assert resumo["publicavel"] is True and "versoes" not in resumo and list(resumo["anos"]) == anos
+    tv.editar(tmp_path / "site-1" / "dados" / "educacao", tv.para_o_formato_de_hoje)
+    registrar_no_manifesto(manifesto, tmp_path / "site-1")
 
     escolas = tv.revisar(tv.escolas_de(2025), (te.C, te.EST, {"medio": 3}), (te.F, te.PRIV, {"fora": 2, "infantil": 6}), (te.D, te.MUN, {"doc": -2}))
-    cache = tv.outro_cache(cache, tmp_path / "inep-2", escolas, 2025)
+    cache = tv.trocar_ideb(tv.outro_cache(cache, tmp_path / "inep-2", escolas, 2025), 5.3)
     resumo, segunda = publicar(2, cache)
-    assert {a: s["versoes"]["situacao"] for a, s in resumo["anos"].items()} == {**dict.fromkeys(anos, "identico"), "2025": "recalculado"}
-    tv.zero_nos_dois(resumo["anos"]["2025"])
-    assert resumo["versoes"]["no_ar"]["educacao_json_sha256"] == hashlib.sha256(primeira["educacao.json"]).hexdigest()
-    assert {n for n in primeira if primeira[n] != segunda[n]} == {"educacao.json", *(f"ano=2025/{t}.parquet" for t in ("censo_mun_rede", "censo_mun_rede_etapa"))}
+    registrar_no_manifesto(manifesto, tmp_path / "site-2", coletado_em="2027-01-03T06:00:00Z")
+    assert {n for n in primeira if primeira[n] != segunda[n]} == {"educacao.json", "ideb.parquet"}
+    assert {s["coletado_em"] for s in resumo["anos"].values()} == {"2026-12-27T06:39:35Z"}
 
     resumo, terceira = publicar(3, cache)
-    assert {s["versoes"]["situacao"] for s in resumo["anos"].values()} == {"reaproveitado"}
     assert {n for n in segunda if segunda[n] != terceira[n]} == {"educacao.json"}
+    # A procedência é a da primeira, ainda que o manifesto já tenha a data da segunda.
+    assert resumo["anos"] == json.loads(segunda["educacao.json"])["anos"]
+    assert {(s["coletado_em"], s["calculo"]["regras_sha256"]) for s in resumo["anos"].values()} == {("2026-12-27T06:39:35Z", "de antes")}
+    assert site_educacao.carregar(tmp_path / "educacao-3").coletas == {"27/12/2026": list(range(2019, 2026))}
 
     # Sem a consulta, ou com ela pela metade, o comando para sem gravar nada.
     (baixada / "educacao.json").unlink()
@@ -454,10 +500,13 @@ def test_passos_da_educacao_na_ordem_e_so_quando_o_catalogo_manda(passos):
 def test_comandos_e_cache_da_educacao_no_publicar(passos):
     comando = lambda trecho: " ".join(passos[posicao(passos, trecho)]["run"].replace("\\\n", " ").split())
     segue = ' python -m pipeline.educacao_no_ar segue --coleta build/coleta >> "$GITHUB_OUTPUT"'
-    assert comando("pipeline.inep consultar") == "python -m pipeline.inep consultar --saida build/inep --isolar build/coleta" + segue
+    # A mesma lista de anos publicados nos dois, tirada do manifesto: a versão no ar só é baixada depois.
+    assert comando("pipeline.inep consultar") == (
+        "python -m pipeline.inep consultar --saida build/inep --isolar build/coleta --manifesto manifesto/publicado.json" + segue)
     assert comando("pipeline.inep coletar") == (
         'python -m pipeline.inep coletar --remoto build/inep/remoto.json --cache "$HOME/inep-cache" '
-        "--municipios build/coleta/ibge.json --saida build/inep --anterior manifesto/inep.json --isolar build/coleta" + segue)
+        "--municipios build/coleta/ibge.json --saida build/inep --anterior manifesto/inep.json --isolar build/coleta "
+        "--manifesto manifesto/publicado.json" + segue)
     assert comando("pipeline.educacao_no_ar consultar") == (
         "python -m pipeline.educacao_no_ar consultar --destino build/educacao-no-ar --manifesto manifesto/publicado.json")
     assert comando("pipeline.educacao construir") == (

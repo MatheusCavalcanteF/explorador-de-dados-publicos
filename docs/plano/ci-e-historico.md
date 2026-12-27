@@ -53,10 +53,12 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 **Educação, em 24/12/2026** (ligada em 26/12/2026):
 
 - **Só o INEP é isolado.** INEP que não responde, certificado que não fecha e arquivo que não passa no contrato, na consulta ou na coleta (`--isolar`), vão para `reprovadas.json` com o id `inep_educacao`. O `Publicar` pula os passos seguintes dela, inclusive o que guarda o cache, que ficaria pela metade com a chave de um inteiro.
-- **Privacidade nunca é.** Supressão, teste de dedução, ataque conjunto, consulta à versão no ar e regra errada param tudo, e o site anterior continua no ar. `ErroDeVersoes`, do ataque conjunto, é um `ErroDeContrato`: por isso o isolamento fica em volta dos pedidos ao INEP, e não de um comando inteiro.
+- **Privacidade nunca é.** Supressão, teste de dedução, consulta à versão no ar, ano congelado que saiu do catálogo e regra errada param tudo, e o site anterior continua no ar. `ErroDeVersoes`, da versão no ar, é um `ErroDeContrato`: por isso o isolamento fica em volta dos pedidos ao INEP, e não de um comando inteiro.
+- **Ano publicado do Censo Escolar fica congelado,** por decisão de 27/12/2026 (ver [Educação](privacidade-e-supressao.md#educação-brasil-2024)). A consulta e a coleta deixam de fora os anos que têm arquivo em `manifesto/publicado.json` (`--manifesto`), e as tabelas copiam esses anos da versão no ar. O manifesto diz quais são sem nenhum pedido, e por isso a ordem dos passos não mudou: a versão no ar continua sendo baixada depois da coleta. A execução semanal pede ao INEP só as três planilhas do Ideb e o ano que entrar, e o cache guarda só isso.
+- **A versão no ar precisa ser a do manifesto,** como no SIM e no SINASC. A coleta tirou dele a lista dos anos que ficam de fora, e é dele que vem a data dos anos publicados até 27/12/2026, que o `educacao.json` daquela versão não diz. Se uma execução publicar o site e cair antes de gravar o manifesto, a seguinte para aqui: rodar de novo os jobs que falharam na anterior o grava.
 - **A lista de arquivos é a da versão.** São o `educacao.json` e os Parquets que ele lista, e mudam com os anos e com as tabelas que passam no critério. `manter` baixa os que o manifesto registra, confere o SHA-256 de cada um e lê a cópia inteira como a página faria. A versão mantida é a mesma, byte a byte, e as páginas dizem a data em que ela foi coletada.
-- **A cópia que o catálogo de hoje não descreve sai do site:** outro `k`, critério, ressalva ou unidade, ou arquivo do INEP que o catálogo não lista mais. Um ano novo no catálogo não a tira: a página mostra os anos que ela tem.
-- **Uma vez publicada, nunca mais é a primeira publicação.** É a regra decidida para o SIH em 18/11/2026. Quem guardou a versão que saiu do site a compararia com a nova, então um `404` com registro no `publicado.json` para o job, em vez de publicar sem o ataque conjunto. O registro fica mesmo se a educação for desligada. A diferença para o SIH: aqui a trava para o `Publicar` inteiro, e o resto do site volta a sair com `publicacao: {site: false}`.
+- **A cópia que o catálogo de hoje não descreve sai do site:** outro `k`, critério, ressalva ou unidade, ou planilha do Ideb que o catálogo não lista mais. Um ano novo no catálogo não a tira: a página mostra os anos que ela tem. Ano congelado que o catálogo perdeu também não: aí o job para. Vale conferir se o INEP responde antes de mandar uma mudança que a tiraria, porque os anos congelados só existem nela.
+- **Uma vez publicada, nunca mais é a primeira publicação.** É a regra decidida para o SIH em 18/11/2026. Os anos congelados só existem nos arquivos da versão que saiu, e coletar tudo de novo daria uma segunda versão deles: um `404` com registro no `publicado.json` para o job até alguém os devolver. O registro fica mesmo se a educação for desligada. A diferença para o SIH: aqui a trava para o `Publicar` inteiro, e o resto do site volta a sair com `publicacao: {site: false}`.
 
 **Agropecuária, em 25/12/2026** (ligada em 26/12/2026):
 
@@ -122,7 +124,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **Com o limite antigo, de 30 min, esta execução teria sido cancelada.** Dos 60, sobraram 29.
 - **A agropecuária levou metade do job.** Foram 905 s, contra 118 s dois dias antes, também no runner. A coleta local do mesmo dia levou 894 s, o que aponta para a API do IBGE. O prazo dela é de 1.200 s, e sobraram 295. Se passar disso, ela reprova sozinha e fica com a versão que está no ar.
 - **O tamanho do site não pesou no deploy:** 25 s, para um limite de 10 min do Pages.
-- **Ainda não rodou no runner** a segunda publicação, em que a educação confere a versão no ar e pode passar pelo ataque conjunto, e o SIM com o SINASC copia dela os anos publicados.
+- **Ainda não rodou no runner** a execução em que a educação e o SIM com o SINASC copiam da versão no ar os anos publicados.
 
 **O job `construir` passou de 30 para 60 minutos.** A conta foi feita antes da primeira publicação, somando medições à parte no runner:
 
@@ -132,14 +134,14 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 | Lista de municípios, população, alcance e o resto do job de antes, medido em 23/12/2026 | 73 s | 73 s |
 | PIB, CNES e TSE | 84 s | 84 s |
 | Agropecuária | 118 s | 20 min, o prazo da coleta |
-| Educação: consulta e coleta | 54 s, com o cache do INEP | 14 min, com o cache vazio |
-| Educação: tabelas, supressão e motores | 220 s | 220 s |
+| Educação: consulta e coleta, na primeira publicação | 54 s, com o cache do INEP | 14 min, com o cache vazio |
+| Educação: tabelas, supressão e motores, na primeira publicação | 220 s | 220 s |
 | SIM e SINASC, com a supressão e os motores, na primeira publicação | 268 s | 268 s |
 | Dependências dos motores e construção do site | cerca de 1 min 30 s | cerca de 1 min 30 s |
 | **Soma** | **cerca de 20 min** | **cerca de 51 min** |
 
 - **A agropecuária tem prazo.** Em 26/12/2026, com a API do IBGE lenta, a coleta levou 894 s numa máquina local, contra 118 s no runner dois dias antes. Servidor lento não é falha, então nada o isolava: se ele fosse mais lento, o job estouraria o limite, e nenhuma base seria publicada. Desde então, a coleta com `--isolar` que passa de 20 min (`PRAZO_S`, em `pipeline/agropecuaria.py`) é falha da fonte: a agropecuária fica com a versão que está no ar, e o resto segue.
-- **Com 30 minutos, o pior caso não cabia.** Com 60, sobram uns 9, que cobrem um ano republicado da educação no ataque conjunto (de 48 a 95 s, numa máquina local). No SIM e no SINASC, ano publicado não é refeito. Se o limite estourar, o job é cancelado, e o site inteiro fica como está.
+- **Com 30 minutos, o pior caso não cabia.** Com 60, sobram uns 9. É a conta da primeira publicação: depois dela, na educação e no SIM com o SINASC, ano publicado não é baixado nem refeito. Se o limite estourar, o job é cancelado, e o site inteiro fica como está.
 - **O cache pode estar vazio numa execução comum.** O GitHub apaga a entrada que passa de 7 dias sem uso, e o `Publicar` roda uma vez por semana, com atraso que varia. Uma execução que comece mais tarde que a anterior pode não achar o cache.
 - **Memória e disco cabem.** O maior pico é o do SIM e SINASC, 3,8 GB, num runner de 16 GB. As etapas rodam uma de cada vez.
 
@@ -407,7 +409,7 @@ Os do microdados e do Ideb são os mesmos da coleta de 07/11/2026 em `fontes.jso
 - **O pior caso é uma conta, não uma medição.** Com o cache vazio, os 228,7 MB dos outros nove arquivos somam uns 5 minutos na menor velocidade já vista (0,8 MB/s). A coleta iria a 14 minutos, a educação a 18, e o job inteiro a cerca de 22, contando 4 para o resto.
 - **O que essa conta não cobre:** ano republicado passa pelo ataque conjunto com a versão no ar, de 48 a 95 s por ano numa máquina local. Um ou dois anos cabem. Os sete de uma vez, que é o caso de uma mudança de regra, levariam até 11 minutos, e só cabem com o cache.
 
-**Educação no `Publicar`, ligada em 26/12/2026.** Os passos estão em `publicar.yml`, no mesmo desenho dos do SIH: consulta ao INEP, cache, coleta, versão no ar (`pipeline/educacao_no_ar.py`), tabelas com `--no-ar` e site com `--educacao`. Com `publicacao: {site: false}` em `catalogo/educacao.yaml`, todos são pulados, e `construir --educacao` é recusado. Ligada, o site também publica `dados/educacao/`, com o `educacao.json` e os Parquets, que a execução seguinte baixa e confere pelo SHA-256 antes do ataque conjunto. **Não medido:** a sequência inteira dentro do `Publicar`, com a versão no ar; a consulta, a coleta e as tabelas foram medidas à parte, acima. Numa máquina local, as tabelas levam 5 minutos nas duas primeiras execuções, porque a primeira publicação não registra as regras e a segunda refaz os anos para conferir, e menos de 1 quando todos são reaproveitados.
+**Educação no `Publicar`, ligada em 26/12/2026.** Os passos estão em `publicar.yml`, no mesmo desenho dos do SIH: consulta ao INEP, cache, coleta, versão no ar (`pipeline/educacao_no_ar.py`), tabelas com `--no-ar` e site com `--educacao`. Com `publicacao: {site: false}` em `catalogo/educacao.yaml`, todos são pulados, e `construir --educacao` é recusado. Ligada, o site também publica `dados/educacao/`, com o `educacao.json` e os Parquets, que a execução seguinte baixa, confere pelo SHA-256 e de onde copia os anos já publicados. **Não medido:** a sequência dentro do `Publicar` com os anos copiados; a consulta, a coleta e as tabelas de todos os anos foram medidas à parte, acima.
 
 ### PIB no runner
 

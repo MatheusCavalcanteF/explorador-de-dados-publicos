@@ -297,7 +297,19 @@ Medido em 23/12/2026, com os arquivos do INEP dessa data ([`educacao_f1c.json`](
 
 **A programação linear fez diferença com dados reais:** em cinco dos seis anos (todos menos 2019), ela revelou contagens que os intervalos já davam como seguras, e o reforço as cobriu.
 
-**Comparação entre versões (`pipeline/educacao_versoes.py`, em 23/12/2026).** O INEP republica anos antigos (o de 2024 mudou em 08/07/2026), e quem guardar duas versões pode subtrair uma da outra. Com `construir --no-ar PASTA`, anos com o mesmo SHA-256 de origem e a mesma impressão de regras (`ALGORITMO_DA_EDUCACAO`) são reaproveitados byte a byte; anos republicados passam pelo ataque conjunto com a superfície já publicada (herdando as células ocultas no ar, ocultando diferenças diretas de 1 a 4 e reforçando com programação linear até os dois motores darem zero contagem e zero diferença de 1 a 4, inclusive nas somas fora das etapas e nos totais nacionais do resumo). O critério de publicação é reavaliado depois do reforço. Se a educação sair do site, a versão que esteve no ar continua com quem a guardou: o manifesto registra que ela existiu, e a publicação seguinte para, em vez de sair como a primeira, sem o ataque conjunto (ver [Falha isolada por base](ci-e-historico.md#falha-isolada-por-base)).
+**Comparação entre versões: ano do Censo Escolar que já foi ao ar fica congelado, decidido em 27/12/2026.** O INEP republica anos antigos (o de 2024 mudou em 08/07/2026), e quem guardar duas versões do mesmo ano pode subtrair uma da outra. Até então, a versão nova era comparada com a que estava no ar, e só com ela: quem guardasse três ainda acharia mudança de 1 a 4 entre a primeira e a última. Com uma versão só de cada ano, não há o que subtrair. É a mesma política do SIM e do SINASC (ver [Óbitos e nascidos vivos, entre versões](#óbitos-e-nascidos-vivos-entre-versões)).
+
+`python -m pipeline.educacao construir --no-ar PASTA` copia da versão no ar todo ano do Censo que ela tem:
+
+- **Sai tudo igual:** os Parquets, byte a byte, as células ocultas, o resultado dos motores, os totais do Brasil e a origem (endereço, tamanho, SHA-256 e data do arquivo). Ano publicado com uma tabela só continua assim. Cada ano diz também quando foi coletado e com que regras, em `coletado_em` e `calculo`, no `educacao.json`.
+- **O `.zip` dele não é pedido ao INEP nem lido.** Arquivo republicado, retirado ou fora do contrato não reprova nada, e regra ou algoritmo novo não muda ano publicado. Outro k ou outros motores param a construção: os anos antigos não podem ficar ao lado de anos protegidos de outro jeito.
+- **Ano novo entra como numa primeira publicação,** com o contrato, a supressão, os dois motores e o critério, e na execução seguinte já está congelado. Um ano em que nenhuma tabela passou no critério não foi publicado, e volta a ser tentado.
+- **Ano publicado não sai do catálogo.** Se ele sair de `inep_censo_escolar.anos`, em `catalogo/inep.yaml`, o job para e diz o que desfazer.
+- **O Ideb não é congelado.** É um índice por município e etapa, e não contagem de pessoas: é lido e gravado a cada execução.
+
+**O limite.** A cópia que está no ar passa a ser a referência dos anos publicados, e não mais o INEP. Um ano congelado com erro continua com erro, e quem compara com o INEP pode ver diferença: a página diz isso ao lado da data em que os arquivos de cada ano foram coletados. E os anos congelados só existem nos arquivos publicados. Se a educação sair do site, o manifesto registra que ela existiu, e a publicação seguinte para, em vez de coletar tudo de novo e dar uma segunda versão dos mesmos anos (ver [Falha isolada por base](ci-e-historico.md#falha-isolada-por-base)).
+
+**O ataque conjunto que existia antes,** em `pipeline/educacao_versoes.py`, já não roda no `Publicar`. Os dois motores dele são os do SINESP, e `medir_educacao_versoes.py` o mede inteiro: a versão nova herda as células ocultas no ar, esconde as diferenças diretas de 1 a 4 e é reforçada até os dois motores darem zero contagem e zero diferença de 1 a 4, inclusive nas somas fora das etapas e nos totais nacionais do resumo. O critério de publicação é medido depois do reforço.
 
 Medido em 23/12/2026 sobre republicações simuladas do Censo Escolar 2024 (3 sorteios independentes por porte, alterando de 1 a 4 matrículas/docentes por escola, [`educacao_versoes_f1c.json`](../medicoes/resultados/educacao_versoes_f1c.json)). Nos 9 sorteios, o reforço zerou em 1 rodada (48 a 95 s) nos dois motores e na conferência independente de somas à vista:
 
@@ -307,7 +319,7 @@ Medido em 23/12/2026 sobre republicações simuladas do Censo Escolar 2024 (3 so
 | 50 | 273 a 296 | 1,83% a 4,62% | 0,68% a 1,43% | 2,80% a 4,67% | Passa nos 3 |
 | 200 | 858 a 936 | 8,22% a 11,01% | 4,50% a 5,54% | 9,36% a 12,33% | Reprova nos 3 |
 
-Quando uma republicação corrige centenas de escolas (atingindo redes de grandes cidades em 1 a 4), ocultar a rede inteira estoura o limite de 5% do total e barra a republicação automática do ano. **Não coberto:** três versões ou mais mantidas juntas (cada rodada compara com a imediatamente anterior; a herança das células ocultas reduz, mas não elimina, esse risco).
+Quando uma republicação corrige centenas de escolas (atingindo redes de grandes cidades em 1 a 4), ocultar a rede inteira estoura o limite de 5% do total, e o ano sairia do site. **O que a comparação não cobre:** três versões ou mais mantidas juntas (cada rodada compara com a imediatamente anterior; a herança das células ocultas reduz, mas não elimina, esse risco).
 
 ### Óbitos e nascidos vivos, entre versões
 

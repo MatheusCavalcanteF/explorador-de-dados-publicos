@@ -125,7 +125,8 @@ def educacao_sintetica(pasta: Path, anos: tuple[int, ...] = (2019, 2020, 2021, 2
                        nao_publicados: dict[int, dict[str, str]] | None = None,
                        publicavel: bool = True, publicavel_ano: dict[int, bool] | None = None,
                        k: int = 5, linhas_por_ano: dict[int, list[dict]] | None = None,
-                       linhas_ideb: list[tuple] | None = None) -> Path:
+                       linhas_ideb: list[tuple] | None = None, coletado_em: str | None = None) -> Path:
+    """Sem `coletado_em`, os anos não dizem quando foram coletados, como na versão que estava no ar em 27/12/2026."""
     pasta.mkdir(parents=True, exist_ok=True)
     nao_publicados = nao_publicados or {}
     publicavel_ano = publicavel_ano or {}
@@ -151,7 +152,7 @@ def educacao_sintetica(pasta: Path, anos: tuple[int, ...] = (2019, 2020, 2021, 2
                 "docentes": {"passou": ok_ano, "motores": {"intervalos": {"rodou": True, "reveladas": 0},
                                                            "programacao_linear": {"rodou": ok_ano, "reveladas": 0, "inconclusivas": 0}}},
             },
-        }
+        } | ({"coletado_em": coletado_em} if coletado_em else {})
         fontes[f"microdados_censo_escolar_{ano}.zip"] = {
             "base": "inep_censo_escolar", "ano": ano,
             "url": f"https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_{ano}.zip",
@@ -273,12 +274,54 @@ def test_build_com_educacao_renderiza_censo_ideb_e_fonte_sem_svg_nem_js_extra(co
     assert 'id="f-censo-escolar">Censo Escolar (INEP)</h3>' in html
     assert 'id="f-ideb">Ideb (INEP)</h3>' in html
     quando = site.dia(coleta()["coletado_em"])
-    assert f"<dt>Coleta</dt><dd>Arquivos do INEP modificados na origem até 08/07/2026, coletados em {quando}.</dd>" in html
+    # Os anos desta versão não dizem quando foram coletados, e a página não põe no lugar a data da execução.
+    assert "<dt>Coleta</dt><dd>Arquivos do INEP modificados na origem até 08/07/2026. O ano já publicado não é mais atualizado aqui" in html
     assert f"<dt>Coleta</dt><dd>Planilhas do INEP modificadas na origem até 05/08/2026, coletadas em {quando}.</dd>" in html
     for marca in ("-", "ND", "ND*", "ND***"):
         assert f"<code>{marca}</code>" in html
     assert f'<code class="hash">2024{HASH_FONTE[4:]}</code>' in html
     assert f'<code class="hash">e1{HASH_FONTE[2:]}</code>' in html
+
+
+def coleta_do_censo(dados):
+    return re.search(r"<dt>Coleta</dt><dd>(.*?)</dd>", site_educacao.fonte(dados, {"coletado_em": "2027-01-10T06:00:00Z"}))[1]
+
+
+def test_cada_ano_do_censo_diz_quando_foi_coletado_e_que_nao_e_mais_atualizado(tmp_path):
+    pasta = educacao_sintetica(tmp_path / "edu", anos=(2023, 2024, 2025), coletado_em="2026-12-27T06:39:35Z")
+    _editar_resumo(pasta, lambda r: r["anos"]["2024"].update(coletado_em="2027-01-03T06:00:00Z"))
+    dados = site_educacao.carregar(pasta)
+    assert dados.coletas == {"27/12/2026": [2023, 2025], "03/01/2027": [2024]}
+    assert coleta_do_censo(dados) == ("Arquivos do INEP modificados na origem até 08/07/2026, coletados em 27/12/2026 (2023, 2025); em 03/01/2027 (2024). "
+                                      "O ano já publicado não é mais atualizado aqui, e o INEP pode mostrar outro número.")
+    # A data da versão mantida é a do Ideb, e só vale para o ano que não diz a dele.
+    assert site_educacao.carregar(pasta, coletado_em="2027-01-05T06:00:00Z").coletas == dados.coletas
+    assert "Planilhas do INEP modificadas na origem até 05/08/2026, coletadas em 10/01/2027." in site_educacao.fonte(dados, {"coletado_em": "2027-01-10T06:00:00Z"})
+
+
+def test_ano_sem_a_data_da_coleta_usa_a_do_manifesto_e_nunca_a_da_execucao(tmp_path):
+    pasta = educacao_sintetica(tmp_path / "edu", anos=(2024, 2025))
+    assert "coletados em 27/12/2026 (2024, 2025). O ano já publicado" in coleta_do_censo(site_educacao.carregar(pasta, coletado_em="2026-12-27T06:39:35Z"))
+    sem_data = site_educacao.carregar(pasta)
+    assert sem_data.coletas == {} and "coletados" not in coleta_do_censo(sem_data)
+
+
+def test_nome_do_zip_de_ano_publicado_pode_mudar_no_catalogo(tmp_path):
+    """O INEP trocou o esquema ou o endereço do arquivo: o do ano congelado continua sendo o de quando ele foi baixado."""
+    pasta = educacao_sintetica(tmp_path / "edu", anos=(2024, 2025), coletado_em="2026-12-27T06:39:35Z")
+    regras = site_educacao._carregar_yaml(site_educacao.CATALOGO)
+    _editar_resumo(pasta, lambda r: r.update(tabelas=regras["tabelas"]))
+    site_educacao.conferir_mantida(pasta)                 # o de 2025 aqui é microdados_censo_escolar_2025.zip, sem o "_" do catálogo
+    _editar_resumo(pasta, lambda r: r["fontes"].update({"divulgacao_x.zip": r["fontes"].pop("divulgacao_ensino_medio_municipios_2025.zip")}))
+    with pytest.raises(site_educacao.ErroEducacao, match="não lista mais divulgacao_x.zip"):
+        site_educacao.conferir_mantida(pasta)
+
+
+def _editar_resumo(pasta, mudar):
+    caminho = pasta / "educacao.json"
+    resumo = json.loads(caminho.read_text(encoding="utf-8"))
+    mudar(resumo)
+    caminho.write_text(json.dumps(resumo, ensure_ascii=False), encoding="utf-8")
 
 
 def test_privacidade_celulas_ocultas_uniformes_e_sem_intervalo_nem_motivo(com_educacao):

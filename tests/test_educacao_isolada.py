@@ -41,6 +41,7 @@ FORA_EM_2021 = {2021: {"censo_mun_rede_etapa": "valor oculto de 6%, acima de 5%"
 DA_EDUCACAO = sorted(f"{PASTA}{n}" for n in ("educacao.json", "ideb.parquet", *(f"ano={a}/censo_mun_rede.parquet" for a in ANOS),
                                              *(f"ano={a}/censo_mun_rede_etapa.parquet" for a in ANOS if a != 2021)))
 DE_2023 = "dados_abertos/microdados_censo_escolar_2023.zip"
+DO_IDEB = "ideb/resultados/divulgacao_anos_finais_municipios_2025.zip"
 SEMANA_SEGUINTE = {"coletado_em": "2026-12-20T00:51:00Z"}
 CONSULTAR_SIM_SINASC = sim_sinasc_no_ar.consultar
 
@@ -71,12 +72,12 @@ class InepDoSite(Inep):
 
 def tabelas(pasta, mudar=lambda resumo: None, **opcoes):
     """Uma saída de `pipeline.educacao construir`, completa: as partições de test_site_educacao, com o que o catálogo diz delas."""
-    educacao_sintetica(pasta, **{"anos": ANOS, "nao_publicados": FORA_EM_2021} | opcoes)
+    educacao_sintetica(pasta, **{"anos": ANOS, "nao_publicados": FORA_EM_2021, "coletado_em": "2026-11-07T23:23:20Z"} | opcoes)
     resumo = ler(pasta / "educacao.json")
     resumo["tabelas"] = yaml.safe_load(site_educacao.CATALOGO.read_text(encoding="utf-8"))["tabelas"]
     resumo["fontes"] = {n.replace("2025.zip", "2025_.zip") if n.startswith("micro") else n: f for n, f in resumo["fontes"].items()}
     # Mais nova que as fontes do IBGE: é a educação que manda na data de cada página no sitemap.
-    resumo["fontes"]["microdados_censo_escolar_2025_.zip"]["last_modified"] = "Tue, 10 Nov 2026 12:00:00 GMT"
+    resumo["fontes"]["divulgacao_ensino_medio_municipios_2025.zip"]["last_modified"] = "Tue, 10 Nov 2026 12:00:00 GMT"
     mudar(resumo)
     (pasta / "educacao.json").write_text(json.dumps(resumo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     return pasta
@@ -136,7 +137,11 @@ class Publicar:
     def _construir_tabelas(self, argumentos):
         assert argumentos == ["construir", "--cache", str(self.pasta / "casa").replace("\\", "/") + "/inep-cache", "--municipios", "build/coleta/ibge.json",
                               "--saida", "build/educacao", "--no-ar", "build/educacao-no-ar", "--exigir-programacao-linear"]
-        assert set(ler(Path(argumentos[2]) / "indice.json")) == {i["nome"] for i in inep.esperados(inep.carregar_regras())}
+        # A coleta deixou no cache o que o catálogo espera, menos os anos que o manifesto diz que já foram ao ar.
+        registro = ler(Path("manifesto/publicado.json"))["bases"].get(BASE) or {}
+        publicados = " ".join(registro.get("arquivos") or (registro.get("ultima_publicada") or {}).get("arquivos") or [])
+        esperados = {i["nome"] for i in inep.esperados(inep.carregar_regras()) if f"/ano={i.get('ano')}/" not in publicados}
+        assert set(ler(Path(argumentos[2]) / "indice.json")) == {p.name for p in Path(argumentos[2]).iterdir()} - {"indice.json"} == esperados
         self.versao_anterior = educacao_no_ar.pasta_no_ar(Path("build/educacao-no-ar"))
         codigo = self.construir(Path("build/educacao"))
         return codigo if isinstance(codigo, int) else 0
@@ -250,7 +255,7 @@ def sem_resposta(metodo, caminho):
 
 
 def cai_no_download(metodo, caminho):
-    if metodo == "GET" and caminho == DE_2023:
+    if metodo == "GET" and caminho == DO_IDEB:
         sem_resposta(metodo, caminho)
 
 
@@ -270,7 +275,11 @@ class Alterar:
 
 
 def some_da_origem(origem, tmp_path):
-    origem.ausentes = {DE_2023}
+    origem.ausentes = {DO_IDEB}
+
+
+def planilha_estragada(origem, tmp_path):
+    origem.mudar(DO_IDEB, b"<html>em manutencao</html>")
 
 
 def outro_ano_dentro(origem, tmp_path):
@@ -284,11 +293,11 @@ CONSULTA = [*DECISOES, "Educação: consulta ao INEP"]
 COLETA = [*CONSULTA, "Educação: chave do cache do INEP", "Educação: cache do INEP", "Educação: coleta do INEP e contrato"]
 FIM = ["O catálogo manda publicar o SIM e o SINASC?", "Versão no ar das bases reprovadas", "Site"]
 FALHAS = [
-    (sem_resposta, "ErroDeRede", "consulta ao INEP", "https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_2019.zip não respondeu"),
-    (cai_no_download, "ErroDeRede", "coleta do INEP", f"https://download.inep.gov.br/{DE_2023} não respondeu"),
+    (sem_resposta, "ErroDeRede", "consulta ao INEP", "https://download.inep.gov.br/ideb/resultados/divulgacao_anos_iniciais_municipios_2025.zip não respondeu"),
+    (cai_no_download, "ErroDeRede", "coleta do INEP", f"https://download.inep.gov.br/{DO_IDEB} não respondeu"),
     (certificado, "ErroDeCertificado", "consulta ao INEP", "a cadeia do INEP não fecha"),
     (Alterar(some_da_origem), "ErroDeContrato", "consulta ao INEP", "1 arquivo(s) que catalogo/inep.yaml espera respondem 404"),
-    (Alterar(outro_ano_dentro), "ErroDeContrato", "coleta do INEP", "microdados_censo_escolar_2023.zip não passa no contrato. NU_ANO_CENSO diferente"),
+    (Alterar(planilha_estragada), "ErroDeContrato", "coleta do INEP", "divulgacao_anos_finais_municipios_2025.zip: não é um .zip"),
 ]
 
 
@@ -339,10 +348,72 @@ def test_publicacao_normal_registra_todos_os_arquivos_com_sha256(ligada, publica
     assert sorted(item["arquivos"]) == sorted(e.da_educacao()) == DA_EDUCACAO and len(DA_EDUCACAO) == 15
     assert item["arquivos"] == {n: {"sha256": rede.sha256(d), "bytes": len(d)} for n, d in e.da_educacao().items()}
     assert '<h2 id="educacao">' in e.pagina() and e.registro["ibge_pop_ano"]["situacao"] == "publicada"
-    # A seguinte recebe esta como versão no ar, não baixa nada do INEP e pode ter outra lista de arquivos.
+    # A seguinte recebe esta como versão no ar, só pergunta pelo Ideb, não baixa nada do INEP e pode ter outra lista de arquivos.
     e = publicar(construir=lambda pasta: tabelas(pasta, nao_publicados={}))
-    assert e.versao_anterior is not None and not [m for m, _ in e.inep.pedidos if m == "GET"] and len(e.registro[BASE]["arquivos"]) == 16
-    assert e.registro[BASE]["execucao"] == "2" and "Educação: guardar o cache do INEP" not in e.rodaram
+    assert e.versao_anterior is not None and [m for m, c in e.inep.pedidos if c.startswith("ideb/")] == ["HEAD"] * 3 == [m for m, _ in e.inep.pedidos]
+    assert e.registro[BASE]["execucao"] == "2" and len(e.registro[BASE]["arquivos"]) == 16
+    # O cache passa a ser só o do Ideb: é guardado uma vez, com a chave nova, e daí em diante vale.
+    assert "Educação: guardar o cache do INEP" in e.rodaram and sorted(map(len, e.cache.values())) == [4, 11]
+    assert "Educação: guardar o cache do INEP" not in publicar().rodaram
+
+
+def todos_os_anos_mudam(origem, tmp_path):
+    """Um some, outro vem com outro ano dentro, outro nem é um .zip, e os demais são regravados."""
+    outro_ano_dentro(origem, tmp_path)
+    dos_anos = sorted(c for c in origem.conteudo if c.startswith("dados_abertos/") and c != DE_2023)
+    origem.ausentes = {dos_anos[0]}
+    for caminho in dos_anos[1:]:
+        origem.mudar(caminho, b"nao e um zip")
+
+
+@pytest.mark.parametrize("guardado", [True, False], ids=["com_cache", "sem_cache"])
+def test_o_que_o_inep_faz_com_um_ano_publicado_nao_reprova_nada(guardado, ligada, publicar, tmp_path):
+    publicar()
+    if not guardado:
+        publicar.cache.clear()
+    e = rodar_com(publicar, Alterar(todos_os_anos_mudam), tmp_path)
+    assert (e.codigo, e.erros, e.reprovadas(), e.registro[BASE]["situacao"]) == (0, [], {}, "publicada")
+    assert all(c.startswith("ideb/") for _, c in e.inep.pedidos)
+
+
+def test_so_o_ano_novo_e_pedido_e_ele_ainda_pode_reprovar(ligada, publicar, tmp_path):
+    ate_2024 = lambda pasta: tabelas(pasta, anos=ANOS[:-1])
+    publicar(construir=ate_2024)
+    publicar.cache.clear()
+    e = publicar()
+    do_censo = [(m, c) for m, c in e.inep.pedidos if not c.startswith("ideb/")]
+    assert do_censo == [(m, "dados_abertos/microdados_censo_escolar_2025_.zip") for m in ("HEAD", "GET")] and e.codigo == 0
+    # De novo a versão até 2024, e o arquivo de 2025 fora do contrato: a base fica com a que está no ar.
+    publicar.numero, publicar.no_ar_dir, publicar.manifesto_dir = 10, publicar.raiz / "1/build/site", publicar.raiz / "1/manifesto"
+    publicar.inep.mudar("dados_abertos/microdados_censo_escolar_2025_.zip", b"nao e um zip")
+    e = publicar()
+    assert e.registro[BASE]["situacao"] == "mantida" and e.reprovadas()[BASE]["motivo"].startswith("microdados_censo_escolar_2025_.zip")
+
+
+def test_inep_fora_do_ar_na_primeira_execucao_com_a_versao_de_hoje_mantem_a_base(ligada, publicar):
+    """A que está no ar em 27/12/2026 não diz quando cada ano foi coletado. Ela não sai do site por isso, e a data é a do manifesto."""
+    publicar(construir=lambda pasta: tabelas(pasta, coletado_em=None))
+    antes = publicar.da_educacao()
+    e = publicar(falhar=sem_resposta, coleta=SEMANA_SEGUINTE)
+    assert e.registro[BASE]["situacao"] == "mantida" and e.da_educacao() == antes
+    fonte = fonte_da_educacao(e.pagina())
+    assert "coletados em 07/11/2026 (2019, 2020, 2021, 2022, 2023, 2024, 2025). O ano já publicado não é mais atualizado aqui" in fonte
+    assert "20/12/2026" not in fonte
+
+
+@pytest.mark.parametrize("falhar", [None, sem_resposta], ids=["inep_responde", "inep_fora_do_ar"])
+def test_ano_publicado_que_saiu_do_catalogo_para_o_job(falhar, ligada, publicar, tmp_path, monkeypatch):
+    """Com o INEP respondendo ou não: tirar a base do site por isso deixaria os anos congelados sem de onde sair."""
+    publicar()
+    certo, copia = inep.carregar_regras, copia_do_catalogo(tmp_path, "inep.yaml", lambda r: r["bases"]["inep_censo_escolar"]["anos"].remove(2019))
+    monkeypatch.setattr(inep, "carregar_regras", lambda: certo(copia))
+    no_ar_antes = publicar.no_ar_dir
+    with pytest.raises(Parou, match="ErroDeRegras::catalogo/inep.yaml: 2019 já foi ao ar e saiu de inep_censo_escolar.anos"):
+        publicar(falhar=falhar)
+    assert publicar.inep.pedidos == [] and publicar.reprovadas() == {} and not (publicar.pasta / "build" / "site").exists()
+    # A conferência da cópia mantida também para, em vez de tirar a base do site.
+    with pytest.raises(inep.ErroDeRegras, match="devolva o ano à lista"):
+        isoladas.bases(catalogo.carregar())[BASE]["conferir"](no_ar_antes)
 
 
 @pytest.mark.parametrize("falha, erro, etapa, motivo", FALHAS)
@@ -377,7 +448,7 @@ def test_falha_que_se_repete_mantem_a_mesma_versao_e_a_volta_e_comparada_com_ela
     for _ in range(2):
         assert publicar(falhar=sem_resposta).registro[BASE]["execucao"] == "1" and publicar.codigo == 1
     e = publicar()
-    # O ataque conjunto da volta é com a versão que nunca saiu do ar.
+    # Os anos da volta saem da versão que nunca saiu do ar.
     assert (e.codigo, e.registro[BASE]["situacao"], e.registro[BASE]["execucao"]) == (0, "publicada", "4")
     assert {n: d for n, d in arquivos(e.versao_anterior if e.versao_anterior.is_absolute() else e.pasta / e.versao_anterior).items()
             if n != "estado.json"} == {n.removeprefix(PASTA): d for n, d in primeira.items()}
@@ -425,7 +496,6 @@ def test_copia_que_nao_confere_tira_a_educacao_e_nada_mais(trocas, porque, ligad
     ("educacao.yaml", lambda r: r["tabelas"]["ideb"]["ressalvas"].append("Outra."), "tabelas diverge de catalogo/educacao.yaml"),
     ("inep.yaml", lambda r: r["bases"]["inep_ideb"].update(edicao=2027, anos=[2019, 2021, 2023, 2025, 2027]),
      "catalogo/inep.yaml não lista mais divulgacao_anos_finais_municipios_2025.zip, "),
-    ("inep.yaml", lambda r: r["bases"]["inep_censo_escolar"]["anos"].remove(2019), "catalogo/inep.yaml não lista mais microdados_censo_escolar_2019.zip"),
 ])
 def test_versao_que_o_catalogo_de_hoje_nao_descreve_sai_do_site_sem_parar_o_resto(nome, mudar, porque, ligada, publicar, tmp_path, monkeypatch):
     publicar()
@@ -469,7 +539,7 @@ def test_manifesto_com_outra_lista_de_arquivos_tira_a_educacao(mudar, porque, li
 
 
 def test_educacao_que_saiu_do_site_nao_volta_como_primeira_publicacao(ligada, publicar, tmp_path, monkeypatch, desligadas):
-    """Quem guardou a versão que saiu a compararia com a nova: sem os arquivos dela não há ataque conjunto, e o job para."""
+    """Os anos congelados só existem nos arquivos da versão que saiu: coletá-los de novo daria uma segunda versão, e o job para."""
     from conftest import resposta
     publicar()
     publicar(falhar=sem_resposta, trocas={f"{PASTA}ideb.parquet": resposta(b"outro")})
@@ -535,7 +605,7 @@ def test_versao_no_ar_que_nao_se_consegue_consultar_para_tudo(ligada, publicar):
 
 
 def test_so_a_coleta_do_inep_usa_o_isolamento():
-    """ErroDeVersoes, do ataque conjunto, é um ErroDeContrato: se passasse por isoladas.tentar, contaria como falha da fonte.
+    """ErroDeVersoes, da versão no ar, é um ErroDeContrato: se passasse por isoladas.tentar, contaria como falha da fonte.
     Os módulos da supressão, do teste de dedução e da versão no ar não chamam nada do isolamento que registre reprovação."""
     chamam = {}
     for modulo in sorted((RAIZ / "pipeline").glob("*.py")):

@@ -1,5 +1,5 @@
-"""Ataque conjunto da educação (pipeline/educacao_versoes.py): quem guarda a versão no ar e a nova não acha contagem
-nem diferença de 1 a 4 pessoas.
+"""A educação entre versões (pipeline/educacao_versoes.py): o ataque conjunto, em que quem guarda duas versões não acha
+contagem nem diferença de 1 a 4 pessoas, e o ano publicado, que fica congelado.
 
 As escolas são inventadas, e as versões são o mesmo conjunto com algumas revisadas. Nenhum teste usa rede. As
 conferências de Leitor não usam o código do pipeline: partem das tabelas publicadas e do resumo.
@@ -7,10 +7,8 @@ conferências de Leitor não usam o código do pipeline: partem das tabelas publ
 import copy
 import hashlib
 import json
-import os
-import subprocess
 import sys
-from pathlib import Path
+from datetime import datetime, timezone
 
 import pytest
 
@@ -20,14 +18,13 @@ pytest.importorskip("scipy")
 
 import pyarrow as pa  # noqa: E402
 import pyarrow.parquet as pq  # noqa: E402
-from test_educacao import (A, B, C, CENSO, D, E, ESCOLAS, EST, ETAPAS, F, FED, GRANDES, INEP, MUN, MUNICIPIOS, PRIV, REGRAS,  # noqa: E402
+from test_educacao import (A, B, C, CENSO, D, DADOS_IDEB, E, ESCOLAS, EST, ETAPAS, F, FED, GRANDES, INEP, MUN, MUNICIPIOS, PRIV, REGRAS,  # noqa: E402
                            aleatorias, arquivos, cache, esc, gravar_censo, ibge, ler, linhas_do_censo, saida)
-from test_inep import NOME_DA_ESCOLA, censo_zip  # noqa: E402
+from test_inep import censo_zip, ideb_zip  # noqa: E402
 
 from pipeline import deducao_lp, educacao, educacao_versoes, inep  # noqa: E402
 from pipeline.contrato import ErroDeContrato  # noqa: E402
 
-RAIZ = Path(__file__).resolve().parent.parent
 MOTORES = ("intervalos", "programacao_linear")
 NOME = {FED: "federal", EST: "estadual", MUN: "municipal", PRIV: "privada"}
 CATEGORIAS = [*ETAPAS, educacao.FORA]
@@ -579,20 +576,42 @@ def test_criterio_de_publicacao_e_reavaliado_depois_do_reforco(tmp_path):
     assert "do total oculto" in novo.situacao["nao_publicados"]["censo_mun_rede"] and novo.tabelas == {}
 
 
-# --- Pastas e linha de comando --------------------------------------------------------------------------------
+# --- Pastas e linha de comando: o ano publicado fica congelado -------------------------------------------------
+
+ANOS = range(2019, 2026)
+COLETA_NO_MANIFESTO = "2026-12-27T06:39:35Z"
 
 
 def outro_cache(cache, pasta, escolas, ano=2024):
     """Uma cópia do cache em que o INEP republicou um ano."""
-    pasta.mkdir()
-    for p in cache.iterdir():
-        (pasta / p.name).write_bytes(p.read_bytes())
-    nome = next(i["nome"] for i in inep.esperados(INEP) if i.get("ano") == ano)
+    copiar(cache, pasta)
+    nome = nome_do(ano)
     gravar_censo(pasta / nome, ano, escolas)
+    return indexar(pasta, nome)
+
+
+def nome_do(ano):
+    return next(i["nome"] for i in inep.esperados(INEP) if i.get("ano") == ano)
+
+
+def indexar(pasta, nome):
     dados, indice = (pasta / nome).read_bytes(), json.loads((pasta / inep.INDICE).read_text(encoding="utf-8"))
     indice[nome] |= {"bytes": len(dados), "sha256": hashlib.sha256(dados).hexdigest()}
     (pasta / inep.INDICE).write_text(json.dumps(indice), encoding="utf-8")
     return pasta
+
+
+def trocar_ideb(pasta, valor):
+    """O INEP republicou o Ideb: o de 2025 da rede estadual de A passa a ser `valor`, nas três etapas."""
+    for item in inep.esperados(INEP):
+        if item["base"] == "inep_ideb":
+            ideb_zip(pasta / item["nome"], item["etapa"], dados=[[*DADOS_IDEB[0][:8], valor, DADOS_IDEB[0][9]], *DADOS_IDEB[1:]])
+            indexar(pasta, item["nome"])
+    return pasta
+
+
+def ideb_de(pasta):
+    return {l["ideb"] for l in pq.read_table(pasta / "ideb.parquet").to_pylist() if (l["codigo"], l["rede"], l["ano"]) == (A, "estadual", 2025)}
 
 
 def escolas_de(ano):
@@ -608,120 +627,156 @@ def resumo_de(pasta):
     return json.loads((pasta / "educacao.json").read_text(encoding="utf-8"))
 
 
-@pytest.fixture(scope="module")
-def republicado(cache, tmp_path_factory):
-    # O ano de 2024 com três correções pequenas em redes pequenas perto das de São Paulo, para passar no critério.
-    escolas = revisar(escolas_de(2024), (C, EST, {"medio": 3}), (F, PRIV, {"fora": 2, "infantil": 6}), (D, MUN, {"doc": -2}))
-    return outro_cache(cache, tmp_path_factory.mktemp("republicado") / "inep", escolas)
+def copiar(origem, destino):
+    for nome, dados in arquivos(origem).items():
+        (destino / nome).parent.mkdir(parents=True, exist_ok=True)
+        (destino / nome).write_bytes(dados)
+    return destino
 
 
-@pytest.fixture(scope="module")
-def segunda(saida, republicado, ibge, tmp_path_factory):
-    """A segunda versão, contra a primeira, num processo à parte, como no uso real."""
-    pasta = tmp_path_factory.mktemp("segunda") / "educacao"
-    r = subprocess.run([sys.executable, "-m", "pipeline.educacao", "construir", "--cache", str(republicado), "--municipios", str(ibge),
-                        "--saida", str(pasta), "--no-ar", str(saida)], cwd=RAIZ, capture_output=True, text=True, encoding="utf-8",
-                       env={**os.environ, "EXIGIR_SIH": "1", "PYTHONIOENCODING": "utf-8"})
-    assert r.returncode == 0, r.stdout + r.stderr
-    return pasta
+def editar(pasta, mudar):
+    resumo = resumo_de(pasta)
+    mudar(resumo)
+    (pasta / "educacao.json").write_text(json.dumps(resumo, ensure_ascii=False), encoding="utf-8")
 
 
-def test_comando_com_a_versao_no_ar_de_ponta_a_ponta(saida, segunda):
-    antes, depois, resumo = arquivos(saida), arquivos(segunda), resumo_de(segunda)
-    assert set(antes) == set(depois) and resumo["publicavel"] is True
-    mudaram = {n for n in antes if antes[n] != depois[n]}
-    assert mudaram == {"educacao.json", "ano=2024/censo_mun_rede.parquet", "ano=2024/censo_mun_rede_etapa.parquet"}
-    for ano in (*range(2019, 2024), 2025):
-        assert resumo["anos"][str(ano)]["versoes"]["situacao"] == "identico"
-        assert {k: v for k, v in resumo["anos"][str(ano)].items() if k != "versoes"} == resumo_de(saida)["anos"][str(ano)]
-    versoes = resumo["anos"]["2024"]["versoes"]
-    assert versoes["situacao"] == "recalculado" and "SHA-256" in versoes["motivo"]
-    zero_nos_dois(resumo["anos"]["2024"])
-    assert resumo["versoes"]["no_ar"]["educacao_json_sha256"] == hashlib.sha256(antes["educacao.json"]).hexdigest()
-    for nome, dados in depois.items():
-        for proibido in (NOME_DA_ESCOLA.encode(), b"contagem_pequena", b"complementar", educacao.FORA.encode()):
-            assert proibido not in dados, (nome, proibido)
-    # O que é de cada arquivo continua conferível.
-    for nome, item in resumo["arquivos"].items():
-        assert (item["bytes"], item["sha256"]) == (len(depois[nome]), hashlib.sha256(depois[nome]).hexdigest())
+def do_ano(pasta, ano):
+    """Tudo o que uma versão publica de um ano: os Parquets, os metadados deles, a situação e o item de `fontes`."""
+    resumo, meu = resumo_de(pasta), lambda nome: nome.startswith(f"ano={ano}/")
+    return ({n: d for n, d in arquivos(pasta).items() if meu(n)}, {n: i for n, i in resumo["arquivos"].items() if meu(n)},
+            resumo["anos"][str(ano)], {n: f for n, f in resumo["fontes"].items() if f.get("ano") == ano})
 
 
-def test_sem_diferenca_de_1_a_4_nos_arquivos_publicados(saida, segunda):
-    for tid, chave, medidas in (("censo_mun_rede", ("codigo", "rede"), ("matriculas", "docentes")),
-                                ("censo_mun_rede_etapa", ("codigo", "rede", "etapa"), ("matriculas",))):
-        antes, depois = ({tuple(l[c] for c in chave): l for l in pq.read_table(p / f"ano=2024/{tid}.parquet").to_pylist()} for p in (saida, segunda))
-        for c in antes.keys() & depois.keys():
-            for m in medidas:
-                assert None in (antes[c][m], depois[c][m]) or not 1 <= abs(depois[c][m] - antes[c][m]) <= 4, (c, m)
+def para_o_formato_de_hoje(resumo):
+    """O educacao.json como o que está no ar em 27/12/2026: nenhum ano diz quando foi coletado nem com que regras, que estão no topo."""
+    resumo["versoes"] = {"calculo": {"regras_sha256": "de antes"}, "no_ar": {"educacao_json_sha256": "0" * 64}}
+    for ano in resumo["anos"].values():
+        del ano["coletado_em"], ano["calculo"]
+        ano["versoes"] = {"situacao": "identico", "motivo": "x", "conjunto": None}
 
 
-def test_segunda_versao_e_deterministica_e_a_terceira_reaproveita_todos_os_anos(saida, segunda, republicado, ibge, tmp_path, capsys, monkeypatch):
-    de_novo = tmp_path / "de-novo"
-    assert rodar(republicado, ibge, de_novo, "--no-ar", str(saida)) == 0 and arquivos(de_novo) == arquivos(segunda)
-    # A segunda registra as regras com que foi calculada: agora nenhum ano precisa ser refeito.
-    monkeypatch.setattr(educacao, "construir_ano", lambda *a, **k: pytest.fail("nenhum ano deveria ser recalculado"))
-    terceira = tmp_path / "terceira"
-    assert rodar(republicado, ibge, terceira, "--no-ar", str(segunda)) == 0
-    antes, depois, resumo = arquivos(segunda), arquivos(terceira), resumo_de(terceira)
-    assert {n for n in antes if antes[n] != depois[n]} == {"educacao.json"}
-    assert {a["versoes"]["situacao"] for a in resumo["anos"].values()} == {"reaproveitado"} and resumo["publicavel"] is True
-    assert "2024: igual à versão no ar" in capsys.readouterr().out
+def como_a_de_hoje(origem, destino):
+    """A versão que está no ar em 27/12/2026, como a consulta a deixa. A data só o manifesto tem, e ela a copia para estado.json."""
+    editar(copiar(origem, destino), para_o_formato_de_hoje)
+    (destino / "estado.json").write_text(json.dumps({"existe": True, "coletado_em": COLETA_NO_MANIFESTO, "arquivos": {}}), encoding="utf-8")
+    return destino
 
 
-def test_2025_republicado_no_esquema_v2_passa_pelo_ataque(segunda, republicado, ibge, tmp_path):
-    escolas = revisar(escolas_de(2025), (C, EST, {"medio": 3}), (F, PRIV, {"fora": 2, "infantil": 6}), (D, MUN, {"doc": -2}))
-    terceira = tmp_path / "terceira"
-    assert rodar(outro_cache(republicado, tmp_path / "inep", escolas, 2025), ibge, terceira, "--no-ar", str(segunda)) == 0
-    antes, depois, anos = arquivos(segunda), arquivos(terceira), resumo_de(terceira)["anos"]
-    assert {n for n in antes if antes[n] != depois[n]} == {"educacao.json", "ano=2025/censo_mun_rede.parquet", "ano=2025/censo_mun_rede_etapa.parquet"}
-    assert {a: s["versoes"]["situacao"] for a, s in anos.items()} == {**{str(a): "reaproveitado" for a in range(2019, 2025)}, "2025": "recalculado"}
-    zero_nos_dois(anos["2025"])
-
-
-def test_ano_v2_que_a_versao_no_ar_nao_tem_entra_como_novo_sem_mexer_nos_outros(cache, ibge, segunda, republicado, tmp_path):
-    # A versão no ar é de antes de 2025, e registra as regras: os anos do v1 ficam como estão.
-    no_ar = copiar(segunda, tmp_path / "no-ar")
-    editar(no_ar, lambda r: (r["anos"].pop("2025"), r["fontes"].pop("microdados_censo_escolar_2025_.zip"),
-                             [r["arquivos"].pop(n) for n in list(r["arquivos"]) if "2025" in n]))
-    for p in (no_ar / "ano=2025").iterdir():
+def sem_o_ano(origem, destino, ano):
+    """A versão de quando o ano ainda não existia."""
+    editar(copiar(origem, destino), lambda r: (r["anos"].pop(str(ano)), r["fontes"].pop(nome_do(ano)),
+                                               [r["arquivos"].pop(n) for n in list(r["arquivos"]) if f"ano={ano}/" in n]))
+    for p in (destino / f"ano={ano}").iterdir():
         p.unlink()
-    assert rodar(republicado, ibge, tmp_path / "nova", "--no-ar", str(no_ar)) == 0
-    anos = resumo_de(tmp_path / "nova")["anos"]
-    assert {a: s["versoes"]["situacao"] for a, s in anos.items()} == {**{str(a): "reaproveitado" for a in range(2019, 2025)}, "2025": "novo"}
-    depois = arquivos(tmp_path / "nova")
-    assert {n for n, d in arquivos(segunda).items() if d != depois[n]} == {"educacao.json"}
+    return destino
 
 
-def test_versao_no_ar_pode_ser_a_propria_pasta_de_saida(segunda, saida, republicado, ibge, tmp_path):
-    pasta = tmp_path / "educacao"
-    for nome, dados in arquivos(saida).items():
-        (pasta / nome).parent.mkdir(parents=True, exist_ok=True)
-        (pasta / nome).write_bytes(dados)
-    assert rodar(republicado, ibge, pasta, "--no-ar", str(pasta)) == 0 and arquivos(pasta) == arquivos(segunda)
+REVISAO = ((C, EST, {"medio": 3}), (F, PRIV, {"fora": 2, "infantil": 6}), (D, MUN, {"doc": -2}))
 
 
-def test_regra_mudada_recalcula_e_passa_pelo_ataque(segunda, republicado, tmp_path):
-    regras = copy.deepcopy(REGRAS)
+def test_tres_execucoes_com_a_origem_mudando_e_o_ano_publicado_como_esta(cache, ibge, saida, tmp_path, monkeypatch, capsys):
+    """Quem guardou as três versões tem uma só de cada ano. A primeira é no formato da que está no ar hoje."""
+    monkeypatch.setattr(educacao, "ler_censo", lambda *a: pytest.fail("o arquivo de um ano publicado não é lido"))
+    primeira = como_a_de_hoje(saida, tmp_path / "1")
+    origem = trocar_ideb(outro_cache(cache, tmp_path / "inep-2", revisar(escolas_de(2024), *REVISAO)), 5.3)
+    segunda = tmp_path / "2"
+    assert rodar(origem, ibge, segunda, "--no-ar", str(primeira)) == 0
+    assert capsys.readouterr().out.count(f": congelado, como está no ar desde a coleta de {COLETA_NO_MANIFESTO}") == len(ANOS)
+    origem = trocar_ideb(outro_cache(origem, tmp_path / "inep-3", revisar(escolas_de(2025), *REVISAO), 2025), 5.4)
+    terceira = tmp_path / "3"
+    assert rodar(origem, ibge, terceira, "--no-ar", str(segunda)) == 0
+    for ano in ANOS:
+        gravados, metadados, situacao, origem_do_ano = do_ano(primeira, ano)
+        # A procedência é a da coleta do ano: a data do manifesto e as regras do topo passam para ele e não mudam mais.
+        esperada = {"coletado_em": COLETA_NO_MANIFESTO, "calculo": {"regras_sha256": "de antes"}, **{c: v for c, v in situacao.items() if c != "versoes"}}
+        assert len(gravados) == 2 and do_ano(segunda, ano) == do_ano(terceira, ano) == (gravados, metadados, esperada, origem_do_ano)
+    # O Ideb é o de cada execução.
+    assert [ideb_de(p) for p in (primeira, segunda, terceira)] == [{5.2}, {5.3}, {5.4}]
+    ideb = [{n: f["sha256"] for n, f in resumo_de(p)["fontes"].items() if f["base"] == "inep_ideb"} for p in (primeira, segunda, terceira)]
+    assert all(len(v) == 3 for v in ideb) and not set(ideb[0].values()) & set(ideb[1].values()) and not set(ideb[1].values()) & set(ideb[2].values())
+    assert resumo_de(terceira)["publicavel"] is True and resumo_de(terceira)["versoes"]["no_ar"] == {
+        "educacao_json_sha256": hashlib.sha256((segunda / "educacao.json").read_bytes()).hexdigest()}
+
+
+def so_o_ideb(pasta):
+    """O que a coleta deixa quando todos os anos já foram publicados."""
+    indice = json.loads((pasta / inep.INDICE).read_text(encoding="utf-8"))
+    for nome in [n for n in indice if n.startswith("microdados")]:
+        (pasta / nome).unlink()
+        del indice[nome]
+    (pasta / inep.INDICE).write_text(json.dumps(indice), encoding="utf-8")
+
+
+@pytest.mark.parametrize("estragar", [
+    so_o_ideb,
+    lambda p: (p / nome_do(2024)).unlink(),
+    lambda p: (p / nome_do(2024)).write_bytes(b"nao e um zip"),
+    lambda p: indexar(p, censo_zip(p / nome_do(2024), 2023, linhas_do_censo(2023, ESCOLAS)).name),
+], ids=["so_o_ideb", "ausente", "corrompido", "fora_do_contrato"])
+def test_zip_de_ano_publicado_nao_para_a_execucao(estragar, cache, ibge, saida, tmp_path):
+    origem = copiar(cache, tmp_path / "inep")
+    estragar(origem)
+    assert rodar(origem, ibge, tmp_path / "nova", "--no-ar", str(saida)) == 0
+    assert all(do_ano(tmp_path / "nova", ano) == do_ano(saida, ano) for ano in ANOS)
+    # Sem a versão no ar, a mesma coleta não serve.
+    assert rodar(origem, ibge, tmp_path / "sem") == 1 and not (tmp_path / "sem").exists()
+
+
+def test_ano_novo_entra_protegido_e_fica_congelado_na_execucao_seguinte(cache, ibge, saida, tmp_path):
+    no_ar = como_a_de_hoje(saida, tmp_path / "1")
+    no_ar = sem_o_ano(no_ar, tmp_path / "sem-2025", 2025)
+    segunda = tmp_path / "2"
+    assert rodar(cache, ibge, segunda, "--no-ar", str(no_ar)) == 0
+    # O mesmo que sairia numa primeira publicação, com os dois motores em zero, e com a data e as regras desta coleta.
+    novo, antes = do_ano(segunda, 2025), do_ano(saida, 2025)
+    assert novo[:2] == antes[:2] and novo[3] == antes[3]
+    situacao = novo[2]
+    assert {c: v for c, v in situacao.items() if c != "coletado_em"} == {c: v for c, v in antes[2].items() if c != "coletado_em"}
+    assert situacao["coletado_em"] != COLETA_NO_MANIFESTO and situacao["calculo"] == educacao_versoes.calculo(REGRAS, INEP)
+    for medida in ("matriculas", "docentes"):
+        assert [situacao["deducao"][medida]["motores"][m]["reveladas"] for m in MOTORES] == [0, 0]
+    assert {resumo_de(segunda)["anos"][str(a)]["coletado_em"] for a in range(2019, 2025)} == {COLETA_NO_MANIFESTO}
+    terceira = tmp_path / "3"
+    assert rodar(outro_cache(cache, tmp_path / "inep-3", revisar(escolas_de(2025), *REVISAO), 2025), ibge, terceira, "--no-ar", str(segunda)) == 0
+    assert all(do_ano(terceira, ano) == do_ano(segunda, ano) for ano in ANOS)
+
+
+def test_regra_e_algoritmo_novos_so_valem_para_o_ano_que_entra(cache, saida, tmp_path, monkeypatch):
+    no_ar, regras = sem_o_ano(saida, tmp_path / "no-ar", 2025), copy.deepcopy(REGRAS)
     regras["supressao"]["reforco_max_rodadas"] = 14
-    municipios = MUNICIPIOS
-    resumo = educacao.construir(republicado, municipios, tmp_path / "nova", regras, exigir_lp=True, no_ar=segunda)
-    assert {a["versoes"]["situacao"] for a in resumo["anos"].values()} == {"recalculado"}
-    assert "regras" in resumo["anos"]["2020"]["versoes"]["motivo"]
-    for situacao in resumo["anos"].values():
-        zero_nos_dois(situacao)
-    # Mesmos dados e mesma célula oculta: nada muda para quem lê.
-    assert {n for n, d in arquivos(tmp_path / "nova").items() if d != arquivos(segunda)[n]} == {"educacao.json"}
+    monkeypatch.setattr(educacao_versoes, "ALGORITMO_DA_EDUCACAO", 99)
+    agora = datetime(2027, 1, 10, 6, tzinfo=timezone.utc)
+    anos = educacao.construir(cache, MUNICIPIOS, tmp_path / "nova", regras, exigir_lp=True, no_ar=no_ar, agora=agora)["anos"]
+    assert all(do_ano(tmp_path / "nova", ano) == do_ano(saida, ano) for ano in range(2019, 2025))
+    assert anos["2025"]["calculo"] == educacao_versoes.calculo(regras, INEP) and anos["2025"]["calculo"]["algoritmo_da_educacao"] == 99
+    assert anos["2025"]["coletado_em"] == "2027-01-10T06:00:00Z"
+    assert anos["2025"]["calculo"]["regras_sha256"] != anos["2024"]["calculo"]["regras_sha256"]
 
 
-def test_ano_que_a_versao_no_ar_nao_tem_entra_como_novo(cache, ibge, saida, tmp_path):
-    pasta = copiar(saida, tmp_path / "no-ar")
-    editar(pasta, lambda r: (r["anos"].pop("2019"), [r["arquivos"].pop(n) for n in list(r["arquivos"]) if "2019" in n]))
-    for p in (pasta / "ano=2019").iterdir():
+def test_ano_publicado_com_uma_tabela_so_continua_assim(cache, ibge, saida, tmp_path):
+    no_ar, motivo = copiar(saida, tmp_path / "no-ar"), "matriculas: 6% do total oculto (limite: 5%)"
+    editar(no_ar, lambda r: (r["anos"]["2023"]["nao_publicados"].update(censo_mun_rede_etapa=motivo), r["arquivos"].pop("ano=2023/censo_mun_rede_etapa.parquet")))
+    (no_ar / "ano=2023" / "censo_mun_rede_etapa.parquet").unlink()
+    # No arquivo do INEP, a tabela das etapas passaria no critério.
+    assert rodar(cache, ibge, tmp_path / "nova", "--no-ar", str(no_ar)) == 0
+    assert do_ano(tmp_path / "nova", 2023) == do_ano(no_ar, 2023) and list(do_ano(no_ar, 2023)[0]) == ["ano=2023/censo_mun_rede.parquet"]
+
+
+def test_ano_que_nao_teve_tabela_publicada_entra_quando_passa(cache, ibge, saida, tmp_path):
+    """Sem nenhuma tabela no ar, não há duas versões para comparar: a coleta também o baixa, porque o manifesto não tem arquivo dele."""
+    no_ar = copiar(saida, tmp_path / "no-ar")
+    editar(no_ar, lambda r: (r["anos"]["2023"]["nao_publicados"].update(censo_mun_rede="x", censo_mun_rede_etapa="x"),
+                             [r["arquivos"].pop(n) for n in list(r["arquivos"]) if "2023" in n]))
+    for p in (no_ar / "ano=2023").iterdir():
         p.unlink()
-    no_ar = educacao_versoes.ler_no_ar(pasta, REGRAS, INEP)
-    assert set(no_ar.anos) == set(range(2020, 2026))
-    plano = educacao_versoes.planejar(no_ar, 2019, "a" * 64, educacao_versoes.calculo(REGRAS, INEP))
-    assert plano.situacao == "novo"
+    assert rodar(cache, ibge, tmp_path / "nova", "--no-ar", str(no_ar)) == 0
+    assert do_ano(tmp_path / "nova", 2023)[0] == do_ano(saida, 2023)[0]
+
+
+def test_versao_no_ar_pode_ser_a_propria_pasta_de_saida(cache, ibge, saida, tmp_path):
+    pasta = copiar(saida, tmp_path / "educacao")
+    assert rodar(cache, ibge, pasta, "--no-ar", str(pasta)) == 0
+    assert all(do_ano(pasta, ano) == do_ano(saida, ano) for ano in ANOS)
 
 
 def test_impressao_das_regras_muda_com_o_que_decide_as_celulas():
@@ -734,7 +789,7 @@ def test_impressao_das_regras_muda_com_o_que_decide_as_celulas():
         regras, regras_inep = copy.deepcopy(REGRAS), copy.deepcopy(INEP)
         mudar(regras, regras_inep)
         assert educacao_versoes.calculo(regras, regras_inep) != base
-    # Um ano novo, nas duas listas, não obriga a refazer os que já existem.
+    # Um ano novo, nas duas listas, não muda a regra dos outros.
     regras_inep = copy.deepcopy(INEP)
     for bloco in (regras_inep["bases"]["inep_censo_escolar"], regras_inep["bases"]["inep_censo_escolar"]["v2"]):
         bloco["anos"].append(2026)
@@ -743,32 +798,10 @@ def test_impressao_das_regras_muda_com_o_que_decide_as_celulas():
     regras = copy.deepcopy(REGRAS)
     regras["publicacao"]["site"] = True
     assert educacao_versoes.calculo(regras, INEP) == base
-    # O Ideb não passa por supressão, e a regra dele não obriga a refazer o Censo.
+    # Nem o Ideb, que não passa por supressão.
     regras = copy.deepcopy(REGRAS)
     regras["tabelas"]["ideb"]["ressalvas"].append("outra")
     assert educacao_versoes.calculo(regras, INEP) == base
-
-
-@pytest.mark.parametrize("regra", ["ataque_conjunto_obrigatorio", "herdar_ocultas"])
-def test_catalogo_nao_desliga_a_protecao_entre_versoes(regra):
-    for valor in (False, None):
-        regras = copy.deepcopy(REGRAS)
-        regras["versoes"][regra] = valor
-        with pytest.raises(educacao.ErroDeRegras, match=regra):
-            educacao.validar(regras, INEP)
-
-
-def copiar(origem, destino):
-    for nome, dados in arquivos(origem).items():
-        (destino / nome).parent.mkdir(parents=True, exist_ok=True)
-        (destino / nome).write_bytes(dados)
-    return destino
-
-
-def editar(pasta, mudar):
-    resumo = resumo_de(pasta)
-    mudar(resumo)
-    (pasta / "educacao.json").write_text(json.dumps(resumo, ensure_ascii=False), encoding="utf-8")
 
 
 def adulterar(pasta):
@@ -793,6 +826,8 @@ def tabela_a_mais(pasta):
     (lambda p: editar(p, lambda r: r["tabelas"]["censo_mun_rede"]["metricas"]["docentes"]["supressao"].update(aplica=False)), "docentes"),
     (lambda p: editar(p, lambda r: r["arquivos"].pop("ano=2021/censo_mun_rede.parquet")), "2021"),
     (lambda p: editar(p, lambda r: r["fontes"].pop("microdados_censo_escolar_2020.zip")), "fontes sem o arquivo do Censo Escolar de 2020"),
+    # No formato de antes, sem a data do manifesto: a página teria de inventar uma.
+    (lambda p: editar(p, lambda r: r["anos"]["2022"].pop("coletado_em")), "2022 sem a data da coleta"),
     (tabela_a_mais, "ano=2024/censo_mun.parquet"),
     (lambda p: editar(p, lambda r: r["arquivos"].update({"../fora.parquet": {}})), "fora.parquet"),
 ])
@@ -807,10 +842,22 @@ def test_versao_no_ar_estragada_para_sem_gravar_nada(estragar, mensagem, cache, 
     assert rodar(cache, ibge, tmp_path / "nova", "--no-ar", str(pasta)) == 1 and not (tmp_path / "nova").exists()
 
 
-def test_reforco_que_nao_chega_a_zero_no_comando_preserva_a_saida_anterior(saida, republicado, ibge, tmp_path, capsys, monkeypatch):
+def test_ano_publicado_que_saiu_do_catalogo_para_sem_gravar_nada(cache, ibge, saida, tmp_path, monkeypatch, capsys):
+    sem_2019 = copy.deepcopy(INEP)
+    sem_2019["bases"]["inep_censo_escolar"]["anos"].remove(2019)
+    monkeypatch.setattr(inep, "carregar_regras", lambda: sem_2019)
     anterior = copiar(saida, tmp_path / "anterior")
-    monkeypatch.setattr(educacao_versoes, "_reforcar", lambda *a: 0)
-    assert rodar(republicado, ibge, anterior, "--no-ar", str(saida)) == 1
+    assert rodar(cache, ibge, anterior, "--no-ar", str(saida)) == 1
+    texto = capsys.readouterr().out
+    assert "ErroDeRegras::catalogo/inep.yaml: 2019 já foi ao ar e saiu de inep_censo_escolar.anos" in texto and "devolva" in texto
+    assert arquivos(anterior) == arquivos(saida) and [p.name for p in tmp_path.iterdir()] == ["anterior"]
+
+
+def test_ano_novo_que_nao_chega_a_zero_preserva_a_saida_anterior(cache, ibge, saida, tmp_path, capsys, monkeypatch):
+    no_ar, anterior = sem_o_ano(saida, tmp_path / "no-ar", 2025), copiar(saida, tmp_path / "anterior")
+    monkeypatch.setattr(educacao, "_por_intervalos", lambda vista: (1, {}))
+    monkeypatch.setattr(educacao, "_reforcar", lambda *a: 0)
+    assert rodar(cache, ibge, anterior, "--no-ar", str(no_ar)) == 1
     assert "ErroDeDeducao" in capsys.readouterr().out and arquivos(anterior) == arquivos(saida)
 
 

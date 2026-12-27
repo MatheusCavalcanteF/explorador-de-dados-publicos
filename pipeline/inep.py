@@ -1,14 +1,14 @@
 """Coleta do INEP para a F1c: microdados do Censo Escolar e Ideb por município. Só a coleta: sem tabelas,
 supressão nem site.
 
-    python -m pipeline.inep consultar --saida build/inep [--isolar build/coleta]
+    python -m pipeline.inep consultar --saida build/inep [--isolar build/coleta] [--manifesto manifesto/publicado.json]
         HEAD de cada arquivo de catalogo/inep.yaml, pelo cliente do INEP (pipeline/inep_cliente.py). Grava
         remoto.json, com caminho, tamanho e Last-Modified de cada arquivo e nada que mude de uma execução para outra:
         o workflow tira dele a chave do cache do Actions. A medição dos pedidos vai para consulta.json.
 
     python -m pipeline.inep coletar --remoto build/inep/remoto.json --cache PASTA --municipios build/coleta/ibge.json
                                     --saida build/inep [--anterior manifesto/inep.json] [--medicao build/inep-medicao]
-                                    [--isolar build/coleta]
+                                    [--isolar build/coleta] [--manifesto manifesto/publicado.json]
         Usa a cópia do cache que bate em tamanho, Last-Modified e SHA-256 e baixa só o resto. Confere o contrato
         de cada arquivo e grava inep.json, o manifesto: SHA-256, tamanho, Last-Modified e contagens agregadas.
 
@@ -16,6 +16,11 @@ Com --isolar, que só vale quando catalogo/educacao.yaml manda publicar, falha d
 reprovadas.json, na pasta da coleta do IBGE, e a educação fica com a versão que está no site (isoladas.py). Falha da fonte é o
 INEP que não responde, o certificado que não fecha ou o arquivo que não passa no contrato, e só durante os pedidos e a leitura
 do que veio deles. Regra errada, intermediário versionado que não confere, lista de municípios ruim e erro do programa param.
+
+Com --manifesto, o registro do que foi ao ar, os anos do Censo Escolar que já foram publicados ficam de fora dos dois comandos: não
+são pedidos nem conferidos, e saem do cache. Eles estão congelados (educacao_versoes.py), e o que o INEP fizer com o arquivo deles
+não reprova nada. Ano publicado que saiu do catálogo para antes do primeiro pedido (`conferir_congelados`). Os dois comandos de uma
+execução precisam da mesma lista.
 
 O cache não é fonte de dados: a consulta ao INEP roda antes, sempre, e sem ela nada é usado; uma cópia só vale se
 o tamanho e o Last-Modified forem os que a origem diz agora e o SHA-256 bater com o índice do cache e com o
@@ -142,6 +147,13 @@ def carregar_regras(caminho: Path = CATALOGO) -> dict:
     regras = yaml.safe_load(Path(caminho).read_text(encoding="utf-8"))
     validar(regras)
     return regras
+
+
+def conferir_congelados(regras: dict, congelados) -> None:
+    """Os anos do Censo Escolar que já foram ao ar continuam no catálogo. Se não, quem está errado é ele: ErroDeRegras."""
+    if fora := sorted(set(congelados) - set(regras["bases"]["inep_censo_escolar"]["anos"])):
+        raise ErroDeRegras(f"catalogo/inep.yaml: {', '.join(map(str, fora))} já foi ao ar e saiu de inep_censo_escolar.anos. Ano publicado não "
+                           "sai do site: devolva o ano à lista")
 
 
 def _esquema(censo: dict, ano: int) -> dict:
@@ -636,8 +648,10 @@ def main(argv=None) -> int:
     p.add_argument("--saida", type=Path, required=True)
     p.add_argument("--isolar", type=Path, metavar="PASTA",
                    help="a pasta da coleta do IBGE: falha da fonte vai para reprovadas.json dela, e o comando termina sem erro")
+    p.add_argument("--manifesto", type=Path, help="manifesto/publicado.json: os anos do Censo Escolar que ele registra ficam de fora")
     p = sub.add_parser("coletar")
     p.add_argument("--isolar", type=Path, metavar="PASTA", help="como em consultar")
+    p.add_argument("--manifesto", type=Path, help="como em consultar")
     p.add_argument("--remoto", type=Path, required=True)
     p.add_argument("--cache", type=Path, required=True)
     # A coleta do IBGE (python -m pipeline coletar): os municípios da DTB, com a UF de cada um.
@@ -651,6 +665,10 @@ def main(argv=None) -> int:
         if args.isolar is not None and not educacao_no_ar.isolada(educacao_no_ar.carregar_regras()):
             raise ErroDeRegras("--isolar só vale com publicacao: {site: true} em catalogo/educacao.yaml: sem isso a educação não vai ao "
                                "site, e não há o que isolar")
+        if args.manifesto is not None:
+            congelados, censo = educacao_no_ar.anos_publicados(args.manifesto), regras["bases"]["inep_censo_escolar"]
+            conferir_congelados(regras, congelados)
+            censo["anos"] = [ano for ano in censo["anos"] if ano not in congelados]
         intermediario = inep_cliente.carregar_intermediario()
         ctx = inep_cliente.contexto(intermediario)
         if args.comando == "consultar":

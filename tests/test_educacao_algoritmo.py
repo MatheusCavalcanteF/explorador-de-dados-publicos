@@ -1,9 +1,10 @@
 """O número do algoritmo da educação acompanha o código que decide as células publicadas. Sem rede e sem numpy.
 
-A versão no ar registra o número (educacao_versoes.ALGORITMO_DA_EDUCACAO), e um ano só é reaproveitado dela com o mesmo.
-Se o código mudar e o número não, um ano antigo ficaria no ar com o cálculo antigo. Este teste guarda, para cada número,
-a impressão do código, sem docstrings nem comentários, como test_sih_algoritmo faz com o SIH. Se falhar:
-- se alguma célula publicada, ou o veredito de algum teste de dedução, pode mudar, suba o número e registre a impressão;
+Cada ano publicado registra o número com que foi calculado (educacao_versoes.ALGORITMO_DA_EDUCACAO). Ele fica congelado, e um
+número novo só vale para o ano que entra. Se o código mudar e o número não, dois anos calculados de jeitos diferentes diriam que
+são do mesmo. Este teste guarda, para cada número, a impressão do código, sem docstrings nem comentários, como
+test_sih_algoritmo faz com o SIH. Se falhar:
+- se alguma célula de um ano que entra, ou o veredito de algum teste de dedução, pode mudar, suba o número e registre a impressão;
 - se não pode (refatoração sem efeito no resultado), troque só a impressão do número atual.
 
 supressao.py, deducao.py e deducao_lp.py têm o próprio número (ALGORITMO_DE_SUPRESSAO), que também é registrado.
@@ -19,7 +20,7 @@ MODULOS = ("educacao", "educacao_versoes")
 # Só escrevem, leem a linha de comando ou tratam do Ideb, que não tem supressão: não decidem célula do Censo.
 FORA = {"main", "_linha_do_ano", "_conferir_saida", "ler_ideb", "_tabela_do_ideb", "ALGORITMO_DA_EDUCACAO"}
 IMPRESSOES = {1: "99b9fe614438f19fc1df967813c910161cb30db7bdd9f31dab2602e8d82613f5",
-              2: "80cc0fff9c77944477dda33c4849fe4a14738acac81b35c9705d558fecb5c02d"}   # esquema v2 do Censo Escolar
+              2: "8eba55e12c4e2fb4b1764cd518b8abe21209cef687cff66326eef3313c07951a"}   # esquema v2 do Censo Escolar
 
 
 def impressao(pasta: Path = PIPELINE) -> str:

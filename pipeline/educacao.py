@@ -25,8 +25,11 @@ recusada, porque a sexta categoria seria negativa e a conta deixaria de fechar.
   mas uma página pode vir a mostrar. A margem que revelaria algo entra como desconhecida e é contada na situação do
   ano (margens_que_nao_podem_ser_publicadas). Outra soma, como município x etapa, pede refazer o teste.
 
-**Entre versões.** O INEP republica anos antigos. Com `--no-ar PASTA`, a versão já publicada entra no teste junto com a
-nova, e o ano que não mudou fica como está. Ver educacao_versoes.py. Sem a opção, nada muda.
+**Ano publicado fica congelado.** O INEP republica anos antigos, e quem guardasse duas versões do mesmo ano acharia contagens
+pequenas por subtração. Com `--no-ar PASTA`, todo ano do Censo que está no ar sai de lá como está: os Parquets, byte a byte, a
+situação, a origem, a data da coleta e as regras do cálculo. O .zip dele não é lido, e arquivo, regra ou algoritmo novo não o muda.
+O catálogo precisa continuar com ele. Ano novo passa por tudo, como numa primeira publicação, e na execução seguinte já é um dos
+congelados. O Ideb é um índice, e não contagem de pessoas: é lido e gravado a cada execução. Ver educacao_versoes.py.
 
 **Supressão.** Primária (1 a k-1); a rede oculta esconde as etapas dela; complementar (supressao.complementar) nas somas
 que quem lê conhece; e o reforço guiado pelo teste, até os dois motores darem zero: intervalos (deducao.Sistema) e
@@ -44,7 +47,7 @@ import shutil
 import sys
 import zipfile
 from dataclasses import dataclass, field
-from functools import partial
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -114,9 +117,6 @@ def validar(regras: dict, regras_inep: dict) -> None:
     exigir(all(isinstance(criterio.get(c), (int, float)) and 0 <= criterio[c] <= 100
                for c in ("valor_oculto_pct_max", "celulas_ocultas_pct_max")),
            "supressao.criterio_publicacao com valor_oculto_pct_max e celulas_ocultas_pct_max, de 0 a 100")
-    versoes = regras.get("versoes") or {}
-    exigir(versoes.get("ataque_conjunto_obrigatorio") is True and versoes.get("herdar_ocultas") is True,
-           "versoes.ataque_conjunto_obrigatorio e versoes.herdar_ocultas são true: sem eles, duas versões entregam a diferença")
     exigir(set(censo.get("redes") or {}) == set(coleta["dependencia"]["valores"]) and len(set(censo["redes"].values())) == 4,
            "censo.redes dá um nome a cada dependência de inep.yaml")
     # Outra etapa se sobreporia a estas, e a diferença para o total poderia ficar negativa.
@@ -682,7 +682,8 @@ def _coluna(valor: np.ndarray, oculta: np.ndarray | None = None) -> pa.Array:
 def construir_ano(censo: Censo, regras: dict, exigir_lp: bool = True, aplicar_criterio: bool = True, no_ar=None) -> Ano:
     """As duas tabelas de um ano, suprimidas e testadas, e a situação dele. Só sai daqui o que passou.
 
-    Com `no_ar` (educacao_versoes.AnoNoAr), a versão já publicada do ano, a supressão e o teste valem para quem tem as duas."""
+    Com `no_ar` (educacao_versoes.AnoNoAr), outra versão do ano, a supressão e o teste valem para quem tem as duas. O Publicar não
+    usa, porque ano publicado não é refeito: é de docs/medicoes/scripts/medir_educacao_versoes.py."""
     regra, redes = regras["supressao"], censo.redes
     k, rodadas = regra["k"], regra["reforco_max_rodadas"]
     vista_mat, linha_mat, posicoes = vista_das_matriculas(redes, k)
@@ -721,7 +722,7 @@ def construir_ano(censo: Censo, regras: dict, exigir_lp: bool = True, aplicar_cr
                 "relacao_etapas_total": relacao, "escolas_sem_docente_informado": censo.sem_docente,
                 "tabelas": resumo, "nao_publicados": fora, "deducao": deduzir}
     if no_ar is not None:
-        situacao["versoes"] = versoes.registro("recalculado", "refeito e testado junto com a versão no ar", conjunto)
+        situacao["versoes"] = {"conjunto": conjunto}
     return Ano({t: tabela for t, tabela in tabelas.items() if t not in fora}, situacao, vistas)
 
 
@@ -771,40 +772,20 @@ def _conferir_saida(saida: Path) -> None:
         raise ErroDeSaida(f"{saida} já existe e não é uma versão destas tabelas (falta {RESUMO}): escolha outra pasta")
 
 
-def _ano_com_versao_no_ar(versao, plano, censo, regras: dict, exigir_lp: bool, ano: int) -> tuple[Ano | None, dict]:
-    """(o ano construído, ou None se ficam os arquivos da versão no ar; a situação dele). `censo` lê o arquivo do INEP."""
-    from . import educacao_versoes as versoes
-    if plano.situacao == "novo":
-        feito = construir_ano(censo(), regras, exigir_lp)
-        return feito, feito.situacao | {"versoes": versoes.registro("novo", plano.motivo)}
-    antes = versao.anos[ano]
-    if plano.situacao == "reaproveitado":
-        versoes.conferir_ano(antes, regras["supressao"]["k"])
-        return None, antes.situacao | {"versoes": versoes.registro("reaproveitado", plano.motivo)}
-    lido, motivo = censo(), plano.motivo
-    if plano.situacao == "verificar":
-        feito = construir_ano(lido, regras, exigir_lp)
-        if feito.tabelas.keys() == antes.tabelas.keys() and all(t.equals(antes.tabelas[n]) for n, t in feito.tabelas.items()):
-            versoes.conferir_ano(antes, regras["supressao"]["k"])
-            return None, antes.situacao | {"versoes": versoes.registro("identico", f"{motivo}. Refeito, saiu igual")}
-        motivo += ". Refeito, saiu diferente"
-    feito = construir_ano(lido, regras, exigir_lp, no_ar=antes)
-    return feito, feito.situacao | {"versoes": feito.situacao["versoes"] | {"motivo": motivo}}
-
-
 def construir(cache: Path, municipios: dict[str, str], saida: Path, regras: dict | None = None, exigir_lp: bool = False,
-              registrar=lambda texto: None, no_ar: Path | None = None) -> dict:
+              registrar=lambda texto: None, no_ar: Path | None = None, agora: datetime | None = None) -> dict:
     """Todas as tabelas, numa pasta nova que só toma o lugar da anterior quando tudo passou. Devolve o resumo.
 
-    O resumo não tem data nem tempo de execução: a mesma entrada dá os mesmos bytes. `no_ar` é a pasta da versão já
-    publicada, uma saída desta função: cada ano dela é mantido ou passa pelo ataque conjunto (educacao_versoes)."""
+    A única data do resumo é a de cada ano do Censo que entra: fora ela, a mesma entrada dá os mesmos bytes. `no_ar` é a pasta
+    da versão já publicada, uma saída desta função: os anos do Censo que ela tem são copiados como estão."""
+    from . import educacao_versoes as versoes
     regras, regras_inep, saida = regras or carregar_regras(), inep.carregar_regras(), Path(saida).resolve()
     _conferir_saida(saida)
-    versao = calculo = None
-    if no_ar is not None:
-        from . import educacao_versoes as versoes
-        # Lida inteira antes de tudo: a pasta dela pode ser a própria saída.
-        versao, calculo = versoes.ler_no_ar(no_ar, regras, regras_inep), versoes.calculo(regras, regras_inep)
+    # Lida inteira antes de tudo: a pasta dela pode ser a própria saída.
+    versao = None if no_ar is None else versoes.ler_no_ar(no_ar, regras, regras_inep)
+    congelados = versao.anos if versao else {}
+    inep.conferir_congelados(regras_inep, congelados)
+    desta_coleta = {"coletado_em": (agora or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ"), "calculo": versoes.calculo(regras, regras_inep)}
     bases, indice = regras_inep["bases"], inep._ler_indice(Path(cache))
     novo, antigo = saida.with_name(f".{saida.name}.novo"), saida.with_name(f".{saida.name}.antigo")
     for pasta in (novo, antigo):
@@ -813,32 +794,30 @@ def construir(cache: Path, municipios: dict[str, str], saida: Path, regras: dict
     fontes, anos, arquivos, marcas, linhas_ideb = {}, {}, {}, {}, []
     try:
         for item in inep.esperados(regras_inep):
+            numero = item.get("ano")
+            if ano := congelados.get(numero):
+                # Inclusive o nome e o endereço do .zip, que o catálogo pode ter mudado para os anos seguintes.
+                nome_do_zip, fonte = versao.origens[numero]
+                anos[str(numero)], fontes[nome_do_zip] = ano.situacao, fonte
+                for tid in ano.tabelas:
+                    nome = f"ano={numero}/{tid}.parquet"
+                    arquivos[nome], dados = versao.arquivos[nome]
+                    (novo / nome).parent.mkdir(parents=True, exist_ok=True)
+                    (novo / nome).write_bytes(dados)
+                registrar(f"{numero}: congelado, como está no ar desde a coleta de {ano.situacao['coletado_em']}")
+                continue
             caminho, fontes[item["nome"]] = _do_cache(Path(cache), item, indice)
             if item["base"] == "inep_ideb":
                 linhas, marcas[item["etapa"]] = ler_ideb(caminho, item["etapa"], bases["inep_ideb"], municipios, regras)
                 linhas_ideb += linhas
                 registrar(f"Ideb, {item['etapa']}: {len(linhas)} linhas")
                 continue
-            numero, ler = item["ano"], partial(ler_censo, caminho, item["ano"], bases["inep_censo_escolar"], municipios, regras)
-            if versao is None:
-                ano = construir_ano(ler(), regras, exigir_lp)
-                situacao = ano.situacao
-            else:
-                plano = versoes.planejar(versao, numero, fontes[item["nome"]]["sha256"], calculo)
-                ano, situacao = _ano_com_versao_no_ar(versao, plano, ler, regras, exigir_lp, numero)
-            anos[str(numero)] = situacao
-            if ano is None:
-                for tid in versao.anos[numero].tabelas:
-                    nome = f"ano={numero}/{tid}.parquet"
-                    arquivos[nome], dados = versao.arquivos[nome]
-                    (novo / nome).parent.mkdir(parents=True, exist_ok=True)
-                    (novo / nome).write_bytes(dados)
-                registrar(f"{numero}: igual à versão no ar ({situacao['versoes']['situacao']})")
-                continue
+            ano = construir_ano(ler_censo(caminho, numero, bases["inep_censo_escolar"], municipios, regras), regras, exigir_lp)
+            anos[str(numero)] = ano.situacao | desta_coleta
             for tid, tabela in ano.tabelas.items():
                 nome = f"ano={numero}/{tid}.parquet"
                 arquivos[nome] = _gravar_parquet(tabela, novo, nome)
-            registrar(_linha_do_ano(numero, situacao))
+            registrar(_linha_do_ano(numero, ano.situacao))
         arquivos["ideb.parquet"] = _gravar_parquet(_tabela_do_ideb(linhas_ideb), novo, "ideb.parquet")
         sup = regras["supressao"]
         resumo = {
@@ -850,7 +829,7 @@ def construir(cache: Path, municipios: dict[str, str], saida: Path, regras: dict
                 "margens_supostas_conhecidas": {m: [_nome(no) for no in nos] for m, nos in MARGENS.items()}},
             "tabelas": regras["tabelas"], "anos": anos, "ideb": {"marcas": marcas}, "fontes": fontes, "arquivos": arquivos}
         if versao is not None:
-            resumo["versoes"] = {"calculo": calculo, "no_ar": {"educacao_json_sha256": versao.sha256}}
+            resumo["versoes"] = {"no_ar": {"educacao_json_sha256": versao.sha256}}
         inep._gravar(novo / RESUMO, resumo)
         if saida.exists():
             saida.rename(antigo)
@@ -888,8 +867,8 @@ def main(argv=None) -> int:
     p.add_argument("--exigir-programacao-linear", action="store_true",
                    help="parar se o scipy não estiver instalado; com EXIGIR_SIH=1, já é assim")
     p.add_argument("--no-ar", type=Path, metavar="PASTA",
-                   help="a versão já publicada, de `pipeline.educacao_no_ar consultar` ou uma saída deste comando: nenhuma "
-                        "diferença de 1 a k-1 pode sair das duas juntas. Se a consulta não achou versão, é a primeira publicação")
+                   help="a versão já publicada, de `pipeline.educacao_no_ar consultar` ou uma saída deste comando: os anos do Censo "
+                        "dela são copiados como estão, sem ler o arquivo deles. Se a consulta não achou versão, é a primeira publicação")
     args = parser.parse_args(argv)
     exigir_lp = args.exigir_programacao_linear or os.environ.get("EXIGIR_SIH") == "1"
     try:

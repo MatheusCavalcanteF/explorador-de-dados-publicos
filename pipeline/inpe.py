@@ -1,15 +1,18 @@
 """Meio ambiente (INPE): desmatamento anual por município e bioma (PRODES) e focos de queimada por município, ano e mês. Coleta, contrato e
-os dois arquivos. Fora do site.
+os dois arquivos.
 
-    python -m pipeline.inpe coletar --municipios build/coleta/ibge.json --saida build/inpe
+    python -m pipeline.inpe coletar --municipios build/coleta/ibge.json --saida build/inpe [--isolar PASTA]
         Baixa os arquivos de catalogo/inpe.yaml (cerca de 150 MB), confere tudo e grava prodes.parquet, focos_satelite_referencia.parquet,
-        licenca.txt e inpe.json. Se algo não passa, nada é gravado. Os arquivos da origem ficam só na memória do comando.
+        licenca.txt e inpe.json. Se algo não passa, nada é gravado. Os arquivos da origem ficam só na memória do comando. Com --isolar, a
+        pasta da coleta do IBGE, falha da fonte não para o Publicar: o motivo vai para reprovadas.json, e o INPE segue como base isolada
+        (isoladas.py). Erro que não é da fonte, como o de regra ou o da lista de municípios, continua parando.
 
     python -m pipeline.inpe alcance --saida build/medicao/alcance.json
         Um pedido pequeno a cada rota oficial, para saber quais respondem a esta máquina. Nunca termina com erro.
 
     python -m pipeline.inpe publicacao
-        publicar=false: o catálogo ainda não aceita outra coisa. A saída vai para $GITHUB_OUTPUT, e por isso os erros saem em stderr.
+        publicar=true ou publicar=false, por publicacao.site do catálogo. A saída vai para $GITHUB_OUTPUT, e por isso os erros saem em
+        stderr.
 
 As regras estão em catalogo/inpe.yaml e saíram da medição da fonte real (docs/medicoes/medir_inpe.py). Só usa o que está em
 requirements.txt: o INPE já publica o PRODES somado por município, e nada aqui cruza mapas.
@@ -53,7 +56,7 @@ import pyarrow.csv as pcsv
 import pyarrow.parquet as pq
 import yaml
 
-from . import dtb, ibge_ftp, rede
+from . import dtb, ibge_ftp, isoladas, rede
 from .contrato import ErroDeContrato
 from .inep import ILEGIVEL, _Problemas
 from .pib import PASTA_NO_SITE, _gravar_json, _positivo
@@ -99,6 +102,35 @@ class ErroDeRegras(ValueError):
 
 def publicar_no_site(regras: dict) -> bool:
     return regras["publicacao"]["site"]
+
+
+def pasta_no_site(regras: dict) -> str:
+    return regras["superficie"]["pasta"]
+
+
+def nomes_dos_arquivos(regras: dict) -> list[str]:
+    """inpe.json, o aviso da licença e os dois Parquets: tudo o que a coleta grava, e só isso vai para o site."""
+    return [RESUMO, LICENCA, *(c["arquivo"] for c in regras["conjuntos"].values())]
+
+
+def isolada(regras: dict) -> dict[str, dict]:
+    """O INPE como base isolada (isoladas.bases), ou nada, enquanto o catálogo não mandar publicar."""
+    if not publicar_no_site(regras):
+        return {}
+    pasta = pasta_no_site(regras)
+    arquivos = [f"{pasta}/{nome}" for nome in nomes_dos_arquivos(regras)]
+
+    def conferir(copia: Path) -> str | None:
+        """O que impede a página de ser desenhada com a versão que está no site: em geral, o catálogo que mudou desde ela."""
+        from . import site_inpe
+        try:
+            site_inpe.carregar(copia / pasta)
+        except site_inpe.ErroInpe as erro:
+            return str(erro)
+        return None
+
+    # Só os nomes da lista viram caminho no disco: o que o manifesto trouxer além deles não é pedido nem gravado.
+    return {BASE: {"rotulo": "Desmatamento e focos de queimada", "arquivos": arquivos, "reconhecer": arquivos.__contains__, "conferir": conferir}}
 
 
 def _texto(valor) -> bool:
@@ -168,7 +200,6 @@ def validar(regras: dict) -> None:
     exigir(isinstance(regras, dict) and regras.get("versao") == 1, "versão 1")
     publicacao, superficie = regras.get("publicacao"), regras.get("superficie")
     exigir(isinstance(publicacao, dict) and set(publicacao) == {"site"} and type(publicacao["site"]) is bool, "publicacao só aceita site, como true ou false")
-    exigir(publicacao["site"] is False, "publicacao.site ainda não pode ser true: faltam as páginas e a publicação isolada")
     exigir(isinstance(superficie, dict) and set(superficie) == {"pasta", "maximo_bytes_por_arquivo"} and PASTA_NO_SITE.fullmatch(str(superficie["pasta"]))
            and type(superficie["maximo_bytes_por_arquivo"]) is int, "superficie só aceita pasta, como dados/inpe, e maximo_bytes_por_arquivo")
     base = regras.get("base") or {}
@@ -597,9 +628,11 @@ def main(argv=None) -> int:
     p = sub.add_parser("coletar")
     p.add_argument("--municipios", type=Path, required=True, help="ibge.json de `python -m pipeline coletar`: a lista de municípios da DTB")
     p.add_argument("--saida", type=Path, required=True)
+    p.add_argument("--isolar", type=Path, metavar="PASTA",
+                   help="a pasta da coleta do IBGE: falha da fonte vai para reprovadas.json dela, e o comando termina sem erro")
     p = sub.add_parser("alcance", help="que rotas oficiais respondem a esta máquina")
     p.add_argument("--saida", type=Path, required=True)
-    sub.add_parser("publicacao", help="publicar=false, para $GITHUB_OUTPUT")
+    sub.add_parser("publicacao", help="publicar=true ou false, para $GITHUB_OUTPUT")
     args = parser.parse_args(argv)
     if args.comando == "publicacao":
         try:
@@ -616,7 +649,20 @@ def main(argv=None) -> int:
             print(f"{nome}: " + (rota["erro"] if "erro" in rota else f"HTTP {rota['status']} em {rota['segundos']} s"))
         return 0
     try:
-        resumo = coletar(ler_municipios(args.municipios), args.saida, carregar_regras())
+        # Fora do isolamento: as regras e a lista de municípios são do próprio build, e não da fonte do INPE.
+        regras, municipios = carregar_regras(), ler_municipios(args.municipios)
+        if args.isolar is None:
+            resumo = coletar(municipios, args.saida, regras)
+        elif not isolada(regras):
+            raise ErroDeRegras("--isolar só vale com publicacao: {site: true} em catalogo/inpe.yaml: sem isso o INPE não vai ao site, e não há o que isolar")
+        else:
+            resumo, reprovacao = isoladas.tentar(lambda: coletar(municipios, args.saida, regras))
+            quando = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            isoladas.registrar(args.isolar, "coleta", {BASE: reprovacao}, quando, juntar=True)
+            if reprovacao:
+                print(f"::warning title=Base reprovada: {BASE}::{reprovacao['motivo']} O Publicar segue sem ela; o passo seguinte tenta "
+                      "manter a versão que está no site, e a execução termina vermelha.")
+                return 0
     except (ErroDeContrato, ErroDeRegras, rede.ErroDeRede) as erro:
         print(f"::error title=INPE, {type(erro).__name__}::{erro}")
         return 1

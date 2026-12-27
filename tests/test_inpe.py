@@ -140,12 +140,12 @@ def linhas(tmp_path, arquivo):
 # --- Catálogo ------------------------------------------------------------------------------------------------------
 
 
-def test_catalogo_nao_manda_publicar_e_nem_aceita():
+def test_catalogo_nao_manda_publicar_mas_aceita():
     assert inpe.publicar_no_site(REGRAS) is False
     ligado = copy.deepcopy(REGRAS)
     ligado["publicacao"]["site"] = True
-    with pytest.raises(inpe.ErroDeRegras, match="ainda não pode ser true"):
-        inpe.validar(ligado)
+    inpe.validar(ligado)
+    assert inpe.publicar_no_site(ligado) is True
     assert "inpe" not in (RAIZ / "catalogo" / "catalogo.yaml").read_text(encoding="utf-8").lower()
 
 
@@ -164,6 +164,7 @@ P, F = "conjuntos/prodes", "conjuntos/focos"
 
 @pytest.mark.parametrize("estragar, mensagem", [
     (_em("publicacao/pagina", True), "só aceita site"),
+    (_em("publicacao/site", "sim"), "true ou false"),
     (_em("superficie/pasta", "../fora"), "superficie"),
     (_em("base/licenca/id", "CC-BY-4.0"), "CC-BY-SA-4.0"),
     (_em("base/licenca/compartilha_igual", False), "compartilha_igual"),
@@ -499,15 +500,17 @@ def test_arquivo_acima_do_limite_reprova_sem_gravar(tmp_path):
 # --- Linha de comando ----------------------------------------------------------------------------------------------
 
 
-def test_publicacao_diz_false_e_erro_de_regra_vai_para_stderr(tmp_path, monkeypatch, capsys):
+def test_publicacao_segue_o_catalogo_e_erro_de_regra_vai_para_stderr(tmp_path, monkeypatch, capsys):
     assert inpe.main(["publicacao"]) == 0
     assert capsys.readouterr().out == "publicar=false\n"
-    ruim = tmp_path / "inpe.yaml"
-    ruim.write_text((RAIZ / "catalogo" / "inpe.yaml").read_text(encoding="utf-8").replace("{ site: false }", "{ site: true }"), encoding="utf-8")
-    monkeypatch.setattr(inpe, "CATALOGO", ruim)
+    texto, copia = (RAIZ / "catalogo" / "inpe.yaml").read_text(encoding="utf-8"), tmp_path / "inpe.yaml"
+    monkeypatch.setattr(inpe, "CATALOGO", copia)
+    copia.write_text(texto.replace("{ site: false }", "{ site: true }"), encoding="utf-8")
+    assert inpe.main(["publicacao"]) == 0 and capsys.readouterr().out == "publicar=true\n"
+    copia.write_text(texto.replace("{ site: false }", "{ site: talvez }"), encoding="utf-8")
     assert inpe.main(["publicacao"]) == 1
     saida = capsys.readouterr()
-    assert saida.out == "" and "ainda não pode ser true" in saida.err
+    assert saida.out == "" and "true ou false" in saida.err
 
 
 def test_alcance_nunca_termina_com_erro(tmp_path, monkeypatch):
@@ -657,9 +660,10 @@ def test_medicao_no_runner_e_manual_so_le_e_nao_guarda_a_origem():
     assert artefato["with"]["path"].split() == ["build/medicao/alcance.json", *(f"build/inpe/{n}" for n in ("inpe.json", "prodes.parquet", "focos_satelite_referencia.parquet", "licenca.txt"))]
 
 
-def test_fora_a_medicao_nenhum_workflow_coleta_o_inpe():
+def test_fora_a_medicao_e_o_publicar_nenhum_workflow_coleta_o_inpe():
+    """No Publicar, a coleta depende do catálogo (test_inpe_isolada.py)."""
     for caminho in (RAIZ / ".github" / "workflows").glob("*.yml"):
-        if caminho.name != "inpe-medicao.yml":
+        if caminho.name not in ("inpe-medicao.yml", "publicar.yml"):
             texto = caminho.read_text(encoding="utf-8")
             assert "pipeline.inpe" not in texto and "build/inpe" not in texto, caminho.name
 

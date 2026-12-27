@@ -94,7 +94,7 @@ def publicar(tmp_path, monkeypatch, capsys, versoes):
 
 
 def test_as_sete_estao_ligadas_e_as_outras_cinco_nao():
-    assert set(COM_CHAVE.values()) == {"educacao_no_ar", "siconfi", *COM_COLETA}
+    assert set(COM_CHAVE.values()) == {"educacao_no_ar", "siconfi", "inpe", *COM_COLETA}
     assert all(m.publicar_no_site(m.carregar_regras()) for m in (educacao_no_ar, siconfi, *COM_COLETA.values()))
     cat = catalogo.carregar()
     assert cat["bases"]["sih"]["publicacao"] == {"site": False}
@@ -114,10 +114,10 @@ def test_o_job_que_coleta_tem_uma_hora():
 def test_primeira_publicacao_e_a_seguinte(publicar):
     e = publicar()
     # Todo passo do job entre a primeira decisão e o site roda, uma vez: nenhuma condição deixa uma das bases para trás. As dependências do
-    # SIM e do SINASC já foram instaladas pela educação, e a Release do Siconfi, desligado, não é lida.
+    # SIM e do SINASC já foram instaladas pela educação, a Release do Siconfi, desligado, não é lida, e o INPE, também desligado, não é coletado.
     nomes = [p["name"] for p in passos_do("construir") if p.get("name")]
     esperados = nomes[nomes.index(DECISOES[0]):nomes.index("Site") + 1]
-    assert e.rodaram == [n for n in esperados if n not in ("SIM e SINASC: dependências", "Siconfi: Release mensal")]
+    assert e.rodaram == [n for n in esperados if n not in ("SIM e SINASC: dependências", "Siconfi: Release mensal", "INPE: coleta e contrato")]
     assert (e.codigo, e.erros, e.reprovadas()) == (0, [], {})
     assert e.situacoes() == dict.fromkeys((SERIE_POR_ANO, *AS_SEIS), "publicada")
     # O manifesto só conhecia o que não tem supressão: o 404 das duas que têm, com o site respondendo, é a primeira publicação.

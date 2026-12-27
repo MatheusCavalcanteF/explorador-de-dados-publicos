@@ -154,7 +154,7 @@ def test_a_opcao_so_acrescenta_dois_blocos_as_paginas_de_municipio(tmp_path, pas
     for pagina, codigo in paginas.items():
         html = com[pagina].decode("utf-8")
         Pagina(html)
-        for trecho in ("\n" + secao(dados, codigo), "\n" + site_tse.fonte(dados)):
+        for trecho in map(site.sem_fechos, ("\n" + secao(dados, codigo), "\n" + site_tse.fonte(dados))):
             assert html.count(trecho) == 1
             html = html.replace(trecho, "")
         # Tirando os dois, sobra a página de sempre, byte a byte.

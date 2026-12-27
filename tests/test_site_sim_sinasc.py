@@ -147,7 +147,7 @@ def test_a_opcao_so_acrescenta_dois_blocos_as_paginas_de_municipio(sites, dados)
     for pagina, (codigo, nome) in paginas.items():
         html = com[pagina].decode("utf-8")
         Pagina(html)
-        for trecho in ("\n" + site_sim_sinasc.secao({"codigo": codigo, "nome": nome}, dados), "\n" + site_sim_sinasc.fonte(dados)):
+        for trecho in map(site.sem_fechos, ("\n" + site_sim_sinasc.secao({"codigo": codigo, "nome": nome}, dados), "\n" + site_sim_sinasc.fonte(dados))):
             assert html.count(trecho) == 1
             html = html.replace(trecho, "")
         # Tirando os dois, sobra a página de sempre, byte a byte.

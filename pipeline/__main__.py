@@ -9,8 +9,8 @@
     python -m pipeline inep       --saida build/inep [--resumo arquivo.md]
     python -m pipeline manter     --coleta build/coleta --manifesto manifesto/publicado.json --destino build/mantidos
                                   (das bases isoladas que reprovaram, a versão no site, conferida com o manifesto; o PIB, a
-                                  agropecuária, o CNES, o TSE, o Siconfi, a educação e o SIM com o SINASC só entram nelas quando o
-                                  catálogo de cada um manda publicar)
+                                  agropecuária, o CNES, o TSE, o Siconfi, o INPE, a educação e o SIM com o SINASC só entram nelas quando
+                                  o catálogo de cada um manda publicar)
     python -m pipeline construir  --coleta build/coleta --saida build/site [--links manifesto/links.json] [--execucao ID]
                                   [--mantidos build/mantidos]  (grava build/coleta/publicado.json)
                                   [--sih-local PASTA]  (só local: SIH nas páginas sem mudar o catálogo; para no CI)
@@ -30,6 +30,9 @@
                                   [--siconfi-local PASTA]  (só local: finanças públicas nas páginas; para no CI)
                                   [--tse PASTA]  (publica as eleições: só com publicacao.site: true em catalogo/tse.yaml)
                                   [--tse-local PASTA]  (só local: eleições nas páginas; para no CI)
+                                  [--inpe PASTA]  (publica o desmatamento e os focos de queimada: só com publicacao.site: true em
+                                  catalogo/inpe.yaml)
+                                  [--inpe-local PASTA]  (só local: desmatamento e focos de queimada nas páginas; para no CI)
                                   [--construtor]  (só local: página de consulta sem mudar projeto.yaml; para no CI)
     python -m pipeline hospedagem --coleta build/coleta --site build/site --url URL --execucao ID
     python -m pipeline links      --coleta build/coleta
@@ -43,8 +46,8 @@
     python -m pipeline publicacao --base sih   (publicar=true ou false, pelo catálogo)
 
 O SIH precisa de requirements-sih.txt e só é importado no próprio comando: o Publicar não depende dele. A educação tem os
-próprios comandos: pipeline.inep, pipeline.educacao e pipeline.educacao_no_ar. O PIB, a agropecuária, o CNES, o TSE e o Siconfi também:
-pipeline.pib, pipeline.agropecuaria, pipeline.cnes, pipeline.tse e pipeline.siconfi. E o SIM com o SINASC: pipeline.sim_sinasc e pipeline.sim_sinasc_no_ar.
+próprios comandos: pipeline.inep, pipeline.educacao e pipeline.educacao_no_ar. O PIB, a agropecuária, o CNES, o TSE, o Siconfi e o INPE também:
+pipeline.pib, pipeline.agropecuaria, pipeline.cnes, pipeline.tse, pipeline.siconfi e pipeline.inpe. E o SIM com o SINASC: pipeline.sim_sinasc e pipeline.sim_sinasc_no_ar.
 """
 from __future__ import annotations
 
@@ -157,6 +160,11 @@ def main(argv=None) -> int:
     origem = p.add_mutually_exclusive_group()
     origem.add_argument("--tse", type=Path)
     origem.add_argument("--tse-local", type=Path)
+    # Saída de `python -m pipeline.inpe coletar` (build/inpe), também de duas formas: --inpe publica, e só se catalogo/inpe.yaml mandar;
+    # --inpe-local é só para conferir no navegador.
+    origem = p.add_mutually_exclusive_group()
+    origem.add_argument("--inpe", type=Path)
+    origem.add_argument("--inpe-local", type=Path)
     # Página de consulta e link das páginas de município, com a chave de projeto.yaml desligada. Só local.
     p.add_argument("--construtor", action="store_true")
     p = sub.add_parser("hospedagem")
@@ -273,7 +281,7 @@ def main(argv=None) -> int:
                                 agropecuaria_local=args.agropecuaria_local, agropecuaria=args.agropecuaria,
                                 cnes_local=args.cnes_local, cnes=args.cnes, sim_sinasc_local=args.sim_sinasc_local,
                                 sim_sinasc=args.sim_sinasc, siconfi_local=args.siconfi_local, siconfi=args.siconfi,
-                                tse_local=args.tse_local, tse=args.tse)
+                                tse_local=args.tse_local, tse=args.tse, inpe_local=args.inpe_local, inpe=args.inpe)
         tamanho = versao["tamanho"]
         print(f"Site: {versao['municipios']} páginas de município em {args.saida}. Maior página: "
               f"{tamanho['maior_pagina']}, {tamanho['maior_pagina_bytes']} bytes, limite {tamanho['limite_pagina_bytes']}")

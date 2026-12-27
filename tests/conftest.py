@@ -46,10 +46,47 @@ def sem_rede(monkeypatch):
 
 # --- A chave de publicação das bases com catálogo próprio ------------------------------------------------------
 
+MARCA_DE_TABELA = re.compile(r"<(/?)(table|thead|tbody|tfoot|tr|td|th)\b[^>]*>")
+
+
+def com_fechos(html):
+    """O HTML de uma página com os `</td>`, `</th>` e `</tr>` que site.sem_fechos tirou, pelas regras do padrão: é o que o navegador monta.
+    Fechamento que falte em outro lugar é erro."""
+    from pipeline import site
+    saida, pilha, fim = [], [], 0
+
+    def fechar(*marcas):
+        if pilha and pilha[-1] in marcas:
+            saida.append(f"</{pilha.pop()}>")
+    for m in MARCA_DE_TABELA.finditer(html):
+        saida.append(html[fim:m.start()])
+        fecha, marca = bool(m[1]), m[2]
+        if marca in ("td", "th") and not fecha:
+            fechar("td", "th")
+        elif marca == "tr" and not fecha:
+            fechar("td", "th")
+            fechar("tr")
+        elif marca == "tr":
+            fechar("td", "th")
+        elif marca in ("thead", "tbody", "tfoot") and fecha:
+            fechar("td", "th")
+            fechar("tr")
+        if fecha:
+            assert pilha and pilha.pop() == marca, (marca, m.start())
+        else:
+            pilha.append(marca)
+        saida.append(m[0])
+        fim = m.end()
+    assert not pilha, pilha
+    inteiro = "".join(saida) + html[fim:]
+    assert site.sem_fechos(inteiro) == html, "a página não é a de site.sem_fechos"
+    return inteiro
+
+
 CATALOGOS = Path(__file__).resolve().parent.parent / "catalogo"
 # O módulo em que o pipeline lê a chave de cada uma.
 COM_CHAVE = {"educacao.yaml": "educacao_no_ar", "pib.yaml": "pib", "agropecuaria.yaml": "agropecuaria", "cnes.yaml": "cnes",
-             "sim_sinasc.yaml": "sim_sinasc", "tse.yaml": "tse", "siconfi.yaml": "siconfi"}
+             "sim_sinasc.yaml": "sim_sinasc", "tse.yaml": "tse", "siconfi.yaml": "siconfi", "inpe.yaml": "inpe"}
 
 
 def catalogo_com_chave(nome, ligada, pasta):
@@ -65,7 +102,7 @@ def catalogo_com_chave(nome, ligada, pasta):
 
 @pytest.fixture(scope="module")
 def desligadas(tmp_path_factory):
-    """As sete bases desligadas em cópias do catálogo, até o fim do módulo de teste. Quem precisa de uma ligada a liga por cima.
+    """As bases com catálogo próprio desligadas em cópias do catálogo, até o fim do módulo de teste. Quem precisa de uma ligada a liga por cima.
     Devolve {nome do catálogo: caminho da cópia}."""
     pasta = tmp_path_factory.mktemp("desligadas")
     caminhos = {nome: catalogo_com_chave(nome, False, pasta) for nome in COM_CHAVE}

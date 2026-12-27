@@ -22,7 +22,7 @@ from test_site_educacao import educacao_sintetica
 from pipeline import __main__ as cli
 from pipeline import catalogo, educacao_no_ar, projeto, rede, site, site_educacao
 
-# Cada teste liga só a base de que precisa: as sete partem desligadas, qualquer que seja a chave no repositório.
+# Cada teste liga só a base de que precisa: todas partem desligadas, qualquer que seja a chave no repositório.
 pytestmark = pytest.mark.usefixtures("desligadas")
 
 RAIZ = Path(__file__).resolve().parent.parent

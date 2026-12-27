@@ -21,7 +21,7 @@ from test_site_educacao import educacao_sintetica
 from pipeline import __main__ as cli
 from pipeline import catalogo, educacao_no_ar, pib, site, site_pib
 
-# Cada teste liga só a base de que precisa: as sete partem desligadas, qualquer que seja a chave no repositório.
+# Cada teste liga só a base de que precisa: todas partem desligadas, qualquer que seja a chave no repositório.
 pytestmark = pytest.mark.usefixtures("desligadas")
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -116,8 +116,12 @@ def com_pib(pasta, tmp_path_factory):
 
 
 class Pagina(HTMLParser):
-    """Confere que toda marca aberta fecha na ordem, que os ids não se repetem, e guarda o texto de cada linha de tabela."""
+    """Confere que toda marca aberta fecha na ordem, que os ids não se repetem, e guarda o texto de cada linha de tabela.
+
+    O fechamento de célula e de linha pode faltar só onde o padrão do HTML deixa: antes de outra célula, de outra linha, ou do fim da linha
+    ou do grupo de linhas (site.sem_fechos). Em qualquer outro lugar, continua sendo erro."""
     VAZIAS = {"meta", "link", "br", "input", "path"}
+    CELULA, GRUPO = ("td", "th"), ("thead", "tbody", "tfoot")
 
     def __init__(self, html):
         super().__init__()
@@ -128,6 +132,10 @@ class Pagina(HTMLParser):
 
     def handle_starttag(self, marca, atributos):
         self.ids += [v for k, v in atributos if k == "id"]
+        if marca in (*self.CELULA, "tr") and self.pilha[-1:] and self.pilha[-1] in self.CELULA:
+            self.pilha.pop()
+        if marca == "tr" and self.pilha[-1:] == ["tr"]:
+            self.pilha.pop()
         if marca not in self.VAZIAS:
             self.pilha.append(marca)
         if marca == "tr":
@@ -139,6 +147,10 @@ class Pagina(HTMLParser):
         pass
 
     def handle_endtag(self, marca):
+        if marca in ("tr", *self.GRUPO) and self.pilha[-1] in self.CELULA:
+            self.pilha.pop()
+        if marca in self.GRUPO and self.pilha[-1] == "tr":
+            self.pilha.pop()
         assert self.pilha.pop() == marca, (marca, self.getpos())
 
     def handle_data(self, texto):
@@ -670,7 +682,7 @@ def test_o_site_recebe_o_pib_pela_variavel_e_so_com_a_decisao(jobs):
     linhas = passo["run"].splitlines()
     assert linhas[2:4] == ["pib=()", 'if [ "$PUBLICAR_PIB" = "true" ]; then pib=(--pib build/pib); fi']
     (comando,) = [l for l in linhas if "pipeline construir" in l]
-    assert comando.endswith('--mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}" "${cnes[@]}" "${sim_sinasc[@]}" "${tse[@]}" "${siconfi[@]}"') and passo["run"].count("--pib") == 1
+    assert comando.endswith('--mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}" "${cnes[@]}" "${sim_sinasc[@]}" "${tse[@]}" "${siconfi[@]}" "${inpe[@]}"') and passo["run"].count("--pib") == 1
 
 
 def test_nada_do_pib_vira_artefato_nem_release():

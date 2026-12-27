@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 
 import pyarrow.parquet as pq
 import pytest
+from conftest import com_fechos
 
 from pipeline import buscadores, catalogo, projeto, site
 
@@ -43,7 +44,9 @@ def construido(tmp_path_factory):
 
 
 def ler(saida, caminho):
-    return (saida / caminho).read_text(encoding="utf-8")
+    """O texto de um arquivo do site. A página de município vem com os fechamentos de tabela que o HTML dela dispensa."""
+    texto = (saida / caminho).read_text(encoding="utf-8")
+    return com_fechos(texto) if caminho.startswith("municipio/") else texto
 
 
 def test_pagina_do_municipio_tem_numero_link_exato_e_coleta(construido):

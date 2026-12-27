@@ -175,7 +175,7 @@ def test_a_opcao_so_acrescenta_dois_blocos_e_nenhum_arquivo(sites, dados):
     for pagina, (codigo, nome) in paginas.items():
         html, municipio = com[pagina].decode("utf-8"), {"codigo": codigo, "nome": nome}
         Pagina(html)
-        for trecho in ("\n" + site_siconfi.secao(municipio, dados), "\n" + site_siconfi.fonte(municipio, dados)):
+        for trecho in map(site.sem_fechos, ("\n" + site_siconfi.secao(municipio, dados), "\n" + site_siconfi.fonte(municipio, dados))):
             assert html.count(trecho) == 1
             html = html.replace(trecho, "")
         assert html.encode("utf-8") == sem[pagina]

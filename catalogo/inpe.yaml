@@ -1,10 +1,11 @@
 # Regras do meio ambiente (INPE), F9a: de onde vêm o desmatamento anual (PRODES) e os focos de queimada, o que cada número é, o que
-# fica de fora e por quê, o contrato e as ressalvas. Fica fora de catalogo.yaml enquanto não vai ao site. O Publicar não lê este arquivo.
+# fica de fora e por quê, o contrato e as ressalvas. O Publicar lê daqui se o INPE vai ao site.
 #
 # Os números deste arquivo saíram da medição de 26/12/2026 na fonte oficial (docs/medicoes/resultados/inpe.json).
 versao: 1
 
-# O pipeline recusa true: faltam as páginas e a publicação isolada (docs/plano/fases.md).
+# Com true, o Publicar coleta o INPE, põe a seção nas páginas de município e copia os quatro arquivos para o site. Com false, só lê esta
+# chave: não faz nenhum pedido ao INPE, e o site sai igual (docs/plano/fases.md).
 publicacao: { site: false }
 
 # A licença pede uma pasta só para estes arquivos: nenhum arquivo daqui leva número de outra base, e nenhum de fora leva número daqui.

@@ -1,8 +1,8 @@
 """Falha isolada por base: uma base que reprova não para o site inteiro.
 
-Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). O PIB, a agropecuária, o CNES, o TSE, o Siconfi, a
-educação e o SIM com o SINASC, que têm catálogo próprio (catalogo/pib.yaml, agropecuaria.yaml, cnes.yaml, tse.yaml, siconfi.yaml,
-educacao.yaml e sim_sinasc.yaml), entram na lista só quando ele manda publicar. Os arquivos da educação mudam de uma versão para outra, com os anos e as tabelas que
+Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). O PIB, a agropecuária, o CNES, o TSE, o Siconfi, o INPE,
+a educação e o SIM com o SINASC, que têm catálogo próprio (catalogo/pib.yaml, agropecuaria.yaml, cnes.yaml, tse.yaml, siconfi.yaml,
+inpe.yaml, educacao.yaml e sim_sinasc.yaml), entram na lista só quando ele manda publicar. Os arquivos da educação mudam de uma versão para outra, com os anos e as tabelas que
 passam no critério: a lista dela sai da própria versão. Quando uma base reprova no contrato, ou a fonte dela não responde, a
 execução segue sem ela:
 
@@ -60,7 +60,7 @@ def _gravar(caminho: Path, valor) -> None:
 
 
 def bases(catalogo: dict) -> dict[str, dict]:
-    """As bases isoladas: {id: {rotulo, arquivos}}. As do catálogo, e o PIB, a agropecuária, o CNES, o TSE, o Siconfi, a educação
+    """As bases isoladas: {id: {rotulo, arquivos}}. As do catálogo, e o PIB, a agropecuária, o CNES, o TSE, o Siconfi, o INPE, a educação
     e o SIM com o SINASC, quando o catálogo de cada um manda publicar. `conferir`, se houver, diz o que há de errado na cópia mantida, numa
     pasta com os arquivos dela, ou None.
 
@@ -69,12 +69,13 @@ def bases(catalogo: dict) -> dict[str, dict]:
     `arquivos`, `listar`, que dá os da versão numa pasta com a estrutura do site. `coletado_em` só existe na base que não é coletada na
     própria execução: diz, pela pasta do site, de quando são os dados."""
     # Aqui, porque as coletas registram a própria reprovação por este módulo.
-    from . import agropecuaria, cnes, educacao_no_ar, pib, siconfi, sim_sinasc, sim_sinasc_no_ar, tse
+    from . import agropecuaria, cnes, educacao_no_ar, inpe, pib, siconfi, sim_sinasc, sim_sinasc_no_ar, tse
     return ((catalogo.get("isoladas") or {}) | pib.isolada(pib.carregar_regras())
             | agropecuaria.isolada(agropecuaria.carregar_regras())
             | cnes.isolada(cnes.carregar_regras())
             | tse.isolada(tse.carregar_regras())
             | siconfi.isolada(siconfi.carregar_regras())
+            | inpe.isolada(inpe.carregar_regras())
             | educacao_no_ar.isolada(educacao_no_ar.carregar_regras())
             | sim_sinasc_no_ar.isolada(sim_sinasc.carregar_regras()))
 

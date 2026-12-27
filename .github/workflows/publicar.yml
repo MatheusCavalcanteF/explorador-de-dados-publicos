@@ -163,6 +163,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python -m pipeline.siconfi baixar --saida build/siconfi --isolar build/coleta
 
+      # O desmatamento e os focos de queimada (INPE) seguem a mesma regra: só são coletados quando catalogo/inpe.yaml manda publicar
+      # (publicacao.site). Desligados, como hoje, o passo seguinte é pulado, inclusive os pedidos ao INPE. Também não têm supressão nem versão
+      # anterior, e só usam requirements.txt. São uns 150 MB em 38 arquivos, que só existem na memória do comando: medida no runner em
+      # 26/12/2026, a coleta levou 68 s, com 496 MB de memória. É base isolada: se a origem não responder, o contrato reprovar, ou o INPE
+      # atualizar o PRODES ou publicar mais um ano de focos, o motivo vai para build/coleta/reprovadas.json, o job segue, e a execução
+      # termina vermelha.
+      - name: O catálogo manda publicar o desmatamento e os focos?
+        id: inpe
+        run: python -m pipeline.inpe publicacao >> "$GITHUB_OUTPUT"
+
+      - name: "INPE: coleta e contrato"
+        if: steps.inpe.outputs.publicar == 'true'
+        run: python -m pipeline.inpe coletar --municipios build/coleta/ibge.json --saida build/inpe --isolar build/coleta
+
       # A educação segue a mesma regra: só roda quando catalogo/educacao.yaml manda publicar (publicacao.site), como hoje. Com
       # ela desligada, os passos seguintes são pulados, inclusive os pedidos ao INEP. A versão anterior é a que está no ar, em
       # dados/educacao, baixada e conferida arquivo por arquivo. Ano que mudou passa pelo ataque conjunto com ela, e os outros
@@ -279,7 +293,7 @@ jobs:
 
       # Grava build/coleta/publicado.json: o que foi ao ar de cada base isolada, com o SHA-256 de cada arquivo.
       # O manifesto o guarda, e a execução seguinte confere com ele a cópia do site.
-      # A educação, o PIB, a agropecuária, o CNES, o SIM com o SINASC, o TSE e o Siconfi só entram quando o catálogo de cada um manda, e o
+      # A educação, o PIB, a agropecuária, o CNES, o SIM com o SINASC, o TSE, o Siconfi e o INPE só entram quando o catálogo de cada um manda, e o
       # próprio comando recusa a opção sem isso. Se um deles reprovou, a pasta que a opção diz não é lida: vale a de build/mantidos, ou nenhuma.
       - name: Site
         env:
@@ -290,6 +304,7 @@ jobs:
           PUBLICAR_SIM_SINASC: ${{ steps.sim-sinasc.outputs.publicar }}
           PUBLICAR_TSE: ${{ steps.tse.outputs.publicar }}
           PUBLICAR_SICONFI: ${{ steps.siconfi.outputs.publicar }}
+          PUBLICAR_INPE: ${{ steps.inpe.outputs.publicar }}
         run: |
           educacao=()
           if [ "$PUBLICAR_EDUCACAO" = "true" ]; then educacao=(--educacao build/educacao); fi
@@ -305,7 +320,9 @@ jobs:
           if [ "$PUBLICAR_TSE" = "true" ]; then tse=(--tse build/tse); fi
           siconfi=()
           if [ "$PUBLICAR_SICONFI" = "true" ]; then siconfi=(--siconfi build/siconfi); fi
-          python -m pipeline construir --coleta build/coleta --saida build/site --links manifesto/links.json --execucao "$EXECUCAO" --mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}" "${cnes[@]}" "${sim_sinasc[@]}" "${tse[@]}" "${siconfi[@]}"
+          inpe=()
+          if [ "$PUBLICAR_INPE" = "true" ]; then inpe=(--inpe build/inpe); fi
+          python -m pipeline construir --coleta build/coleta --saida build/site --links manifesto/links.json --execucao "$EXECUCAO" --mantidos build/mantidos "${educacao[@]}" "${pib[@]}" "${agropecuaria[@]}" "${cnes[@]}" "${sim_sinasc[@]}" "${tse[@]}" "${siconfi[@]}" "${inpe[@]}"
           # Os arquivos que a conferência compara byte a byte com o que o site servir
           mkdir -p build/coleta/site/dados/ibge build/coleta/site/municipio/3548500
           cp build/site/dados/ibge/populacao.parquet build/coleta/site/dados/ibge/

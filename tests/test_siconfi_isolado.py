@@ -827,7 +827,8 @@ def test_o_site_o_recebe_pela_variavel_e_so_com_a_decisao():
     assert passo["env"]["PUBLICAR_SICONFI"] == "${{ steps.siconfi.outputs.publicar }}" and "${{" not in passo["run"] and "if" not in passo
     linhas = passo["run"].splitlines()
     assert linhas[12:14] == ["siconfi=()", 'if [ "$PUBLICAR_SICONFI" = "true" ]; then siconfi=(--siconfi build/siconfi); fi']
-    assert linhas[14].startswith("python -m pipeline construir ") and linhas[14].endswith(' "${siconfi[@]}"')
+    (comando,) = [l for l in linhas if l.startswith("python -m pipeline construir ")]
+    assert ' "${siconfi[@]}"' in comando
     assert passo["run"].count("--siconfi") == 1 and "--siconfi-local" not in passo["run"]
 
 

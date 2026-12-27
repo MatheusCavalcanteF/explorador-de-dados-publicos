@@ -215,7 +215,7 @@ def test_a_opcao_so_acrescenta_dois_blocos_as_paginas_de_municipio(sites, dados)
     assert {n for n in sem if sem[n] != com[n]} == {"versao.json", *paginas}
     for pagina, (codigo, nome) in paginas.items():
         html = com[pagina].decode("utf-8")
-        for trecho in ("\n" + site_agropecuaria.secao(municipio(codigo, nome), dados), "\n" + site_agropecuaria.fonte(dados)):
+        for trecho in map(site.sem_fechos, ("\n" + site_agropecuaria.secao(municipio(codigo, nome), dados), "\n" + site_agropecuaria.fonte(dados))):
             assert html.count(trecho) == 1
             html = html.replace(trecho, "")
         # Tirando os dois, sobra a página de sempre, byte a byte.

@@ -4,7 +4,7 @@ do ataque conjunto ou da versão no ar para o job antes do site.
 
 As execuções seguem o próprio publicar.yml, com o executor de test_educacao_isolada.py: os passos são lidos dele, com as condições e os
 comandos. A coleta, a supressão, os dois motores, a consulta e o site são os de verdade; só o DATASUS e o site no ar são falsos, com registros
-inventados. Aqui as sete bases partem desligadas, em cópias do catálogo, e os testes a ligam numa cópia. Sem rede. Os testes que coletam precisam de
+inventados. Aqui as bases partem todas desligadas, em cópias do catálogo, e os testes a ligam numa cópia. Sem rede. Os testes que coletam precisam de
 requirements-sih.txt; os outros, só de requirements.txt.
 """
 import ast
@@ -41,7 +41,7 @@ from pipeline import (agropecuaria, catalogo, cnes, educacao_no_ar, isoladas, pi
                       site_sim_sinasc)
 from pipeline.contrato import ErroDeContrato
 
-# Cada teste liga só a base de que precisa: as sete partem desligadas, qualquer que seja a chave no repositório.
+# Cada teste liga só a base de que precisa: todas partem desligadas, qualquer que seja a chave no repositório.
 pytestmark = pytest.mark.usefixtures("desligadas")
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -569,7 +569,7 @@ def usar(regras, tmp_path, monkeypatch, ligado=True):
 
 @pytest.fixture
 def publicar(tmp_path, monkeypatch, capsys):
-    """Com as sete bases desligadas."""
+    """Com todas as bases desligadas."""
     return Execucoes(tmp_path / "execucoes", monkeypatch, capsys)
 
 

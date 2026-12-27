@@ -83,9 +83,18 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **Três falhas da fonte escapavam do isolamento** e foram corrigidas antes de ligar: `.zip` que perdeu o começo; data de modificação ou de geração ausente, que a coleta aceitava e só quebrava na construção do site; e partido sem sigla. O teste troca cada bit de um `.zip` pequeno e o corta em cada ponto.
 - **A data das páginas anda a cada publicação,** como no CNES. O TSE gera os arquivos de novo quase todo dia, mesmo sem mudar voto nenhum, e a página mostra quando cada um foi gerado.
 
+**INPE, em 27/12/2026** (pronto e desligado):
+
+- **Só a fonte é isolada.** Servidor que não responde ou recusa o runner, página que deixa de declarar a CC BY-SA 4.0 e arquivo que não passa no contrato vão para `reprovadas.json` com o id `inpe_meio_ambiente` (`--isolar`). Regra errada no catálogo, lista de municípios ruim e erro de programação param tudo. Não há supressão nem ataque conjunto: são áreas e detecções por satélite.
+- **São quatro arquivos:** `inpe.json`, `licenca.txt`, `prodes.parquet` e `focos_satelite_referencia.parquet`, numa pasta só deles. `manter` só pede ao site o que está nessa lista, e a cópia para o site só leva os quatro, com o SHA-256 que as páginas usaram. A coordenada dos focos só existe na memória da coleta.
+- **Duas mudanças da origem reprovam de propósito:** o PRODES com outra data de atualização, porque o INPE revê também os anos antigos, e um ano novo de focos na listagem. Até o catálogo ser revisado, o site fica com a versão que está no ar, e cada execução termina vermelha. Depois da revisão, a versão antiga não serve mais para a página: se a coleta falhar justo nessa hora, o INPE sai do site até uma coleta passar.
+- **A data das páginas quase não anda.** Ela é a da atualização do PRODES ou a do arquivo anual de focos mais novo. A página de estatísticas, que muda todo dia, só serve de conferência e não conta.
+- **Ensaiado numa máquina local, em 27/12/2026,** com a coleta de verdade e o catálogo ligado só numa cópia, junto com as outras sete: 5.684 arquivos e 501,0 MB, para um limite de 1 GB. Construir levou 43 s. Na execução seguinte, com a conexão ao INPE recusada, os quatro arquivos vieram da versão anterior, e o site saiu igual, fora o `versao.json`.
+- **Ainda não visto no GitHub:** a coleta dentro do `Publicar`. Medida à parte, ela levou 68 s (ver [INPE no runner](#inpe-no-runner)).
+
 ### As seis bases no Publicar
 
-**Ligadas em 26/12/2026:** educação, PIB, agropecuária, CNES, SIM com SINASC e eleições, com `publicacao: {site: true}` no catálogo de cada uma. O Siconfi foi ligado em 27/12/2026 e entra na próxima publicação (ver [Release mensal do Siconfi](#release-mensal-do-siconfi)). SIH, Novo CAGED, SINISA, SINESP e INPE continuam desligados.
+**Ligadas em 26/12/2026:** educação, PIB, agropecuária, CNES, SIM com SINASC e eleições, com `publicacao: {site: true}` no catálogo de cada uma. O Siconfi foi ligado em 27/12/2026 e entra na próxima publicação (ver [Release mensal do Siconfi](#release-mensal-do-siconfi)). SIH, Novo CAGED, SINISA, SINESP e INPE continuam desligados, e o do INPE é o único deles com a publicação pronta.
 
 **No ar desde 26/12/2026.** A primeira publicação com as seis foi a execução [52020404742](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/52020404742), disparada à mão no commit `150430d`: 32 min 11 s do disparo ao fim, nenhuma base reprovada, e o manifesto no commit `dc3ccd9`. Uma execução só, com os tempos que o GitHub registra em cada passo:
 
@@ -689,7 +698,7 @@ Medido em 26/12/2026 com o workflow `INPE (medição)`, só de disparo manual, n
 | `prodes.parquet` | 124.914 linhas, 1.201.526 bytes, SHA-256 `4d37100320f5221dbeee5da7537be7432d698262012df5dd3929c069fef84d65` |
 | `focos_satelite_referencia.parquet` | 128.133 linhas, 1.396.805 bytes, SHA-256 `6da3b3e85fe524a9a28c1262cb05f34129ee8ef684dd5dffadf8b06accf9c255` |
 
-- **As oito rotas respondem ao runner, e a coleta inteira passa no contrato,** inclusive a leitura das duas páginas que declaram a licença. Os 38 arquivos da origem têm o mesmo SHA-256 dos da medição local do mesmo dia, e os dois Parquets, as mesmas linhas e o mesmo tamanho. O SHA-256 dos Parquets locais não foi guardado, e por isso não foi comparado.
+- **As oito rotas respondem ao runner, e a coleta inteira passa no contrato,** inclusive a leitura das duas páginas que declaram a licença. Os 38 arquivos da origem têm o mesmo SHA-256 dos da medição local do mesmo dia, e os dois Parquets, as mesmas linhas e o mesmo tamanho. Numa coleta local de 27/12/2026, os dois saíram com o mesmo SHA-256 da tabela.
 - **No runner, leva mais tempo e usa um pouco mais de memória que na máquina local,** que levou de 15 a 18 s, com pico de 473 MB. Não foi medido quanto dos 68 s é rede.
 - **Cabe no `Publicar`.** O `construir` tem 60 min, e as seis bases no ar levaram 31 na primeira publicação; esta coleta leva pouco mais de um.
 - **O artefato tem só o alcance, o `inpe.json`, os dois Parquets e o aviso da licença, a CC BY-SA 4.0.** Os arquivos da origem, com a coordenada de cada foco, não estão nele.

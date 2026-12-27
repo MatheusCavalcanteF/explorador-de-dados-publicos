@@ -2,7 +2,7 @@
 com a versão que está no ar, e a execução termina vermelha.
 
 As execuções seguem o próprio publicar.yml, com o executor de test_educacao_isolada.py: os passos são lidos dele, com as
-condições e os comandos. O OpenDataSUS e o site no ar são falsos. Aqui as sete bases partem desligadas, em cópias do catálogo, e os testes
+condições e os comandos. O OpenDataSUS e o site no ar são falsos. Aqui as bases partem todas desligadas, em cópias do catálogo, e os testes
 ligam as que usam. Sem rede e sem requirements-sih.txt.
 """
 import copy
@@ -30,7 +30,7 @@ from test_site_pib import Pagina, ligar, pib_sintetico
 from pipeline import __main__ as cli
 from pipeline import agropecuaria, catalogo, cnes, educacao_no_ar, isoladas, pib, projeto, rede, site, site_cnes
 
-# Cada teste liga só a base de que precisa: as sete partem desligadas, qualquer que seja a chave no repositório.
+# Cada teste liga só a base de que precisa: todas partem desligadas, qualquer que seja a chave no repositório.
 pytestmark = pytest.mark.usefixtures("desligadas")
 
 RAIZ = Path(__file__).resolve().parent.parent

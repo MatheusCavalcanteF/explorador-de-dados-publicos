@@ -66,7 +66,7 @@ DO_SICONFI = [c for c in CONTRATO if c.startswith("dados/siconfi/")]
 # O aviso da ODbL, que acompanha os arquivos do Siconfi.
 LICENCA = "dados/siconfi/licenca.txt"
 FICHA = "dados/ibge/populacao_por_ano.json"
-CAMPOS_DA_FICHA = {"cruzamento", "metrica", "rotulo", "unidade", "arquivo", "colunas", "fonte", "coletado_em", "anos", "sem_dado", "quebras", "notas", "supressao"}
+CAMPOS_DA_FICHA = {"cruzamento", "metrica", "rotulo", "unidade", "arquivo", "parquet_sha256", "parquet_bytes", "colunas", "fonte", "coletado_em", "anos", "sem_dado", "quebras", "notas", "supressao"}
 # Das fichas das bases com catálogo próprio, só `arquivos` é prometido.
 FICHAS = {f"dados/{nome}/{nome}.json" for nome in ("educacao", "pib", "agropecuaria", "cnes", "sim_sinasc", "tse", "siconfi")}
 CHAVES = {

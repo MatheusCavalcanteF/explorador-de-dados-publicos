@@ -46,7 +46,7 @@ Os arquivos que o site usa podem ser baixados e lidos de qualquer lugar. Estes c
 |---|---|---|
 | [`dados/ibge/populacao.parquet`](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao.parquet) | Um município por linha, com a estimativa mais recente e o Censo 2022 | `codigo`, `nome`, `uf`, `populacao_estimada`, `populacao_censo_2022` |
 | [`dados/ibge/populacao_por_ano.parquet`](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao_por_ano.parquet) | Um município e ano por linha, de 2013 a 2026, sem 2022 e 2023 | `codigo`, `ano`, `populacao`, `comparavel_desde` |
-| [`dados/ibge/populacao_por_ano.json`](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao_por_ano.json) | A ficha da série: endereço, coleta e SHA-256 do arquivo de cada ano, quebras e notas do IBGE | (JSON) |
+| [`dados/ibge/populacao_por_ano.json`](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/ibge/populacao_por_ano.json) | A ficha da série: SHA-256 e tamanho do Parquet acima, endereço, coleta e SHA-256 do arquivo do IBGE de cada ano, quebras e notas | (JSON) |
 
 ```python
 import pandas as pd

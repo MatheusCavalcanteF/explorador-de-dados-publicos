@@ -2,6 +2,7 @@
 
 As listas são pequenas (30 municípios): o contrato não depende do tamanho, e 5.571 linhas por ano pesariam."""
 import copy
+import hashlib
 import json
 from datetime import datetime, timezone
 
@@ -299,6 +300,9 @@ def test_ficha_da_serie_tem_fonte_e_coleta_por_ano_quebras_e_o_motivo_de_nao_sup
     assert ficha["notas"] == regra["notas"]
     assert ficha["supressao"] == {"aplica": False, "motivo": cat["bases"]["ibge_estimativa"]["supressao"]["motivo"]}
     assert set(ficha["colunas"]) == {"codigo", "ano", "populacao", "comparavel_desde"}
+    # O Parquet que está ao lado, para o navegador não juntar arquivos de coletas diferentes. O sha256 de cada ano é o do IBGE.
+    gravado = (com / "dados/ibge" / ficha["arquivo"]).read_bytes()
+    assert (ficha["parquet_sha256"], ficha["parquet_bytes"]) == (hashlib.sha256(gravado).hexdigest(), len(gravado))
 
 
 # ---------------------------------------------------------------- catálogo

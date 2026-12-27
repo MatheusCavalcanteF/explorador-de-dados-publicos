@@ -44,6 +44,17 @@ def sites(tmp_path_factory):
     return pasta / "com", pasta / "sem", coleta, cat
 
 
+@pytest.fixture(scope="module")
+def outra_coleta(sites, tmp_path_factory):
+    """O Parquet da série em outra coleta: os mesmos municípios e anos com valor, e uma pessoa a mais em cada um."""
+    _, _, coleta, cat = sites
+    coleta = copy.deepcopy(coleta)
+    for valores in coleta["populacao_por_ano"]["valores"].values():
+        valores.update({codigo: valor + 1 for codigo, valor in valores.items()})
+    pasta = tmp_path_factory.mktemp("outra")
+    return pasta / site.populacao_por_ano(coleta, cat, pasta)[0]
+
+
 def arquivos(pasta):
     return {p.relative_to(pasta).as_posix() for p in pasta.rglob("*") if p.is_file()}
 
@@ -219,13 +230,14 @@ def rodar_no_node(teste, *argumentos):
     assert r.returncode == 0, r.stderr + r.stdout
 
 
-def test_do_endereco_ate_a_consulta_de_modelo_no_node(sites, tmp_path):
+def test_do_endereco_ate_a_consulta_de_modelo_no_node(sites, outra_coleta, tmp_path):
     com, _, _, cat = sites
     inteiro = tmp_path / "catalogo.json"
     inteiro.write_text(json.dumps(cat, ensure_ascii=False), encoding="utf-8")
-    rodar_no_node(TESTE, com, inteiro)
+    rodar_no_node(TESTE, com, inteiro, outra_coleta)
 
 
-def test_acrescentar_e_tirar_paineis_na_tela(sites):
-    """A tela inteira, com um DOM mínimo: endereço, foco, anúncios, histórico, 12 painéis e 1.800 caracteres."""
-    rodar_no_node(TESTE_DA_TELA, sites[0])
+def test_acrescentar_e_tirar_paineis_na_tela(sites, outra_coleta):
+    """A tela inteira, com um DOM mínimo: endereço, foco, anúncios, histórico, 12 painéis, 1.800 caracteres e a ficha
+    nova com o Parquet de outra coleta."""
+    rodar_no_node(TESTE_DA_TELA, sites[0], outra_coleta)

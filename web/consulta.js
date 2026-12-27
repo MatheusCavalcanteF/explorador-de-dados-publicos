@@ -58,28 +58,49 @@ const Consulta = (() => {
 
   // ---------------------------------------------------------------- leitura e consulta de modelo
 
-  // As linhas do Parquet, por município e ano, e quantos municípios têm valor em cada ano.
+  const divergentes = () => ({ ok: false, motivo: 'arquivos_divergentes', mensagem: DIVERGENTES, tentarDeNovo: true });
+  // Interrompe a leitura da série numa recusa, que segue no erro até a tela.
+  const exigir = (r) => { if (!r.ok) throw Object.assign(new Error(r.mensagem), { recusa: r }); };
+  const invalido = (oque) => exigir({ ok: false, motivo: 'arquivo_invalido', tentarDeNovo: true,
+    mensagem: `O arquivo da série ${oque}. Por isso nenhum valor dele é mostrado.` });
+
+  // As linhas do Parquet, por município e ano, e quantos municípios têm valor em cada ano. Nulo é município sem
+  // estimativa, nunca zero. Linha repetida ou valor que não é número recusa o arquivo inteiro.
   const indexar = (linhas, coluna) => {
     const porCodigo = new Map();
     const comValor = new Map();
     for (const l of linhas) {
       const ano = Number(l.ano);
       const valor = l[coluna] === null || l[coluna] === undefined ? null : Number(l[coluna]);
+      if (valor !== null && !Number.isFinite(valor)) invalido(`traz um valor que não é número para o município ${l.codigo} em ${ano}`);
       if (!porCodigo.has(l.codigo)) porCodigo.set(l.codigo, new Map());
+      if (porCodigo.get(l.codigo).has(ano)) invalido(`repete o município ${l.codigo} em ${ano}`);
       porCodigo.get(l.codigo).set(ano, { valor, comparavel: Number(l.comparavel_desde) });
       comValor.set(ano, (comValor.get(ano) || 0) + (valor === null ? 0 : 1));
     }
     return { porCodigo, comValor };
   };
 
-  // A ficha e o arquivo precisam ser da mesma coleta: os mesmos anos e, em cada um, o mesmo número de
-  // municípios com valor. Logo depois de uma publicação, o cache pode juntar um velho e um novo.
+  // A ficha e o arquivo precisam ser da mesma coleta. Logo depois de uma publicação, o cache pode juntar um velho e
+  // um novo, com os mesmos municípios e outros valores: quem os separa é o SHA-256 do Parquet, que a ficha traz.
+  // Ficha sem os campos passa, e fica a conferência por contagem: além da cópia velha no cache, é a ficha de uma
+  // série mantida no site de uma publicação anterior, e recusá-la tiraria a consulta do ar até a próxima coleta.
+  // `subtle` só existe em contexto seguro (https ou localhost). Sem ele, num servidor local por http, resta o tamanho.
+  const conferirArquivo = async (bytes, ficha, subtle) => {
+    if (ficha.parquet_bytes !== undefined && bytes.byteLength !== ficha.parquet_bytes) return divergentes();
+    if (ficha.parquet_sha256 === undefined || !subtle) return { ok: true };
+    const resumo = new Uint8Array(await subtle.digest('SHA-256', bytes));
+    const sha256 = [...resumo].map((b) => b.toString(16).padStart(2, '0')).join('');
+    return sha256 === ficha.parquet_sha256 ? { ok: true } : divergentes();
+  };
+
+  // A conferência por contagem: os mesmos anos e, em cada um, o mesmo número de municípios com valor.
   const conferir = (indice, ficha) => {
     const doArquivo = [...indice.comValor.keys()].sort((a, b) => a - b);
     const daFicha = Object.keys(ficha.anos || {}).map(Number).sort((a, b) => a - b);
     const iguais = doArquivo.length === daFicha.length && doArquivo.every((ano, i) => ano === daFicha[i])
       && daFicha.every((ano) => indice.comValor.get(ano) === ficha.anos[ano].municipios_com_valor);
-    return iguais ? { ok: true } : { ok: false, motivo: 'arquivos_divergentes', mensagem: DIVERGENTES, tentarDeNovo: true };
+    return iguais ? { ok: true } : divergentes();
   };
 
   // A consulta de modelo: as linhas do cruzamento, para os municípios e os anos pedidos. Não soma, não junta e
@@ -111,7 +132,7 @@ const Consulta = (() => {
           celulas[codigo][ano] = { valor: linha.valor, situacao: linha.valor === null ? 'sem_estimativa' : 'valor', comparavel: linha.comparavel };
         } else if (semDado.includes(ano)) celulas[codigo][ano] = { valor: null, situacao: 'sem_dado', comparavel: null };
         else if (ano > ultimo) celulas[codigo][ano] = { valor: null, situacao: 'fora_da_cobertura', comparavel: null };
-        else return { ok: false, motivo: 'arquivos_divergentes', mensagem: DIVERGENTES, tentarDeNovo: true };
+        else return divergentes();
       }
     }
     return { ok: true, anos, municipios: [...codigos], celulas, coletados: coletados.filter((a) => a >= anos[0] && a <= anos[anos.length - 1]) };
@@ -312,7 +333,7 @@ const Consulta = (() => {
 
   return {
     SITUACOES, NA_CELULA, NOME_DO_GRAFICO, numero, juntar, faixas, dataHora, cruzamento, comFicha, enderecoDaFicha,
-    fichaDe, colunaDoValor, abrir, comCobertura, indexar, conferir, executar, situacaoDoAno, trechos, segmentos,
+    fichaDe, colunaDoValor, abrir, comCobertura, exigir, indexar, conferirArquivo, conferir, executar, situacaoDoAno, trechos, segmentos,
     nomeDe, listaDeMunicipios, textoDoPeriodo, rotuloDaMetrica, titulo, descrever, estadoCom, estadoComMais, estadoSem,
     painelNovo, painelQueMudou, codigosNoTexto,
     painelDaSerie, escala, formatoDoEixo, csv, FAIXA_MINIMA, dominioDaLinha, variacoes, porcentagem, textoDasVariacoes,
@@ -394,16 +415,22 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     });
     return base;
   };
-  // O Parquet da série, pedido com a coleta da ficha no endereço: ficha nova, arquivo novo.
+  // O Parquet da série, pedido com a coleta da ficha no endereço e confirmado com o servidor, como a ficha. Depois de
+  // uma recusa ou falha, a nova tentativa baixa tudo de novo, sem olhar a cópia guardada (`reload`).
+  let cacheDaSerie = 'no-cache';
   const carregarSerie = (c, ficha) => {
     if (!dados.series.has(c.id)) {
       const url = `../${c.arquivo}?coleta=${encodeURIComponent(ficha.coletado_em || '')}`;
-      const promessa = fetch(url).then((r) => {
+      const promessa = fetch(url, { cache: cacheDaSerie }).then((r) => {
         if (!r.ok) throw new Error(`o servidor respondeu ${r.status}`);
         return r.arrayBuffer();
-      }).then((file) => Leitor.parquetReadObjects({ file }))
-        .then((linhas) => C.indexar(linhas, C.colunaDoValor(ficha)));
-      promessa.then(() => dados.prontas.add(c.id), () => dados.series.delete(c.id));
+      }).then(async (file) => {
+        C.exigir(await C.conferirArquivo(file, ficha, crypto.subtle));
+        const indice = C.indexar(await Leitor.parquetReadObjects({ file }), C.colunaDoValor(ficha));
+        C.exigir(C.conferir(indice, ficha));
+        return indice;
+      });
+      promessa.then(() => dados.prontas.add(c.id), () => { dados.series.delete(c.id); cacheDaSerie = 'reload'; });
       dados.series.set(c.id, promessa);
     }
     return dados.series.get(c.id);
@@ -1343,12 +1370,10 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       const ficha = C.fichaDe(dados.fichas, c.id);
       try {
         const indice = await carregarSerie(c, ficha);
-        const conferido = C.conferir(indice, ficha);
-        if (!conferido.ok) return { validacao: v, falha: conferido };
         const modelo = C.executar(indice, v.consulta, c, ficha);
         return modelo.ok ? { validacao: v, modelo, cruzamento: c, ficha } : { validacao: v, falha: modelo };
       } catch (e) {
-        return { validacao: v, falha: { motivo: 'sem_rede', mensagem: `Não foi possível baixar ou ler a série: ${e.message}.`, tentarDeNovo: true } };
+        return { validacao: v, falha: e.recusa || { motivo: 'sem_rede', mensagem: `Não foi possível baixar ou ler a série: ${e.message}.`, tentarDeNovo: true } };
       }
     }));
     if (minha !== geracao) return;

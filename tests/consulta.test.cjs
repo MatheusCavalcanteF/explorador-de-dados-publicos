@@ -1,15 +1,17 @@
 // Testes da página de consulta (web/consulta.js), fora do navegador e sem rede: do texto do endereço até a
 // consulta de modelo sobre o Parquet que o build gravou, lido pelo mesmo leitor do site, e cada recusa que a
 // tela mostra no lugar do gráfico. Roda pelo pytest (tests/test_consulta.py): o primeiro argumento é o site
-// construído com a chave ligada; o segundo, o catálogo inteiro, em JSON.
+// construído com a chave ligada; o segundo, o catálogo inteiro, em JSON; o terceiro, o Parquet da série em outra
+// coleta, com os mesmos municípios e anos e outros valores.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { subtle } = require('node:crypto').webcrypto;
 const E = require('../web/especificacao.js');
 const L = require('../web/leitor.js');
 const C = require('../web/consulta.js');
 
-const [site, arquivoDoCatalogo] = process.argv.slice(2);
+const [site, arquivoDoCatalogo, outraColeta] = process.argv.slice(2);
 const ler = (p) => fs.readFileSync(path.join(site, p), 'utf-8');
 const pagina = ler('consulta/index.html');
 // O catálogo que a página leva: só o que vai para o site.
@@ -278,6 +280,44 @@ const principal = async () => {
   // Um ano coletado que some do arquivo, sem a conferência antes: a consulta de modelo também recusa.
   const semAno = C.indexar(linhas.filter((l) => l.ano !== 2019), 'populacao');
   assert.equal(C.executar(semAno, santos.v.consulta, serie, ficha).motivo, 'arquivos_divergentes');
+
+  // Outra coleta com as mesmas contagens e o mesmo tamanho: a contagem aprova, e só o SHA-256 recusa.
+  const emBuffer = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+  const [certo, outro] = [emBuffer(bytes), emBuffer(fs.readFileSync(outraColeta))];
+  const linhasDaOutra = await L.parquetReadObjects({ file: outro });
+  assert.notDeepEqual(linhasDaOutra, linhas);
+  assert.equal(outro.byteLength, certo.byteLength);
+  assert.deepEqual(C.conferir(C.indexar(linhasDaOutra, 'populacao'), ficha), { ok: true });
+  assert.deepEqual(await C.conferirArquivo(certo, ficha, subtle), { ok: true });
+  const divergente = await C.conferirArquivo(outro, ficha, subtle);
+  assert.deepEqual([divergente.ok, divergente.motivo, divergente.tentarDeNovo], [false, 'arquivos_divergentes', true]);
+  // O SHA-256 de um ano é o do arquivo do IBGE, e não serve para o Parquet.
+  assert.equal((await C.conferirArquivo(certo, { ...ficha, parquet_sha256: ficha.anos['2026'].sha256 }, subtle)).ok, false);
+  // Sem crypto.subtle resta o tamanho; sem os campos na ficha, a contagem.
+  assert.deepEqual(await C.conferirArquivo(certo, ficha, undefined), { ok: true });
+  assert.equal((await C.conferirArquivo(certo.slice(1), ficha, undefined)).motivo, 'arquivos_divergentes');
+  const antiga = copia(ficha);
+  delete antiga.parquet_sha256;
+  delete antiga.parquet_bytes;
+  assert.deepEqual(await C.conferirArquivo(certo, antiga, subtle), { ok: true });
+
+  // ------------------------------------------------ linhas que o arquivo não pode ter
+
+  const linha = (populacao, ano = 2026) => ({ codigo: SANTOS, ano, populacao, comparavel_desde: 2024 });
+  const recusaDe = (...ls) => {
+    try { C.indexar(ls, 'populacao'); } catch (erro) { if (erro.recusa) return erro.recusa; throw erro; }
+    return { motivo: 'nenhum' };
+  };
+  for (const [primeira, segunda] of [[1, 2], [1, 1], [1, null], [null, 1]]) {
+    const r = recusaDe(linha(primeira), linha(segunda));
+    assert.deepEqual([r.ok, r.motivo], [false, 'arquivo_invalido'], `${primeira} e ${segunda}`);
+    assert.match(r.mensagem, /3548500 em 2026/);
+  }
+  for (const valor of [Infinity, -Infinity, NaN]) assert.equal(recusaDe(linha(valor)).motivo, 'arquivo_invalido', String(valor));
+  // Nulo é ausência, e zero é valor.
+  const comZero = C.indexar([linha(0), linha(null, 2025)], 'populacao');
+  assert.deepEqual([comZero.porCodigo.get(SANTOS).get(2026).valor, comZero.porCodigo.get(SANTOS).get(2025).valor], [0, null]);
+  assert.deepEqual([...comZero.comValor], [[2026, 1], [2025, 0]]);
 
   // ------------------------------------------------ escala e textos
 

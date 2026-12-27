@@ -1,6 +1,7 @@
 // Um DOM mínimo, só com o que web/consulta.js usa, para os testes da tela rodarem no Node sem navegador nem
 // dependência. Não desenha nem calcula leiaute: toda caixa tem 800 x 40, e scrollIntoView só fica anotado.
 const vm = require('node:vm');
+const { webcrypto } = require('node:crypto');
 
 class Texto {
   constructor(texto) { this.texto = String(texto); this.pai = null; }
@@ -128,8 +129,9 @@ class Elemento {
 }
 
 // Abre a página: os elementos fixos do HTML, o endereço com o histórico, e os arquivos do site por `buscar`, que
-// devolve os bytes ou null. `scripts` são os textos na ordem da página.
-const abrir = ({ fixos, scripts, buscar, estado }) => {
+// devolve os bytes ou null e recebe também o modo de cache do pedido. `scripts` são os textos na ordem da página.
+// `cripto` é o crypto do navegador: num endereço http que não é localhost, ele vem sem `subtle`.
+const abrir = ({ fixos, scripts, buscar, estado, cripto = { subtle: webcrypto.subtle } }) => {
   const documento = { activeElement: null, retirados: [], rolagens: [], title: 'Consulta · Site', documentElement: null };
   documento.createElement = (nome) => new Elemento(documento, nome);
   documento.createElementNS = (_, nome) => new Elemento(documento, nome);
@@ -169,14 +171,14 @@ const abrir = ({ fixos, scripts, buscar, estado }) => {
   const seguir = (url) => { entradas.splice(aqui + 1, Infinity, url); ir(aqui + 1); };
 
   const pedidos = [];
-  const fetch = async (url) => {
+  const fetch = async (url, opcoes = {}) => {
     const caminho = new URL(url, 'https://exemplo.org/site/consulta/').pathname.replace('/site/', '');
     pedidos.push(caminho);
-    const bytes = buscar(caminho);
+    const bytes = buscar(caminho, opcoes.cache || 'default');
     return { ok: Boolean(bytes), status: bytes ? 200 : 404, json: async () => JSON.parse(bytes.toString('utf-8')),
       arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
   };
-  const contexto = vm.createContext({ document: documento, window: janela, location: lugar, history: historico, navigator: {}, fetch, setTimeout, clearTimeout,
+  const contexto = vm.createContext({ document: documento, window: janela, location: lugar, history: historico, navigator: {}, crypto: cripto, fetch, setTimeout, clearTimeout,
     URL, Blob, console, ArrayBuffer, DataView, Uint8Array, TextDecoder, TextEncoder, encodeURIComponent, decodeURIComponent });
   for (const texto of scripts) vm.runInContext(texto, contexto);
   return { documento, janela, historico, lugar, seguir, pedidos };

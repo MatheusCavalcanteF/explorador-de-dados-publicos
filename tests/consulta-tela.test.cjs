@@ -1,13 +1,14 @@
 // A tela de web/consulta.js com vários painéis: acrescentar, tirar, os limites do link, o foco e o histórico. Roda no
 // Node com o DOM mínimo de tests/dom.cjs, com os scripts e os arquivos do site construído, sem navegador e sem rede.
-// Chamado por tests/test_consulta.py, com a pasta do site no primeiro argumento.
+// Chamado por tests/test_consulta.py, com a pasta do site no primeiro argumento e, no segundo, o Parquet da série em
+// outra coleta: os mesmos municípios e anos, com outros valores.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const E = require('../web/especificacao.js');
 const { abrir } = require('./dom.cjs');
 
-const [site] = process.argv.slice(2);
+const [site, outraColeta] = process.argv.slice(2);
 const pagina = fs.readFileSync(path.join(site, 'consulta/index.html'), 'utf-8');
 const doHtml = (padrao) => padrao.exec(pagina)[1];
 const FIXOS = [['h1', 'titulo', doHtml(/<h1[^>]*id="titulo">(.*?)<\/h1>/)], ['p', 'lead', doHtml(/<p[^>]*id="lead">(.*?)<\/p>/)], ['div', 'pergunta'], ['div', 'entendido'],
@@ -25,9 +26,12 @@ const ate = async (condicao, oque) => {
   throw new Error(`não aconteceu: ${oque}`);
 };
 
-const abrirTela = async (estado, buscar = (p) => p) => {
-  const t = abrir({ fixos: FIXOS, scripts: SCRIPTS, estado, buscar: (caminho) => {
-    const alvo = path.join(site, buscar(caminho) || 'nao-existe');
+// `buscar` troca o caminho pedido por outro, por null (não existe) ou pelos bytes que o navegador recebe.
+const abrirTela = async (estado, buscar = (p) => p, cripto = undefined) => {
+  const t = abrir({ fixos: FIXOS, scripts: SCRIPTS, estado, cripto, buscar: (caminho, cache) => {
+    const achado = buscar(caminho, cache);
+    if (Buffer.isBuffer(achado)) return achado;
+    const alvo = path.join(site, achado || 'nao-existe');
     return fs.existsSync(alvo) ? fs.readFileSync(alvo) : null;
   } });
   const id = (nome) => t.documento.getElementById(nome);
@@ -288,6 +292,50 @@ const principal = async () => {
   t = await abrirTela('');
   await t.escolher('p0-busca', 'Santos');
   assert.deepEqual([t.estado(), t.foco()], [link(P(SANTOS)), 'p0-busca']);
+
+  // ------------------------------------------------ ficha nova com Parquet de outra coleta
+  const SERIE = 'dados/ibge/populacao_por_ano';
+  const velho = fs.readFileSync(outraColeta);
+  const divergiu = (tela) => {
+    assert.match(tela.id('paineis').textContent, /A ficha e o arquivo da série vieram de coletas diferentes/);
+    assert.equal(tela.documento.querySelectorAll('table').length, 0, 'nenhum valor na tela');
+  };
+  const abriu = (tela) => {
+    assert.doesNotMatch(tela.id('paineis').textContent, /coletas diferentes/);
+    assert.match(tela.documento.querySelector('table').textContent, /429\.528/);
+  };
+  const tentar = async (tela) => {
+    tela.documento.querySelectorAll('button').find((b) => b.textContent === 'Tentar de novo').click();
+    await tela.assentar();
+  };
+  const santos = link(P(SANTOS));
+
+  // A cópia velha responde a todo pedido que aceite cópia, mesmo confirmada: só a nova tentativa, sem cópia, a troca.
+  t = await abrirTela(santos, (p, cache) => (p === `${SERIE}.parquet` && cache !== 'reload' ? velho : p));
+  divergiu(t);
+  await tentar(t);
+  abriu(t);
+  assert.equal(t.pedidos.filter((p) => p === `${SERIE}.parquet`).length, 2);
+  // Enquanto o servidor ainda entrega o velho, a nova tentativa recusa de novo.
+  t = await abrirTela(santos, (p) => (p === `${SERIE}.parquet` ? velho : p));
+  divergiu(t);
+  await tentar(t);
+  divergiu(t);
+  // Recarregar a página, como a mensagem sugere, confirma o arquivo com o servidor em vez de usar a cópia.
+  abriu(await abrirTela(santos, (p, cache) => (p === `${SERIE}.parquet` && cache === 'default' ? velho : p)));
+
+  // Ficha sem o SHA-256 (cópia do dia da troca, ou série mantida da publicação anterior): vale a contagem.
+  const semHash = (muda = () => {}) => {
+    const f = JSON.parse(fs.readFileSync(path.join(site, `${SERIE}.json`), 'utf-8'));
+    delete f.parquet_sha256;
+    delete f.parquet_bytes;
+    muda(f);
+    return (p) => (p === `${SERIE}.json` ? Buffer.from(JSON.stringify(f)) : p);
+  };
+  abriu(await abrirTela(santos, semHash()));
+  divergiu(await abrirTela(santos, semHash((f) => { f.anos['2025'].municipios_com_valor -= 1; })));
+  // Endereço http que não é localhost: sem crypto.subtle, a consulta abre, com o tamanho e a contagem conferidos.
+  abriu(await abrirTela(santos, undefined, {}));
 };
 
 principal().catch((erro) => {

@@ -6,6 +6,7 @@ absoluto, usado no link canônico, no Open Graph, no JSON-LD e no sitemap, vem d
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import re
@@ -565,10 +566,13 @@ def populacao_por_ano(coleta: dict, catalogo: dict, saida: Path) -> list[str]:
     destino = saida / cruzamento["arquivo"]
     destino.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(tabela, destino, compression="NONE")
+    gravado = destino.read_bytes()
     fonte = metrica["fonte"]
     descricao = {
         "cruzamento": cruzamento["id"], "metrica": metrica_id, "rotulo": metrica["rotulo"], "unidade": metrica["unidade"],
         "arquivo": destino.name,
+        # Do Parquet ao lado, para a consulta não juntar arquivos de coletas diferentes (web/consulta.js). O sha256 de cada ano é o do IBGE.
+        "parquet_sha256": hashlib.sha256(gravado).hexdigest(), "parquet_bytes": len(gravado),
         "colunas": {
             "codigo": "Código do município no IBGE, com 7 dígitos",
             "ano": "Ano de referência da estimativa",

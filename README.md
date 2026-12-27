@@ -155,6 +155,8 @@ python -m venv .venv
 .venv/bin/python -m pipeline construir --coleta build/coleta --saida build/site
 ```
 
+Em `construir` e `manter`, use uma pasta nova, vazia ou gerada pelo mesmo comando. A nova saída só substitui a anterior depois das conferências. Um arquivo oculto ao lado da pasta (por exemplo, `build/.site.gerado`) registra o inventário local e fica fora do site. Se a pasta for antiga, tiver mudado ou tiver perdido esse arquivo, escolha outro destino para preservar o conteúdo.
+
 As internações do SUS ainda não são publicadas (`publicacao: {site: false}` no catálogo). Para ver as páginas com elas na própria máquina, sem mudar o catálogo, com as 27 UFs (cerca de 6 GB de download):
 
 ```sh

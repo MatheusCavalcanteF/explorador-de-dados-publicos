@@ -59,7 +59,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import (alcance, catalogo, diagnostico, hospedagem, ibge, isoladas, links, manifesto, populacao_por_ano, projeto,
-               rede, release, site)
+               rede, release, saidas, site)
 
 
 def _estimativa_no_site():
@@ -270,6 +270,7 @@ def main(argv=None) -> int:
                      else f"sai do site: {item['porque']}")
             print(f"::warning title=Base reprovada: {base}::{texto}")
     elif args.comando == "construir":
+        saidas.conferir(args.saida, [args.coleta, args.links])
         anteriores = _ler(args.links) if args.links and args.links.exists() else None
         coleta = _ler(args.coleta / "ibge.json")
         if args.construtor:

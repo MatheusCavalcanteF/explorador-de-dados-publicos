@@ -21,6 +21,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from . import buscadores, isoladas, projeto
+from .saidas import saida_segura
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 NOME = projeto.NOME
@@ -694,6 +695,7 @@ def _resolver_isolada(regras_de, carregar, opcao: str, publica: str, publicar: P
     return None, None, None
 
 
+@saida_segura("site", "saida")
 def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = None, execucao: str = "local",
               google: str | None = projeto.GOOGLE_SEARCH_CONSOLE, sih_local: Path | None = None,
               reprovadas: dict | None = None, mantidos: Path | None = None, construtor: bool | None = None,
@@ -760,8 +762,6 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         site_inpe.conferir_municipios(dados_inpe, [m["codigo"] for m in coleta["municipios"]])
     elif situacao_inpe == "local":
         dados_inpe = replace(dados_inpe, aviso_no_site=False)
-    if saida.exists():
-        shutil.rmtree(saida)
     fora = ([] if sih else ["sih.js"]) + ([] if construtor else list(site_consulta.ARQUIVOS_WEB)) + [site_consulta.ESTILO_DO_LINK]
     shutil.copytree(WEB, saida, ignore=shutil.ignore_patterns(*fora))
     if construtor:

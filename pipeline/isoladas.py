@@ -33,12 +33,12 @@ publicado, e o site inteiro fica como está: é a mesma regra, aplicada a todos 
 from __future__ import annotations
 
 import json
-import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import projeto, rede
 from .contrato import ErroDeContrato
+from .saidas import saida_segura
 
 FALHAS_DE_FONTE = (ErroDeContrato, rede.ErroDeRede)
 REPROVADAS = "reprovadas.json"
@@ -195,6 +195,7 @@ def _manter_base(base: str, regra: dict, anterior: dict | None, destino: Path, p
     return {"situacao": "mantida", **publicada}
 
 
+@saida_segura("mantidos", "destino")
 def manter(coleta: Path, catalogo: dict, manifesto: Path, destino: Path, pedir=None, site: str | None = None,
            agora=None) -> dict:
     """Para cada base que reprovou nesta execução, a versão dela que está no site, baixada de lá e conferida com o
@@ -204,9 +205,6 @@ def manter(coleta: Path, catalogo: dict, manifesto: Path, destino: Path, pedir=N
     base tem versão anterior registrada.
     """
     reprovadas = ler_reprovadas(coleta, catalogo, exigir=True)
-    destino = Path(destino)
-    if destino.exists():
-        shutil.rmtree(destino)
     destino.mkdir(parents=True)
     anteriores = (_ler(manifesto).get("bases") or {}) if Path(manifesto).exists() else {}
     instante = agora or datetime.now(timezone.utc)

@@ -346,8 +346,10 @@ def test_publicacao_nova_para_com_codigo_que_a_dtb_do_build_nao_tem(ligada, tmp_
         site.construir(coleta(), catalogo.carregar(), saida, inpe=trocada)
     assert list(arquivos(saida)) == ["index.html"]
     # No ensaio local, a pasta pode ser de outra malha: a página diz que a coleta não traz o município.
-    site.construir(coleta(), catalogo.carregar(), saida, inpe_local=trocada)
-    assert "A coleta do INPE não traz Santos. A ausência não é zero." in (saida / SANTOS).read_text(encoding="utf-8")
+    local = tmp_path / "ensaio"
+    site.construir(coleta(), catalogo.carregar(), local, inpe_local=trocada)
+    assert "A coleta do INPE não traz Santos. A ausência não é zero." in (local / SANTOS).read_text(encoding="utf-8")
+    assert (saida / "index.html").read_text(encoding="utf-8") == "site anterior"
 
 
 @pytest.mark.parametrize("mudar, mensagem", [

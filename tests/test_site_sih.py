@@ -274,10 +274,14 @@ def test_a_pagina_mostra_exatamente_a_superficie(tmp_path, monkeypatch):
     sup = sih_superficie.extrair(pasta, cat)
     arquivo = tmp_path / "superficie.parquet"
     sih_superficie.gravar(sup, arquivo, cat)
+    from pipeline.saidas import DestinoInvalido
+    with pytest.raises(DestinoInvalido, match="entrada"):
+        site.construir(_coleta_estimativa("2025"), cat, pasta, execucao="local", sih_local=pasta)
     paginas = {}
     for nome, origem in (("particoes", pasta), ("arquivo", arquivo)):
-        site.construir(_coleta_estimativa("2025"), cat, tmp_path / nome, execucao="local", sih_local=origem)
-        paginas[nome] = {m: ler(tmp_path / nome, f"municipio/{m}/index.html") for m in ("3548500", "4206504")}
+        destino = tmp_path / f"site-{nome}"
+        site.construir(_coleta_estimativa("2025"), cat, destino, execucao="local", sih_local=origem)
+        paginas[nome] = {m: ler(destino, f"municipio/{m}/index.html") for m in ("3548500", "4206504")}
     assert paginas["particoes"] == paginas["arquivo"]
     # Óbitos só por residência no ano; dias e valor pago, que a página não mostra, não estão na superfície.
     assert set(sup.tabelas[2025, "sih_hosp_ano"].column_names) == {"mun_hosp", "internacoes", "oculto", "arredondado", "preliminar"}

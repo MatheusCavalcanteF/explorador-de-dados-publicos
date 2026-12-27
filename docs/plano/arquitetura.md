@@ -98,7 +98,7 @@ Feita em 24/12/2026, em [`web/pergunta.js`](../../web/pergunta.js), sem dependê
 
 ### Dados abertos e caminhos estáveis
 
-Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes caminhos são estáveis, a partir de `https://matheuscavalcantef.github.io/explorador-de-dados-publicos/`. Os de `dados/ibge/` estão no ar. Os das outras seis bases foram ligados no catálogo em 26/12/2026 e passam a existir na primeira execução do `Publicar` que as incluir: até lá, respondem 404.
+Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes caminhos são estáveis, a partir de `https://matheuscavalcantef.github.io/explorador-de-dados-publicos/`. Todos estão no ar: os de `dados/ibge/`, desde novembro de 2026, e os das outras seis bases, desde 26/12/2026.
 
 | Caminho | Conteúdo | Uma linha por |
 |---|---|---|

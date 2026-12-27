@@ -2,7 +2,7 @@
 ficam com a versão que está no ar, e a execução termina vermelha.
 
 As execuções seguem o próprio publicar.yml, com o executor de test_educacao_isolada.py: os passos são lidos dele, com as condições e os
-comandos. O cdn.tse.jus.br e o site no ar são falsos. Aqui as seis bases partem desligadas, em cópias do catálogo, e os testes ligam as que usam,
+comandos. O cdn.tse.jus.br e o site no ar são falsos. Aqui as sete bases partem desligadas, em cópias do catálogo, e os testes ligam as que usam,
 com os totais do país de nove municípios de test_site_tse.py. Sem rede e sem requirements-sih.txt.
 """
 import copy
@@ -30,7 +30,7 @@ from test_site_tse import tse_sintetico
 from pipeline import __main__ as cli
 from pipeline import agropecuaria, catalogo, cnes, educacao_no_ar, isoladas, pib, projeto, rede, site, site_tse, tse
 
-# Cada teste liga só a base de que precisa: as seis partem desligadas, qualquer que seja a chave no repositório.
+# Cada teste liga só a base de que precisa: as sete partem desligadas, qualquer que seja a chave no repositório.
 pytestmark = pytest.mark.usefixtures("desligadas")
 
 BASE, PASTA = "tse_resultados", "dados/tse/"
@@ -573,5 +573,6 @@ def test_o_site_o_recebe_pela_variavel_e_so_com_a_decisao():
     assert passo["env"]["PUBLICAR_TSE"] == "${{ steps.tse.outputs.publicar }}" and "${{" not in passo["run"] and "if" not in passo
     linhas = passo["run"].splitlines()
     assert linhas[10:12] == ["tse=()", 'if [ "$PUBLICAR_TSE" = "true" ]; then tse=(--tse build/tse); fi']
-    assert linhas[12].startswith("python -m pipeline construir ") and linhas[12].endswith(' "${tse[@]}"')
+    (comando,) = [l for l in linhas if l.startswith("python -m pipeline construir ")]
+    assert ' "${tse[@]}"' in comando
     assert passo["run"].count("--tse") == 1 and "--tse-local" not in passo["run"]

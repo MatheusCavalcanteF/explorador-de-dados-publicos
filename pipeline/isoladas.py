@@ -1,8 +1,8 @@
 """Falha isolada por base: uma base que reprova não para o site inteiro.
 
-Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). O PIB, a agropecuária, o CNES, o TSE, a educação e
-o SIM com o SINASC, que têm catálogo próprio (catalogo/pib.yaml, agropecuaria.yaml, cnes.yaml, tse.yaml, educacao.yaml e
-sim_sinasc.yaml), entram na lista só quando ele manda publicar. Os arquivos da educação mudam de uma versão para outra, com os anos e as tabelas que
+Uma base isolada tem arquivos próprios no site, listados no catálogo (`isoladas`). O PIB, a agropecuária, o CNES, o TSE, o Siconfi, a
+educação e o SIM com o SINASC, que têm catálogo próprio (catalogo/pib.yaml, agropecuaria.yaml, cnes.yaml, tse.yaml, siconfi.yaml,
+educacao.yaml e sim_sinasc.yaml), entram na lista só quando ele manda publicar. Os arquivos da educação mudam de uma versão para outra, com os anos e as tabelas que
 passam no critério: a lista dela sai da própria versão. Quando uma base reprova no contrato, ou a fonte dela não responde, a
 execução segue sem ela:
 
@@ -16,7 +16,8 @@ execução segue sem ela:
    cada base, com o SHA-256 de cada arquivo. Esse registro é o `manifesto/publicado.json` seguinte;
 4. o último passo do `Publicar` (`exigir`) deixa a execução vermelha, dizendo o que reprovou e o que foi ao ar.
 
-Só falha de fonte é isolada: `ErroDeContrato` e `ErroDeRede`, e no INEP também o certificado que não fecha. Na educação, só
+Só falha de fonte é isolada: `ErroDeContrato` e `ErroDeRede`, e no INEP também o certificado que não fecha. A fonte do Siconfi, aqui, é a
+Release que a coleta mensal deixou. Na educação, só
 durante os pedidos ao INEP e a leitura do que veio deles (inep.py), e no SIM com o SINASC, só em sim_sinasc.ler_da_origem:
 supressão, teste de dedução e comparação com a versão no ar nunca passam por aqui, e `ErroDeVersoes`, que é um
 `ErroDeContrato`, para tudo como os outros. Uma base que sai do site leva o registro da última versão publicada: para as que
@@ -59,19 +60,21 @@ def _gravar(caminho: Path, valor) -> None:
 
 
 def bases(catalogo: dict) -> dict[str, dict]:
-    """As bases isoladas: {id: {rotulo, arquivos}}. As do catálogo, e o PIB, a agropecuária, o CNES, o TSE, a educação e o SIM
-    com o SINASC, quando o catálogo de cada um manda publicar. `conferir`, se houver, diz o que há de errado na cópia mantida, numa
+    """As bases isoladas: {id: {rotulo, arquivos}}. As do catálogo, e o PIB, a agropecuária, o CNES, o TSE, o Siconfi, a educação
+    e o SIM com o SINASC, quando o catálogo de cada um manda publicar. `conferir`, se houver, diz o que há de errado na cópia mantida, numa
     pasta com os arquivos dela, ou None.
 
     Com `reconhecer`, que diz se um caminho pode ser da base, os arquivos a manter são os que o manifesto registra, e não os de
     `arquivos`: `conferir` decide se eles ainda servem. A base em que eles mudam de uma versão para outra tem, no lugar de
-    `arquivos`, `listar`, que dá os da versão numa pasta com a estrutura do site."""
+    `arquivos`, `listar`, que dá os da versão numa pasta com a estrutura do site. `coletado_em` só existe na base que não é coletada na
+    própria execução: diz, pela pasta do site, de quando são os dados."""
     # Aqui, porque as coletas registram a própria reprovação por este módulo.
-    from . import agropecuaria, cnes, educacao_no_ar, pib, sim_sinasc, sim_sinasc_no_ar, tse
+    from . import agropecuaria, cnes, educacao_no_ar, pib, siconfi, sim_sinasc, sim_sinasc_no_ar, tse
     return ((catalogo.get("isoladas") or {}) | pib.isolada(pib.carregar_regras())
             | agropecuaria.isolada(agropecuaria.carregar_regras())
             | cnes.isolada(cnes.carregar_regras())
             | tse.isolada(tse.carregar_regras())
+            | siconfi.isolada(siconfi.carregar_regras())
             | educacao_no_ar.isolada(educacao_no_ar.carregar_regras())
             | sim_sinasc_no_ar.isolada(sim_sinasc.carregar_regras()))
 
@@ -275,7 +278,8 @@ def aplicar(saida: Path, catalogo: dict, coletado_em: str, execucao: str, reprov
             continue
         if len(presentes) != len(arquivos):
             raise ErroDeIsolamento(f"{base}: o build gravou {presentes}, e o catálogo lista {arquivos}")
-        registro[base] = {"rotulo": regra["rotulo"], "situacao": "publicada", "coletado_em": coletado_em,
+        registro[base] = {"rotulo": regra["rotulo"], "situacao": "publicada",
+                          "coletado_em": regra["coletado_em"](saida) if "coletado_em" in regra else coletado_em,
                           "execucao": execucao, "arquivos": {a: {"sha256": rede.sha256((saida / a).read_bytes()),
                                                                  "bytes": (saida / a).stat().st_size} for a in arquivos},
                           "reprovada": None}

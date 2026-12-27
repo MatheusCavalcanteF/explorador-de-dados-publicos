@@ -1,5 +1,6 @@
 """O Publicar com o catálogo do repositório: educação, PIB, agropecuária, CNES, óbitos com nascidos vivos e eleições ligados ao mesmo
-tempo, na primeira publicação, na seguinte e com as fontes fora do ar.
+tempo, na primeira publicação, na seguinte e com as fontes fora do ar. No fim, as sete: as finanças públicas (Siconfi) estão prontas e desligadas
+até a primeira Release mensal existir, e entram aqui por uma cópia do catálogo.
 
 As execuções seguem o próprio publicar.yml, com o executor de test_educacao_isolada.py. Cada coleta grava uma saída sintética, porque a de
 verdade tem os próprios testes. Só o catálogo das eleições é uma cópia: os totais do país que ele confere são os de um país de nove
@@ -12,13 +13,14 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import COM_CHAVE
+from conftest import COM_CHAVE, catalogo_com_chave
 from test_educacao_isolada import DECISOES, SEMANA_SEGUINTE, WORKFLOWS, Parou, Publicar, passos_do
 from test_isoladas import SERIE, arquivos, ler
 from test_populacao_por_ano import coleta_com_serie
 from test_site_agropecuaria import agro_sintetica
 from test_site_cnes import cnes_sintetico
 from test_site_pib import Pagina, pib_sintetico
+from test_site_siconfi import siconfi_sintetico
 from test_site_sim_sinasc import sim_sinasc_sintetico
 from test_site_tse import tse_sintetico
 
@@ -81,6 +83,8 @@ class Execucoes(Publicar):
 
 @pytest.fixture
 def publicar(tmp_path, monkeypatch, capsys, versoes):
+    """Só as seis: as finanças públicas ficam desligadas, qualquer que seja a chave no repositório."""
+    monkeypatch.setattr(siconfi, "CATALOGO", catalogo_com_chave("siconfi.yaml", False, tmp_path))
     monkeypatch.setattr(tse, "CATALOGO", versoes["tse"].parent / "tse.yaml")
     return Execucoes(tmp_path / "execucoes", monkeypatch, capsys, versoes)
 
@@ -89,7 +93,7 @@ def publicar(tmp_path, monkeypatch, capsys, versoes):
 
 
 def test_as_seis_estao_ligadas_e_as_outras_cinco_nao():
-    assert set(COM_CHAVE.values()) == {"educacao_no_ar", *COM_COLETA}
+    assert set(COM_CHAVE.values()) == {"educacao_no_ar", "siconfi", *COM_COLETA}
     assert all(m.publicar_no_site(m.carregar_regras()) for m in (educacao_no_ar, *COM_COLETA.values()))
     cat = catalogo.carregar()
     assert cat["bases"]["sih"]["publicacao"] == {"site": False}
@@ -109,10 +113,10 @@ def test_o_job_que_coleta_tem_uma_hora():
 def test_primeira_publicacao_e_a_seguinte(publicar):
     e = publicar()
     # Todo passo do job entre a primeira decisão e o site roda, uma vez: nenhuma condição deixa uma das bases para trás. As dependências do
-    # SIM e do SINASC já foram instaladas pela educação.
+    # SIM e do SINASC já foram instaladas pela educação, e a Release do Siconfi, desligado, não é lida.
     nomes = [p["name"] for p in passos_do("construir") if p.get("name")]
     esperados = nomes[nomes.index(DECISOES[0]):nomes.index("Site") + 1]
-    assert e.rodaram == [n for n in esperados if n != "SIM e SINASC: dependências"]
+    assert e.rodaram == [n for n in esperados if n not in ("SIM e SINASC: dependências", "Siconfi: Release mensal")]
     assert (e.codigo, e.erros, e.reprovadas()) == (0, [], {})
     assert e.situacoes() == dict.fromkeys((SERIE_POR_ANO, *AS_SEIS), "publicada")
     # O manifesto só conhecia o que não tem supressão: o 404 das duas que têm, com o site respondendo, é a primeira publicação.
@@ -170,3 +174,43 @@ def test_versao_no_ar_que_nao_responde_para_o_job_antes_do_site(publicar):
         with pytest.raises(Parou, match=f"{quem}: versão no ar"):
             publicar(trocas={caminho: rede.ErroDeRede("timeout")})
         assert publicar.no_ar_dir == no_ar and not (publicar.pasta / "build" / "site").exists() and publicar.reprovadas() == {}
+
+
+# --- As sete, com as finanças públicas -------------------------------------------------------------------------
+
+
+@pytest.fixture
+def com_siconfi(publicar, tmp_path, monkeypatch):
+    """`publicar`, com o catálogo do Siconfi ligado numa cópia. A Release é o que `release["serve"]` diz."""
+    versao, release = siconfi_sintetico(tmp_path / "release"), {"serve": True}
+    def baixar(saida, regras):
+        if not release["serve"]:
+            fora_do_ar()
+        shutil.copytree(versao, saida)
+        return ler(saida / "siconfi.json")
+    monkeypatch.setattr(siconfi, "CATALOGO", catalogo_com_chave("siconfi.yaml", True, tmp_path))
+    monkeypatch.setattr(siconfi, "baixar", baixar)
+    return publicar, release
+
+
+def test_as_sete_na_primeira_publicacao_na_seguinte_e_sem_a_release(com_siconfi):
+    publicar, release = com_siconfi
+    e = publicar()
+    as_sete = (*AS_SEIS, siconfi.BASE)
+    assert (e.codigo, e.erros, e.situacoes()) == (0, [], dict.fromkeys((SERIE_POR_ANO, *as_sete), "publicada"))
+    assert "Siconfi: Release mensal" in e.rodaram
+    html, do_siconfi = e.pagina(), {n: d for n, d in e.site.items() if n.startswith("dados/siconfi/")}
+    Pagina(html)
+    assert len(e.site[SANTOS]) < 100_000 and html.count('<h2 id="siconfi">') == 1 and len(do_siconfi) == 8
+    assert e.registro[siconfi.BASE]["arquivos"] == {n: {"sha256": rede.sha256(d), "bytes": len(d)} for n, d in do_siconfi.items()}
+    das_seis = e.das_seis()
+    # A Release some: só as finanças públicas reprovam, e o site inteiro sai com os mesmos arquivos.
+    release["serve"] = False
+    e = publicar(coleta=SEMANA_SEGUINTE)
+    assert set(e.reprovadas()) == {siconfi.BASE} and e.codigo == 1 and len(e.erros) == 1
+    assert e.situacoes() == dict.fromkeys((SERIE_POR_ANO, *AS_SEIS), "publicada") | {siconfi.BASE: "mantida"}
+    assert e.das_seis() == das_seis and {n: d for n, d in e.site.items() if n.startswith("dados/siconfi/")} == do_siconfi
+    # Todas fora do ar ao mesmo tempo: o site continua com as sete.
+    e = publicar(sem_fonte=AS_SEIS.values())
+    assert set(e.reprovadas()) == set(as_sete) and len(e.erros) == 7 and e.situacoes() == {SERIE_POR_ANO: "publicada"} | dict.fromkeys(as_sete, "mantida")
+    assert e.das_seis() == das_seis and e.pagina().count('<h2 id="siconfi">') == 1

@@ -2,7 +2,7 @@
 publicado, ela fica com a versão que está no ar, e a execução termina vermelha.
 
 As execuções seguem o próprio publicar.yml, com o executor de test_educacao_isolada.py: os passos são lidos dele, com as
-condições e os comandos. O IBGE e o site no ar são falsos. Aqui as seis bases partem desligadas, em cópias do catálogo, e os testes ligam
+condições e os comandos. O IBGE e o site no ar são falsos. Aqui as sete bases partem desligadas, em cópias do catálogo, e os testes ligam
 as que usam. Sem rede e sem requirements-sih.txt.
 """
 import copy
@@ -29,7 +29,7 @@ from pipeline import __main__ as cli
 from pipeline import agropecuaria as agro
 from pipeline import catalogo, educacao_no_ar, isoladas, pib, projeto, rede, site, site_agropecuaria
 
-# Cada teste liga só a base de que precisa: as seis partem desligadas, qualquer que seja a chave no repositório.
+# Cada teste liga só a base de que precisa: as sete partem desligadas, qualquer que seja a chave no repositório.
 pytestmark = pytest.mark.usefixtures("desligadas")
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -583,7 +583,7 @@ def test_o_publicar_so_a_coleta_quando_o_catalogo_manda():
 def test_o_site_a_recebe_pela_variavel_e_so_com_a_decisao():
     passos = passos_do("construir")
     passo = passos[posicao(passos, "pipeline construir")]
-    assert passo["env"] == {f"PUBLICAR_{n.upper()}": f"${{{{ steps.{n.replace('_', '-')}.outputs.publicar }}}}" for n in ("educacao", "pib", "agropecuaria", "cnes", "sim_sinasc", "tse")}
+    assert passo["env"] == {f"PUBLICAR_{n.upper()}": f"${{{{ steps.{n.replace('_', '-')}.outputs.publicar }}}}" for n in ("educacao", "pib", "agropecuaria", "cnes", "sim_sinasc", "tse", "siconfi")}
     assert "${{" not in passo["run"] and "if" not in passo
     linhas = passo["run"].splitlines()
     assert linhas[4:6] == ["agropecuaria=()", 'if [ "$PUBLICAR_AGROPECUARIA" = "true" ]; then agropecuaria=(--agropecuaria build/agropecuaria); fi']

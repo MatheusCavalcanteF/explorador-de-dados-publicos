@@ -1,0 +1,70 @@
+# Coleta mensal das finanças dos municípios (Siconfi), fora do Publicar: a API do Tesouro pede no máximo uma consulta por segundo, e os dois
+# anos do catálogo levam 3 h 7 min no runner. O resultado fica na Release siconfi-atual, que o Publicar de toda semana baixa e confere em
+# segundos, e só quando catalogo/siconfi.yaml manda publicar.
+#
+# A Release publicada só muda no último passo, depois de testes, coleta, contrato e conferência. Se algo falhar antes, ela continua como
+# estava, e esta execução termina vermelha. A troca é de uma vez só (pipeline/release.py, trocar): a versão nova sobe inteira num rascunho, é
+# conferida, e a antiga só é apagada com a nova no ar. Nunca há arquivo das duas versões na mesma Release.
+#
+# Depois de mudar anos, tabelas, ressalvas ou licença em catalogo/siconfi.yaml, dispare este workflow à mão: a Release antiga deixa de servir.
+# Não dispare junto com o "Siconfi (medição)": os dois ao mesmo tempo passam do ritmo que a API pede.
+name: Coletar Siconfi
+
+on:
+  schedule:
+    # Dia 5 de cada mês, 00:23 em Brasília, em minuto quebrado. O Publicar começa domingo, 00:47 UTC, e termina horas antes desta troca.
+    - cron: "23 3 5 * *"
+  workflow_dispatch:
+
+# Escrita só para a Release. Nada é gravado no git.
+permissions:
+  contents: write
+
+concurrency:
+  group: coletar-siconfi
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      # Antes das três horas de pedidos: a coleta, a página que lê os arquivos e a troca da Release.
+      - name: Testes do Siconfi (sem rede)
+        run: python -m pytest tests/test_siconfi.py tests/test_site_siconfi.py tests/test_siconfi_isolado.py tests/test_release.py tests/test_rede.py
+
+      # A lista de municípios vem da DTB, como no Publicar.
+      - name: Lista de municípios
+        run: python -m pipeline coletar --saida build/coleta --anterior manifesto/ibge.json
+
+      # Contrato que reprova, ou API que não responde depois das repetições, para aqui.
+      - name: "Siconfi: coleta e contrato"
+        run: python -m pipeline.siconfi coletar --municipios build/coleta/ibge.json --saida build/siconfi
+
+      # Os oito arquivos, sem sobra nem falta, lidos do mesmo jeito que a página de município lê.
+      - name: "Siconfi: conferência dos arquivos"
+        run: python -m pipeline.siconfi conferir --pasta build/siconfi
+
+      # Se só a troca falhar, a coleta não se perde: baixe este artefato e rode publicar-release com ele.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: siconfi
+          path: build/siconfi
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: "Siconfi: troca da Release siconfi-atual"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m pipeline.siconfi publicar-release --pasta build/siconfi

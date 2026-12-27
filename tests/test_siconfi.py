@@ -9,6 +9,7 @@ from pathlib import Path
 import pyarrow.parquet as pq
 import pytest
 import yaml
+from conftest import catalogo_com_chave
 
 from pipeline import rede, siconfi
 from pipeline.contrato import ErroDeContrato
@@ -96,12 +97,14 @@ def trocar(itens, onde, **mudancas):
 # --- Catálogo ------------------------------------------------------------------------------------------------------
 
 
-def test_catalogo_nao_manda_publicar_e_nem_aceita():
-    assert siconfi.publicar_no_site(REGRAS) is False
+def test_catalogo_aceita_publicar_e_so_true_ou_false():
     ligado = copy.deepcopy(REGRAS)
-    ligado["publicacao"]["site"] = True
-    with pytest.raises(siconfi.ErroDeRegras, match="ainda não pode ser true"):
-        siconfi.validar(ligado)
+    ligado["publicacao"] = {"site": True}
+    siconfi.validar(ligado)
+    assert siconfi.publicar_no_site(ligado) is True and siconfi.publicar_no_site(REGRAS | {"publicacao": {"site": False}}) is False
+    for ruim in ({"site": "sim"}, {"site": 1}, {}, {"site": True, "desde": 2027}, None):
+        with pytest.raises(siconfi.ErroDeRegras, match="publicacao só aceita site"):
+            siconfi.validar(REGRAS | {"publicacao": ruim})
     assert "siconfi" not in (RAIZ / "catalogo" / "catalogo.yaml").read_text(encoding="utf-8").lower()
 
 
@@ -138,13 +141,12 @@ def test_catalogo_que_se_contradiz_nao_valida(estragar, mensagem):
         siconfi.validar(regras)
 
 
-def test_a_pasta_e_so_desta_base_e_o_site_nao_sabe_publica_la():
+def test_a_pasta_e_so_desta_base():
     for caminho in (RAIZ / "catalogo").glob("*.yaml"):
         if caminho.name != "siconfi.yaml":
             assert "dados/siconfi" not in caminho.read_text(encoding="utf-8"), caminho.name
-    # O site só a conhece pelo build local: nem a pasta de publicação nem o módulo da coleta aparecem nele.
-    texto = (RAIZ / "pipeline" / "site.py").read_text(encoding="utf-8")
-    assert "dados/siconfi" not in texto and "pipeline_siconfi" not in texto and texto.count("siconfi.yaml") == 1
+    # O site lê a pasta do catálogo, que não valida com outra.
+    assert "dados/siconfi" not in (RAIZ / "pipeline" / "site.py").read_text(encoding="utf-8")
 
 
 def test_catalogo_diz_o_que_a_medicao_da_fonte_real_achou():
@@ -435,7 +437,7 @@ def test_arquivos_com_licenca_sha256_e_um_por_ano(tmp_path):
     parquets = [f"{t}_{a}.parquet" for a in REGRAS["anos"] for t in siconfi.TABELAS]
     assert sorted(p.name for p in pasta.iterdir()) == sorted([*parquets, "licenca.txt", "siconfi.json"])
     assert json.loads((pasta / "siconfi.json").read_text(encoding="utf-8")) == json.loads(json.dumps(resumo))
-    assert resumo["base"]["licenca"]["id"] == "ODbL-1.0" and resumo["publicacao"] == {"site": False} and resumo["supressao"]["aplica"] is False
+    assert resumo["base"]["licenca"]["id"] == "ODbL-1.0" and resumo["publicacao"] == REGRAS["publicacao"] and resumo["supressao"]["aplica"] is False
     aviso = (pasta / "licenca.txt").read_text(encoding="utf-8")
     assert licenca["atribuicao"] in aviso and licenca["url"] in aviso and "mesma licença" in aviso
     for nome in parquets:
@@ -468,11 +470,13 @@ def test_limite_de_tamanho_preserva_a_saida_anterior(tmp_path):
 # --- Linha de comando e workflow ----------------------------------------------------------------------------------------
 
 
-def test_comando_publicacao_diz_false_e_erro_nao_vira_false(tmp_path, monkeypatch, capsys):
-    assert siconfi.main(["publicacao"]) == 0 and capsys.readouterr().out == "publicar=false\n"
-    caminho, texto = tmp_path / "siconfi.yaml", (RAIZ / "catalogo" / "siconfi.yaml").read_text(encoding="utf-8")
+def test_comando_publicacao_diz_o_que_o_catalogo_manda_e_erro_nao_vira_false(tmp_path, monkeypatch, capsys):
+    for ligada in (False, True):
+        monkeypatch.setattr(siconfi, "CATALOGO", catalogo_com_chave("siconfi.yaml", ligada, tmp_path))
+        assert siconfi.main(["publicacao"]) == 0 and capsys.readouterr().out == f"publicar={str(ligada).lower()}\n"
+    caminho, texto = tmp_path / "siconfi.yaml", siconfi.CATALOGO.read_text(encoding="utf-8")
     monkeypatch.setattr(siconfi, "CATALOGO", caminho)
-    for ruim in ("publicacao: [", "versao: 1", texto.replace("{ site: false }", "{ site: true }")):
+    for ruim in ("publicacao: [", "versao: 1", texto.replace("{ site: true }", "{ site: talvez }")):
         caminho.write_text(ruim, encoding="utf-8")
         assert siconfi.main(["publicacao"]) == 1
         lido = capsys.readouterr()
@@ -516,8 +520,10 @@ def test_medicao_e_manual_so_le_e_nao_publica():
     assert artefato["if"] == "always()" and artefato["with"]["path"].split() == ["build/medicao/alcance.json", "build/siconfi/"]
 
 
-def test_fora_a_medicao_nenhum_workflow_coleta_o_siconfi():
+def test_so_a_medicao_e_a_coleta_mensal_pedem_ao_tesouro():
+    """O Publicar lê a Release (test_siconfi_isolado.py)."""
     for caminho in (RAIZ / ".github" / "workflows").glob("*.yml"):
-        if caminho.name != "siconfi-medicao.yml":
-            texto = caminho.read_text(encoding="utf-8")
-            assert "pipeline.siconfi" not in texto and "build/siconfi" not in texto, caminho.name
+        texto = caminho.read_text(encoding="utf-8")
+        if caminho.name not in ("siconfi-medicao.yml", "coletar-siconfi.yml"):
+            assert "pipeline.siconfi coletar" not in texto and "pipeline.siconfi alcance" not in texto, caminho.name
+            assert caminho.name == "publicar.yml" or "pipeline.siconfi" not in texto and "build/siconfi" not in texto, caminho.name

@@ -1,6 +1,6 @@
-"""Finanças públicas na página de município, com os arquivos já conferidos de `python -m pipeline.siconfi coletar`. Entram no site só com
-`--siconfi-local`, num build local que não muda o catálogo, não publica os arquivos e recusa rodar no CI. Não há opção de publicar:
-catalogo/siconfi.yaml marca `publicacao: {site: false}`.
+"""Finanças públicas na página de município, com os arquivos já conferidos de `python -m pipeline.siconfi coletar`. Entram no site de duas
+formas: `--siconfi` publica a seção e os oito arquivos (`copiar`), e só se catalogo/siconfi.yaml mandar; `--siconfi-local` é um build local que
+não muda o catálogo, não publica os arquivos e recusa rodar no CI.
 
 O HTML usa só tabelas puras e semânticas, sem SVG inline e sem JavaScript:
 - antes de qualquer número, a seção diz que são valores declarados pela prefeitura, correntes e sem correção pela inflação;
@@ -58,6 +58,8 @@ class DadosSiconfi:
     situacoes: dict[tuple[str, int], dict[str, str]]                 # {(tabela, ano): {código: situação}}, de todos
     coletas: dict[int, str]                                          # o dia em que a coleta de cada ano terminou, DD/MM/AAAA
     regras: dict
+    coletado_em: str                                                 # o instante em que a coleta inteira terminou, em UTC
+    sha256: dict[str, str]                                           # {arquivo: SHA-256} dos oito, como foram lidos aqui
 
     def ler(self, tabela: str, ano: int, codigo: str) -> dict[str, int] | None:
         """{coluna, sem _reais: centavos}, ou None se o município não tem esta tabela no ano."""
@@ -79,7 +81,7 @@ def _lista(itens: list[str]) -> str:
     return itens[0] if len(itens) == 1 else ", ".join(itens[:-1]) + " e " + itens[-1]
 
 
-def _dia(iso: object) -> str | None:
+def dia(iso: object) -> str | None:
     """O dia de um instante em UTC, no horário de Brasília, como DD/MM/AAAA, ou None se não for uma data."""
     try:
         return datetime.strptime(iso, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone(BRASILIA).strftime("%d/%m/%Y")
@@ -140,27 +142,31 @@ def _conferir_resumo(resumo: object, regras: dict, onde: Path) -> None:
     anos = resumo.get("anos")
     exigir(isinstance(anos, dict) and list(anos) == [str(a) for a in regras["anos"]], f"os anos não são {regras['anos']}, os de catalogo/siconfi.yaml")
     for ano, item in anos.items():
-        exigir(isinstance(item, dict) and _dia(item.get("coletado_de")) and _dia(item.get("coletado_ate")), f"{ano}: sem a data da coleta")
+        exigir(isinstance(item, dict) and dia(item.get("coletado_de")) and dia(item.get("coletado_ate")), f"{ano}: sem a data da coleta")
         exigir(isinstance(item.get("tabelas"), dict) and set(item["tabelas"]) == set(tabelas), f"{ano}: sem uma das tabelas")
         exigir(isinstance(item.get("receita_total_zero_ou_negativa"), list), f"{ano}: sem a lista de receita zero ou negativa")
         for nome, t in item["tabelas"].items():
             exigir(isinstance(t, dict) and type(t.get("municipios_com_dado")) is int and all(isinstance(t.get(c), dict) for c in ("situacoes", "sem_dado", "brasil")),
                    f"{ano}: {nome} sem a cobertura")
+    exigir(resumo.get("coletado_em") == max(item["coletado_ate"] for item in anos.values()), "coletado_em não é o fim da última coleta")
     arquivos = resumo.get("arquivos")
     exigir(isinstance(arquivos, dict) and set(arquivos) == {t["arquivo"].format(ano=a) for t in tabelas.values() for a in anos}, "arquivos não são os do catálogo")
     for nome, meta in arquivos.items():
         exigir(isinstance(meta, dict) and all(type(meta.get(c)) is int for c in ("linhas", "bytes")) and isinstance(meta.get("sha256"), str), f"metadados inválidos para {nome}")
 
 
-def _conferir_licenca(pasta: Path, regras: dict) -> None:
+def _conferir_licenca(pasta: Path, regras: dict) -> bytes:
+    """O aviso da licença, depois de conferido."""
     exigir, base = _exigencia(f"{pasta}: {LICENCA}"), regras["base"]
     exigir((pasta / LICENCA).is_file(), "falta o aviso da licença, que acompanha os arquivos")
     try:
-        texto = (pasta / LICENCA).read_text(encoding="utf-8")
+        bruto = (pasta / LICENCA).read_bytes()
+        texto = bruto.decode("utf-8")
     except (OSError, UnicodeDecodeError) as erro:
         raise ErroSiconfi(f"{pasta}: {LICENCA}: não foi possível ler ({erro})") from None
     for campo, valor in {"nome da base": base["nome"], **{c: base["licenca"][c] for c in ("atribuicao", "nome", "url", "declarada_em")}}.items():
         exigir(valor in texto, f"sem {campo} de catalogo/siconfi.yaml")
+    return bruto
 
 
 def _centavos(valor: float, onde: str, exigir) -> int:
@@ -256,16 +262,17 @@ def carregar(pasta: Path) -> DadosSiconfi:
     if not caminho.is_file():
         raise ErroSiconfi(f"{pasta}: falta {RESUMO}; rode antes `python -m pipeline.siconfi coletar`")
     try:
-        resumo = json.loads(caminho.read_bytes().decode("utf-8"))
+        lido = caminho.read_bytes()
+        resumo = json.loads(lido.decode("utf-8"))
     except (OSError, ValueError) as erro:
         raise ErroSiconfi(f"{caminho}: JSON inválido ({erro})") from None
     _conferir_resumo(resumo, regras, caminho)
-    _conferir_licenca(pasta, regras)
+    sha256 = {RESUMO: hashlib.sha256(lido).hexdigest(), LICENCA: hashlib.sha256(_conferir_licenca(pasta, regras)).hexdigest()}
     sobra = sorted({p.relative_to(pasta).as_posix() for p in pasta.rglob("*.parquet")} - set(resumo["arquivos"]))
     if sobra:
         raise ErroSiconfi(f"{pasta}: arquivos fora de {RESUMO}: {', '.join(sobra)}")
     dados = DadosSiconfi(anos=list(regras["anos"]), colunas={t: {c: i for i, c in enumerate(colunas_de(t, regras))} for t in regras["tabelas"]}, valores={}, situacoes={},
-                         coletas={int(a): _dia(item["coletado_ate"]) for a, item in resumo["anos"].items()}, regras=regras)
+                         coletas={int(a): dia(item["coletado_ate"]) for a, item in resumo["anos"].items()}, regras=regras, coletado_em=resumo["coletado_em"], sha256=sha256)
     for ano in dados.anos:
         for tabela, t in regras["tabelas"].items():
             arquivo = t["arquivo"].format(ano=ano)
@@ -277,12 +284,34 @@ def carregar(pasta: Path) -> DadosSiconfi:
                 raise ErroSiconfi(f"{pasta}: {arquivo} tem {len(bruto)} bytes, mas {RESUMO} declara {meta['bytes']}")
             if hashlib.sha256(bruto).hexdigest() != meta["sha256"]:
                 raise ErroSiconfi(f"{pasta}: SHA-256 de {arquivo} não confere com {RESUMO}")
+            sha256[arquivo] = meta["sha256"]
             situacoes, valores = _ler_parquet(bruto, tabela, ano, meta["linhas"], regras, onde)
             _conferir_somas(tabela, valores, dados.colunas[tabela], regras, onde)
             _conferir_cobertura(tabela, ano, situacoes, valores, dados.colunas[tabela], resumo["anos"][str(ano)], regras, onde)
             dados.situacoes[tabela, ano], dados.valores[tabela, ano] = situacoes, valores
     _conferir_entre_tabelas(dados, pasta)
     return dados
+
+
+def copiar(pasta: Path, destino: Path, dados: DadosSiconfi) -> list[str]:
+    """Copia para `destino` o siconfi.json, o licenca.txt e os Parquets, e nenhum outro arquivo de `pasta`. `dados` é o que `carregar` leu dela:
+    os oito precisam ser os mesmos que foram conferidos e desenhados."""
+    pasta, destino = Path(pasta), Path(destino)
+    if destino.exists():
+        raise ErroSiconfi(f"{destino}: já existe no site e misturaria duas versões")
+    lidos = {nome: (pasta / nome).read_bytes() for nome in dados.sha256}
+    for nome, bruto in lidos.items():
+        if hashlib.sha256(bruto).hexdigest() != dados.sha256[nome]:
+            raise ErroSiconfi(f"{pasta / nome}: mudou depois de conferido")
+    destino.mkdir(parents=True)
+    for nome, bruto in lidos.items():
+        (destino / nome).write_bytes(bruto)
+    return sorted(lidos)
+
+
+def ultima_alteracao(dados: DadosSiconfi) -> str:
+    """Data ISO (UTC) da coleta. A API não diz quando cada declaração mudou, e a página mostra o dia em que ela foi lida."""
+    return dados.coletado_em
 
 
 # ---------------------------------------------------------------------------------------------------------------

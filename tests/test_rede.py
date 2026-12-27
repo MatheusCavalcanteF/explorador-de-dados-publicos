@@ -88,3 +88,14 @@ def test_corpo_cortado_e_falha_de_rede_e_tenta_de_novo(monkeypatch):
     roteiro(monkeypatch, [Cortada(b"") for _ in range(3)])
     with pytest.raises(rede.ErroDeRede, match="IncompleteRead"):
         rede.pedir("https://x", dormir=lambda s: None)
+
+
+def test_corpo_e_metodo_vao_no_pedido(monkeypatch):
+    pedidos = []
+    def abrir(pedido, timeout):
+        pedidos.append((pedido.get_method(), pedido.data, pedido.get_header("Content-type")))
+        return Aberta(b"{}")
+    monkeypatch.setattr(rede.urllib.request, "urlopen", abrir)
+    rede.pedir("https://x", metodo="PATCH", corpo=b'{"draft": false}', cabecalhos={"Content-Type": "application/json"})
+    rede.pedir("https://x")
+    assert pedidos == [("PATCH", b'{"draft": false}', "application/json"), ("GET", None, None)]

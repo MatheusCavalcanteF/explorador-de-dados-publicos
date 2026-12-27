@@ -280,9 +280,10 @@ def texto_revisao(evento: dict, periodo: str, codigo: str) -> str:
             f"do que o IBGE informava antes. O valor anterior está no manifesto das coletas.")
 
 
-def alteracao_municipio(fontes: dict, evento: dict | None, educacao=None, pib=None, agropecuaria=None, cnes=None, sim_sinasc=None, tse=None) -> str:
+def alteracao_municipio(fontes: dict, evento: dict | None, educacao=None, pib=None, agropecuaria=None, cnes=None, sim_sinasc=None, tse=None,
+                        siconfi=None) -> str:
     """Data da última mudança nos valores que a página do município mostra. `educacao`, `pib`, `agropecuaria`, `cnes`,
-    `sim_sinasc` e `tse` são os dados publicados; os de um build local não entram, para o sitemap não mudar."""
+    `sim_sinasc`, `tse` e `siconfi` são os dados publicados; os de um build local não entram, para o sitemap não mudar."""
     est = fontes["estimativa"]
     datas = [buscadores.desde(fontes["dtb"]), buscadores.desde(fontes["censo"]),
              est.get("periodo_desde") or buscadores.desde(est)]
@@ -308,6 +309,9 @@ def alteracao_municipio(fontes: dict, evento: dict | None, educacao=None, pib=No
     if tse is not None:
         from . import site_tse
         datas.append(site_tse.ultima_alteracao(tse))
+    if siconfi is not None:
+        from . import site_siconfi
+        datas.append(site_siconfi.ultima_alteracao(siconfi))
     return max(datas)
 
 
@@ -342,7 +346,7 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
     --agropecuaria ou de --agropecuaria-local (site_agropecuaria.carregar); sem eles, a página não tem agropecuária. `cnes` são
     os de --cnes ou de --cnes-local (site_cnes.carregar); sem eles, a página não tem leitos nem estabelecimentos de saúde.
     `sim_sinasc` são os de --sim-sinasc ou de --sim-sinasc-local (site_sim_sinasc.carregar); sem eles, a página não tem óbitos nem
-    nascidos vivos. `siconfi` são os de --siconfi-local (site_siconfi.carregar); sem eles, a página não tem finanças públicas.
+    nascidos vivos. `siconfi` são os de --siconfi ou de --siconfi-local (site_siconfi.carregar); sem eles, a página não tem finanças públicas.
     `tse` são os de --tse ou de --tse-local (site_tse.carregar); sem eles, a página não tem eleições."""
     fontes, metricas = coleta["fontes"], catalogo["metricas"]
     est, censo = fontes["estimativa"], fontes["censo"]
@@ -671,7 +675,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
               pib: Path | None = None, agropecuaria_local: Path | None = None, agropecuaria: Path | None = None,
               cnes_local: Path | None = None, cnes: Path | None = None, sim_sinasc_local: Path | None = None,
               sim_sinasc: Path | None = None, siconfi_local: Path | None = None, tse_local: Path | None = None,
-              tse: Path | None = None) -> dict:
+              tse: Path | None = None, siconfi: Path | None = None) -> dict:
     """O site inteiro. `sih_local`, `educacao_local`, `pib_local`, `agropecuaria_local`, `cnes_local`, `sim_sinasc_local`,
     `siconfi_local` e `tse_local` são pastas de execuções locais do SIH, da educação, do PIB, da agropecuária, do CNES, do SIM com o
     SINASC, do Siconfi e do TSE, só para conferir no navegador enquanto ficam fora da publicação pelo catálogo: não mudam o catálogo nem o sitemap e param com erro no CI.
@@ -683,7 +687,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     `cnes` é a dos leitos e dos estabelecimentos de saúde, com a regra em catalogo/cnes.yaml: a seção e os três arquivos.
     `sim_sinasc` é a dos óbitos e nascidos vivos, com a regra em catalogo/sim_sinasc.yaml: a seção e os três arquivos.
     `tse` é a das eleições, com a regra em catalogo/tse.yaml: a seção e os cinco arquivos.
-    As seis são bases isoladas: se uma está em `reprovadas`, as páginas saem da versão mantida, ou sem ela (_resolver_isolada).
+    `siconfi` é a das finanças públicas, com a regra em catalogo/siconfi.yaml: a seção e os oito arquivos, com o aviso da ODbL.
+    As sete são bases isoladas: se uma está em `reprovadas`, as páginas saem da versão mantida, ou sem ela (_resolver_isolada).
 
     `reprovadas` são as bases isoladas que reprovaram nesta execução, e `mantidos`, a pasta com a versão no
     ar delas (isoladas.manter). O resultado traz, em `isoladas`, o que foi ao ar de cada uma.
@@ -692,8 +697,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     vale a chave de projeto.yaml. O link só sai para quem tem valor na série que de fato foi ao ar, e por isso
     a série e as bases isoladas são resolvidas antes das páginas."""
     from . import (agropecuaria as pipeline_agropecuaria, cnes as pipeline_cnes, educacao_no_ar, pib as pipeline_pib,
-                   sim_sinasc as pipeline_sim_sinasc, site_agropecuaria, site_cnes, site_consulta, site_educacao, site_pib, site_sim_sinasc,
-                   site_tse, tse as pipeline_tse)
+                   siconfi as pipeline_siconfi, sim_sinasc as pipeline_sim_sinasc, site_agropecuaria, site_cnes, site_consulta, site_educacao,
+                   site_pib, site_siconfi, site_sim_sinasc, site_tse, tse as pipeline_tse)
     construtor = projeto.CONSTRUTOR if construtor is None else construtor
     sih = None
     if sih_local is not None:
@@ -718,11 +723,9 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     dados_tse, situacao_tse, pasta_tse = _resolver_isolada(
         pipeline_tse, lambda pasta, coletado_em=None: site_tse.carregar(pasta), "--tse", "as eleições, e catalogo/tse.yaml", tse, tse_local,
         reprovadas or {}, mantidos)
-    dados_siconfi = None
-    if siconfi_local is not None:
-        exigir_build_local("--siconfi-local")
-        from . import site_siconfi
-        dados_siconfi = site_siconfi.carregar(siconfi_local)
+    dados_siconfi, situacao_siconfi, pasta_siconfi = _resolver_isolada(
+        pipeline_siconfi, lambda pasta, coletado_em=None: site_siconfi.carregar(pasta), "--siconfi",
+        "as finanças públicas, e catalogo/siconfi.yaml", siconfi, siconfi_local, reprovadas or {}, mantidos)
     if saida.exists():
         shutil.rmtree(saida)
     fora = ([] if sih else ["sih.js"]) + ([] if construtor else list(site_consulta.ARQUIVOS_WEB)) + [site_consulta.ESTILO_DO_LINK]
@@ -754,6 +757,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         site_sim_sinasc.copiar(sim_sinasc, saida / pasta_vitais, dados_vitais)
     if situacao_tse == "publicado":
         site_tse.copiar(tse, saida / pasta_tse, dados_tse)
+    if situacao_siconfi == "publicado":
+        site_siconfi.copiar(siconfi, saida / pasta_siconfi, dados_siconfi)
     # A base que reprovou entra com a versão no ar, conferida, ou fica de fora.
     publicado = isoladas.aplicar(saida, catalogo, coleta["coletado_em"], execucao, reprovadas or {}, mantidos)
     series = site_consulta.links_da_serie(saida, catalogo) if construtor else {}
@@ -773,7 +778,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
                                           dados_agropecuaria if situacao_agropecuaria != "local" else None,
                                           dados_cnes if situacao_cnes != "local" else None,
                                           dados_vitais if situacao_vitais != "local" else None,
-                                          dados_tse if situacao_tse != "local" else None)
+                                          dados_tse if situacao_tse != "local" else None,
+                                          dados_siconfi if situacao_siconfi != "local" else None)
         gravar(f"municipio/{m['codigo']}/index.html",
                pagina_municipio(m, coleta, catalogo, links, revisao, alterado_em, sih, series.get(m["codigo"]), dados_educacao,
                                 dados_pib, dados_agropecuaria, dados_cnes, dados_vitais, dados_siconfi, dados_tse))
@@ -792,8 +798,10 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     versao = {"execucao": execucao, "coletado_em": coleta["coletado_em"], "municipios": len(municipios)}
     if sih is not None:
         versao["sih"] = "build local, fora do catálogo publicado"
-    if dados_siconfi is not None:
-        versao["siconfi"] = "build local, fora do catálogo publicado"
+    if situacao_siconfi is not None:
+        versao["siconfi"] = {"local": "build local, fora do catálogo publicado",
+                             "publicado": f"publicadas, com os arquivos em {pasta_siconfi}",
+                             "mantido": f"mantidas como estavam no site, com os arquivos em {pasta_siconfi}"}[situacao_siconfi]
     if situacao_tse is not None:
         versao["tse"] = {"local": "build local, fora do catálogo publicado",
                          "publicado": f"publicadas, com os arquivos em {pasta_tse}",

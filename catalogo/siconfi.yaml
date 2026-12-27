@@ -1,13 +1,14 @@
 # Regras das finanças dos municípios (Siconfi, contas anuais), F6, segunda parte: de onde vem, o que cada conta é, o contrato e as ressalvas.
-# Fica fora de catalogo.yaml enquanto não vai ao site. O Publicar não lê este arquivo.
+# Fica fora de catalogo.yaml. O Publicar só lê a chave `publicacao`, até ela mandar publicar.
 #
 # Os números deste arquivo saíram da medição de 26/12/2026 na fonte oficial (docs/medicoes/resultados/siconfi.json).
 versao: 1
 
-# O pipeline recusa true: falta a publicação isolada. As páginas de município só saem no build local, com --siconfi-local (docs/plano/fases.md).
+# Com true, o Publicar passa a baixar a Release siconfi-atual, que coletar-siconfi.yml troca uma vez por mês, e as páginas ganham a seção.
+# Só ligue depois de a primeira Release existir: sem ela, toda execução do Publicar termina vermelha (docs/plano/ci-e-historico.md).
 publicacao: { site: false }
 
-# Onde o site guardaria o que publica. A pasta é só desta base, por causa da licença: nenhum outro dado do projeto entra nela, e nenhum
+# Onde o site guarda o que publica. A pasta é só desta base, por causa da licença: nenhum outro dado do projeto entra nela, e nenhum
 # arquivo de fora dela leva número daqui. O limite é o do que um celular baixa inteiro (docs/plano/limites-de-tamanho.md).
 superficie: { pasta: dados/siconfi, maximo_bytes_por_arquivo: 5000000 }
 

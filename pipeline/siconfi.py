@@ -1,5 +1,8 @@
-"""Finanças dos municípios (Siconfi, Declaração das Contas Anuais): receita, despesa por natureza e despesa por função. Coleta, contrato e os
-arquivos agregados. Fora do site publicado: o catálogo ainda não aceita publicar, e as páginas só saem no build local (site_siconfi.py).
+"""Finanças dos municípios (Siconfi, Declaração das Contas Anuais): receita, despesa por natureza e despesa por função. Coleta, contrato, os
+arquivos agregados e a Release mensal de onde o site os lê.
+
+A coleta leva mais de três horas, e por isso roda uma vez por mês, em coletar-siconfi.yml, que deixa o resultado na Release siconfi-atual. O
+Publicar de toda semana só baixa e confere a Release, e só quando o catálogo manda publicar (publicacao.site).
 
     python -m pipeline.siconfi coletar --municipios build/coleta/ibge.json --saida build/siconfi [--anos 2025] [--cache PASTA]
         Uma consulta por município e ano à API do Tesouro Nacional, no ritmo que ela pede: uma por segundo, ou cerca de 95 minutos por ano.
@@ -9,6 +12,17 @@ arquivos agregados. Fora do site publicado: o catálogo ainda não aceita public
 
     python -m pipeline.siconfi alcance --saida build/medicao/alcance.json
         Se a API responde a esta máquina, com três pedidos. Nunca termina com erro.
+
+    python -m pipeline.siconfi conferir --pasta build/siconfi
+        Se a pasta tem exatamente os oito arquivos, e se a página de município os aceita como o catálogo está hoje. Não usa rede.
+
+    python -m pipeline.siconfi publicar-release --pasta build/siconfi
+        Confere de novo e troca a Release siconfi-atual pela pasta, de uma vez só (release.trocar). Precisa de GH_TOKEN com escrita.
+
+    python -m pipeline.siconfi baixar --saida build/siconfi [--isolar build/coleta]
+        Baixa a Release siconfi-atual e confere tudo antes de gravar: os oito arquivos, sem sobra nem falta, tamanho, SHA-256, esquema, somas,
+        licença e o catálogo de hoje. Com --isolar (o Publicar), o que não passa vai para build/coleta/reprovadas.json, e o comando termina
+        sem erro: é base isolada (isoladas.py). Regra errada no catálogo continua parando.
 
     python -m pipeline.siconfi publicacao
         publicar=true ou publicar=false, por publicacao.site do catálogo. A saída vai para $GITHUB_OUTPUT, e por isso os erros saem em stderr.
@@ -44,6 +58,7 @@ import math
 import os
 import re
 import sys
+import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -54,7 +69,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 
-from . import rede
+from . import isoladas, projeto, rede, release
 from .contrato import ErroDeContrato, sha256_valores
 from .inep import _Problemas
 from .pib import _gravar_json, ler_municipios
@@ -67,6 +82,9 @@ TABELAS = ("receitas", "despesas", "funcoes")
 COM_DADO, SEM_DECLARACAO, SEM_ANEXO, SEM_PREFEITURA, ANTES_DE_EXISTIR = (
     "com_dado", "sem_declaracao", "declaracao_sem_o_anexo", "sem_prefeitura", "antes_de_existir")
 ENTREGUE_SEM_DADO = "entregue_e_ausente_na_api"
+TAG = "siconfi-atual"
+# Quem lê a Release bem na hora da troca acha a tag vazia ou arquivos da outra versão. Uma segunda leitura, do começo, resolve.
+LEITURAS, ESPERA_ENTRE_LEITURAS_S = 2, 20
 SITUACOES = {
     COM_DADO: "declaração com os valores desta tabela",
     SEM_DECLARACAO: "a API não tem a declaração, e o extrato de entregas também não",
@@ -93,6 +111,39 @@ def publicar_no_site(regras: dict) -> bool:
     return regras["publicacao"]["site"]
 
 
+def pasta_no_site(regras: dict) -> str:
+    return regras["superficie"]["pasta"]
+
+
+def nomes_dos_arquivos(regras: dict) -> list[str]:
+    """siconfi.json, o aviso da licença e os Parquets: tudo o que a coleta grava, e só isso vai para a Release e para o site."""
+    return [RESUMO, LICENCA, *(t["arquivo"].format(ano=ano) for ano in regras["anos"] for t in regras["tabelas"].values())]
+
+
+def isolada(regras: dict) -> dict[str, dict]:
+    """O Siconfi como base isolada (isoladas.bases), ou nada, enquanto o catálogo não mandar publicar."""
+    if not publicar_no_site(regras):
+        return {}
+    pasta = pasta_no_site(regras)
+    arquivos = [f"{pasta}/{nome}" for nome in nomes_dos_arquivos(regras)]
+
+    def conferir(copia: Path) -> str | None:
+        """O que impede a página de ser desenhada com a versão que está no site: em geral, o catálogo que mudou desde ela."""
+        from . import site_siconfi
+        try:
+            site_siconfi.carregar(copia / pasta)
+        except site_siconfi.ErroSiconfi as erro:
+            return str(erro)
+        return None
+
+    def coletado_em(saida: Path) -> str:
+        """A coleta é mensal: a data dela não é a da execução que publica."""
+        return json.loads((saida / pasta / RESUMO).read_text(encoding="utf-8"))["coletado_em"]
+
+    # Só os nomes da lista viram caminho no disco: o que o manifesto trouxer além deles não é pedido nem gravado.
+    return {BASE: {"rotulo": "Finanças públicas", "arquivos": arquivos, "reconhecer": arquivos.__contains__, "conferir": conferir, "coletado_em": coletado_em}}
+
+
 def _codigo(valor) -> bool:
     return isinstance(valor, str) and re.fullmatch(r"[0-9]{7}", valor) is not None
 
@@ -110,7 +161,6 @@ def validar(regras: dict) -> None:
     exigir(isinstance(regras, dict) and regras.get("versao") == 1, "versão 1")
     publicacao, superficie = regras.get("publicacao"), regras.get("superficie")
     exigir(isinstance(publicacao, dict) and set(publicacao) == {"site"} and type(publicacao["site"]) is bool, "publicacao só aceita site, como true ou false")
-    exigir(publicacao["site"] is False, "publicacao.site ainda não pode ser true: falta a publicação isolada")
     exigir(isinstance(superficie, dict) and set(superficie) == {"pasta", "maximo_bytes_por_arquivo"} and superficie["pasta"] == PASTA
            and type(superficie["maximo_bytes_por_arquivo"]) is int, f"superficie só aceita pasta, que é {PASTA} por causa da licença, e maximo_bytes_por_arquivo")
 
@@ -623,6 +673,80 @@ def coletar(municipios: dict[str, str], saida: Path, anos: list[int] | None = No
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Release mensal
+
+
+def _aceita(pasta: Path):
+    """Os dados da pasta, se a página de município os aceita. O que ela recusa é erro de contrato, que o Publicar isola."""
+    from . import site_siconfi
+    try:
+        return site_siconfi.carregar(pasta)
+    except site_siconfi.ErroSiconfi as erro:
+        raise ErroDeContrato(str(erro)) from None
+
+
+def conferir(pasta: Path, regras: dict | None = None) -> dict[str, bytes]:
+    """{nome: conteúdo} dos arquivos de uma coleta que pode ir para a Release: exatamente os do catálogo, e a página os aceita."""
+    pasta, nomes = Path(pasta), nomes_dos_arquivos(regras or carregar_regras())
+    achados = {p.relative_to(pasta).as_posix() for p in pasta.rglob("*") if p.is_file()}
+    if achados != set(nomes):
+        raise ErroDeContrato(f"{ONDE}: os arquivos de {pasta} não são os {len(nomes)} do catálogo: faltam {sorted(set(nomes) - achados)}, sobram {sorted(achados - set(nomes))}")
+    _aceita(pasta)
+    return {nome: (pasta / nome).read_bytes() for nome in nomes}
+
+
+def notas_da_release(resumo: dict, execucao: str | None = None) -> str:
+    """A nota da Release: o que é, quando foi coletado, quantos municípios têm dado e a licença, com a atribuição que ela pede."""
+    from . import site_siconfi
+    base, licenca = resumo["base"], resumo["base"]["licenca"]
+    numero = lambda n: f"{n:,}".replace(",", ".")
+    linhas = []
+    for ano, item in resumo["anos"].items():
+        com = {t: numero(item["tabelas"][t]["municipios_com_dado"]) for t in TABELAS}
+        de, ate = site_siconfi.dia(item["coletado_de"]), site_siconfi.dia(item["coletado_ate"])
+        linhas.append(f"- Contas de {ano}: {com['receitas']} municípios com receita, {com['despesas']} com despesa por natureza e {com['funcoes']} com despesa por função. "
+                      + (f"Coletadas em {ate}." if de == ate else f"Coletadas de {de} a {ate}."))
+    return "\n".join([
+        f"{base['nome']}: receita e despesa que cada prefeitura declarou ao Tesouro Nacional, uma linha por município.", "", *linhas, "",
+        f"**Licença:** [{licenca['nome']}]({licenca['url']}) (`{licenca['id']}`). {licenca['atribuicao']} Quem adaptar a base e distribuir precisa usar a mesma licença. O aviso está em `{LICENCA}`.", "",
+        f"Esta Release é trocada inteira a cada coleta mensal. `{RESUMO}` tem o SHA-256 de cada Parquet, os municípios sem dado, com o motivo, e as ressalvas."
+        + (f" Coleta feita em {projeto.REPOSITORIO}/actions/runs/{execucao}." if execucao else "")]) + "\n"
+
+
+def publicar_release(pasta: Path, token: str | None = None, pedir=None, **opcoes) -> dict:
+    """Troca a Release siconfi-atual pela coleta de `pasta`. Nada é pedido ao GitHub antes de a pasta inteira passar na conferência."""
+    regras = carregar_regras()
+    arquivos = conferir(pasta, regras)
+    if not (token := token or os.environ.get("GH_TOKEN")):
+        raise release.ErroDeRelease("Para trocar a Release, GH_TOKEN precisa ter um token com escrita no repositório")
+    notas = notas_da_release(json.loads(arquivos[RESUMO]), os.environ.get("GITHUB_RUN_ID"))
+    return release.trocar(TAG, "Finanças dos municípios (Siconfi): coleta mais recente", notas, arquivos, token, pedir or rede.pedir, **opcoes)
+
+
+def baixar(saida: Path, regras: dict | None = None, pedir=None, token: str | None = None, dormir=time.sleep) -> dict:
+    """A Release siconfi-atual em `saida`, que não pode existir. Só é gravada depois de tudo conferido. Devolve o siconfi.json."""
+    saida, nomes = Path(saida), nomes_dos_arquivos(regras or carregar_regras())
+    for leitura in range(1, LEITURAS + 1):
+        try:
+            arquivos = release.baixar_todos(TAG, nomes, pedir or rede.pedir, token or os.environ.get("GH_TOKEN"))
+            break
+        except release.ErroDeRelease:
+            if leitura == LEITURAS:
+                raise
+            dormir(ESPERA_ENTRE_LEITURAS_S)
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    # Ao lado do destino: com a pasta pela metade ou recusada, o destino nem chega a existir.
+    with tempfile.TemporaryDirectory(dir=saida.parent, prefix=f".{saida.name}-") as provisoria:
+        pasta = Path(provisoria) / saida.name
+        pasta.mkdir()
+        for nome, corpo in arquivos.items():
+            (pasta / nome).write_bytes(corpo)
+        _aceita(pasta)
+        pasta.rename(saida)
+    return json.loads(arquivos[RESUMO])
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Alcance
 
 
@@ -651,6 +775,22 @@ def alcance(regras: dict, pedir=rede.pedir, dormir=time.sleep) -> dict:
 # Linha de comando
 
 
+def _baixar(saida: Path, isolar: Path | None, regras: dict) -> int:
+    if isolar is None:
+        resumo = baixar(saida, regras)
+    elif not isolada(regras):
+        raise ErroDeRegras("--isolar só vale com publicacao: {site: true} em catalogo/siconfi.yaml: sem isso o Siconfi não vai ao site, e não há o que isolar")
+    else:
+        resumo, reprovacao = isoladas.tentar(lambda: baixar(saida, regras))
+        isoladas.registrar(isolar, "leitura da Release", {BASE: reprovacao}, _agora(), juntar=True)
+        if reprovacao:
+            print(f"::warning title=Base reprovada: {BASE}::{reprovacao['motivo']} O Publicar segue sem ela; o passo seguinte tenta "
+                  "manter a versão que está no site, e a execução termina vermelha.")
+            return 0
+    print(f"Release {TAG}: {len(resumo['arquivos']) + 2} arquivos conferidos, da coleta de {resumo['coletado_em']}, em {saida}")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline.siconfi")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -661,8 +801,19 @@ def main(argv=None) -> int:
     p.add_argument("--cache", type=Path, metavar="PASTA", help="guarda cada resposta e continua uma coleta interrompida; apague para ver retificações")
     p = sub.add_parser("alcance", help="se a API do Siconfi responde a esta máquina")
     p.add_argument("--saida", type=Path, required=True)
+    p = sub.add_parser("conferir", help="se a pasta tem os oito arquivos e a página de município os aceita")
+    p.add_argument("--pasta", type=Path, required=True)
+    p = sub.add_parser("publicar-release", help=f"troca a Release {TAG} pela coleta da pasta")
+    p.add_argument("--pasta", type=Path, required=True)
+    p = sub.add_parser("baixar", help=f"baixa e confere a Release {TAG}")
+    p.add_argument("--saida", type=Path, required=True)
+    p.add_argument("--isolar", type=Path, metavar="PASTA",
+                   help="a pasta da coleta do IBGE: Release que não serve vai para reprovadas.json dela, e o comando termina sem erro")
     sub.add_parser("publicacao", help="publicar=true ou false, para $GITHUB_OUTPUT")
     args = parser.parse_args(argv)
+    if args.comando == "baixar" and args.saida.exists():
+        # Uma coleta local leva três horas: baixar por cima dela a apagaria.
+        parser.error(f"{args.saida} já existe: escolha outra pasta ou apague esta")
     if args.comando == "publicacao":
         try:
             print(f"publicar={'true' if publicar_no_site(carregar_regras()) else 'false'}")
@@ -678,6 +829,17 @@ def main(argv=None) -> int:
             _gravar_json(args.saida, achado)
             print(f"{achado['url']}: {achado['responderam']} de {len(achado['pedidos'])} declarações, em " + ", ".join(f"{i['segundos']} s" for i in achado["pedidos"]))
             return 0
+        if args.comando == "conferir":
+            print(f"{args.pasta}: {len(conferir(args.pasta, regras))} arquivos conferidos")
+            return 0
+        if args.comando == "publicar-release":
+            feita = publicar_release(args.pasta)
+            print(f"Release {TAG}: {feita.get('html_url')}")
+            for aviso in feita["avisos"]:
+                print(f"::warning title={ONDE}, sobra na lista de Releases::{aviso}")
+            return 0
+        if args.comando == "baixar":
+            return _baixar(args.saida, args.isolar, regras)
         resumo = coletar(ler_municipios(args.municipios), args.saida, args.anos, args.cache, regras, registrar=lambda texto: print(texto, flush=True))
     except (ErroDeContrato, ErroDeRegras, rede.ErroDeRede) as erro:
         print(f"::error title={ONDE}, {type(erro).__name__}::{erro}")

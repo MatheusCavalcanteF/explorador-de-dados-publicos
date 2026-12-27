@@ -49,7 +49,7 @@ def sem_rede(monkeypatch):
 CATALOGOS = Path(__file__).resolve().parent.parent / "catalogo"
 # O módulo em que o pipeline lê a chave de cada uma.
 COM_CHAVE = {"educacao.yaml": "educacao_no_ar", "pib.yaml": "pib", "agropecuaria.yaml": "agropecuaria", "cnes.yaml": "cnes",
-             "sim_sinasc.yaml": "sim_sinasc", "tse.yaml": "tse"}
+             "sim_sinasc.yaml": "sim_sinasc", "tse.yaml": "tse", "siconfi.yaml": "siconfi"}
 
 
 def catalogo_com_chave(nome, ligada, pasta):
@@ -65,7 +65,7 @@ def catalogo_com_chave(nome, ligada, pasta):
 
 @pytest.fixture(scope="module")
 def desligadas(tmp_path_factory):
-    """As seis bases desligadas em cópias do catálogo, até o fim do módulo de teste. Quem precisa de uma ligada a liga por cima.
+    """As sete bases desligadas em cópias do catálogo, até o fim do módulo de teste. Quem precisa de uma ligada a liga por cima.
     Devolve {nome do catálogo: caminho da cópia}."""
     pasta = tmp_path_factory.mktemp("desligadas")
     caminhos = {nome: catalogo_com_chave(nome, False, pasta) for nome in COM_CHAVE}

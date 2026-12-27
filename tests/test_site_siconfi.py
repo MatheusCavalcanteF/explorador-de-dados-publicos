@@ -1,4 +1,5 @@
-"""Página do município com as finanças públicas, no build local (--siconfi-local), e a impressão da página.
+"""Página do município com as finanças públicas, no build local (--siconfi-local), e a impressão da página. A publicação (--siconfi) está em
+test_siconfi_isolado.py.
 
 Os arquivos saem da própria coleta (pipeline.siconfi), com a API sintética de test_siconfi e números inventados. Sem rede.
 """
@@ -47,8 +48,9 @@ def deducoes(outras):
     return {FUNDEB: DEDUCAO, OUTRAS: dict.fromkeys(DEDUCAO, outras)}
 
 
-def siconfi_sintetico(pasta):
-    """A saída de `python -m pipeline.siconfi coletar`, com um município para cada situação."""
+def siconfi_sintetico(pasta, quando="2026-12-26T02:29:11Z", dobrar=False):
+    """A saída de `python -m pipeline.siconfi coletar`, com um município para cada situação, coletada em `quando`. Com `dobrar`, Santos
+    retificou 2025, e os Parquets mudam."""
     trocas = {(a, c): de(a, c) for a in REAIS["anos"] for c in MUNICIPIOS}
     trocas[2024, SANTOS] = de(2024, SANTOS, receita={c: v * 2 for c, v in RECEITA.items()}, despesa={c: v * 3 for c, v in DESPESA.items()}, funcao={c: v * 3 for c, v in FUNCAO.items()})
     # A dedução igual à receita bruta, em 2024, e maior que ela, em 2025. E, em 2024, mais paga que liquidada.
@@ -56,9 +58,12 @@ def siconfi_sintetico(pasta):
     trocas[2025, ESTOURADO] = de(2025, ESTOURADO, deducoes=deducoes(1040.5))
     trocas[2025, SEM_RECEITA] = tirar(de(2025, SEM_RECEITA), "I-C")
     trocas[2025, SEM_ANEXOS] = tirar(de(2025, SEM_ANEXOS), "I-C", "I-D", "I-E")
+    if dobrar:
+        trocas[2025, SANTOS] = trocas[2024, SANTOS]
+        trocas[2025, SANTOS] = [i | {"exercicio": 2025} for i in trocas[2025, SANTOS]]
     trocas |= {(2025, HERVAL): [], (2025, ENTREGUE): [], (2024, AUSENTE): [], (2025, AUSENTE): []}
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(siconfi, "_agora", lambda: "2026-12-26T02:29:11Z")
+        mp.setattr(siconfi, "_agora", lambda: quando)
         siconfi.coletar(MUNICIPIOS, pasta, None, None, REAIS | {"cobertura_minima_pct": 40}, Api(trocas, extrato=[ENTREGUE]), dormir=lambda s: None)
     return pasta
 
@@ -184,15 +189,15 @@ def test_opcao_local_para_no_ci_sem_criar_saida_nem_tocar_catalogo(tmp_path, mon
     monkeypatch.setenv(variavel, "true")
     with pytest.raises(site.ErroBuildLocal, match="--siconfi-local é só para build local: no CI, as finanças públicas seguem publicacao.site de catalogo/siconfi.yaml"):
         site.construir(coleta(), catalogo.carregar(), tmp_path / "site", siconfi_local=pasta)
-    assert not (tmp_path / "site").exists() and (RAIZ / "catalogo" / "siconfi.yaml").read_bytes() == antes and REAIS["publicacao"] == {"site": False}
+    assert not (tmp_path / "site").exists() and (RAIZ / "catalogo" / "siconfi.yaml").read_bytes() == antes
 
 
-def test_nenhum_workflow_usa_a_opcao_e_nao_ha_opcao_de_publicar(capsys):
+def test_nenhum_workflow_usa_a_opcao_local(capsys):
     for workflow in (RAIZ / ".github" / "workflows").glob("*.yml"):
-        assert "--siconfi" not in workflow.read_text(encoding="utf-8"), workflow.name
+        assert "--siconfi-local" not in workflow.read_text(encoding="utf-8"), workflow.name
     with pytest.raises(SystemExit):
         cli.main(["construir", "--help"])
-    assert set(re.findall(r"--siconfi[a-z-]*", capsys.readouterr().out)) == {"--siconfi-local"}
+    assert set(re.findall(r"--siconfi[a-z-]*", capsys.readouterr().out)) == {"--siconfi", "--siconfi-local"}
 
 
 # --- Município com os dois anos -------------------------------------------------------------------------------
@@ -419,7 +424,7 @@ def test_pasta_incompleta_adulterada_ou_com_sobra_para_antes_de_mexer_na_saida(t
     (lambda r: r["base"]["licenca"].update(id="CC-BY-4.0"), "base diverge"), (lambda r: r.update(unidade="R$ mil"), "unidade diverge"),
     (lambda r: r["tabelas"]["receitas"]["colunas"].update(impostos="Tributos"), "tabelas diverge"), (lambda r: r["fonte"].update(api="https://exemplo.org"), "fonte diverge"),
     (lambda r: r["situacoes"].pop("sem_declaracao"), "situacoes não são"), (lambda r: r["anos"].pop("2024"), r"os anos não são \[2024, 2025\]"),
-    (lambda r: r["anos"]["2025"].update(coletado_ate="ontem"), "2025: sem a data da coleta"), (lambda r: r["anos"]["2025"]["tabelas"].pop("funcoes"), "2025: sem uma das tabelas"),
+    (lambda r: r["anos"]["2025"].update(coletado_ate="ontem"), "2025: sem a data da coleta"), (lambda r: r.update(coletado_em="2026-12-27T00:00:00Z"), "coletado_em não é o fim"), (lambda r: r["anos"]["2025"]["tabelas"].pop("funcoes"), "2025: sem uma das tabelas"),
     (lambda r: r["anos"]["2025"]["tabelas"]["funcoes"].pop("brasil"), "2025: funcoes sem a cobertura"), (lambda r: r["arquivos"].pop("receitas_2024.parquet"), "arquivos não são os do catálogo"),
     (lambda r: r["arquivos"]["receitas_2024.parquet"].update(linhas="5"), "metadados inválidos para receitas_2024.parquet"),
     (lambda r: r["arquivos"]["receitas_2024.parquet"].update(linhas=5), "10 linhas, mas siconfi.json declara 5"),

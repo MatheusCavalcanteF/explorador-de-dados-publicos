@@ -28,11 +28,11 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 | Artefatos | Retenção de 1 a 90 dias em repositório público; download exige acesso de leitura | Nada sem supressão vira artefato, nem aparece em log |
 | Runner público | 4 CPUs, 16 GB de RAM, 14 GB de disco, 6 h por job. Relida em 08/11/2026: os mesmos números; Releases com até 1.000 arquivos de menos de 2 GiB, sem limite de total nem de banda. Relida em 12/11/2026: os mesmos 4 CPUs, 16 GB e 14 GB, e "Each job in a workflow can run for up to 6 hours of execution time. If a job reaches this limit, the job is terminated and fails" | Executado na F1b; ver [SIH no runner](#sih-no-runner) |
 
-**Releases: não achar é diferente de não conseguir consultar.** O `Publicar` pede a lista de Releases uma vez, pela API do GitHub (`python -m pipeline releases`). O que não está na lista não existe, e a execução segue: primeira coleta do Censo. Qualquer outra resposta, falha de rede, arquivo que falta numa Release que existe, ou tamanho e SHA-256 diferentes dos que a Release registra param o job antes da coleta, e o site anterior continua no ar. Antes, uma falha da consulta era lida como Release inexistente, e a coleta seguia sem a partição congelada do Censo. O resultado fica em `consulta.json`. Só o Censo usa Releases.
+**Releases: não achar é diferente de não conseguir consultar.** O `Publicar` pede a lista de Releases uma vez, pela API do GitHub (`python -m pipeline releases`). O que não está na lista não existe, e a execução segue: primeira coleta do Censo. Qualquer outra resposta, falha de rede, arquivo que falta numa Release que existe, ou tamanho e SHA-256 diferentes dos que a Release registra param o job antes da coleta, e o site anterior continua no ar. Antes, uma falha da consulta era lida como Release inexistente, e a coleta seguia sem a partição congelada do Censo. O resultado fica em `consulta.json`. Além do Censo, só as finanças municipais usam Releases, com uma regra própria: a falha delas é isolada (ver [Release mensal do Siconfi](#release-mensal-do-siconfi)).
 
 ### Falha isolada por base
 
-**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB, a agropecuária, o CNES, o TSE, a educação e o SIM com o SINASC, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml`, `catalogo/agropecuaria.yaml`, `catalogo/cnes.yaml`, `catalogo/tse.yaml`, `catalogo/educacao.yaml` e `catalogo/sim_sinasc.yaml` mandam publicar. Os seis mandam desde 26/12/2026 (ver [As seis bases no `Publicar`](#as-seis-bases-no-publicar)).
+**Decidido em 16/11/2026: uma base que reprova no contrato não para o site inteiro.** O mecanismo é um só, em `pipeline/isoladas.py`, e as bases que ele cobre estão no catálogo, em `isoladas`, com todos os arquivos que cada uma põe no site. Hoje é a população por município e ano; o SIH entra quando for ao site, com o arquivo da superfície. O PIB, a agropecuária, o CNES, o TSE, a educação e o SIM com o SINASC, que têm catálogo próprio, entram na lista quando `catalogo/pib.yaml`, `catalogo/agropecuaria.yaml`, `catalogo/cnes.yaml`, `catalogo/tse.yaml`, `catalogo/educacao.yaml` e `catalogo/sim_sinasc.yaml` mandam publicar. Os seis mandam desde 26/12/2026 (ver [As seis bases no `Publicar`](#as-seis-bases-no-publicar)). O Siconfi segue o mesmo caminho por `catalogo/siconfi.yaml`, ainda desligado.
 
 - **A coleta segue sem a base.** Contrato reprovado (`ErroDeContrato`) ou fonte sem resposta (`ErroDeRede`) na série tiram só a série da coleta, e o motivo vai para `build/coleta/reprovadas.json`, que a coleta grava mesmo vazio e começa do zero a cada execução. Qualquer outro erro sobe e para o job.
 - **A base que reprovou fica com o que está no ar** (`python -m pipeline manter`, logo antes do site). Cada arquivo dela é baixado do site, com uma marca de consulta no endereço, e o SHA-256 e o tamanho são conferidos com `manifesto/publicado.json`, o registro da última publicação. Batendo todos, eles entram no site novo como estão, byte a byte, e o manifesto continua com o registro da série que descreve esses arquivos: é com ele que a coleta seguinte compara.
@@ -85,9 +85,35 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 
 ### As seis bases no Publicar
 
-**Ligadas em 26/12/2026:** educação, PIB, agropecuária, CNES, SIM com SINASC e eleições, com `publicacao: {site: true}` no catálogo de cada uma. Entram no site na próxima execução do `Publicar`. **Ainda não foram ao ar,** e a sequência das seis no mesmo job nunca rodou no runner. SIH, Novo CAGED, Siconfi, SINISA e SINESP continuam desligados.
+**Ligadas em 26/12/2026:** educação, PIB, agropecuária, CNES, SIM com SINASC e eleições, com `publicacao: {site: true}` no catálogo de cada uma. SIH, Novo CAGED, Siconfi, SINISA e SINESP continuam desligados.
 
-**O job `construir` passou de 30 para 60 minutos.** A conta soma medições feitas à parte no runner, e não é uma execução medida:
+**No ar desde 26/12/2026.** A primeira publicação com as seis foi a execução [52020404742](https://github.com/MatheusCavalcanteF/explorador-de-dados-publicos/actions/runs/52020404742), disparada à mão no commit `150430d`: 32 min 11 s do disparo ao fim, nenhuma base reprovada, e o manifesto no commit `dc3ccd9`. Uma execução só, com os tempos que o GitHub registra em cada passo:
+
+| Etapa | Previsto num dia comum | Medido |
+|---|---:|---:|
+| Testes sem rede | 230 a 310 s | 119 s |
+| Coleta do IBGE (municípios e população) | | 35 s |
+| Alcance das outras fontes | | 13 s |
+| PIB | | 16 s |
+| Agropecuária | 118 s | **905 s** |
+| CNES | | 15 s |
+| TSE | | 56 s |
+| PIB, CNES e TSE somados | 84 s | 87 s |
+| Educação: consulta e coleta, com o cache do INEP | 54 s | 12 s + 44 s |
+| Educação: tabelas, supressão e motores | 220 s | 213 s |
+| SIM e SINASC: coleta, supressão e motores | 268 s | 349 s |
+| Dependências dos motores e construção do site | cerca de 1 min 30 s | 15 s + 21 s |
+| Empacotar e enviar o artefato do Pages | não medido | 9 s |
+| **Job `construir`** | **cerca de 20 min** | **31 min 0 s** |
+| Job `publicar` (o deploy, 25 s) | | 29 s |
+| Job `conferir` | | 21 s |
+
+- **Com o limite antigo, de 30 min, esta execução teria sido cancelada.** Dos 60, sobraram 29.
+- **A agropecuária levou metade do job.** Foram 905 s, contra 118 s dois dias antes, também no runner. A coleta local do mesmo dia levou 894 s, o que aponta para a API do IBGE. O prazo dela é de 1.200 s, e sobraram 295. Se passar disso, ela reprova sozinha e fica com a versão que está no ar.
+- **O tamanho do site não pesou no deploy:** 25 s, para um limite de 10 min do Pages.
+- **Ainda não rodou no runner** a segunda publicação, em que a educação e o SIM com SINASC conferem a versão no ar e podem passar pelo ataque conjunto.
+
+**O job `construir` passou de 30 para 60 minutos.** A conta foi feita antes da primeira publicação, somando medições à parte no runner:
 
 | Etapa | Dia comum | Pior caso somado |
 |---|---:|---:|
@@ -103,15 +129,45 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 
 - **A agropecuária tem prazo.** Em 26/12/2026, com a API do IBGE lenta, a coleta levou 894 s numa máquina local, contra 118 s no runner dois dias antes. Servidor lento não é falha, então nada o isolava: se ele fosse mais lento, o job estouraria o limite, e nenhuma base seria publicada. Desde então, a coleta com `--isolar` que passa de 20 min (`PRAZO_S`, em `pipeline/agropecuaria.py`) é falha da fonte: a agropecuária fica com a versão que está no ar, e o resto segue.
 - **Com 30 minutos, o pior caso não cabia.** Com 60, sobram uns 9, que cobrem um ano republicado no ataque conjunto (de 48 a 95 s na educação e até 147 s no SIM, numa máquina local). Se o limite estourar, o job é cancelado, e o site inteiro fica como está.
-- **Fora da conta:** empacotar e enviar o artefato do Pages, com 426,0 MB, que nunca foi medido e sai da mesma folga. A primeira execução diz se 60 min bastam.
 - **O cache pode estar vazio numa execução comum.** O GitHub apaga a entrada que passa de 7 dias sem uso, e o `Publicar` roda uma vez por semana, com atraso que varia. Uma execução que comece mais tarde que a anterior pode não achar o cache.
 - **Memória e disco cabem.** O maior pico é o do SIM e SINASC, 3,8 GB, num runner de 16 GB. As etapas rodam uma de cada vez.
 
-**Na primeira publicação,** `manifesto/publicado.json` só registra a população por ano. As duas bases com supressão perguntam ao site pela versão no ar. O `404` com o site respondendo e sem registro no manifesto é a primeira publicação, e a coleta segue sem ataque conjunto, porque não há versão anterior. Conferido em 26/12/2026 contra o site de verdade, com o manifesto de hoje: as duas consultas responderam "primeira publicação". Se uma fonte falhar justo nessa execução, a base dela fica fora, sem registro, e a seguinte ainda é a primeira. `tests/test_seis_bases_ligadas.py` roda os passos do próprio `publicar.yml` com as seis ligadas: a primeira publicação, a seguinte, cada fonte fora do ar e todas de uma vez.
+**Na primeira publicação,** `manifesto/publicado.json` só registrava a população por ano. As duas bases com supressão perguntam ao site pela versão no ar. O `404` com o site respondendo e sem registro no manifesto é a primeira publicação, e a coleta segue sem ataque conjunto, porque não há versão anterior. Conferido em 26/12/2026 contra o site de verdade, com o manifesto de hoje: as duas consultas responderam "primeira publicação". Se uma fonte falhar justo nessa execução, a base dela fica fora, sem registro, e a seguinte ainda é a primeira. `tests/test_seis_bases_ligadas.py` roda os passos do próprio `publicar.yml` com as seis ligadas: a primeira publicação, a seguinte, cada fonte fora do ar e todas de uma vez.
 
-**Tamanho, no ensaio local com as fontes de verdade:** 5.672 arquivos e 426,0 MB, para um limite de 1 GB no GitHub Pages. As páginas de município são quase tudo, e os arquivos de dados somam 27,4 MB. A mediana da página é de 71,4 KB (17,0 KB com gzip), e a maior tem 78,1 KB. Construir o site levou 42 s, e a sequência inteira, sem os testes, 26 min 42 s, com o cache do INEP vazio e a API do IBGE lenta. As medidas anteriores da página, base a base, usavam a educação até 2024: com 2025, a maior ganha 1,6 KB. **Não medido:** quanto tempo o Pages leva para publicar esse tamanho. O deploy de 23/12/2026, sem nenhuma das seis, levou 9 s; o job tem 15 min, e o Pages desiste em 10.
+**Tamanho, no ensaio local com as fontes de verdade:** 5.672 arquivos e 426,0 MB, para um limite de 1 GB no GitHub Pages. As páginas de município são quase tudo, e os arquivos de dados somam 27,4 MB. A mediana da página é de 71,4 KB (17,0 KB com gzip), e a maior tem 78,1 KB. Construir o site levou 42 s, e a sequência inteira, sem os testes, 26 min 42 s, com o cache do INEP vazio e a API do IBGE lenta. As medidas anteriores da página, base a base, usavam a educação até 2024: com 2025, a maior ganha 1,6 KB.
 
 **As conferências depois do deploy não mudam.** Endereço, gzip, `Range`, `HEAD`, a página de Santos, o sitemap, o leitor e os links oficiais continuam sobre a população e uma página, que agora é maior. Nada confere no ar os Parquets das seis bases logo depois do deploy: na execução seguinte, os da educação e os do SIM com SINASC são baixados e conferidos com o SHA-256, e os das outras, só se a fonte falhar.
+
+### Release mensal do Siconfi
+
+**Pronta em 26/12/2026, e desligada.** `catalogo/siconfi.yaml` já aceita `publicacao: {site: true}` e continua com `false` até a primeira Release existir. O workflow mensal ainda não rodou: nada abaixo foi visto no GitHub de verdade, fora a resposta "a Release não existe", conferida no mesmo dia. A coleta em si foi [medida no runner](#siconfi-no-runner).
+
+**A coleta sai do `Publicar`.** São 3 h 6 min 44 s, porque a API do Tesouro pede uma consulta por segundo. `coletar-siconfi.yml` roda todo dia 5, às 03:23 UTC, e à mão, com limite de 300 min. Os passos são: testes do Siconfi, lista de municípios pela DTB, coleta com o contrato, conferência dos arquivos como a página os lê e, só no fim, a troca da Release `siconfi-atual`. Falha em qualquer passo deixa a Release como estava. A nota dela diz o dia da coleta, quantos municípios têm dado em cada ano e a licença, com a atribuição.
+
+**A troca não mostra metade de cada versão** (`trocar`, em `pipeline/release.py`):
+
+1. A versão nova sobe inteira num rascunho, que só quem escreve no repositório vê. Cada arquivo é conferido pelo tamanho e pelo SHA-256 que o GitHub devolve. Se um envio falha, o rascunho é apagado, e tudo recomeça, até três vezes.
+2. A Release antiga vira rascunho, e a nova é publicada na mesma tag. São dois pedidos seguidos, porque duas Releases publicadas não dividem uma tag. Entre eles, a tag fica sem Release: quem ler nesse instante vê uma ausência, e não uma mistura.
+3. A antiga só é apagada com a nova no ar. Se a publicação falha, a nova é apagada e a antiga volta. Se nem isso der, as duas ficam inteiras como rascunho, e a execução seguinte publica e limpa o que sobrou.
+
+O `gh release upload --clobber` não serve aqui: ele apaga e sobe um arquivo por vez. E a troca depende de as Releases do repositório poderem ser apagadas: com "immutable releases" ligado, o GitHub não deixa reusar a tag.
+
+**No `Publicar`, a leitura é isolada.** Com o catálogo ligado, um passo pede a lista de Releases e baixa os oito arquivos: `siconfi.json`, `licenca.txt` e seis Parquets, uns 9 MB. Eles só vão para `build/siconfi` depois de tudo conferido: a lista exata, o tamanho e o SHA-256 da Release, o SHA-256 do `siconfi.json`, o esquema, as somas no centavo, a licença no `licenca.txt` e dentro de cada Parquet, e o catálogo de hoje. No ensaio local, com os arquivos de verdade e sem contar a rede, isso levou 1,4 s.
+
+- **O que não passa é falha da fonte:** API ou download que falha, Release que não existe, arquivo a mais ou a menos, conteúdo que não confere ou catálogo que mudou desde a coleta. Uma segunda leitura, 20 s depois, cobre a troca que acontece no meio. Se ela também falha, o motivo vai para `reprovadas.json` com o id `stn_siconfi_dca`, o site fica com a versão que está no ar, e a execução termina vermelha.
+- **Regra errada no catálogo e erro de programação continuam parando tudo.** Não há supressão nem ataque conjunto: são contas públicas, sem registro de pessoa.
+- **Município que entra na lista do IBGE depois da coleta não reprova a base.** A página dele diz que a coleta do Siconfi não o traz, e a coleta do mês seguinte resolve. Reprovar não ajudaria: a versão que está no ar também não o teria.
+- **A data é a da coleta mensal.** As páginas, o `lastmod` do sitemap e o `coletado_em` do manifesto usam o dia em que o Siconfi foi lido, e não o da execução semanal.
+- **Mudar ano, tabela, ressalva ou licença no catálogo invalida a Release e a versão que está no ar.** Dispare o `Coletar Siconfi` logo depois: até ele terminar, uma execução do `Publicar` tira as finanças do site.
+- **O job que lê não escreve.** O `construir` continua só com `contents: read`; a escrita é do workflow mensal, e o token só vai para `api.github.com` e `uploads.github.com`.
+
+**Ensaio com as sete bases, em 26/12/2026,** com os 56 arquivos das seis que estão no ar, baixados do site e conferidos com o manifesto, e a coleta local do Siconfi passando por uma Release simulada: 5.680 arquivos e 500,7 MB, para 427,3 MB sem ele. A página mediana tem 83,1 KB (20,1 KB com gzip), e a maior, 90,6 KB, para um limite de 100 KB. Os oito arquivos chegaram ao site iguais, byte a byte. Construir levou 40 s. Com o Siconfi desligado, os 5.672 arquivos são os mesmos, byte a byte, que o código anterior gera.
+
+**Para ligar:**
+
+1. Com o workflow na `main`, disparar o `Coletar Siconfi` e esperar as 3 h.
+2. Conferir a Release com `python -m pipeline.siconfi baixar --saida build/siconfi-release`, que funciona com o catálogo desligado.
+3. Trocar a chave em `catalogo/siconfi.yaml` e pôr os caminhos e as colunas em [Dados abertos](arquitetura.md#dados-abertos-e-caminhos-estáveis) e no README. Simulado em 26/12/2026: com a chave trocada, só reprovam o contrato de `tests/test_dados_abertos.py` e os dois testes que registram o estado do repositório, em `test_siconfi_isolado.py` e `test_seis_bases_ligadas.py`.
 
 ### O que é isolado no SIM e no SINASC
 
@@ -514,7 +570,7 @@ Medido em 26/12/2026 com o workflow `Siconfi (medição)`, só de disparo manual
 
 - **A API responde ao runner, e a coleta inteira passa no contrato.** Os bytes lidos e o SHA-256 dos valores de cada tabela e ano são os da coleta local do mesmo dia, que também levou 93 min por ano. Os seis Parquets têm as mesmas linhas e o mesmo tamanho, e outro SHA-256, porque cada um grava a versão do pyarrow (26.0.1 no runner e 26.0.0 aqui).
 - **O ritmo de uma consulta por segundo se confirma no runner:** 92,8 e 92,9 min por ano, contra os 93 previstos.
-- **Não cabe no `Publicar`.** São 3 h 6 min 44 s, para um `construir` de 60 min. Cabe no limite de 6 h do runner e no de 300 min do próprio workflow. De quanto em quanto tempo coletar continua sem decisão.
+- **Não cabe no `Publicar`.** São 3 h 6 min 44 s, para um `construir` de 60 min. Cabe no limite de 6 h do runner e no de 300 min do próprio workflow. Por isso a coleta é mensal e fica fora dele (ver [Release mensal do Siconfi](#release-mensal-do-siconfi)).
 - **Os 11.201 pedidos são 62 a mais que as 11.139 consultas** (5.569 de 2024 e 5.570 de 2025). Não foi verificado de onde vem a diferença.
 - **Nada de pessoa saiu de lá.** O artefato tem o alcance, o `siconfi.json`, os Parquets e o aviso da licença, a ODbL.
 

@@ -36,20 +36,21 @@ def sha256(dados: bytes) -> str:
 
 
 def pedir(url: str, metodo: str = "GET", cabecalhos: dict | None = None, tentativas: int = 3,
-          espera: float = 5.0, tempo: float = 60, descomprimir: bool = True, dormir=time.sleep) -> Resposta:
-    """Repete em falha de rede e em 5xx; 4xx volta como resposta, para quem chamou decidir. Conexão que cai no meio do corpo
+          espera: float = 5.0, tempo: float = 60, descomprimir: bool = True, dormir=time.sleep,
+          corpo: bytes | None = None) -> Resposta:
+    """`corpo` é o que o pedido envia, em POST e PATCH. Repete em falha de rede e em 5xx; 4xx volta como resposta, para quem chamou decidir. Conexão que cai no meio do corpo
     (IncompleteRead, que não é OSError) também é falha de rede, e resposta em gzip que não abre, também."""
     ultimo = None
     for tentativa in range(tentativas):
-        pedido = urllib.request.Request(url, method=metodo, headers={"User-Agent": AGENTE, **(cabecalhos or {})})
+        pedido = urllib.request.Request(url, data=corpo, method=metodo, headers={"User-Agent": AGENTE, **(cabecalhos or {})})
         inicio = time.monotonic()
         try:
             with urllib.request.urlopen(pedido, timeout=tempo) as r:
-                corpo = r.read()
-                resposta = Resposta(r.status, dict(r.headers.items()), corpo, time.monotonic() - inicio)
+                lido = r.read()
+                resposta = Resposta(r.status, dict(r.headers.items()), lido, time.monotonic() - inicio)
             # A API de serviços do IBGE responde em gzip mesmo sem pedir.
-            if descomprimir and (resposta.cabecalho("Content-Encoding") == "gzip" or corpo[:2] == b"\x1f\x8b"):
-                resposta.corpo = gzip.decompress(corpo)
+            if descomprimir and (resposta.cabecalho("Content-Encoding") == "gzip" or lido[:2] == b"\x1f\x8b"):
+                resposta.corpo = gzip.decompress(lido)
             return resposta
         except urllib.error.HTTPError as e:
             resposta = Resposta(e.code, dict(e.headers.items()), e.read(), time.monotonic() - inicio)

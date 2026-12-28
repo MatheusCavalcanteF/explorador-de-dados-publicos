@@ -110,8 +110,8 @@ Feita em 24/12/2026, em [`web/pergunta.js`](../../web/pergunta.js), sem dependê
 - **Grafia.** Uma letra trocada, a mais, a menos ou invertida. Só é aceita sozinha em nome de 7 letras ou mais e com um candidato só. Se o que foi escrito é o começo de outro nome, ou se falta ou sobra só a última letra, a tela pergunta: Paris não vira Parisi (SP).
 - **Dois municípios** só são comparados se houver vírgula, "e", "ou", "com" ou parecido entre eles. "Quantas pessoas de Santos moram em Campinas" é outra pergunta.
 - **Sem resposta ou ambígua,** a mensagem e as opções saem junto do campo, e os painéis abertos ficam como estavam. Cada opção é um link para um estado que a validação já aceitou.
-- **Só a população.** O PIB está na consulta desde 27/12/2026, mas não na busca: cada métrica precisa de dicionário e de perguntas próprias. "PIB de Santos" recebe a explicação, com o caminho para o campo de métrica.
-- **Custo.** 43,2 KB, ou 15,1 KB com gzip. No Chrome de mesa, em 24/12/2026, preparar os índices dos 5.571 municípios levou 11,5 ms, e uma pergunta com erro de grafia, 1,4 ms. Não medido em celular.
+- **Métricas.** Com as fichas do PIB, a busca reconhece também o PIB total e o PIB per capita. Cada período parte dos anos publicados para aquela métrica. "Economia de Santos" oferece as duas opções. Renda e salário não são medidas da produção municipal. Sem as séries de PIB no catálogo, continua a consulta de população.
+- **Custo em 28/12/2026.** 52,0 KB, ou 17,5 KB com gzip. Em 24/12/2026, com a primeira versão no Chrome de mesa, preparar os índices dos 5.571 municípios levou 11,5 ms, e uma pergunta com erro de grafia, 1,4 ms. Tempo da versão atual em celular ainda sem medição.
 - **Testes.** Além dos conjuntos de avaliação, o CI pergunta por cada município da lista de quatro formas: com a UF, a resposta é ele; sem ela, é ele ou uma pergunta que o traz entre as opções.
 
 ### Dados abertos e caminhos estáveis

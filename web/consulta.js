@@ -667,12 +667,13 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   const EXEMPLOS = ['população de Natal', 'moradores de Santos e Guarujá desde 2019'];
   const montarPergunta = () => {
     if (!lugarDaPergunta || typeof Pergunta === 'undefined') return;
+    const assuntos = C.metricas(catalogo).includes('pib') ? 'a população estimada, o PIB e o PIB per capita' : 'a população estimada';
     const campo = h('input', { id: 'pergunta-texto', type: 'text', maxlength: '200', autocomplete: 'off', enterkeyhint: 'search',
       placeholder: `Ex.: ${EXEMPLOS[0]}`, 'aria-describedby': 'pergunta-ajuda' });
     lugarDaPergunta.replaceChildren(h('form', { class: 'pergunta', 'aria-label': 'Perguntar em português', onsubmit: (e) => { e.preventDefault(); perguntar(campo.value); } },
       h('label', { for: 'pergunta-texto' }, 'Pergunte em português'),
       h('div', { class: 'pergunta__linha' }, campo, h('button', { type: 'submit', class: 'acao acao--forte', id: 'pergunta-enviar' }, 'Perguntar')),
-      h('p', { class: 'pergunta__ajuda', id: 'pergunta-ajuda' }, `Responde sobre a população estimada dos municípios. Também vale "${EXEMPLOS[1]}".`),
+      h('p', { class: 'pergunta__ajuda', id: 'pergunta-ajuda' }, `Responde sobre ${assuntos} dos municípios. Também vale "${EXEMPLOS[1]}".`),
       h('div', { class: 'pergunta__resposta', id: 'pergunta-resposta', role: 'status' })));
   };
 

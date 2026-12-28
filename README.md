@@ -80,23 +80,25 @@ Internações do SUS, emprego formal, saneamento, segurança pública e meio amb
 
 ## Busca em português
 
-A página de consulta aceita uma pergunta escrita, como "quantos habitantes tinha Campinas em 2020?" ou "Londrina e Maringá desde 2018, população em barras". A pergunta vira a mesma consulta que os campos montam, e a tela diz o que entendeu, para a pessoa corrigir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (43,2 KB, ou 15,1 KB com gzip). A busca responde sobre a população estimada; o PIB e o PIB per capita, que também estão na consulta, são escolhidos no campo "Métrica" de cada painel.
+A página de consulta aceita perguntas sobre a população estimada, o PIB e o PIB per capita, conforme as séries disponíveis. Experimente "quantos habitantes tinha Campinas em 2020?" ou "PIB de Londrina e Maringá desde 2015". A pergunta gera o mesmo endereço que os campos do painel. A tela mostra a métrica, os municípios e o período para você conferir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (52,0 KB, ou 17,5 KB com gzip).
 
-A prioridade é não responder errado: toda palavra da pergunta precisa ser entendida, e a que sobra impede a resposta. "Belém" traz as três cidades com esse nome para escolher. "PIB de Santos" diz que a busca ainda não responde sobre isso e onde trocar a métrica, em vez de mostrar a população.
+"Economia de Santos" oferece as duas medidas de PIB. "PIB de Santos nos últimos 5 anos" usa os cinco últimos anos da série de PIB, de 2019 a 2023. Os valores estão a preços correntes. O PIB per capita divide a produção do município pela população e não informa a renda dos moradores.
 
-Medido em 24/12/2026, com as perguntas escritas antes do motor e a lista real de municípios. Em 27/12/2026 a leitura de períodos como "nos últimos 5 anos até 2020" e "há um ano" foi corrigida, e a nova medição deu as mesmas taxas e as mesmas falhas:
+O conjunto de população e a bateria de novembro avaliam a consulta com a população estimada. O conjunto de PIB avalia as três métricas juntas. Em 28/12/2026, a avaliação reservou 64 novas perguntas de população e 112 de PIB até o fim do desenvolvimento.
 
 | Conjunto | Perguntas | Acerto nas respondíveis | Recusa ou desambiguação correta | Resposta errada |
 |---|---:|---:|---:|---:|
-| Perguntas de dezembro, treino | 64 | 100% (32 de 32) | 100% (32 de 32) | 0% (0 de 64) |
-| Perguntas de dezembro, teste | 64 | 93,8% (30 de 32) | 96,9% (31 de 32) | 0% (0 de 64) |
+| População, treino | 256 | 97,7% (125 de 128) | 99,2% (127 de 128) | 0% (0 de 256) |
+| População, teste | 64 | 93,8% (30 de 32) | 96,9% (31 de 32) | 0% (0 de 64) |
+| PIB e PIB per capita, treino | 160 | 100% (74 de 74) | 97,7% (84 de 86) | 0% (0 de 160) |
+| PIB e PIB per capita, teste | 112 | 100% (56 de 56) | 96,4% (54 de 56) | 0% (0 de 112) |
 | Bateria registrada em novembro, treino | 84 | 100% (6 de 6) | 100% (78 de 78) | 0% (0 de 84) |
 | Bateria registrada em novembro, teste | 36 | 100% (2 de 2) | 100% (34 de 34) | 0% (0 de 36) |
 
-O motor foi ajustado só com o treino, e o teste rodou uma vez, depois de ele estar pronto, e de novo na correção de 27/12/2026, que não partiu dele. As três falhas do teste são recusas a mais, porque ele não conhece as palavras "quem" e "como". "Quem tem mais habitantes, Petrolina ou Juazeiro?" e "como evoluiu a população de Macapá?" deviam ter resposta, e em "como está Joinville?" ele devia perguntar de volta. Ficaram sem ajuste, para o teste continuar valendo.
+Das 176 perguntas inéditas, cinco receberam recusas indevidas. A busca deixou de responder a duas perguntas sobre população (J21 e J29) e de pedir esclarecimento em três casos (J41, K070 e K072). Nenhuma resposta apresentou dados errados.
 
-**Limites conhecidos:**
-- Só responde sobre a população estimada, que é o que a consulta publica hoje. Na bateria de novembro, escrita para o catálogo inteiro, só 8 das 120 perguntas têm resposta hoje, e por isso ela mede sobretudo a recusa.
+**Limites conhecidos**
+- A busca responde pela população estimada e pelas duas séries de PIB quando publicadas. Não há estimativa de população em 2022 e 2023. A série de PIB vai de 2010 a 2023.
 - Recusa pergunta legítima que use palavra fora do dicionário.
 - Um erro de digitação que forma o nome de outro município não dá para perceber: "Faro" é uma cidade do Pará, ainda que a pessoa quisesse Farol (PR). A tela mostra o município que entendeu.
 - Uma pergunta, um período e até 10 municípios. Não soma, não faz ranking nem calcula diferença.

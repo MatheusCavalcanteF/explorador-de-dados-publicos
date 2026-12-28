@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from pipeline import catalogo, site_consulta
+from pipeline import catalogo, site_consulta, site_pib
+from test_site_pib import pib_sintetico
 
 RAIZ = Path(__file__).resolve().parent.parent
 ANOS = [*range(2013, 2022), 2024, 2025, 2026]
@@ -27,10 +28,13 @@ METAS = {"treino": {"acerto_pct": 95, "recusa_ou_desambiguacao_correta_pct": 95,
 
 @pytest.fixture(scope="module")
 def insumos(tmp_path_factory):
-    """O catálogo da página de consulta e a cobertura da série, como a ficha publicada a traz."""
+    """Catálogo, ficha da população e duas séries de PIB sintéticas no formato da página."""
     pasta = tmp_path_factory.mktemp("pergunta")
     (pasta / "catalogo.json").write_text(json.dumps(site_consulta.catalogo_publicado(catalogo.carregar()), ensure_ascii=False), encoding="utf-8")
     (pasta / "ficha.json").write_text(json.dumps({"cruzamento": "ibge_pop_ano", "anos": {str(a): {} for a in ANOS}}), encoding="utf-8")
+    dados = site_pib.carregar(pib_sintetico(pasta / "origem"))
+    pib = site_consulta.gravar_pib(dados, [{"codigo": codigo} for codigo in dados.municipios], pasta)
+    (pasta / "pib.json").write_text(json.dumps(pib, ensure_ascii=False), encoding="utf-8")
     return pasta
 
 
@@ -45,14 +49,30 @@ def node(*argumentos):
     return r.stdout
 
 
+def test_o_avaliador_nao_troca_pib_total_por_per_capita():
+    node("--input-type=module", "-e", """
+        import assert from 'node:assert/strict';
+        import { pontuar } from './ferramentas/avaliar_perguntas.mjs';
+        const esperado = { metrica: 'pib', municipios: ['3548500'], de: '2020', ate: '2020', grafico: 'numero' };
+        const q = { categoria: 'respondivel', esperado };
+        const painel = { metrica: 'pib', territorio: { municipios: esperado.municipios }, grafico: 'numero',
+          periodo: { de: '2020', ate: '2020' } };
+        assert.equal(pontuar(q, { ok: true, painel }), 'acerto');
+        for (const metrica of ['pib_per_capita', 'populacao_estimada']) {
+          assert.equal(pontuar(q, { ok: true, painel: { ...painel, metrica } }), 'resposta_errada');
+        }
+    """)
+
+
 def test_regras_da_busca_e_todos_os_municipios(insumos):
-    node(RAIZ / "tests/pergunta.test.cjs", insumos / "catalogo.json", insumos / "ficha.json")
+    node(RAIZ / "tests/pergunta.test.cjs", insumos / "catalogo.json", insumos / "ficha.json", insumos / "pib.json")
 
 
 @pytest.fixture(scope="module")
 def medicao(insumos):
     saida = insumos / "resultado.json"
-    node(RAIZ / "ferramentas/avaliar_perguntas.mjs", "--catalogo", insumos / "catalogo.json", "--ficha", insumos / "ficha.json", "--com-teste", "--saida", saida)
+    node(RAIZ / "ferramentas/avaliar_perguntas.mjs", "--catalogo", insumos / "catalogo.json", "--ficha", insumos / "ficha.json",
+         "--pib", insumos / "pib.json", "--com-teste", "--saida", saida)
     if os.environ.get("GRAVAR_AVALIACAO") == "1":
         shutil.copyfile(saida, RESULTADO)
     return json.loads(saida.read_text(encoding="utf-8"))
@@ -81,11 +101,15 @@ def test_os_conjuntos_sao_os_que_foram_registrados(medicao):
     declarado = re.search(r"\| SHA-256 \| `([0-9a-f]{64})` \|", (AVALIACAO / "compromisso.md").read_text(encoding="utf-8"))[1]
     assert hashlib.sha256((AVALIACAO / "perguntas_busca.csv").read_bytes()).hexdigest() == declarado
     assert {p: m["perguntas"] for p, m in medicao["conjuntos"]["bateria_de_novembro"].items()} == {"treino": 84, "teste": 36}
-    partes = {p: json.loads((AVALIACAO / f"perguntas_f3_{p}.json").read_text(encoding="utf-8"))["perguntas"] for p in ("treino", "teste")}
+    totais = {"f3_treino": (128, 40, 88), "f3_teste": (32, 10, 22), "pib_treino": (74, 27, 59), "pib_teste": (56, 18, 38)}
+    partes = {p: json.loads((AVALIACAO / f"perguntas_{p}.json").read_text(encoding="utf-8"))["perguntas"] for p in totais}
     textos = [q["pergunta"].casefold() for lista in partes.values() for q in lista]
-    assert len(textos) == len(set(textos)) == 128
-    for lista in partes.values():
-        assert {c: sum(q["categoria"] == c for q in lista) for c in ("respondivel", "ambigua", "sem_resposta")} == {"respondivel": 32, "ambigua": 10, "sem_resposta": 22}
+    assert len(textos) == len(set(textos)) == 592
+    for parte, lista in partes.items():
+        assert tuple(sum(q["categoria"] == c for q in lista) for c in ("respondivel", "ambigua", "sem_resposta")) == totais[parte]
+        if parte.startswith("pib_"):
+            metricas = [q["esperado"]["metrica"] for q in lista if q["categoria"] == "respondivel"]
+            assert (metricas.count("pib"), metricas.count("pib_per_capita")) == ((38, 36) if parte == "pib_treino" else (28, 28))
     # Os códigos do gabarito são de municípios que existem, e as opções das ambíguas, todos os de nome igual.
     municipios = json.loads((RAIZ / "tests/fixtures/municipios.json").read_text(encoding="utf-8"))
     nomes = {codigo: nome for codigo, nome, _ in municipios}
@@ -98,7 +122,7 @@ def test_os_conjuntos_sao_os_que_foram_registrados(medicao):
 
 def test_o_readme_publica_as_taxas_medidas(medicao):
     leiame = (RAIZ / "README.md").read_text(encoding="utf-8")
-    for nome, rotulo in (("f3", "Perguntas de dezembro"), ("bateria_de_novembro", "Bateria registrada em novembro")):
+    for nome, rotulo in (("f3", "População"), ("pib", "PIB e PIB per capita"), ("bateria_de_novembro", "Bateria registrada em novembro")):
         for parte, m in medicao["conjuntos"][nome].items():
             certas = m["recusas_ou_desambiguacoes_corretas"]
             outras = m["ambiguas"] + m["sem_resposta"]

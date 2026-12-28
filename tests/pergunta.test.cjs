@@ -1,6 +1,6 @@
 // Testes da busca em português (web/pergunta.js) no Node, sem rede. São casos escritos para o motor, um por regra; os
 // conjuntos de avaliação ficam em docs/avaliacao e rodam em ferramentas/avaliar_perguntas.mjs. Chamado por
-// tests/test_pergunta.py, com o catálogo publicado e a ficha da série.
+// tests/test_pergunta.py, com o catálogo publicado, a ficha da população e as séries sintéticas do PIB.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,7 +9,7 @@ const B = require('../web/busca.js');
 const P = require('../web/pergunta.js');
 
 const json = (caminho) => JSON.parse(fs.readFileSync(caminho, 'utf-8'));
-const [catalogo, ficha] = process.argv.slice(2).map(json);
+const [catalogo, ficha, pib] = process.argv.slice(2).map(json);
 const municipios = B.indexar(json(path.join(__dirname, 'fixtures/municipios.json')));
 const NOMES = new Map(municipios.map((m) => [m.codigo, `${m.nome} ${m.uf}`]));
 const motor = P.preparar(E.comCobertura(catalogo, [ficha]), municipios, { anoCorrente: 2026 });
@@ -185,3 +185,119 @@ assert.equal(P.preparar(E.comCobertura(catalogo, [ficha]), []).interpretar('popu
 const em2027 = P.preparar(E.comCobertura(catalogo, [ficha]), municipios, { anoCorrente: 2027 });
 assert.equal(resumo(em2027.interpretar('população de Santos no ano passado').painel), 'Santos SP | 2026-2026 | numero');
 assert.equal(em2027.interpretar('população de Santos este ano').motivo, 'ano_fora_da_serie');
+
+// ---------------------------------------------------------------- as três séries na mesma consulta
+
+// Como na página, o PIB só entra quando o site publica as séries. O catálogo sem elas não ganha a resposta.
+assert.equal(motor.interpretar('PIB de Santos').motivo, 'tema_nao_publicado');
+const publicado = { ...catalogo, bases: { ...catalogo.bases, ...pib.bases }, metricas: { ...catalogo.metricas, ...pib.metricas },
+  cruzamentos_da_origem: [...catalogo.cruzamentos_da_origem, ...pib.cruzamentos_da_origem] };
+const coberto = E.comCobertura(publicado, [ficha, ...Object.values(pib.fichas)]);
+const comPib = P.preparar(coberto, municipios, { anoCorrente: 2026 });
+const conferirLink = (painel) => {
+  const estado = E.serializar({ v: 1, paineis: [painel] });
+  assert.ok(estado.ok);
+  assert.deepEqual(E.abrir(coberto, estado.texto).paineis[0].painel, painel);
+};
+for (const [pergunta, metrica, esperado] of [
+  ['PIB a preços correntes de Correntes', 'pib', 'Correntes PE | 2023-2023 | numero'],
+  ['PIB per capita de Rio Real em 2022', 'pib_per_capita', 'Rio Real BA | 2022-2022 | numero'],
+  ['produto interno bruto por habitante de Contagem', 'pib_per_capita', 'Contagem MG | 2023-2023 | numero'],
+  ['PIB atual de Araras em reais', 'pib', 'Araras SP | 2023-2023 | numero'],
+  ['PIB de Natal nos últimos 5 anos até hoje', 'pib', 'Natal RN | 2019-2023 | linha'],
+  ['PIB de Natal nos últimos 5 anos até 2018', 'pib', 'Natal RN | 2014-2018 | linha'],
+  ['PIB de Recife até 5 anos atrás', 'pib', 'Recife PE | 2010-2021 | linha'],
+  ['PIB de Recife até o último ano disponível', 'pib', 'Recife PE | 2010-2023 | linha'],
+  ['PIB em reais de Recife em 2019', 'pib', 'Recife PE | 2019-2019 | numero'],
+  ['PIB de Campinas até hoje', 'pib', 'Campinas SP | 2010-2023 | linha'],
+  ['PIB de Aracaju SE em 2021', 'pib', 'Aracaju SE | 2021-2021 | numero'],
+  ['PIB de Belém no Pará', 'pib', 'Belém PA | 2023-2023 | numero'],
+  ['PIB de Natal de 2020 até 2020', 'pib', 'Natal RN | 2020-2020 | numero'],
+  ['PIB de Natal depois de 2019 e antes de 2021', 'pib', 'Natal RN | 2020-2020 | numero'],
+  ['PIB de Santos e Campinas nos últimos 5 anos até 2020', 'pib', 'Santos SP, Campinas SP | 2016-2020 | linha'],
+  ['PIB de Natal e Recife desde 2010', 'pib', 'Natal RN, Recife PE | 2010-2023 | linha'],
+  ['PIB de Natal e Recife por habitante', 'pib_per_capita', 'Natal RN, Recife PE | 2023-2023 | barras'],
+]) {
+  const r = comPib.interpretar(pergunta);
+  assert.deepEqual(r.ok && [r.painel.metrica, resumo(r.painel)], [metrica, esperado], pergunta);
+  assert.match(r.explicacao, /^Entendi: PIB/);
+  conferirLink(r.painel);
+}
+assert.equal(comPib.interpretar('PIB de Fortaleza e, para Blumenau, o valor por habitante em 2017').motivo, 'varias_metricas');
+for (const pergunta of Object.keys(RESPOSTAS)) assert.deepEqual(comPib.interpretar(pergunta), motor.interpretar(pergunta), pergunta);
+for (const [pergunta, motivo, opcoes] of [
+  ['PIB de Santos e também o per capita de Campinas em 2015', 'varias_metricas', []],
+  ['PIB per capita e também o total de Campinas em 2015', 'varias_metricas', [['pib_per_capita', '2015'], ['pib', '2015']]],
+  ['PIB de Fortaleza comparado com o per capita de Blumenau em 2017', 'varias_metricas', []],
+  ['Compare o PIB per capita com o total de São José dos Campos em 2021', 'varias_metricas', [['pib_per_capita', '2021'], ['pib', '2021']]],
+  ['PIB de Guarujá e população de Guarulhos em 2020', 'varias_metricas', []],
+  ['PIB de Santos em 2023 e população em 2026', 'varias_metricas', []],
+  ['PIB de Santos em 2020 e o per capita em 2021', 'varias_metricas', []],
+  ['economia de Natal', 'falta_metrica', [['pib', '2023'], ['pib_per_capita', '2023']]],
+  ['PIB e população de Natal', 'varias_metricas', [['pib', '2023'], ['populacao_estimada', '2026']]],
+  ['população e PIB por habitante de Natal em 2020', 'varias_metricas', [['pib_per_capita', '2020'], ['populacao_estimada', '2020']]],
+  ['PIB total e o per capita de Natal', 'varias_metricas', [['pib', '2023'], ['pib_per_capita', '2023']]],
+  ['PIB total versus per capita de Natal', 'varias_metricas', [['pib', '2023'], ['pib_per_capita', '2023']]],
+  ['PIB total ou per capita de Natal', 'varias_metricas', [['pib', '2023'], ['pib_per_capita', '2023']]],
+  ['PIB per capita de São Paulo', 'municipio_ou_estado', [['pib_per_capita', '2023']]],
+]) {
+  const r = comPib.interpretar(pergunta);
+  assert.deepEqual([r.tipo, r.motivo], ['ambigua', motivo], pergunta);
+  assert.deepEqual(r.opcoes.map(({ painel }) => [painel.metrica, painel.periodo.ate]), opcoes, pergunta);
+  for (const o of r.opcoes) conferirLink(o.painel);
+}
+for (const [pergunta, motivo, texto] of [
+  ['renda per capita em Natal', 'nao_e_pib', /não mede a renda/],
+  ['salário dos moradores de Natal', 'nao_e_pib', /salário/],
+  ['riqueza das pessoas de Natal', 'nao_e_pib', /riqueza/],
+  ['PIB de Natal por setor', 'recorte_nao_suportado', /setor/],
+  ['PIB real de Natal', 'recorte_nao_suportado', /inflação/],
+  ['PIB de Belém e do Pará', 'recorte_nao_suportado', /município/],
+  ['PIB de Santos nos últimos 5 anos e de Campinas até 2020', 'recorte_nao_suportado', /período/],
+  ['PIB de Santos nos últimos 5 anos e de Campinas em 2019', 'recorte_nao_suportado', /período/],
+  ['PIB de Santos nos últimos 5 anos e PIB de Campinas até 2020', 'recorte_nao_suportado', /período/],
+  ['PIB de SE', 'recorte_nao_suportado', /município/],
+  ['Compare o PIB de SE com o de Aracaju em 2021', 'recorte_nao_suportado', /município/],
+  ['pib de recife x se em 2018', 'recorte_nao_suportado', /município/],
+  ['pib de recife e se em 2018', 'recorte_nao_suportado', /município/],
+  ['pib de se e de recife em 2018', 'recorte_nao_suportado', /município/],
+  ['PIB de Araras até 2015 e até 2021', 'recorte_nao_suportado', /intervalo/],
+  ['PIB de Araras somente nos anos 2018, 2021', 'recorte_nao_suportado', /intervalo/],
+  ['PIB de Araras nos últimos três anos ou até 2018', 'recorte_nao_suportado', /intervalo/],
+  ['PIB de Araras em 2018 e em 2021 apenas', 'recorte_nao_suportado', /intervalo/],
+  ['PIB de Araras em 2014 em reais do último ano', 'recorte_nao_suportado', /inflação/],
+  ['PIB de Araras de 2014 em valores do último ano disponível', 'recorte_nao_suportado', /inflação/],
+  ['PIB de Araras em 2015 em reais já atualizados', 'recorte_nao_suportado', /inflação/],
+  ['PIB de Araras em 2014 em reais atualizados', 'recorte_nao_suportado', /inflação/],
+  ['PIB de Araras em 2014 a preços de hoje', 'recorte_nao_suportado', /inflação/],
+  ['PIB de Maceió em reais constantes de 2021', 'recorte_nao_suportado', /inflação/],
+  ['PIB de Blumenau em 2018 em reais do ano 2022', 'recorte_nao_suportado', /inflação/],
+  ['PIB de SE e de Recife em 2018', 'recorte_nao_suportado', /município/],
+  ['PIB de Recife em 2010 em reais de 2023', 'recorte_nao_suportado', /inflação/],
+  ['PIB per capita de Recife em 2015 em valores de 2022', 'recorte_nao_suportado', /inflação/],
+  ['PIB de Campinas em preços de 2020', 'recorte_nao_suportado', /inflação/],
+  ['PIB do Ceará e de Cascavel', 'recorte_nao_suportado', /município/],
+  ['PIB do estado do Rio de Janeiro', 'recorte_nao_suportado', /município/],
+  ['maior PIB entre Natal e Recife', 'recorte_nao_suportado', /ranking/],
+  ['PIB de Natal em 2009', 'ano_fora_da_serie', /2010 a 2023/],
+  ['PIB de Natal desde 2024', 'ano_fora_da_serie', /2010 a 2023/],
+  ['PIB de Natal no ano passado', 'ano_fora_da_serie', /2010 a 2023/],
+  ['PIB de Natal de 2012 a 2013 e de 2018 a 2019', 'recorte_nao_suportado', /intervalo/],
+  ['PIB de Natal de 2012 a 2013 de 2018 a 2019', 'recorte_nao_suportado', /intervalo/],
+  ['PIB de Natal nos últimos 2 anos e nos últimos 5 anos', 'recorte_nao_suportado', /intervalo/],
+  ['PIB de Santos desde 2018 até 2015', 'recorte_nao_suportado', /intervalo/],
+  ['PIB de Natal antes de 2013 ou depois de 2019', 'recorte_nao_suportado', /intervalo/],
+  ['qualidade de vida e PIB das cidades de Santos e Campinas', 'fora_do_escopo', /não tem resposta/],
+  ['PIB fictício de Natal', 'nao_entendida', /fictício/],
+]) {
+  const r = comPib.interpretar(pergunta);
+  assert.deepEqual([r.tipo, r.motivo], ['sem_resposta', motivo], pergunta);
+  assert.match(r.mensagem, texto);
+  for (const o of r.opcoes) conferirLink(o.painel);
+}
+// Uma ficha faltando não troca a métrica nem impede a outra. O último ano é o da ficha, sem constante no motor.
+const curta = { ...pib.fichas.pib, anos: { 2010: {}, 2011: {} } };
+const parcial = P.preparar(E.comCobertura(publicado, [curta]), municipios);
+assert.equal(parcial.interpretar('PIB de Natal').painel.periodo.ate, '2011');
+assert.equal(parcial.interpretar('PIB por habitante de Natal').motivo, 'indisponivel');
+assert.equal(parcial.interpretar('população de Natal').motivo, 'indisponivel');

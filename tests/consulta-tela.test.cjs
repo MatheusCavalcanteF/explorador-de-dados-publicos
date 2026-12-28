@@ -207,7 +207,8 @@ const principal = async () => {
   t = await abrirTela(abertos);
   const antes = [t.id('painel-1'), t.id('painel-2')];
   const comPib = fs.existsSync(path.join(site, 'dados/consulta'));
-  for (const [pergunta, diz] of [['PIB de Santos em 2021', comPib ? /^A busca ainda não responde sobre Economia \(li "PIB"\), mas a consulta tem PIB/ : /^O tema Economia ainda não está na consulta \(li "PIB"\)/], ['população de Santos em 2022', /não tem dado em 2022/],
+  const fora = comPib ? ['PIB de Santos em 2024', /^A série vai de 2010 a 2023/] : ['PIB de Santos em 2021', /^O tema Economia ainda não está na consulta \(li "PIB"\)/];
+  for (const [pergunta, diz] of [fora, ['população de Santos em 2022', /não tem dado em 2022/],
     ['população de Santos em 1991', /^A série vai de 2013 a 2026\. Não há estimativa de 1991/], ['população de Gotham', /^Não achei "Gotham" na lista/], ['', /^Escreva o município/]]) {
     await t.perguntar(pergunta);
     assert.match(t.resposta().textContent, diz, pergunta);
@@ -215,8 +216,9 @@ const principal = async () => {
     assert.deepEqual([t.estado(), t.historico.length, t.foco()], [abertos, 1, 'pergunta-texto'], pergunta);
     assert.ok(t.id('painel-1') === antes[0] && t.id('painel-2') === antes[1], pergunta);
   }
-  await t.perguntar('PIB de Santos em 2021');
-  assert.match(t.resposta().textContent, /O que dá para ver:População estimada de Santos \(SP\), de 2013 a 2026, em linha/);
+  await t.perguntar(fora[0]);
+  assert.match(t.resposta().textContent, comPib ? /O que dá para ver:PIB a preços correntes de Santos \(SP\), de 2010 a 2023, em linha/
+    : /O que dá para ver:População estimada de Santos \(SP\), de 2013 a 2026, em linha/);
   // Ambígua: as opções são links para o estado de cada uma.
   await t.perguntar('Santos em 2020');
   assert.match(t.resposta().textContent, /^O que você quer saber de Santos\?/);

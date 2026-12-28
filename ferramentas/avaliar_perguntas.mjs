@@ -1,7 +1,7 @@
 // Avalia a busca em português (web/pergunta.js) nos conjuntos de docs/avaliacao/, sem rede e com a lista real de
 // municípios. As regras estão em docs/avaliacao/README.md, e foram escritas antes do motor.
 //
-//   node ferramentas/avaliar_perguntas.mjs --catalogo catalogo.json --ficha populacao_por_ano.json [--com-teste] [--saida arquivo.json]
+//   node ferramentas/avaliar_perguntas.mjs --catalogo catalogo.json --ficha populacao_por_ano.json --pib pib.json [--com-teste] [--saida arquivo.json]
 //
 // O catálogo e a ficha são os que o site publica; tests/test_pergunta.py os monta e chama este arquivo. Sem --com-teste,
 // só o treino roda e aparece: o teste não é para ajustar o motor. O resultado publicado, em
@@ -60,12 +60,14 @@ export const daBateria = (linha) => {
   return { ...base, categoria: 'respondivel', esperado: { municipios, de: String(de), ate: String(ate), grafico } };
 };
 
-export const conjuntos = () => {
+export const conjuntos = (partes = ['treino', 'teste']) => {
   const json = (nome) => JSON.parse(fs.readFileSync(path.join(AVALIACAO, nome), 'utf-8')).perguntas;
+  const conjunto = (nome) => Object.fromEntries(partes.map((parte) => [parte, json('perguntas_' + nome + '_' + parte + '.json')]));
   const bateria = lerCsv(fs.readFileSync(path.join(AVALIACAO, 'perguntas_busca.csv'), 'utf-8'));
   return {
-    f3: { treino: json('perguntas_f3_treino.json'), teste: json('perguntas_f3_teste.json') },
-    bateria_de_novembro: Object.fromEntries(['treino', 'teste'].map((parte) => [parte, bateria.filter((l) => l.conjunto === parte).map(daBateria)])),
+    f3: conjunto('f3'),
+    pib: conjunto('pib'),
+    bateria_de_novembro: Object.fromEntries(partes.map((parte) => [parte, bateria.filter((l) => l.conjunto === parte).map(daBateria)])),
   };
 };
 
@@ -79,7 +81,7 @@ export const pontuar = (q, r) => {
   if (q.categoria === 'respondivel') {
     if (!r.ok) return 'nao_respondida';
     const p = r.painel;
-    const mesmoDado = p.metrica === 'populacao_estimada' && iguais(p.territorio.municipios, e.municipios) && p.periodo.de === e.de && p.periodo.ate === e.ate
+    const mesmoDado = p.metrica === (e.metrica || 'populacao_estimada') && iguais(p.territorio.municipios, e.municipios) && p.periodo.de === e.de && p.periodo.ate === e.ate
       && !Object.keys(p.filtros || {}).length && !(p.detalhar || []).length;
     if (!mesmoDado) return 'resposta_errada';
     return p.grafico === e.grafico ? 'acerto' : 'outro_grafico';
@@ -114,7 +116,7 @@ export const medir = (perguntas, responder) => {
     outro_grafico: linhas.filter((l) => l.veredito === 'outro_grafico').length,
     motivo_diferente_do_gabarito: outras.filter((l) => l.veredito === 'acerto' && !motivoCerto(l.q, l.r)).map((l) => l.q.id),
     falhas: linhas.filter((l) => l.veredito !== 'acerto').map((l) => ({ id: l.q.id, pergunta: l.q.pergunta, veredito: l.veredito,
-      resposta: l.r.ok ? { municipios: l.r.painel.territorio.municipios, periodo: l.r.painel.periodo, grafico: l.r.painel.grafico } : { tipo: l.r.tipo, motivo: l.r.motivo } })),
+      resposta: l.r.ok ? { metrica: l.r.painel.metrica, municipios: l.r.painel.territorio.municipios, periodo: l.r.painel.periodo, grafico: l.r.painel.grafico } : { tipo: l.r.tipo, motivo: l.r.motivo } })),
   };
 };
 
@@ -128,11 +130,19 @@ const principal = () => {
   const Pergunta = require('../web/pergunta.js');
   const Busca = require('../web/busca.js');
   const Especificacao = require('../web/especificacao.js');
-  const catalogo = Especificacao.comCobertura(json(opcao('--catalogo')), [json(opcao('--ficha'))]);
-  const motor = Pergunta.preparar(catalogo, Busca.indexar(json(path.join(RAIZ, 'tests/fixtures/municipios.json'))), { anoCorrente: ANO_CORRENTE });
+  const catalogo = json(opcao('--catalogo'));
+  const ficha = json(opcao('--ficha'));
+  const pib = json(opcao('--pib'));
+  const municipios = Busca.indexar(json(path.join(RAIZ, 'tests/fixtures/municipios.json')));
+  const completo = { ...catalogo, bases: { ...catalogo.bases, ...pib.bases }, metricas: { ...catalogo.metricas, ...pib.metricas },
+    cruzamentos_da_origem: [...catalogo.cruzamentos_da_origem, ...pib.cruzamentos_da_origem] };
+  const preparar = (c, fichas) => Pergunta.preparar(Especificacao.comCobertura(c, fichas), municipios, { anoCorrente: ANO_CORRENTE });
+  // A bateria original supõe a consulta só com população. A do PIB mede as três métricas juntas.
+  const populacao = preparar(catalogo, [ficha]);
+  const economia = preparar(completo, [ficha, ...Object.values(pib.fichas)]);
   const partes = args.includes('--com-teste') ? ['treino', 'teste'] : ['treino'];
-  const resultado = Object.fromEntries(Object.entries(conjuntos()).map(([nome, c]) => [nome,
-    Object.fromEntries(partes.map((parte) => [parte, medir(c[parte], (texto) => motor.interpretar(texto))]))]));
+  const resultado = Object.fromEntries(Object.entries(conjuntos(partes)).map(([nome, c]) => [nome,
+    Object.fromEntries(partes.map((parte) => [parte, medir(c[parte], (texto) => (nome === 'pib' ? economia : populacao).interpretar(texto))]))]));
   const saida = opcao('--saida');
   if (saida) {
     const motorLido = fs.readFileSync(path.join(RAIZ, 'web/pergunta.js'));

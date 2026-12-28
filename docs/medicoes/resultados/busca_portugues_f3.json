@@ -1,26 +1,67 @@
 {
  "motor": {
   "arquivo": "web/pergunta.js",
-  "bytes": 43234,
-  "sha256": "4de58c811cfa41474d17d0f12f1dacc9292a43c45d91900509b38d4967beb7a4"
+  "bytes": 52026,
+  "sha256": "6f8c17470a5502b00c11d250d3cf8e239c8d1f19e40337c54d87b51ac753e80b"
  },
  "regras": "docs/avaliacao/README.md",
  "conjuntos": {
   "f3": {
    "treino": {
-    "perguntas": 64,
-    "respondiveis": 32,
-    "acertos": 32,
-    "acerto_pct": 100,
-    "ambiguas": 10,
-    "sem_resposta": 22,
-    "recusas_ou_desambiguacoes_corretas": 32,
-    "recusa_ou_desambiguacao_correta_pct": 100,
+    "perguntas": 256,
+    "respondiveis": 128,
+    "acertos": 125,
+    "acerto_pct": 97.7,
+    "ambiguas": 40,
+    "sem_resposta": 88,
+    "recusas_ou_desambiguacoes_corretas": 127,
+    "recusa_ou_desambiguacao_correta_pct": 99.2,
     "respostas_erradas": 0,
     "resposta_errada_pct": 0,
     "outro_grafico": 0,
-    "motivo_diferente_do_gabarito": [],
-    "falhas": []
+    "motivo_diferente_do_gabarito": [
+     "C56",
+     "F54",
+     "F64"
+    ],
+    "falhas": [
+     {
+      "id": "C19",
+      "pergunta": "Como era a população de Franca há um ano?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "F08",
+      "pergunta": "Como ficou a população de Sobral nos últimos 4 anos?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "F14",
+      "pergunta": "Desde 2018, como evoluiu a população de Ji-Paraná?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "F51",
+      "pergunta": "Qual a cidade mais populosa do Paraná?",
+      "veredito": "perguntou_em_vez_de_recusar",
+      "resposta": {
+       "tipo": "ambigua",
+       "motivo": "municipio_ou_estado"
+      }
+     }
+    ]
    },
    "teste": {
     "perguntas": 64,
@@ -34,29 +75,106 @@
     "respostas_erradas": 0,
     "resposta_errada_pct": 0,
     "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [
+     "J55",
+     "J64"
+    ],
+    "falhas": [
+     {
+      "id": "J21",
+      "pergunta": "Como ficou a população de Petrolina e Juazeiro BA de 2015 a 2020?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "J29",
+      "pergunta": "Como era a população de Teresina de 2022 até 2025?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "J41",
+      "pergunta": "Gostaria de ver os dados de Niterói em 2021",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     }
+    ]
+   }
+  },
+  "pib": {
+   "treino": {
+    "perguntas": 160,
+    "respondiveis": 74,
+    "acertos": 74,
+    "acerto_pct": 100,
+    "ambiguas": 27,
+    "sem_resposta": 59,
+    "recusas_ou_desambiguacoes_corretas": 84,
+    "recusa_ou_desambiguacao_correta_pct": 97.7,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
     "motivo_diferente_do_gabarito": [],
     "falhas": [
      {
-      "id": "B09",
-      "pergunta": "Quem tem mais habitantes, Petrolina ou Juazeiro?",
-      "veredito": "nao_respondida",
+      "id": "E21",
+      "pergunta": "Como anda a economia de Taubaté?",
+      "veredito": "recusou_em_vez_de_perguntar",
       "resposta": {
        "tipo": "sem_resposta",
        "motivo": "nao_entendida"
       }
      },
      {
-      "id": "B12",
-      "pergunta": "como evoluiu a população de Macapá?",
-      "veredito": "nao_respondida",
+      "id": "G38",
+      "pergunta": "Como foi a economia de Ponta Grossa em 2020?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     }
+    ]
+   },
+   "teste": {
+    "perguntas": 112,
+    "respondiveis": 56,
+    "acertos": 56,
+    "acerto_pct": 100,
+    "ambiguas": 18,
+    "sem_resposta": 38,
+    "recusas_ou_desambiguacoes_corretas": 54,
+    "recusa_ou_desambiguacao_correta_pct": 96.4,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [
+     "K102",
+     "K106",
+     "K111"
+    ],
+    "falhas": [
+     {
+      "id": "K070",
+      "pergunta": "Como anda a economia de Araucária?",
+      "veredito": "recusou_em_vez_de_perguntar",
       "resposta": {
        "tipo": "sem_resposta",
        "motivo": "nao_entendida"
       }
      },
      {
-      "id": "B41",
-      "pergunta": "como está Joinville?",
+      "id": "K072",
+      "pergunta": "Dados de Teófilo Otoni em 2021",
       "veredito": "recusou_em_vez_de_perguntar",
       "resposta": {
        "tipo": "sem_resposta",

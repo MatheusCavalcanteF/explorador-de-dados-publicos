@@ -278,8 +278,19 @@ const tela = async () => {
   await t.escolher('p0-busca', 'Santos');
   assert.equal(t.estado(), link(POP), 'a população continua sendo o padrão');
   await t.perguntar('PIB de Santos');
-  assert.match(t.resposta().textContent, /^A busca ainda não responde sobre Economia \(li "PIB"\), mas a consulta tem PIB a preços correntes e PIB per capita a preços correntes: escolha o município e troque a métrica no campo "Métrica"\./);
-  assert.equal(t.estado(), link(POP));
+  assert.equal(t.estado(), link(P('pib', SANTOS, '2023', 'numero')));
+  assert.equal(t.id('p0-metrica').value, 'pib');
+  assert.match(t.id('pergunta-ajuda').textContent, /PIB e o PIB per capita/);
+  await t.perguntar('PIB per capita de Santos nos últimos 5 anos');
+  const atual = link(P('pib_per_capita', SANTOS, '2019,2023'));
+  assert.equal(t.estado(), atual);
+  assert.equal(t.id('p0-metrica').value, 'pib_per_capita');
+  const painel = t.id('painel-1');
+  await t.perguntar('economia de Santos em 2020');
+  const linksPib = t.resposta().querySelectorAll('a');
+  assert.deepEqual(Array.from(linksPib, (a) => a.getAttribute('href')), ['pib', 'pib_per_capita'].map((m) => `#${link(P(m, SANTOS, '2020', 'numero'))}`));
+  assert.equal(t.estado(), atual);
+  assert.ok(t.id('painel-1') === painel);
   await t.perguntar('escolas de Santos');
   assert.match(t.resposta().textContent, /^O tema Educação ainda não está na consulta/);
 
@@ -293,6 +304,7 @@ const tela = async () => {
   assert.ok(!t.tem('p0-metrica'), 'com uma métrica só não há o que escolher');
   await t.perguntar('PIB de Santos');
   assert.match(t.resposta().textContent, /^O tema Economia ainda não está na consulta \(li "PIB"\)/);
+  assert.doesNotMatch(t.id('pergunta-ajuda').textContent, /PIB/);
   assert.ok(!t.pedidos.some((p) => p.includes('pib')));
   // Com outras métricas no site, a que falta aparece no campo como está no link, e dá para trocar.
   t = await abrirTela(link(P('internacoes', SANTOS, '2015,2016')));

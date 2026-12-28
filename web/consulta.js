@@ -466,9 +466,14 @@ const Consulta = (() => {
 
   // ---------------------------------------------------------------- CSV
 
-  const campo = (texto) => {
-    const t = texto === null || texto === undefined ? '' : String(texto);
-    return /[";\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  const campo = (valor) => {
+    // Só números do modelo seguem como números, inclusive negativos. Aspas de CSV não impedem
+    // que a planilha interprete um texto como fórmula, mesmo depois de espaços ou controles.
+    if (typeof valor === 'number') return String(valor).replace('.', ',');
+    // Alguns importadores de planilha iniciam uma linha até dentro de um campo entre aspas.
+    let t = String(valor ?? '').replace(/[\r\n]+/g, ' ');
+    if (/^[\s\p{Cc}\p{Cf}]*[=+@＝＋＠－-]/u.test(t)) t = "'" + t;
+    return /[";]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
 
   // Formato longo: uma linha por município e ano, com a unidade, a situação, o trecho comparável, a fonte, o link
@@ -495,7 +500,7 @@ const Consulta = (() => {
             || metrica.fonte.acesso.url.replace('{municipio}', codigo).replace('{periodo}', String(ano))) : '';
         const nota = notas.filter((n) => (!n.municipios || n.municipios.includes(codigo)) && (!n.periodos || n.periodos.includes(String(ano))))
           .map((n) => n.texto).join(' ');
-        linhas.push([m ? m.nome : '', m ? m.uf : '', codigo, ano, c.valor === null ? '' : String(c.valor).replace('.', ','), metrica.unidade || '', situacao(metrica, c.situacao),
+        linhas.push([m ? m.nome : '', m ? m.uf : '', codigo, ano, c.valor, metrica.unidade || '', situacao(metrica, c.situacao),
           c.comparavel || '', metrica.rotulo, fonte, exato, coletado, nota, quebras.join(', '), enderecoFicha]);
         if (ref) {
           const uf = ufDoPib(modelo, codigo);
@@ -1188,10 +1193,17 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     return elementos;
   };
 
+  const ausenciasMunicipais = (modelo, metrica) => modelo.municipios.flatMap((codigo) => {
+    const sem = modelo.anos.filter((ano) => modelo.celulas[codigo][ano].situacao === 'sem_estimativa');
+    return sem.length ? [`${C.nomeDe(dados.nomes, codigo)} sem ${C.termo(metrica)}: ${C.faixas(sem)}.`] : [];
+  });
+
+  const alcanceDaNota = (r) => C.juntar(r.municipios.map((m) => C.nomeDe(dados.nomes, m)))
+    + (r.periodos ? ` em ${C.juntar(r.periodos)}` : '');
+
   // As ressalvas da validação, junto do resultado: quebras com os documentos, anos sem dado, notas de município.
   // Mais as ausências que os dados mostram: município sem estimativa em algum ano.
   const blocoRessalvas = (i, modelo, ressalvas, metrica) => {
-    const nomes = dados.nomes;
     const itens = ressalvas.map((r) => {
       if (r.tipo === 'quebra_de_serie') {
         return h('li', null, h('strong', null, `Quebra de série em ${r.a_partir_de}. `), r.texto,
@@ -1201,16 +1213,13 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       if (r.tipo === 'sem_dado') return h('li', null, h('strong', null, `Sem dado em ${C.juntar(r.periodos)}. `), r.texto || '');
       if (r.tipo === 'fora_da_cobertura') return h('li', null, h('strong', null, 'Depois do último ano coletado. '), r.texto);
       if (r.tipo === 'nota_do_municipio') {
-        return h('li', null, h('strong', null, `${C.juntar(r.municipios.map((m) => C.nomeDe(nomes, m)))} em ${C.juntar(r.periodos)}. `), r.texto);
+        return h('li', null, h('strong', null, `${alcanceDaNota(r)}. `), r.texto);
       }
       return h('li', null, h('strong', null, r.tipo === 'precos_correntes' ? 'A variação entre anos inclui a inflação. ' : `${r.resumo}. `), r.texto);
     });
-    for (const codigo of modelo.municipios) {
-      const sem = modelo.anos.filter((ano) => modelo.celulas[codigo][ano].situacao === 'sem_estimativa');
-      if (sem.length) {
-        itens.push(h('li', null, h('strong', null, `${C.nomeDe(nomes, codigo)} sem ${C.termo(metrica)}: ${C.faixas(sem)}. `),
-          'A tabela do IBGE não traz valor para o município nesses anos. A ausência não é zero.'));
-      }
+    for (const texto of ausenciasMunicipais(modelo, metrica)) {
+      itens.push(h('li', null, h('strong', null, texto + ' '),
+        'A tabela do IBGE não traz valor para o município nesses anos. A ausência não é zero.'));
     }
     if (!itens.length) return null;
     return h('section', { class: 'ressalvas', 'aria-labelledby': `p${i}-ressalvas` },
@@ -1265,11 +1274,18 @@ if (typeof module !== 'undefined') module.exports = Consulta;
         h('thead', null, cabeca), h('tbody', null, linhas)))].filter(Boolean);
   };
 
+  const datasDaColeta = (modelo, ficha) => {
+    const datas = [...new Set(modelo.coletados.map((ano) => ficha.anos[ano].coletado_em))]
+      .filter((d) => Number.isFinite(Date.parse(d))).sort((a, b) => Date.parse(a) - Date.parse(b));
+    if (!datas.length) return '';
+    return datas.length === 1 ? C.dataHora(datas[0]) : `De ${C.dataHora(datas[0])} a ${C.dataHora(datas[datas.length - 1])}`;
+  };
+
   const fonteEMetodo = (modelo, metrica, c, ficha) => {
     const f = metrica.fonte;
     const nomes = dados.nomes;
     const base = catalogo.bases[c.base] || {};
-    const coletas = [...new Set(modelo.coletados.map((ano) => ficha.anos[ano].coletado_em))].sort();
+    const datas = datasDaColeta(modelo, ficha);
     const exatos = () => {
       const links = modelo.municipios.flatMap((codigo) => {
         const anos = modelo.coletados.filter((ano) => modelo.celulas[codigo][ano].situacao !== 'ausente');
@@ -1304,8 +1320,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
           linha('Órgão e pesquisa', `${f.orgao}, ${f.pesquisa}.`),
           linha('Acesso', ...acesso),
           linha('Período de referência', modelo.coletados.length ? C.faixas(modelo.coletados) : 'nenhum ano coletado no período pedido'),
-          linha('Coleta', coletas.length === 1 ? `${C.dataHora(coletas[0])}, ${unidadeColeta}`
-            : coletas.length ? `De ${C.dataHora(coletas[0])} a ${C.dataHora(coletas[coletas.length - 1])}, ${unidadeColeta}` : '—'),
+          linha('Coleta', datas ? `${datas}, ${unidadeColeta}` : '—'),
           linha('Arquivo usado', h('a', { href: arquivo }, c.arquivo.split('/').pop()), ', lido neste navegador, e a ',
             h('a', { href: ficheiro }, 'ficha da série'), c.rebanho ? ', com a cobertura por ano, os sinais, o tamanho e o SHA-256 do Parquet.'
               : `, com o endereço, a data, o tamanho e o SHA-256 ${umaSo ? 'da planilha' : 'do arquivo de cada ano'}.`),
@@ -1383,9 +1398,16 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     imagem.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
   });
 
-  // O PNG leva o título, o gráfico (ou o número, ou a tabela), as ressalvas em uma linha cada, a fonte, a data
-  // da coleta e o endereço com o estado: quem recebe a imagem chega à mesma consulta.
+  // O link da imagem reabre só o recorte do botão, mesmo que a consulta mude enquanto o SVG carrega.
+  const enderecoDoPainel = ({ metrica, territorio, periodo, grafico }) => {
+    const estado = E.serializar({ v: E.VERSAO, paineis: [{ metrica, territorio, periodo, grafico }] });
+    C.exigir(estado);
+    const pagina = new URL('consulta/', RAIZ_DO_SITE);
+    return `${pagina.origin}${pagina.pathname}#${estado.texto}`;
+  };
+
   const png = async (secao, painel, modelo, metrica, ressalvas, ficha) => {
+    const endereco = enderecoDoPainel(painel);
     for (const caixa of secao.querySelectorAll('.grafico-consulta')) desenhar(caixa);
     const imagens = await Promise.all([...secao.querySelectorAll('.grafico-consulta')].map(async (caixa) => ({
       titulo: caixa.dataset.titulo, variacao: caixa.dataset.variacao || '', ...(await imagemDoSvg(caixa.querySelector('svg'))) })));
@@ -1394,19 +1416,22 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const tinta = estilo.color;
     const suave = getComputedStyle(document.documentElement).getPropertyValue('--tinta-suave').trim() || tinta;
     const fonte = (peso, tamanho) => `${peso} ${tamanho}px Overpass, system-ui, sans-serif`;
-    const coletas = [...new Set(modelo.coletados.map((ano) => ficha.anos[ano].coletado_em))].sort();
+    const datas = datasDaColeta(modelo, ficha);
     const notas = [
       ...ressalvas.filter((r) => r.tipo === 'precos_correntes').map(() => 'Valores a preços correntes: a variação entre anos inclui a inflação.'),
       ...ressalvas.filter((r) => r.tipo === 'quebra_de_serie').map((r) => `Quebra de série em ${r.a_partir_de}: os valores de antes e de depois não se comparam.`),
-      ...ressalvas.filter((r) => r.tipo === 'sem_dado').map((r) => `Sem estimativa do IBGE em ${C.juntar(r.periodos)}.`),
-      ...ressalvas.filter((r) => r.tipo === 'nota_do_municipio').map((r) => `Nota: ${C.juntar(r.municipios.map((m) => C.nomeDe(dados.nomes, m)))} em ${C.juntar(r.periodos)} (ver a página).`),
+      ...ressalvas.filter((r) => r.tipo === 'sem_dado').map((r) => `Sem ${C.termo(metrica)} do IBGE em ${C.juntar(r.periodos)}.`),
+      ...ressalvas.filter((r) => r.tipo === 'fora_da_cobertura').map((r) => r.texto),
+      ...ressalvas.filter((r) => r.tipo === 'nota_do_municipio').map((r) => `Nota: ${alcanceDaNota(r)} (ver a página).`),
       ...ressalvas.filter((r) => r.tipo === 'nota_da_serie').map((r) => `${r.resumo} (ver a página).`),
+      ...ausenciasMunicipais(modelo, metrica),
       ...legendaDosSinais(modelo),
       C.baseDoPib(modelo),
       modelo.referencias && 'Este PNG mostra os valores municipais. As referências da UF e do Brasil ficam na página e no CSV.',
+      painel.metrica === 'populacao_estimada' && `Unidade: ${unidade(metrica)}.`,
       `Fonte: ${metrica.fonte.orgao}, ${metrica.fonte.pesquisa}.`,
-      coletas.length ? `Coletado em ${C.dataHora(coletas[coletas.length - 1])}.` : '',
-      location.href,
+      datas && `Coleta: ${C.minuscula(datas)}.`,
+      endereco,
     ].filter(Boolean);
     const tela = document.createElement('canvas');
     const ctx = tela.getContext('2d');
@@ -1428,7 +1453,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       const cab = ['Ano', ...modelo.municipios.map((codigo) => C.nomeDe(dados.nomes, codigo))];
       const linhas = modelo.anos.map((ano) => [String(ano), ...modelo.municipios.map((codigo) => {
         const c = modelo.celulas[codigo][ano];
-        return c.valor === null ? C.naCelula(metrica, c.situacao) : C.formatar(metrica, c.valor);
+        return C.ESTADOS[c.situacao] || (c.valor === null ? C.naCelula(metrica, c.situacao) : C.formatar(metrica, c.valor));
       })]);
       ctx.font = fonte(600, 22);
       const larguras = cab.map((t, k) => Math.max(...[t, ...linhas.map((l) => l[k])].map((x) => ctx.measureText(x).width)) + 36);

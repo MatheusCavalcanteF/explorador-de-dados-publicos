@@ -213,6 +213,15 @@ const principal = async () => {
   const estranho = C.csv(doisNumAno.m, { ...contexto, painel: doisNumAno.v.painel, ressalvas: [],
     nomes: new Map([[SANTOS, { nome: 'Santos', uf: 'SP' }], [HERVAL, { nome: 'Herval "d;Oeste"', uf: 'SC' }]]) });
   assert.ok(estranho.includes('\r\n"Herval ""d;Oeste""";SC;4206504;2025;21990;'));
+  // A planilha não deve executar fórmulas. Uma quebra dentro do nome tampouco pode criar outro registro.
+  for (const inicio of ['=', '+', '-', '@', ' \t=', '\u200b+', '＝', '＠']) {
+    const seguro = C.csv(doisNumAno.m, { ...contexto, painel: doisNumAno.v.painel,
+      nomes: new Map([[SANTOS, { nome: inicio + '1+2;"São"\r\nJosé\rdo\nSul', uf: 'SP' }]]),
+      ressalvas: [{ tipo: 'nota_da_serie', texto: '\r\n=1+2' }] });
+    assert.equal(seguro.trimEnd().split(/[\r\n]+/).length, 3);
+    assert.ok(seguro.includes(`\r\n"'${inicio}1+2;""São"" José do Sul";SP;3548500;2025;`));
+    assert.ok(seguro.includes(";' =1+2;"));
+  }
   // A nota do município vai na linha dele e do ano dela, e só nela.
   const comNota = C.csv(atravessa.m, { ...contexto, painel: atravessa.v.painel, ressalvas: atravessa.v.ressalvas });
   const notas = comNota.split('\r\n').filter((l) => l.includes('Boa Esperança do Norte'));

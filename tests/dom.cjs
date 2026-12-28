@@ -142,7 +142,7 @@ class Elemento {
 // Abre a página: os elementos fixos do HTML, o endereço com o histórico, e os arquivos do site por `buscar`, que
 // devolve os bytes, null ou uma promessa deles, e recebe também o modo de cache do pedido. `scripts` são os textos na ordem da página.
 // `cripto` é o crypto do navegador: num endereço http que não é localhost, ele vem sem `subtle`.
-const abrir = ({ fixos, scripts, buscar, estado, cripto = { subtle: webcrypto.subtle } }) => {
+const abrir = ({ fixos, scripts, buscar, estado, parametros = '', cripto = { subtle: webcrypto.subtle } }) => {
   const documento = { activeElement: null, retirados: [], rolagens: [], title: 'Consulta · Site', documentElement: null };
   documento.createElement = (nome) => new Elemento(documento, nome);
   documento.createElementNS = (_, nome) => new Elemento(documento, nome);
@@ -166,7 +166,7 @@ const abrir = ({ fixos, scripts, buscar, estado, cripto = { subtle: webcrypto.su
     (lista[tipo] ||= []).push(f);
   };
   janela.scrollTo = (_, y) => { janela.scrollY = y; documento.rolagens.push(y); };
-  const lugar = { get href() { return `https://exemplo.org/site/consulta/${entradas[aqui]}`; }, get hash() { return entradas[aqui]; }, reload() {} };
+  const lugar = { get href() { return `https://exemplo.org/site/consulta/${parametros}${entradas[aqui]}`; }, get hash() { return entradas[aqui]; }, reload() {} };
   const entradas = [estado ? `#${estado}` : ''];
   let aqui = 0;
   // O endereço muda por fora da tela: pelo histórico ou por um link. O hashchange só sai se o texto for outro.
@@ -194,20 +194,25 @@ const abrir = ({ fixos, scripts, buscar, estado, cripto = { subtle: webcrypto.su
       arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
   };
   const contexto = vm.createContext({ document: documento, window: janela, location: lugar, history: historico, navigator: {}, crypto: cripto, fetch, setTimeout, clearTimeout,
-    // A conferência do PNG para no SVG entregue à serialização. O DOM mínimo não rasteriza imagens.
-    getComputedStyle: (e) => ({ getPropertyValue: (nome) => e.getAttribute(nome) || '' }),
+    getComputedStyle: (e) => ({ getPropertyValue: (nome) => e?.getAttribute(nome) || '' }),
     Image: class {}, XMLSerializer: class { serializeToString(svg) { documento.svgDoPng = svg; return ''; } },
     URL, Blob, console, ArrayBuffer, DataView, Uint8Array, TextDecoder, TextEncoder, encodeURIComponent, decodeURIComponent });
   for (const texto of scripts) vm.runInContext(texto, contexto);
-  return { documento, janela, historico, lugar, seguir, pedidos };
+  return { documento, janela, historico, lugar, seguir, pedidos, contexto };
 };
 
 // A tela de um site construído, com os scripts e os arquivos dele, e o que os testes fazem nela.
-const telaDe = (site) => {
+const telaDe = (site, parametros, ajustarCatalogo) => {
   const pagina = fs.readFileSync(path.join(site, 'consulta/index.html'), 'utf-8');
   const doHtml = (padrao) => padrao.exec(pagina)[1];
   const FIXOS = [['h1', 'titulo', doHtml(/<h1[^>]*id="titulo">(.*?)<\/h1>/)], ['p', 'lead', doHtml(/<p[^>]*id="lead">(.*?)<\/p>/)], ['div', 'pergunta'], ['div', 'entendido'],
     ['main', 'paineis'], ['p', 'anuncio'], ['script', 'catalogo', doHtml(/<script type="application\/json" id="catalogo">(.*?)<\/script>/s)]];
+  if (ajustarCatalogo) {
+    const campo = FIXOS.find(([, id]) => id === 'catalogo');
+    const catalogo = JSON.parse(campo[2]);
+    ajustarCatalogo(catalogo);
+    campo[2] = JSON.stringify(catalogo);
+  }
   const SCRIPTS = [...pagina.matchAll(/<script src="\.\.\/([\w.]+)" defer>/g)].map((m) => fs.readFileSync(path.join(site, m[1]), 'utf-8'));
 
   const ate = async (condicao, oque) => {
@@ -220,7 +225,7 @@ const telaDe = (site) => {
 
   // `buscar` troca o caminho pedido por outro, por null (não existe) ou pelos bytes que o navegador recebe, na hora ou por promessa.
   return async (estado, buscar = (p) => p, cripto = undefined) => {
-    const t = abrir({ fixos: FIXOS, scripts: SCRIPTS, estado, cripto, buscar: async (caminho, cache) => {
+    const t = abrir({ fixos: FIXOS, scripts: SCRIPTS, estado, cripto, parametros, buscar: async (caminho, cache) => {
       const achado = await buscar(caminho, cache);
       if (Buffer.isBuffer(achado)) return achado;
       const alvo = path.join(site, achado || 'nao-existe');

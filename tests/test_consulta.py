@@ -408,6 +408,10 @@ def test_leitura_dos_graficos_por_toque_ponteiro_e_teclado(com_bovinos):
     rodar_no_node(Path(__file__).with_name("consulta-graficos.test.cjs"), com_bovinos)
 
 
+def test_csv_e_png_do_painel_e_link_da_consulta(com_bovinos, com_pib, com_referencias):
+    rodar_no_node(Path(__file__).with_name("consulta-exportar.test.cjs"), com_bovinos, com_pib[0], com_referencias)
+
+
 def test_o_png_copia_o_contorno_do_rotulo_do_grafico():
     """O último valor passa por cima da linha de quebra. Sem paint-order na lista do PNG, o contorno sairia por cima do número."""
     web = Path(__file__).resolve().parent.parent / "web"

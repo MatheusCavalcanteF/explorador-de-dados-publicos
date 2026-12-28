@@ -881,29 +881,65 @@ if (typeof module !== 'undefined') module.exports = Consulta;
         if (w) s('path', { class: 'barra', d: `M${esq},${yb}h${w - r}q${r},0 ${r},${r}v${18 - 2 * r}q0,${r} ${-r},${r}h${-(w - r)}z` }, svg);
         s('text', { class: 'valor', x: esq + w + 6, y: yb + 13 }, svg, C.formatar(metrica, item.valor));
       }
-      caixa.alvos.push({ x: esq + 4, y: yb + 9, texto: item.dica });
+      caixa.alvos.push({ x: esq + 4, y: y0 + linha / 2, altura: linha, texto: item.dica });
     });
     if (!estreito) s('line', { class: 'base', x1: esq + 0.5, x2: esq + 0.5, y1: 2, y2: H - 2 }, svg);
-    caixa.mira = () => {};
+    const mira = s('rect', { class: 'mira', x: 0, width: W, height: linha, fill: 'none', visibility: 'hidden' }, svg);
+    caixa.mira = (k) => {
+      if (k !== null) mira.setAttribute('y', caixa.alvos[k].y - linha / 2);
+      mira.setAttribute('visibility', k === null ? 'hidden' : 'visible');
+    };
     caixa.eixo = 'y';
     return svg;
   };
 
-  // Dica: a mesma no ponteiro e no teclado. O texto entra por textContent.
+  // Uma só dica e uma só mira ativa, mesmo ao passar de um painel a outro.
   const dica = h('div', { class: 'dica', hidden: true });
   document.body.append(dica);
-  const mostrarDica = (caixa, k, cx, cy) => {
+  let ativa = null;
+  let toque = null;
+  const esconderDica = () => {
+    toque = null;
+    if (!ativa) return;
+    ativa.mira(null);
+    ativa = null;
+    dica.hidden = true;
+  };
+  window.addEventListener('pointerdown', esconderDica, true);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') esconderDica(); }, true);
+  window.addEventListener('scroll', esconderDica, true);
+  window.visualViewport?.addEventListener('scroll', esconderDica);
+  window.visualViewport?.addEventListener('resize', esconderDica);
+
+  const mostrarDica = (caixa, k) => {
+    if (ativa !== caixa) esconderDica();
+    const svg = caixa.querySelector('svg');
+    const r = svg.getBoundingClientRect();
+    const escala = r.width / svg.viewBox.baseVal.width;
     const alvo = caixa.alvos[k];
+    const cx = r.left + alvo.x * escala;
+    const cy = r.top + (alvo.y === null ? r.height / 2 : alvo.y * escala);
+    const tela = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: window.innerWidth, height: window.innerHeight };
+    const topo = tela.offsetTop + 8;
+    const base = tela.offsetTop + tela.height - 8;
+    // Home e End podem alcançar uma barra fora da janela. A leitura continua, sem soltar a dica da mira.
+    const fora = caixa.eixo === 'y' ? cy < tela.offsetTop || cy > tela.offsetTop + tela.height
+      : cx < tela.offsetLeft || cx > tela.offsetLeft + tela.width;
+    if (fora || r.bottom <= topo || r.top >= base) { esconderDica(); return; }
+    ativa = caixa;
     caixa.mira(k);
     dica.textContent = alvo.texto;
+    dica.style.maxWidth = `min(18rem, ${tela.width - 16}px)`;
     dica.hidden = false;
-    const x = Math.min(cx + 14, window.innerWidth - dica.offsetWidth - 8);
-    dica.style.left = `${Math.max(8, x)}px`;
-    dica.style.top = `${Math.min(cy + 16, window.innerHeight - dica.offsetHeight - 8)}px`;
-  };
-  const esconderDica = (caixa) => {
-    dica.hidden = true;
-    if (caixa && caixa.mira) caixa.mira(null);
+    const x = Math.min(cx + 14, tela.offsetLeft + tela.width - dica.offsetWidth - 8);
+    // Nas barras estreitas o nome fica acima do valor. Deixe livre a linha inteira, inclusive na última barra.
+    const distancia = alvo.altura ? alvo.altura * escala / 2 + 6 : 14;
+    const acima = cy - distancia - dica.offsetHeight;
+    const abaixo = cy + distancia;
+    const limite = base - dica.offsetHeight;
+    const y = acima >= Math.max(topo, r.top) || abaixo > limite ? acima : abaixo;
+    dica.style.left = `${Math.max(tela.offsetLeft + 8, x)}px`;
+    dica.style.top = `${Math.max(topo, Math.min(y, limite))}px`;
   };
   const interativo = (caixa, rotulo) => {
     const leitura = h('p', { class: 'sr-only', 'aria-live': 'polite' });
@@ -912,6 +948,11 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     caixa.setAttribute('aria-label', `${rotulo} Use as setas para ler os valores; a tabela abaixo tem os mesmos números.`);
     caixa.after(leitura);
     let indice = null;
+    const ler = (k) => {
+      indice = k;
+      mostrarDica(caixa, k);
+      leitura.textContent = caixa.alvos[k].texto;
+    };
     const proximo = (e) => {
       const svg = caixa.querySelector('svg');
       const r = svg.getBoundingClientRect();
@@ -923,43 +964,50 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       });
       return melhor;
     };
-    caixa.addEventListener('pointermove', (e) => { if (caixa.alvos && caixa.alvos.length) mostrarDica(caixa, proximo(e), e.clientX, e.clientY); });
-    caixa.addEventListener('pointerleave', () => esconderDica(caixa));
+    // O navegador continua livre para rolar e ampliar. Um segundo dedo cancela o primeiro no pointerdown global.
+    const arrastou = (e) => Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 8;
+    caixa.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' && e.isPrimary) toque = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    caixa.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch') mostrarDica(caixa, proximo(e));
+      else if (toque && toque.id === e.pointerId && arrastou(e)) toque = null;
+    });
+    caixa.addEventListener('pointercancel', esconderDica);
+    caixa.addEventListener('pointerup', (e) => {
+      if (!toque || toque.id !== e.pointerId) return;
+      if (!arrastou(e)) ler(proximo(e));
+      toque = null;
+    });
+    caixa.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && ativa === caixa) esconderDica(); });
     caixa.addEventListener('keydown', (e) => {
       if (!caixa.alvos || !caixa.alvos.length) return;
       const n = caixa.alvos.length;
       const antes = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-      if (e.key === 'Escape') { esconderDica(caixa); return; }
       if (antes === undefined && e.key !== 'Home' && e.key !== 'End') return;
       e.preventDefault();
-      indice = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : indice === null ? (antes > 0 ? 0 : n - 1) : Math.min(n - 1, Math.max(0, indice + antes));
-      const svg = caixa.querySelector('svg');
-      const r = svg.getBoundingClientRect();
-      const escalaX = r.width / svg.viewBox.baseVal.width;
-      const alvo = caixa.alvos[indice];
-      mostrarDica(caixa, indice, r.left + alvo.x * escalaX, r.top + (alvo.y === null ? r.height / 2 : alvo.y * escalaX));
-      leitura.textContent = alvo.texto;
+      ler(e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : indice === null ? (antes > 0 ? 0 : n - 1) : Math.min(n - 1, Math.max(0, indice + antes)));
     });
-    caixa.addEventListener('blur', () => { esconderDica(caixa); indice = null; });
+    caixa.addEventListener('blur', () => { if (ativa === caixa) esconderDica(); indice = null; });
   };
 
   // Cada caixa guarda como se desenhar: na mudança de largura, desenha de novo.
-  const caixas = new Set();
   const desenhar = (caixa) => {
     const W = largura(caixa);
     if (caixa.dataset.largura === String(W) && caixa.querySelector('svg')) return;
+    if (ativa === caixa) esconderDica();
     caixa.dataset.largura = String(W);
     caixa.replaceChildren(caixa.desenho(caixa));
   };
   let espera;
   window.addEventListener('resize', () => {
+    esconderDica();
     clearTimeout(espera);
-    espera = setTimeout(() => { for (const caixa of caixas) if (caixa.isConnected) desenhar(caixa); else caixas.delete(caixa); }, 150);
+    espera = setTimeout(() => raiz.querySelectorAll('.grafico-consulta').forEach(desenhar), 150);
   });
   const novaCaixa = (desenho, rotulo, extra) => {
     const caixa = h('div', { class: 'grafico-consulta', 'data-titulo': extra || '' });
     caixa.desenho = desenho;
-    caixas.add(caixa);
     return { caixa, depois: () => { desenhar(caixa); interativo(caixa, rotulo); } };
   };
 
@@ -1223,6 +1271,8 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       const estilo = getComputedStyle(o);
       copias[k].setAttribute('style', PROPS.map((p) => `${p}:${estilo.getPropertyValue(p)}`).join(';'));
     });
+    // A mira só orienta a leitura na tela. Retire-a da cópia depois de casar os estilos por posição.
+    clone.querySelector('.mira')?.remove();
     const caixa = svg.viewBox.baseVal;
     clone.setAttribute('width', caixa.width * 2);
     clone.setAttribute('height', caixa.height * 2);

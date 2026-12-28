@@ -25,6 +25,13 @@ class Elemento {
 
   get isConnected() { return this === this.documento.body || Boolean(this.pai && this.pai.isConnected); }
 
+  cloneNode(profundo) {
+    const copia = this.documento.createElement(this.tagName);
+    for (const [nome, valor] of this.atributos) copia.setAttribute(nome, valor);
+    if (profundo) copia.append(...this.nos.map((n) => n instanceof Texto ? n.textContent : n.cloneNode(true)));
+    return copia;
+  }
+
   get textContent() { return this.nos.map((n) => n.textContent).join(''); }
 
   set textContent(texto) { this.replaceChildren(...(texto === '' ? [] : [texto])); }
@@ -119,6 +126,7 @@ class Elemento {
 
   disparar(tipo, dados = {}) {
     const evento = { target: this, type: tipo, preventDefault() {}, ...dados };
+    if (this.isConnected) for (const f of this.documento.captura[tipo] || []) f(evento);
     for (let e = this; e; e = e.pai) for (const f of e.ouvintes[tipo] || []) f(evento);
   }
 
@@ -152,7 +160,11 @@ const abrir = ({ fixos, scripts, buscar, estado, cripto = { subtle: webcrypto.su
   }
 
   const janela = { ouvintes: {}, scrollY: 0, innerWidth: 1280, innerHeight: 900 };
-  janela.addEventListener = (tipo, f) => { (janela.ouvintes[tipo] ||= []).push(f); };
+  documento.captura = {};
+  janela.addEventListener = (tipo, f, captura) => {
+    const lista = captura ? documento.captura : janela.ouvintes;
+    (lista[tipo] ||= []).push(f);
+  };
   janela.scrollTo = (_, y) => { janela.scrollY = y; documento.rolagens.push(y); };
   const lugar = { get href() { return `https://exemplo.org/site/consulta/${entradas[aqui]}`; }, get hash() { return entradas[aqui]; }, reload() {} };
   const entradas = [estado ? `#${estado}` : ''];
@@ -182,6 +194,9 @@ const abrir = ({ fixos, scripts, buscar, estado, cripto = { subtle: webcrypto.su
       arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
   };
   const contexto = vm.createContext({ document: documento, window: janela, location: lugar, history: historico, navigator: {}, crypto: cripto, fetch, setTimeout, clearTimeout,
+    // A conferência do PNG para no SVG entregue à serialização. O DOM mínimo não rasteriza imagens.
+    getComputedStyle: (e) => ({ getPropertyValue: (nome) => e.getAttribute(nome) || '' }),
+    Image: class {}, XMLSerializer: class { serializeToString(svg) { documento.svgDoPng = svg; return ''; } },
     URL, Blob, console, ArrayBuffer, DataView, Uint8Array, TextDecoder, TextEncoder, encodeURIComponent, decodeURIComponent });
   for (const texto of scripts) vm.runInContext(texto, contexto);
   return { documento, janela, historico, lugar, seguir, pedidos };

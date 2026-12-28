@@ -203,6 +203,7 @@
 .grafico-consulta { width: 100%; max-width: 860px; border-radius: 6px; }
 .grafico-consulta svg { display: block; width: 100%; height: auto; overflow: visible; }
 .grafico-consulta:focus-visible { outline: 3px solid var(--foco); outline-offset: 4px; }
+.dica { width: max-content; overflow-wrap: anywhere; }
 .grafico .linha { fill: none; stroke: var(--serie); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .grafico .ponto { fill: var(--serie); stroke: var(--chao); stroke-width: 2; }
 .grafico .quebra { stroke: var(--tinta); stroke-width: 1; }

@@ -253,6 +253,170 @@ def test_resumo_mostra_para_onde_a_fonte_redireciona():
     assert diagnostico._texto_resposta(passos) == "HTTP 302 para https://www.gov.br/mds/pt-br/avisos em 0,1 s"
 
 
+class PaginaFalsa(io.BytesIO):
+    def __init__(self, html, status=200, **cabecalhos):
+        super().__init__(html.encode() if isinstance(html, str) else html)
+        self.status = status
+        self.cabecalhos = {"Content-Type": "text/html; charset=UTF-8", **cabecalhos}
+
+    def getheader(self, nome):
+        return self.cabecalhos.get(nome)
+
+
+@pytest.fixture
+def paginas(monkeypatch):
+    monkeypatch.setattr(diagnostico, "resolver", enderecos((V4, "10.0.0.1")))
+    monkeypatch.setattr(diagnostico, "_abrir", SocketFalso)
+    monkeypatch.setattr(diagnostico, "_tls", lambda sock, host, grupo: (sock, {"versao": "TLSv1.3"}))
+    pedidos = []
+
+    class Conexao:
+        def __init__(self, host, timeout):
+            self.host = host
+
+        def request(self, metodo, caminho, headers):
+            pedidos.append((self.host, metodo, caminho, headers["Accept-Encoding"]))
+
+        def getresponse(self):
+            resposta = respostas.pop(0)
+            if isinstance(resposta, Exception):
+                raise resposta
+            return resposta
+
+    respostas = []
+    monkeypatch.setattr(diagnostico.http.client, "HTTPSConnection", Conexao)
+
+    def executar(**por_nome):
+        respostas.extend(por_nome.values())
+        alvos = {a["nome"]: a for a in diagnostico.ALVOS}
+        resultado = diagnostico.executar([alvos[nome] for nome in por_nome])
+        resumo = diagnostico.resumo(resultado)
+        assert "MARCA_PRIVADA" not in json.dumps(resultado) + resumo
+        return resultado["fontes"], resumo
+    executar.pedidos = pedidos
+    return executar
+
+
+FILTROS = "<select><option>Cadastro Único</option><option>Programa Bolsa Família</option></select>"
+CARREGADOR = ('<html><head><title>CECAD</title></head><body><div id="root"></div>'
+              '<noscript>Ative os scripts</noscript><script src="/MARCA_PRIVADA.js"></script></body></html>')
+
+
+def test_mds_so_pede_as_paginas_publicas_e_separa_catalogo_de_carregador(paginas):
+    html = f"<html><body>{FILTROS}<p>MARCA_PRIVADA</p></body></html>"
+    fontes, resumo = paginas(mds_vis_data=PaginaFalsa(html), mds_cecad=PaginaFalsa(CARREGADOR))
+    assert paginas.pedidos == [
+        ("visdata.mds.gov.br", "GET", "/vis/data3/data-explorer.php", "identity"),
+        ("cecad.mds.gov.br", "GET", "/", "identity"),
+    ]
+    assert all(item["ok"] and item["grupo"] == "roteiro" for item in fontes.values())
+    assert "HTTP alcançado · página de catálogo · extração não testada" in resumo
+    assert "HTTP alcançado · carregador JavaScript · extração não testada" in resumo
+
+
+@pytest.mark.parametrize("raiz,script,esperado", [
+    ('<div id="alvo-dinamico"></div>', 'type="module" src="/MARCA_PRIVADA.js"', "carregador JavaScript"),
+    ('<div id="alvo-dinamico"></div>', 'src="/MARCA_PRIVADA.js"', "inconclusiva"),
+    ('<div id="outro">Erro</div>', 'type="module" src="/MARCA_PRIVADA.js"', "inconclusiva"),
+    ('<div id="outro"><img src="x"></div>', 'type="module" src="/MARCA_PRIVADA.js"', "inconclusiva"),
+    ('<div></div>', 'type="module" src="/MARCA_PRIVADA.js"', "inconclusiva"),
+])
+def test_mds_cecad_com_modulo_externo_e_raiz_vazia_de_id_variavel(paginas, raiz, script, esperado):
+    html = (f'<html><head><title>CECAD</title><script {script}></script></head>'
+            f'<body><noscript>Ative os scripts</noscript>{raiz}</body></html>')
+    _, resumo = paginas(mds_cecad=PaginaFalsa(html))
+    assert f"HTTP alcançado · {esperado}" in resumo
+
+
+@pytest.mark.parametrize("html,esperado", [
+    ("", "inconclusiva"),
+    ("<title>VIS DATA</title><p>Cadastro Único e Bolsa Família</p>", "inconclusiva"),
+    (f"<nav>{FILTROS}</nav><script>let x = '{FILTROS}';</script>", "inconclusiva"),
+    (f'<div class="menu"><div></div>{FILTROS}</div>', "inconclusiva"),
+    (f'<div hidden>{FILTROS}</div>', "inconclusiva"),
+    (f'<fieldset hidden>{FILTROS}</fieldset>', "inconclusiva"),
+    (f'<main hidden>{FILTROS}</main>', "inconclusiva"),
+    (f'<aside role="navigation">{FILTROS}</aside>', "inconclusiva"),
+    (f'<div style="display:none">{FILTROS}</div>', "inconclusiva"),
+    (f'<details style="color: black; VISIBILITY: hidden !important">{FILTROS}</details>', "inconclusiva"),
+    (f'<input hidden><br class="menu"><img aria-hidden="true">{FILTROS}', "página de catálogo"),
+    (FILTROS.removesuffix("</select>"), "inconclusiva"),
+    (f"<body>{FILTROS}", "inconclusiva"),
+    (b"\xff\x00" + FILTROS.encode(), "inconclusiva"),
+    (f"<nav>{FILTROS}</nav><h1>Em manuten&ccedil;&atilde;o</h1>", "manutenção"),
+    (f"{FILTROS}<p>Sistema temporariamente indisponível</p>", "manutenção"),
+    (f"<title>Manutenção</title>{FILTROS}", "manutenção"),
+    (f"<h1>Serviço indisponível</h1>{FILTROS}", "manutenção"),
+    ("<label>Cadastro &Uacute;nico</label><label>Programa Bolsa Família</label>", "página de catálogo"),
+    ("<script>window.location.href = '/MARCA_PRIVADA'</script>", "redirecionamento"),
+    ("<script>location.replace('/MARCA_PRIVADA')</script>", "redirecionamento"),
+    (f"<script>/* redirect */ window.location.href='/MARCA_PRIVADA'</script>{FILTROS}", "redirecionamento"),
+    (f"<script>/* location.href='/MARCA_PRIVADA' */</script>{FILTROS}", "página de catálogo"),
+    ('<meta http-equiv="Refresh" content="0; URL=/MARCA_PRIVADA">', "redirecionamento"),
+    (f'<meta http-equiv="Refresh" content="0;/MARCA_PRIVADA">{FILTROS}', "redirecionamento"),
+])
+def test_mds_http_200_nao_basta_para_concluir_que_ha_catalogo(paginas, html, esperado):
+    fontes, resumo = paginas(mds_vis_data=PaginaFalsa(html))
+    assert len(paginas.pedidos) == 1 and fontes["mds_vis_data"]["ok"]
+    assert "HTTP 200" in resumo and f"HTTP alcançado · {esperado}" in resumo
+
+
+@pytest.mark.parametrize("status,cabecalhos", [
+    (302, {"Location": "https://exemplo.invalid/?chave=MARCA_PRIVADA"}),
+    (200, {"Refresh": "0;url=/MARCA_PRIVADA"}),
+])
+def test_mds_nao_segue_redirecionamento_nem_registra_destino(paginas, status, cabecalhos):
+    resposta = PaginaFalsa(FILTROS, status, **cabecalhos)
+    _, resumo = paginas(mds_vis_data=resposta)
+    assert len(paginas.pedidos) == 1 and resposta.tell() == 0
+    assert f"HTTP {status}" in resumo and "redirecionamento" in resumo
+
+
+@pytest.mark.parametrize("erro", [
+    diagnostico.http.client.BadStatusLine("<html>MARCA_PRIVADA"),
+    diagnostico.http.client.UnknownProtocol("HTTP/MARCA_PRIVADA 200 OK"),
+])
+def test_mds_nao_registra_html_em_erro_de_protocolo(paginas, erro):
+    fontes, _ = paginas(mds_cecad=erro)
+    assert fontes["mds_cecad"]["falhou_em"] == "resposta"
+
+
+def test_outras_fontes_mantem_o_erro_de_protocolo(paginas):
+    _, resumo = paginas(saude_catalogo=diagnostico.http.client.UnknownProtocol("HTTP/invalido"))
+    assert "UnknownProtocol: HTTP/invalido" in resumo
+
+
+@pytest.mark.parametrize("cabecalhos", [
+    {"Content-Encoding": "gzip"}, {"Content-Type": "application/json"}, {"Content-Length": "999999"},
+])
+def test_mds_nao_classifica_resposta_inesperada_ou_truncada(paginas, cabecalhos):
+    _, resumo = paginas(mds_vis_data=PaginaFalsa(FILTROS, **cabecalhos))
+    assert "inconclusiva" in resumo
+
+
+def test_mds_limita_leitura_sem_mudar_a_medicao_das_outras_fontes(paginas):
+    grande = (FILTROS + "MARCA_PRIVADA" + " " * (2 * diagnostico.LIMITE_HTML_MDS)).encode()
+    pagina = PaginaFalsa(grande)
+    fontes, resumo = paginas(mds_vis_data=pagina, saude_catalogo=PaginaFalsa(grande))
+    assert pagina.tell() == diagnostico.LIMITE_HTML_MDS + 1
+    assert "leitura parcial" in resumo and "inconclusiva" in resumo
+    assert "sha256" not in fontes["mds_vis_data"]["passos"]["corpo"]
+    assert paginas.pedidos[-1][-1] == "gzip"
+    corpo = fontes["saude_catalogo"]["passos"]["corpo"]
+    assert corpo["bytes"] == len(grande) and corpo["sha256"] == hashlib.sha256(grande).hexdigest()
+    assert "pagina_mds" not in corpo
+
+
+def test_mds_erro_de_leitura_nao_vaza_trecho_nem_interrompe_a_outra_pagina(paginas):
+    class Falha(PaginaFalsa):
+        def read(self, tamanho):
+            raise ConnectionResetError("MARCA_PRIVADA")
+
+    fontes, resumo = paginas(mds_vis_data=Falha(""), mds_cecad=PaginaFalsa(CARREGADOR))
+    assert fontes["mds_vis_data"]["falhou_em"] == "corpo"
+    assert fontes["mds_cecad"]["ok"] and "carregador JavaScript" in resumo
+
+
 def test_diagnostico_manual_pode_deixar_o_inep_de_fora(monkeypatch, tmp_path):
     from pipeline.__main__ import main
     vistos = []

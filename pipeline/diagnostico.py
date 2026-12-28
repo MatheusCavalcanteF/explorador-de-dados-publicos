@@ -3,7 +3,7 @@
 Separa DNS, conexão, TLS (ou boas-vindas do FTP) e resposta, para dizer em que passo a fonte
 deixa de responder. Roda igual no runner e numa máquina local, para comparar os dois.
 Uma fonte que falha não interrompe as outras. Todo corpo recebido fica só na memória:
-sai daqui apenas tamanho e hash, inclusive nas fontes com registros individuais.
+só saem tamanho e hash e, nas páginas públicas do MDS, a classificação do HTML.
 
 As fontes do grupo "roteiro" são as das fases depois da v1, do levantamento de 07/11/2026.
 São informativas: nenhuma etapa depende delas, e o Publicar não as testa.
@@ -16,11 +16,13 @@ import http.client
 import os
 import platform
 import posixpath
+import re
 import socket
 import ssl
 import threading
 import time
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 from . import alcance, dtb, inep_cliente, rede
@@ -73,9 +75,10 @@ ROTEIRO = [
     {"nome": "saude_catalogo", "url": "https://dadosabertos.saude.gov.br/dataset/sim"},
     {"nome": "saude_arquivos", "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2024_csv.zip",
      "cabecalhos": UM_KB},
-    # Assistência social: as rotas redirecionavam para um aviso de manutenção em 07/11/2026.
-    {"nome": "mds_vis_data", "url": "https://aplicacoes.cidadania.gov.br/vis/data3/data-explorer.php"},
-    {"nome": "mds_cecad", "url": "https://cecad.cidadania.gov.br/"},
+    # Assistência social: somente as páginas públicas, sem consultas nem execução de scripts.
+    {"nome": "mds_vis_data", "url": "https://visdata.mds.gov.br/vis/data3/data-explorer.php",
+     "cabecalhos": {"Accept-Encoding": "identity"}},
+    {"nome": "mds_cecad", "url": "https://cecad.mds.gov.br/", "cabecalhos": {"Accept-Encoding": "identity"}},
     # Saneamento e segurança: planilhas no www.gov.br.
     {"nome": "sinisa", "url": "https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/"
                               "resultados-sinisa/copy_of_SINISA_GESTAO_MUNICIPAL_Informacoes_2024.xlsx", "cabecalhos": UM_KB},
@@ -92,6 +95,8 @@ ROTEIRO = [
     {"nome": "tse_catalogo", "url": "https://dadosabertos.tse.jus.br/dataset/resultados-2024"},
 ]
 ALVOS += [{**alvo, "grupo": "roteiro"} for alvo in ROTEIRO]
+PAGINAS_MDS = {"mds_vis_data", "mds_cecad"}
+LIMITE_HTML_MDS = 512 * 1024
 
 # Diagnóstico diário do INEP: um único pedido, sem nova tentativa nem repetição com outro ClientHello.
 INEP_UMA_VEZ = {"nome": "inep", "url": alcance.INEP_URL, "cabecalhos": UM_KB}
@@ -230,11 +235,19 @@ def _pedir(sock, host: str, caminho: str, alvo: dict):
     sock.settimeout(TEMPO_RESPOSTA)
     conexao.request(alvo.get("metodo", "GET"), caminho,
                     headers={"User-Agent": rede.AGENTE, "Accept-Encoding": "gzip", **alvo.get("cabecalhos", {})})
-    resposta = conexao.getresponse()
+    try:
+        resposta = conexao.getresponse()
+    except http.client.HTTPException:
+        if alvo.get("nome") in PAGINAS_MDS:
+            # A primeira linha de uma resposta inválida pode ser parte do próprio HTML.
+            raise _Falha("resposta HTTP inválida") from None
+        raise
     detalhe = {"status": resposta.status, "content_encoding": resposta.getheader("Content-Encoding"),
                "content_type": resposta.getheader("Content-Type")}
-    # Redirecionamento não é seguido: o destino fica registrado, porque pode ser um aviso de manutenção.
+    # Não seguir redirecionamentos. No MDS, omitir também o destino e seus parâmetros.
     for chave, cabecalho in (("content_range", "Content-Range"), ("last_modified", "Last-Modified"), ("location", "Location")):
+        if chave == "location" and alvo.get("nome") in PAGINAS_MDS:
+            continue
         if resposta.getheader(cabecalho):
             detalhe[chave] = resposta.getheader(cabecalho)[:300]
     if resposta.status >= 400:
@@ -261,13 +274,141 @@ def _corpo(resposta):
     return None, total()
 
 
+def _refresh_com_destino(valor):
+    # O destino depois da pausa pode vir com ou sem o prefixo "url=".
+    return bool(re.match(r"\s*\d+(?:\.\d*)?\s*[;,]\s*\S", valor or ""))
+
+
+class _PaginaMDS(HTMLParser):
+    """Indícios estáticos nas páginas públicas. Não interpreta scripts nem carrega recursos."""
+
+    SEM_FECHAMENTO = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
+                      "param", "source", "track", "wbr"}
+
+    def __init__(self):
+        super().__init__()
+        self.textos, self.filtros = [], []
+        self.ocultos = []
+        self.controle = None
+        self.abertos = set()
+        self.raiz = self.script_externo = self.redireciona = self.tem_texto = False
+        self.modulo_externo = self.div_com_id = self.div_vazio = False
+
+    def handle_starttag(self, tag, attrs):
+        self.div_com_id = False
+        if self.ocultos:
+            if tag == self.ocultos[-1]:
+                self.ocultos.append(tag)
+            return
+        a = dict(attrs)
+        if tag in self.SEM_FECHAMENTO:
+            if tag == "meta" and (a.get("http-equiv") or "").lower() == "refresh":
+                self.redireciona |= _refresh_com_destino(a.get("content"))
+            return
+        menu = re.search(r"\b(?:menu|navbar|navigation)\b", f"{a.get('id')} {a.get('class')} {a.get('role')}", re.I)
+        oculto = re.search(r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b", a.get("style") or "", re.I)
+        if (tag in ("nav", "menu", "footer", "noscript", "template", "style") or menu or oculto
+                or "hidden" in a or a.get("aria-hidden") == "true"):
+            self.ocultos.append(tag)
+        elif tag in ("html", "body", "title", "script", "select"):
+            self.abertos.add(tag)
+            if tag == "script" and a.get("src"):
+                self.script_externo = True
+                self.modulo_externo |= (a.get("type") or "").lower() == "module"
+        elif tag in ("option", "label", "button"):
+            self.controle = tag
+        elif tag == "app-root" or a.get("id") in ("root", "app", "__next"):
+            self.raiz = True
+        elif tag == "div" and "body" in self.abertos and (a.get("id") or "").strip():
+            self.div_com_id = True
+
+    def handle_endtag(self, tag):
+        self.div_vazio |= tag == "div" and self.div_com_id
+        self.div_com_id = False
+        if self.ocultos:
+            if tag == self.ocultos[-1]:
+                self.ocultos.pop()
+            return
+        self.abertos.discard(tag)
+        if tag == self.controle or (tag == "select" and self.controle == "option"):
+            self.controle = None
+
+    def handle_data(self, data):
+        if self.ocultos or not data.strip():
+            return
+        if "script" in self.abertos:
+            self.redireciona |= bool(re.match(
+                r"\s*(?:/\*.*?\*/\s*)*+(?:(?:window|document|top|self)\.)?location\s*"
+                r"(?:\.href\s*=(?!=)|=(?!=)|\.(?:replace|assign)\s*\()", data, re.S))
+        else:
+            self.textos.append(data)
+            self.tem_texto |= "title" not in self.abertos
+            if self.controle and "title" not in self.abertos:
+                self.filtros.append(data)
+
+    def classificar(self, nome):
+        if self.abertos or self.ocultos or self.controle:
+            return "inconclusiva"
+        if self.redireciona:
+            return "redirecionamento"
+        texto = " ".join(" ".join(self.textos).lower().split())
+        if re.search(r"manuten[cç][aã]o|indispon[ií]vel|fora do ar", texto):
+            return "manutenção"
+        filtros = " ".join(" ".join(self.filtros).lower().split())
+        if nome == "mds_vis_data" and "cadastro único" in filtros and "bolsa família" in filtros:
+            return "página de catálogo"
+        carregador_cecad = nome == "mds_cecad" and self.div_vazio and self.modulo_externo
+        if not self.tem_texto and (carregador_cecad or (self.raiz and self.script_externo)):
+            return "carregador JavaScript"
+        return "inconclusiva"
+
+
+def _corpo_mds(resposta, nome):
+    # Um byte a mais distingue uma página que cabe exatamente no limite de uma amostra.
+    receber, total = _contar(TEMPO_CORPO)
+    html = bytearray()
+    try:
+        while len(html) <= LIMITE_HTML_MDS:
+            bloco = resposta.read(min(65536, LIMITE_HTML_MDS + 1 - len(html)))
+            if not bloco:
+                break
+            receber(bloco)
+            html.extend(bloco)
+    except TimeoutError:
+        raise TimeoutError("tempo esgotado na leitura da página") from None
+    except Exception as e:
+        raise _Falha(f"leitura da página interrompida ({type(e).__name__})") from None
+    tamanho = resposta.getheader("Content-Length")
+    if len(html) > LIMITE_HTML_MDS or (tamanho is not None and tamanho.strip() != str(len(html))):
+        return None, {"bytes": len(html), "parcial": True, "pagina_mds": "inconclusiva"}
+    detalhe = {**total(), "pagina_mds": "inconclusiva"}
+    tipo = (resposta.getheader("Content-Type") or "").partition(";")[0].strip().lower()
+    codificacao = (resposta.getheader("Content-Encoding") or "identity").lower()
+    if resposta.status == 200 and tipo == "text/html" and codificacao == "identity":
+        pagina = _PaginaMDS()
+        try:
+            pagina.feed(html.decode("utf-8-sig"))
+            pagina.close()
+        except (AssertionError, ValueError):
+            # Marcação ou codificação inesperada. A mensagem de erro pode conter trechos da página.
+            return None, detalhe
+        detalhe["pagina_mds"] = pagina.classificar(nome)
+    return None, detalhe
+
+
 def _https(enderecos, host, caminho, alvo, passos, mss=None, grupo=None):
     sock = None
     try:
         sock, _, _ = _passo(passos, "conexao", lambda: _conectar(enderecos, mss))
         sock = _passo(passos, "tls", lambda: _tls(sock, host, grupo))
         resposta = _passo(passos, "resposta", lambda: _pedir(sock, host, caminho, alvo))
-        _passo(passos, "corpo", lambda: _corpo(resposta))
+        if alvo.get("nome") in PAGINAS_MDS:
+            if resposta.status in (301, 302, 303, 307, 308) or _refresh_com_destino(resposta.getheader("Refresh")):
+                passos["resposta"]["pagina_mds"] = "redirecionamento"
+            else:
+                _passo(passos, "corpo", lambda: _corpo_mds(resposta, alvo["nome"]))
+        else:
+            _passo(passos, "corpo", lambda: _corpo(resposta))
     finally:
         if sock is not None:
             sock.close()
@@ -500,7 +641,8 @@ def _texto_resposta(p: dict) -> str:
             texto += f" para {resposta['location'][:80]}"
         texto += f" em {_s(resposta['ms'])}"
         if corpo is not None:
-            texto += f" · {_tamanho(corpo['bytes'])} em {_s(corpo['ms'])}" if corpo["ok"] else " · corpo incompleto"
+            parcial = "leitura parcial de " if corpo.get("parcial") else ""
+            texto += f" · {parcial}{_tamanho(corpo['bytes'])} em {_s(corpo['ms'])}" if corpo["ok"] else " · corpo incompleto"
         return texto
     if "download" in p:
         d = p["download"]
@@ -508,9 +650,14 @@ def _texto_resposta(p: dict) -> str:
     return "—"
 
 
+def _texto_sucesso(passos: dict) -> str:
+    pagina = passos.get("corpo", {}).get("pagina_mds") or passos.get("resposta", {}).get("pagina_mds")
+    return f"HTTP alcançado · {pagina} · extração não testada" if pagina else "ok"
+
+
 def _texto_resultado(item: dict) -> str:
     if item["ok"]:
-        texto = "ok"
+        texto = _texto_sucesso(item["passos"])
     else:
         passo = item["falhou_em"]
         erro = item.get("erro") or item["passos"].get(passo, {}).get("erro", "")
@@ -519,8 +666,8 @@ def _texto_resultado(item: dict) -> str:
     if tentativas:
         texto += f" ({len(tentativas)} tentativa(s) antes)"
     for nome, repeticao in item.get("repeticoes", {}).items():
-        texto += f"; de novo com {ROTULOS.get(nome, nome)}: " + (f"falhou em {repeticao['falhou_em']}"
-                                                                  if "falhou_em" in repeticao else "ok")
+        estado = f"falhou em {repeticao['falhou_em']}" if "falhou_em" in repeticao else _texto_sucesso(repeticao["passos"])
+        texto += f"; de novo com {ROTULOS.get(nome, nome)}: {estado}"
     sec = item.get("sem_intermediario")
     if sec is not None:
         if sec["ok"]:

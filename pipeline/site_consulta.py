@@ -9,19 +9,20 @@ de projeto.yaml, ou com `construir --construtor` no build local.
 O catálogo embutido tem só o que vai para o site: base com `publicacao.site: false` fica de fora, com as
 métricas, cruzamentos e dimensões dela. Para a página, uma métrica dessas não existe.
 
-O PIB tem catálogo próprio e é base isolada. Entra aqui pelos dados que estão no site, publicados agora ou mantidos da versão
-anterior (`gravar_pib`): sem eles, a página sai como se o PIB não existisse.
+PIB e agropecuária têm catálogos próprios. Entram pelos dados que estão no site, publicados agora ou mantidos da versão
+anterior. Sem eles, a página sai sem as métricas dessas bases.
 """
 from __future__ import annotations
 
 import json
+from collections import Counter
 from html import escape
 from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from . import buscadores, projeto, rede, site, site_pib
+from . import buscadores, projeto, rede, site, site_agropecuaria, site_pib
 from .populacao_por_ano import comparavel_desde
 
 CAMINHO = "consulta/"
@@ -212,22 +213,77 @@ def gravar_pib(dados: site_pib.DadosPib, municipios: list[dict], saida: Path) ->
             "cruzamentos_da_origem": cruzamentos, "fichas": fichas}
 
 
-def alterado_em(coleta: dict, ficha: dict | None = None, pib: dict | None = None) -> str:
+def gravar_bovinos(dados: site_agropecuaria.DadosAgropecuaria, municipios: list[dict], saida: Path) -> dict:
+    """A PPM já publica um Parquet por rebanho. Só a ficha da consulta é nova, fora dos arquivos da base isolada.
+
+    Ausências vêm da diferença entre a DTB e a tabela em cada ano. Pesquisa.linha sozinha daria "..." também
+    para quem não está na tabela, e esse sinal é reservado aos municípios que o IBGE trouxe sem número.
+    """
+    ppm, base = dados.pesquisas["ppm"], dados.regras["base"]
+    t, anos = ppm.regra, ppm.anos
+    nome, rotulo, unidade = "bovinos", "Efetivo bovino", site_agropecuaria.CABECAS
+    parquet = f"ppm/{nome}.parquet"
+    meta = dados.arquivos[parquet]
+    arquivo = f"{dados.regras['superficie']['pasta']}/{parquet}"
+    ficha = f"{PASTA_DAS_SERIES}/{nome}_por_ano.json"
+    url = (f"https://apisidra.ibge.gov.br/values/t/{t['tabela']}/n6/{{municipio}}/v/{t['variaveis']['cabecas']['id']}"
+           f"/p/{{periodo}}/c{t['classificacao']['id']}/{t['categorias'][nome]['id']}")
+    fonte = {"orgao": base["orgao"], "pesquisa": site_agropecuaria.TEXTOS["ppm"]["pesquisa"],
+             "tabela": f"{site_agropecuaria.SIDRA}{t['tabela']}", "acesso": {"tipo": "sidra", "url": url}}
+    ressalvas = [r for r in dados.regras["ressalvas"] if "rebanho" in r]
+    metrica = {"tema": "agropecuaria", "etiquetas": [], "base": base["id"], "rotulo": rotulo, "genero": "m", "termo": "valor",
+               "unidade": unidade, "fonte": fonte, "ressalvas": ressalvas}
+    cruzamento = {"id": f"ibge_{nome}_ano", "base": base["id"], "dimensoes": ["municipio"], "tempo": "ano", "metricas": [nome],
+                  "arquivo": arquivo, "ficha": ficha, "rebanho": nome, "anos": {"primeiro": anos[0]}, "quebras": [],
+                  "notas": [{"resumo": "Efetivo em 31 de dezembro",
+                             "ressalva": next((r for r in ressalvas if "último dia do ano" in r), "O IBGE conta as cabeças no último dia do ano.")}]}
+    dtb = {m["codigo"] for m in municipios}
+    cobertura = {}
+    for ano in anos:
+        presentes = {c for c, lista in ppm.presentes.items() if ano in lista}
+        sinais = Counter(v for c in presentes if isinstance(v := ppm.linha(c, nome, ano)[0], str))
+        cobertura[str(ano)] = {
+            "coletado_em": dados.coletado_em, "valores_desde": ppm.modificacoes[ano],
+            "municipios_com_valor": len(presentes) - sum(sinais.values()), "municipios_sem_valor": sum(sinais.values()),
+            "sinais": dict(sorted(sinais.items())), "ausentes": sorted(dtb - presentes)}
+    serie = {
+        "cruzamento": cruzamento["id"], "metrica": nome, "rotulo": rotulo, "unidade": unidade, "arquivo": arquivo,
+        "parquet_sha256": meta["sha256"], "parquet_bytes": meta["bytes"],
+        "colunas": {"rebanho": "Tipo de rebanho", "codigo": "Código do município no IBGE, com 7 dígitos", "ano": "Ano de referência",
+                    "cabecas": "Cabeças em 31 de dezembro. O número 0 resulta de arredondamento. Se nulo, ver sinal",
+                    "sinal": "Convenção do IBGE quando não há número. Sem linha na tabela, ver ausentes em cada ano"},
+        "fonte": {"orgao": fonte["orgao"], "pesquisa": fonte["pesquisa"], "tabela": fonte["tabela"], "valor_exato": url,
+                  "atribuicao": base["licenca"]["atribuicao"], "licenca": base["licenca"]["id"]},
+        "coletado_em": dados.coletado_em, "anos": cobertura, "sinais": dados.regras["sinais"],
+        "sem_dado": {"anos": [], "ressalva": None}, "quebras": [], "notas": cruzamento["notas"],
+        "ressalvas": dados.regras["ressalvas"], "supressao": base["supressao"]}
+    destino = Path(saida) / ficha
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(json.dumps(serie, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    return {"bases": {base["id"]: {c: v for c, v in base.items() if c in CAMPOS_DA_BASE}}, "metricas": {nome: metrica},
+            "cruzamentos_da_origem": [cruzamento], "fichas": {nome: serie}}
+
+
+def alterado_em(coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None) -> str:
     """Data da última mudança dos dados usados pela página de consulta, para o sitemap e o JSON-LD."""
     fontes = coleta["fontes"]
     datas = [buscadores.desde(fontes["dtb"]), buscadores.desde(fontes["estimativa"])]
-    for f in (ficha, *(pib["fichas"].values() if pib else ())):
-        datas.extend(buscadores.desde(a) for a in ((f or {}).get("anos") or {}).values())
+    fichas = [ficha] if ficha else []
+    for grupo in (pib, ppm):
+        if grupo:
+            fichas.extend(grupo["fichas"].values())
+    for f in fichas:
+        datas.extend(buscadores.desde(a) for a in (f.get("anos") or {}).values())
     return max(datas)
 
 
-def _downloads(arquivo: str) -> list[dict]:
-    """A série e a ficha ao lado dela, para o JSON-LD."""
+def _downloads(arquivo: str, ficha: str | None = None) -> list[dict]:
+    """A série e a ficha, para o JSON-LD."""
     return [{"@type": "DataDownload", "contentUrl": projeto.SITE + caminho, "encodingFormat": formato} for caminho, formato in (
-        (arquivo, "application/vnd.apache.parquet"), (Path(arquivo).with_suffix(".json").as_posix(), "application/json"))]
+        (arquivo, "application/vnd.apache.parquet"), (ficha or Path(arquivo).with_suffix(".json").as_posix(), "application/json"))]
 
 
-def _dados_consulta(catalogo: dict, publicado: dict, coleta: dict, ficha: dict | None, pib: dict | None,
+def _dados_consulta(catalogo: dict, publicado: dict, coleta: dict, ficha: dict | None, pib: dict | None, ppm: dict | None,
                     rotulo: str, descricao: str) -> dict:
     fontes, bases, metricas = coleta["fontes"], catalogo["bases"], catalogo["metricas"]
     cruzamento = _serie(publicado)
@@ -244,30 +300,38 @@ def _dados_consulta(catalogo: dict, publicado: dict, coleta: dict, ficha: dict |
         buscadores.parte_dtb(bases["ibge_dtb"], fontes["dtb"]),
         buscadores.parte_metrica(metrica_id, metrica, bases[metrica["base"]], fonte_est),
     ]
-    for c in pib["cruzamentos_da_origem"] if pib else []:
-        nome = c["metricas"][0]
-        do_pib, anos = pib["metricas"][nome], list(pib["fichas"][nome]["anos"])
-        partes.append(buscadores.parte_metrica(nome, do_pib, pib["bases"][c["base"]],
-                                               {"periodo": f"{anos[0]}/{anos[-1]}", "url": do_pib["fonte"]["acesso"]["url"]}))
-        distribuicao += _downloads(c["arquivo"])
+    for grupo in (pib, ppm):
+        if not grupo:
+            continue
+        for c in grupo["cruzamentos_da_origem"]:
+            nome = c["metricas"][0]
+            medida, anos = grupo["metricas"][nome], list(grupo["fichas"][nome]["anos"])
+            url = medida["fonte"]["acesso"]["url"].format(municipio="all", periodo=",".join(anos))
+            partes.append(buscadores.parte_metrica(nome, medida, grupo["bases"][c["base"]],
+                                                   {"periodo": f"{anos[0]}/{anos[-1]}", "url": url}))
+            distribuicao += _downloads(c["arquivo"], c.get("ficha"))
     return buscadores.dataset(
-        f"{rotulo} por município e ano", descricao, CAMINHO, alterado_em(coleta, ficha, pib), buscadores.BRASIL, partes,
-        ["consulta", "municípios", "população", *(["PIB"] if pib else []), "série histórica", "IBGE", "Brasil", "dados públicos"],
+        f"{rotulo} por município e ano", descricao, CAMINHO, alterado_em(coleta, ficha, pib, ppm), buscadores.BRASIL, partes,
+        ["consulta", "municípios", "população", *(["PIB"] if pib else []), *(["bovinos"] if ppm else []),
+         "série histórica", "IBGE", "Brasil", "dados públicos"],
         distribuicao)
 
 
-def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None, pib: dict | None = None) -> str:
-    """A página, com o que `gravar_pib` devolveu, se o PIB está no site. A população vem antes: é o título, e a consulta começa por ela."""
+def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None) -> str:
+    """A população vem antes das séries isoladas: é o título, e a consulta começa por ela."""
     publicado = catalogo_publicado(catalogo)
     cruzamento = _serie(publicado)
     rotulo = publicado["metricas"][cruzamento["metricas"][0]]["rotulo"] if cruzamento else "Consulta"
     rotulos = rotulo
-    if pib:
-        publicado["bases"] |= pib["bases"]
-        publicado["metricas"] |= pib["metricas"]
-        publicado["cruzamentos_da_origem"] += pib["cruzamentos_da_origem"]
-        *primeiros, ultimo = [rotulo, *(m["rotulo"] for m in pib["metricas"].values())]
-        rotulos = f"{', '.join(primeiros)} e {ultimo}"
+    nomes = [rotulo]
+    for grupo in (pib, ppm):
+        if grupo:
+            publicado["bases"] |= grupo["bases"]
+            publicado["metricas"] |= grupo["metricas"]
+            publicado["cruzamentos_da_origem"] += grupo["cruzamentos_da_origem"]
+            nomes.extend(m["rotulo"] for m in grupo["metricas"].values())
+    if len(nomes) > 1:
+        rotulos = f"{', '.join(nomes[:-1])} e {nomes[-1]}"
     descricao = (f"{rotulos} pelo IBGE, por município e ano, em gráfico e tabela, com fonte, período, data da coleta "
                  "e as ressalvas de cada consulta. O estado fica no endereço, para compartilhar.")
     cabeca = "".join(f'\n<script src="../{nome}" defer></script>' for nome in SCRIPTS)
@@ -286,6 +350,6 @@ def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None, pib: dict | 
 </main>
 <p class="sr-only" id="anuncio" aria-live="polite"></p>
 <script type="application/json" id="catalogo">{_json_no_html(publicado)}</script>"""
-    dados = _dados_consulta(catalogo, publicado, coleta, ficha, pib, rotulos, descricao)
+    dados = _dados_consulta(catalogo, publicado, coleta, ficha, pib, ppm, rotulos, descricao)
     return site.pagina(f"Consulta · {site.NOME}", descricao, "../", corpo, rodape(coleta),
                        endereco=CAMINHO, dados=dados, cabeca_extra=cabeca)

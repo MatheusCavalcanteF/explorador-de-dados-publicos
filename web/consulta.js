@@ -9,14 +9,24 @@ const Consulta = (() => {
 
   // Como a métrica chama o que o IBGE publica: a população é estimativa, e o PIB, valor.
   const termo = (metrica) => metrica.termo || 'estimativa';
+  // A PPM separa o zero escrito do sinal "-" e de cada motivo para o IBGE não publicar um número.
+  const SINAIS = { '-': 'zero_declarado', '..': 'nao_se_aplica', '...': 'indisponivel', X: 'sigilo' };
+  const ESTADOS = {
+    zero_arredondado: '0 (arredondado)',
+    zero_declarado: 'zero declarado (-)',
+    nao_se_aplica: 'não se aplica (..)',
+    indisponivel: 'indisponível (...)',
+    sigilo: 'sigilo (X)',
+    ausente: 'fora do levantamento',
+  };
   const situacao = (metrica, s) => ({
     valor: `${termo(metrica)} do IBGE`,
     sem_estimativa: `sem ${termo(metrica)} do IBGE para o município no ano`,
     sem_dado: `sem ${termo(metrica)} do IBGE no ano`,
     fora_da_cobertura: 'ano depois do último coletado',
-  })[s];
+  })[s] || ESTADOS[s];
   // O que a célula da tabela diz quando não há número. Ausência nunca é zero.
-  const naCelula = (metrica, s) => ({ sem_estimativa: `sem ${termo(metrica)}`, sem_dado: 'sem dado no ano', fora_da_cobertura: 'ainda sem dado' })[s];
+  const naCelula = (metrica, s) => ESTADOS[s] || ({ sem_estimativa: `sem ${termo(metrica)}`, sem_dado: 'sem dado no ano', fora_da_cobertura: 'ainda sem dado' })[s];
   const NOME_DO_GRAFICO = { linha: 'linha', barras: 'barras', tabela: 'tabela', numero: 'número em destaque' };
   const DIVERGENTES = 'A ficha e o arquivo da série vieram de coletas diferentes, o que pode acontecer logo depois de '
     + 'uma publicação, enquanto o navegador guarda uma cópia antiga. Recarregue a página em alguns minutos.';
@@ -55,14 +65,14 @@ const Consulta = (() => {
 
   const todos = (catalogo) => [...(catalogo.cruzamentos || []), ...(catalogo.cruzamentos_da_origem || [])];
   const cruzamento = (catalogo, id) => todos(catalogo).find((c) => c.id === id) || null;
-  // Os cruzamentos cuja cobertura vem de uma ficha publicada ao lado do arquivo: o mesmo nome, em .json.
+  // Por padrão a ficha fica ao lado do arquivo. A PPM usa o Parquet já publicado e tem a ficha em dados/consulta/.
   const comFicha = (catalogo) => (catalogo.cruzamentos_da_origem || []).filter((c) => c.anos && c.arquivo);
-  const enderecoDaFicha = (arquivo) => arquivo.replace(/\.parquet$/, '.json');
+  const enderecoDaFicha = (arquivo, ficha) => ficha || arquivo.replace(/\.parquet$/, '.json');
   // As métricas que a consulta mostra, na ordem do catálogo: a primeira é o padrão.
   const metricas = (catalogo) => comFicha(catalogo).flatMap((c) => c.metricas);
   const fichaDe = (fichas, id) => (fichas || []).find((f) => f && f.cruzamento === id) || null;
   // A coluna do valor é a que a ficha descreve além de código, ano e trecho comparável.
-  const colunaDoValor = (ficha) => Object.keys(ficha.colunas || {}).find((k) => !['codigo', 'ano', 'comparavel_desde'].includes(k));
+  const colunaDoValor = (ficha) => Object.keys(ficha.colunas || {}).find((k) => !['codigo', 'ano', 'comparavel_desde', 'rebanho', 'sinal'].includes(k));
 
   // A mesma abertura de link da tela e dos testes: a cobertura das fichas entra no catálogo, e cada painel é
   // validado. Sem ficha, a validação recusa (não sabe até onde a série vai).
@@ -77,21 +87,68 @@ const Consulta = (() => {
   const invalido = (oque) => exigir({ ok: false, motivo: 'arquivo_invalido', tentarDeNovo: true,
     mensagem: `O arquivo da série ${oque}. Por isso nenhum valor dele é mostrado.` });
 
-  // As linhas do Parquet, por município e ano, e quantos municípios têm valor em cada ano. Nulo é município sem
-  // estimativa, nunca zero. Linha repetida ou valor que não é número recusa o arquivo inteiro.
-  const indexar = (linhas, coluna) => {
+  // Uma linha por município e ano. Na PPM, só há um sinal quando não há número.
+  const indexar = (linhas, coluna, rebanho) => {
     const porCodigo = new Map();
     const comValor = new Map();
+    const sinais = new Map();
     for (const l of linhas) {
       const ano = Number(l.ano);
       const valor = l[coluna] === null || l[coluna] === undefined ? null : Number(l[coluna]);
+      if (rebanho) {
+        if (l.rebanho !== rebanho || coluna !== 'cabecas' || typeof l.codigo !== 'string' || !/^[1-5]\d{6}$/.test(l.codigo)
+          || !Number.isInteger(l.ano) || (l.cabecas === null ? typeof l.sinal !== 'string' || !Object.hasOwn(SINAIS, l.sinal)
+            : l.sinal !== null || !Number.isSafeInteger(l.cabecas) || valor < 0)) invalido('traz uma linha inválida da PPM');
+        if (!sinais.has(ano)) sinais.set(ano, {});
+        const contagem = sinais.get(ano);
+        if (l.sinal) contagem[l.sinal] = (contagem[l.sinal] || 0) + 1;
+      }
       if (valor !== null && !Number.isFinite(valor)) invalido(`traz um valor que não é número para o município ${l.codigo} em ${ano}`);
       if (!porCodigo.has(l.codigo)) porCodigo.set(l.codigo, new Map());
       if (porCodigo.get(l.codigo).has(ano)) invalido(`repete o município ${l.codigo} em ${ano}`);
-      porCodigo.get(l.codigo).set(ano, { valor, comparavel: Number(l.comparavel_desde) });
+      porCodigo.get(l.codigo).set(ano, rebanho
+        ? { valor, situacao: SINAIS[l.sinal] || (valor === 0 ? 'zero_arredondado' : 'valor'), comparavel: null }
+        : { valor, comparavel: Number(l.comparavel_desde) });
       comValor.set(ano, (comValor.get(ano) || 0) + (valor === null ? 0 : 1));
     }
-    return { porCodigo, comValor };
+    return { porCodigo, comValor, rebanho, sinais };
+  };
+
+  // A PPM não tem a coluna comparavel_desde. Cada município começa um trecho próprio depois de uma lacuna.
+  // Sem linha só é ausência se a ficha a declara. Uma linha perdida no caminho recusa o arquivo.
+  const conferirRebanho = (indice, ficha, anos, nomes) => {
+    const codigos = new Set(indice.porCodigo.keys());
+    for (const [i, ano] of anos.entries()) {
+      const f = ficha.anos[ano];
+      const sinais = indice.sinais.get(ano);
+      if ((i && ano !== anos[i - 1] + 1) || !f.sinais || !Array.isArray(f.ausentes) || f.coletado_em !== ficha.coletado_em
+        || Object.keys(f.sinais).length !== Object.keys(sinais).length
+        || Object.keys(sinais).some((s) => f.sinais[s] !== sinais[s])
+        || Object.values(sinais).reduce((n, v) => n + v, 0) !== f.municipios_sem_valor) return divergentes();
+      for (const codigo of f.ausentes) {
+        if (typeof codigo !== 'string' || !/^[1-5]\d{6}$/.test(codigo) || (nomes && !nomes.has(codigo))
+          || indice.porCodigo.get(codigo)?.has(ano)) return divergentes();
+        codigos.add(codigo);
+      }
+    }
+    if (nomes && [...nomes.keys()].some((codigo) => !codigos.has(codigo))) return divergentes();
+    for (const ano of anos) {
+      const f = ficha.anos[ano];
+      if (f.municipios_com_valor + f.municipios_sem_valor + f.ausentes.length !== codigos.size
+        || new Set(f.ausentes).size !== f.ausentes.length) return divergentes();
+    }
+    for (const codigo of codigos) {
+      const linhas = indice.porCodigo.get(codigo) || new Map();
+      indice.porCodigo.set(codigo, linhas);
+      let desde = null;
+      for (const ano of anos) {
+        if (!linhas.has(ano)) linhas.set(ano, { valor: null, situacao: 'ausente', comparavel: null });
+        const linha = linhas.get(ano);
+        desde = linha.valor === null ? null : desde || ano;
+        linha.comparavel = desde;
+      }
+    }
+    return { ok: true };
   };
 
   // A ficha e o arquivo precisam ser da mesma coleta. Logo depois de uma publicação, o cache pode juntar um velho e
@@ -108,22 +165,23 @@ const Consulta = (() => {
   };
 
   // A conferência por contagem: os mesmos anos e, em cada um, o mesmo número de municípios com valor.
-  const conferir = (indice, ficha) => {
+  const conferir = (indice, ficha, nomes) => {
     const doArquivo = [...indice.comValor.keys()].sort((a, b) => a - b);
     const daFicha = Object.keys(ficha.anos || {}).map(Number).sort((a, b) => a - b);
     const iguais = doArquivo.length === daFicha.length && doArquivo.every((ano, i) => ano === daFicha[i])
       && daFicha.every((ano) => indice.comValor.get(ano) === ficha.anos[ano].municipios_com_valor);
-    return iguais ? { ok: true } : divergentes();
+    if (!iguais) return divergentes();
+    return indice.rebanho ? conferirRebanho(indice, ficha, daFicha, nomes) : { ok: true };
   };
 
   // A consulta de modelo: as linhas do cruzamento, para os municípios e os anos pedidos. Não soma, não junta e
   // não calcula: cada célula é uma linha do arquivo, ou a razão de não haver uma.
-  const executar = (indice, consulta, c, ficha) => {
+  const executar = (indice, consulta, c, ficha, nomes) => {
     if (consulta.tempo !== 'ano' || Object.keys(consulta.filtros).length || consulta.detalhar.length) {
       return { ok: false, motivo: 'sem_modelo', mensagem: 'Esta tela ainda não desenha consultas com filtros ou detalhes.' };
     }
     const codigos = consulta.territorio.municipios;
-    const desconhecidos = codigos.filter((codigo) => !indice.porCodigo.has(codigo));
+    const desconhecidos = codigos.filter((codigo) => !indice.porCodigo.has(codigo) || (c.rebanho && nomes && !nomes.has(codigo)));
     if (desconhecidos.length) {
       const um = desconhecidos.length === 1;
       return { ok: false, motivo: 'municipio_desconhecido', codigos: desconhecidos,
@@ -142,17 +200,20 @@ const Consulta = (() => {
       for (const ano of anos) {
         const linha = linhas.get(ano);
         if (linha) {
-          celulas[codigo][ano] = { valor: linha.valor, situacao: linha.valor === null ? 'sem_estimativa' : 'valor', comparavel: linha.comparavel };
+          celulas[codigo][ano] = { valor: linha.valor, situacao: linha.situacao || (linha.valor === null ? 'sem_estimativa' : 'valor'), comparavel: linha.comparavel };
         } else if (semDado.includes(ano)) celulas[codigo][ano] = { valor: null, situacao: 'sem_dado', comparavel: null };
         else if (ano > ultimo) celulas[codigo][ano] = { valor: null, situacao: 'fora_da_cobertura', comparavel: null };
         else return divergentes();
       }
     }
-    return { ok: true, anos, municipios: [...codigos], celulas, coletados: coletados.filter((a) => a >= anos[0] && a <= anos[anos.length - 1]) };
+    return { ok: true, anos, municipios: [...codigos], celulas, coletados: coletados.filter((a) => a >= anos[0] && a <= anos[anos.length - 1]),
+      ...(c.rebanho ? { rebanho: c.rebanho } : {}) };
   };
 
   // A situação de um ano, igual para todos os municípios quando não há linha no arquivo.
   const situacaoDoAno = (modelo, ano) => {
+    // Na PPM os trechos variam por município. Nenhuma coluna decide a comparabilidade das demais.
+    if (modelo.rebanho && modelo.coletados.includes(ano)) return { tipo: 'linha', comparavel: null };
     const s = modelo.municipios.map((codigo) => modelo.celulas[codigo][ano]);
     const linha = s.find((x) => x.situacao === 'valor' || x.situacao === 'sem_estimativa');
     return linha ? { tipo: 'linha', comparavel: linha.comparavel } : { tipo: s[0].situacao, comparavel: null };
@@ -207,7 +268,8 @@ const Consulta = (() => {
   const textoDoPeriodo = (periodo) => (periodo.de === periodo.ate ? `em ${periodo.de}` : `de ${periodo.de} a ${periodo.ate}`);
   const rotuloDaMetrica = (catalogo, nome) => (Object.hasOwn(catalogo.metricas, nome) ? catalogo.metricas[nome].rotulo : `"${nome}"`);
   // O rótulo nos títulos e nas descrições. O que é em reais diz isso já ali: "PIB a preços correntes, em R$, de Santos".
-  const nomeDaMetrica = (catalogo, nome) => rotuloDaMetrica(catalogo, nome) + (emReais(catalogo.metricas[nome]) ? ', em R$,' : '');
+  const nomeDaMetrica = (catalogo, nome) => rotuloDaMetrica(catalogo, nome)
+    + (emReais(catalogo.metricas[nome]) ? ', em R$,' : catalogo.metricas[nome]?.unidade === 'cabeças' ? ', em cabeças,' : '');
   // No meio de uma frase, a primeira letra fica minúscula, menos numa sigla, como PIB.
   const minuscula = (rotulo) => (/^.\p{Lu}/u.test(rotulo) ? rotulo : rotulo[0].toLowerCase() + rotulo.slice(1));
   const titulo = (catalogo, painel, nomes) => `${nomeDaMetrica(catalogo, painel.metrica)} de `
@@ -318,7 +380,8 @@ const Consulta = (() => {
   // Variação percentual em cada trecho contínuo da linha, os mesmos segmentos que o gráfico desenha: anos
   // seguidos, com valor, no mesmo trecho comparável. Nunca através de uma quebra, que muda a base da série,
   // nem de um ano sem estimativa, onde a linha se interrompe. De um valor negativo ou para um, não há porcentagem.
-  const variacoes = (pontos) => segmentos(pontos).filter((t) => t.length > 1 && t[0].valor > 0 && t[t.length - 1].valor >= 0).map((t) => ({
+  const variacoes = (pontos) => segmentos(pontos).filter((t) => t.length > 1 && t[0].valor > 0 && t[t.length - 1].valor >= 0
+    && t[t.length - 1].situacao !== 'zero_arredondado').map((t) => ({
     de: t[0].ano, ate: t[t.length - 1].ano, pct: (t[t.length - 1].valor / t[0].valor - 1) * 100 }));
   const porcentagem = (pct) => {
     const texto = Math.abs(pct).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -356,7 +419,7 @@ const Consulta = (() => {
       for (const ano of modelo.anos) {
         const c = modelo.celulas[codigo][ano];
         const coletado = (ficha.anos[ano] || {}).coletado_em || '';
-        const exato = c.situacao === 'valor' || c.situacao === 'sem_estimativa'
+        const exato = ficha.anos[ano] && c.situacao !== 'ausente'
           ? ((metrica.fonte.acesso.tipo === 'arquivo' && ficha.anos[ano] && ficha.anos[ano].url)
             || metrica.fonte.acesso.url.replace('{municipio}', codigo).replace('{periodo}', String(ano))) : '';
         const nota = notas.filter((n) => (!n.municipios || n.municipios.includes(codigo)) && (!n.periodos || n.periodos.includes(String(ano))))
@@ -369,7 +432,7 @@ const Consulta = (() => {
   };
 
   return {
-    termo, naCelula, NOME_DO_GRAFICO, emReais, formatar, comUnidade, minuscula, juntar, faixas, dataHora, cruzamento, comFicha, metricas, serieDa, enderecoDaFicha,
+    termo, naCelula, ESTADOS, NOME_DO_GRAFICO, emReais, formatar, comUnidade, minuscula, juntar, faixas, dataHora, cruzamento, comFicha, metricas, serieDa, enderecoDaFicha,
     fichaDe, colunaDoValor, abrir, comCobertura, exigir, indexar, conferirArquivo, conferir, executar, situacaoDoAno, trechos, segmentos,
     nomeDe, listaDeMunicipios, textoDoPeriodo, rotuloDaMetrica, nomeDaMetrica, titulo, descrever, estadoCom, estadoComMais, estadoSem,
     painelNovo, painelQueMudou, codigosNoTexto,
@@ -439,8 +502,15 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   // de municípios dá os nomes e a busca; sem ela, a tela mostra os códigos.
   const carregarBase = () => {
     base ??= Promise.all([
-      Promise.all(C.comFicha(catalogo).map((c) => baixarJson(`../${C.enderecoDaFicha(c.arquivo)}`, { cache: 'no-cache' })
-        .then((f) => ({ id: c.id, ficha: f }), (e) => ({ id: c.id, falha: e.message })))),
+      Promise.all(C.comFicha(catalogo).map((c) => baixarJson(`../${C.enderecoDaFicha(c.arquivo, c.ficha)}`, { cache: 'no-cache' })
+        .then((f) => {
+          if (f?.cruzamento !== c.id) throw new Error('a ficha é de outra série');
+          if (c.rebanho && (f.arquivo !== c.arquivo || f.metrica !== c.rebanho || !/^[a-f0-9]{64}$/.test(f.parquet_sha256)
+            || !Number.isSafeInteger(f.parquet_bytes) || f.parquet_bytes <= 0 || !Number.isFinite(Date.parse(f.coletado_em)))) {
+            throw new Error('a ficha da PPM não confere');
+          }
+          return { id: c.id, ficha: f };
+        }).catch((e) => ({ id: c.id, falha: e.message })))),
       baixarJson('../dados/municipios.json').catch(() => null),
     ]).then(([fichas, lista]) => {
       dados.fichas = fichas.filter((f) => f.ficha).map((f) => f.ficha);
@@ -463,8 +533,8 @@ if (typeof module !== 'undefined') module.exports = Consulta;
         return r.arrayBuffer();
       }).then(async (file) => {
         C.exigir(await C.conferirArquivo(file, ficha, crypto.subtle));
-        const indice = C.indexar(await Leitor.parquetReadObjects({ file }), C.colunaDoValor(ficha));
-        C.exigir(C.conferir(indice, ficha));
+        const indice = C.indexar(await Leitor.parquetReadObjects({ file }), C.colunaDoValor(ficha), c.rebanho);
+        C.exigir(C.conferir(indice, ficha, dados.nomes));
         return indice;
       });
       promessa.then(() => dados.prontas.add(c.id), () => { dados.series.delete(c.id); cacheDaSerie = 'reload'; });
@@ -897,9 +967,17 @@ if (typeof module !== 'undefined') module.exports = Consulta;
 
   const unidade = (metrica) => metrica.unidade || '';
 
+  // A legenda também acompanha o PNG. Um espaço na linha não basta para dizer por que não há ponto.
+  const legendaDosSinais = (modelo) => modelo.rebanho ? modelo.municipios.flatMap((codigo) =>
+    Object.entries(C.ESTADOS).flatMap(([situacao, texto]) => {
+      const anos = modelo.anos.filter((ano) => modelo.celulas[codigo][ano].situacao === situacao);
+      const nome = modelo.municipios.length > 1 ? `${C.nomeDe(dados.nomes, codigo)} · ` : '';
+      return anos.length ? [`${nome}${C.faixas(anos)}: ${texto}`] : [];
+    })) : [];
+
   const dicaDoPonto = (metrica, nome, ressalvas) => (p) => {
     const quebra = ressalvas.some((r) => r.tipo === 'quebra_de_serie' && Number(r.a_partir_de) === p.ano);
-    const valor = p.valor === null ? C.naCelula(metrica, p.situacao) : C.comUnidade(metrica, p.valor);
+    const valor = C.ESTADOS[p.situacao] || (p.valor === null ? C.naCelula(metrica, p.situacao) : C.comUnidade(metrica, p.valor));
     return `${valor} · ${nome ? `${nome}, ` : ''}${p.ano}${quebra ? ' · começo de trecho, depois de quebra de série' : ''}`;
   };
 
@@ -917,7 +995,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
         c.valor === null ? h('p', { class: 'destaque__numero destaque__numero--ausente' }, C.naCelula(metrica, c.situacao))
           : C.emReais(metrica) ? h('p', { class: 'destaque__numero destaque__numero--reais' }, h('data', { value: String(c.valor) }, C.formatar(metrica, c.valor)))
             : h('p', { class: 'destaque__numero' }, h('data', { value: String(c.valor) }, C.formatar(metrica, c.valor)), ' ', h('span', { class: 'destaque__unidade' }, unidade(metrica))),
-        c.valor === null ? h('p', { class: 'nota' }, `A ausência não é zero: o IBGE não publicou ${C.termo(metrica)} para este município neste ano.`) : null)];
+        c.valor === null && !modelo.rebanho ? h('p', { class: 'nota' }, `A ausência não é zero: o IBGE não publicou ${C.termo(metrica)} para este município neste ano.`) : null)];
     }
     if (painel.grafico === 'tabela') return [];
     const rotuloDoGrafico = painel.grafico === 'linha' && !umAno ? 'Gráfico de linha' : painel.grafico === 'barras' && !umAno ? 'Gráfico de colunas' : 'Gráfico de barras';
@@ -927,7 +1005,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
         const c = modelo.celulas[codigo][modelo.anos[0]];
         const nome = C.nomeDe(nomes, codigo);
         return { rotulo: nome, valor: c.valor, situacao: c.situacao,
-          dica: `${c.valor === null ? C.naCelula(metrica, c.situacao) : C.comUnidade(metrica, c.valor)} · ${nome}, ${modelo.anos[0]}` };
+          dica: dicaDoPonto(metrica, nome, [])({ ...c, ano: modelo.anos[0] }) };
       }).sort((a, b) => (a.valor === null) - (b.valor === null) || b.valor - a.valor);
       if (painel.grafico === 'linha') {
         elementos.push(h('p', { class: 'nota-grafico' }, 'Com um ano só, a linha seria um ponto por município: as barras mostram os mesmos valores. Escolha um período para ver a linha.'));
@@ -1014,7 +1092,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   // A tabela com os mesmos valores do gráfico: anos nas linhas, municípios nas colunas. Quando o período
   // atravessa uma quebra, cada trecho comparável abre com uma linha que diz de onde até onde ele vai.
   const celulaDaTabela = (metrica, c) => (c.valor === null ? h('td', { class: 'ausente' }, C.naCelula(metrica, c.situacao))
-    : h('td', null, h('data', { value: String(c.valor) }, C.formatar(metrica, c.valor))));
+    : h('td', null, h('data', { value: String(c.valor) }, C.ESTADOS[c.situacao] || C.formatar(metrica, c.valor))));
   const tabela = (i, painel, modelo, metrica) => {
     const nomes = dados.nomes;
     const grupos = C.trechos(modelo);
@@ -1047,8 +1125,16 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const nomes = dados.nomes;
     const base = catalogo.bases[c.base] || {};
     const coletas = [...new Set(modelo.coletados.map((ano) => ficha.anos[ano].coletado_em))].sort();
-    const exato = (codigo) => f.acesso.url.replace('{municipio}', codigo).replace('{periodo}', modelo.coletados.join(','));
-    const ficheiro = new URL(C.enderecoDaFicha(c.arquivo), RAIZ_DO_SITE).href;
+    const exatos = () => {
+      const links = modelo.municipios.flatMap((codigo) => {
+        const anos = modelo.coletados.filter((ano) => modelo.celulas[codigo][ano].situacao !== 'ausente');
+        if (!anos.length) return [];
+        const href = f.acesso.url.replace('{municipio}', codigo).replace('{periodo}', anos.join(','));
+        return [h('a', { href }, C.nomeDe(nomes, codigo))];
+      });
+      return links.length ? ['Valores exatos na API da SIDRA, em JSON: ', links.map((a, k) => [k ? ', ' : '', a]), '. '] : [];
+    };
+    const ficheiro = new URL(C.enderecoDaFicha(c.arquivo, c.ficha), RAIZ_DO_SITE).href;
     const arquivo = new URL(c.arquivo, RAIZ_DO_SITE).href;
     const licenca = base.licenca ? `${base.licenca.atribuicao}. ${base.licenca.url ? '' : 'Licença não declarada na origem.'}` : '';
     const supressao = ficha.supressao && ficha.supressao.aplica === false ? `Sem supressão: ${ficha.supressao.motivo}` : 'Ver a ficha da série.';
@@ -1063,10 +1149,9 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       ? ['Planilhas oficiais do IBGE em .ods, por ano: ',
         modelo.coletados.map((ano, k) => [k ? ', ' : '', h('a', { href: (ficha.anos[ano] && ficha.anos[ano].url) || f.acesso.url.replace('{periodo}', String(ano)) }, String(ano))]),
         '. ', h('a', { href: f.tabela }, 'Pasta oficial'), ', com todas as edições.']
-      : ['Valores exatos na API da SIDRA, em JSON: ',
-        modelo.municipios.map((codigo, k) => [k ? ', ' : '', h('a', { href: exato(codigo) }, C.nomeDe(nomes, codigo))]),
-        '. ', h('a', { href: f.tabela }, 'Tabela completa'), ', para conferir outro município ou ano.'];
-    const unidadeColeta = umaSo ? 'uma planilha oficial do IBGE com todos os anos.' : porArquivo ? 'uma planilha oficial do IBGE por ano.' : 'um pedido à SIDRA por ano.';
+      : [...exatos(), h('a', { href: f.tabela }, 'Tabela completa'), ', para conferir outro município ou ano.'];
+    const unidadeColeta = c.rebanho ? 'pela API de agregados do IBGE.' : umaSo ? 'uma planilha oficial do IBGE com todos os anos.'
+      : porArquivo ? 'uma planilha oficial do IBGE por ano.' : 'um pedido à SIDRA por ano.';
     return h('details', { class: 'fonte' },
       h('summary', null, 'Fonte e método', SETA()),
       h('section', { class: 'fonte__bloco' },
@@ -1077,7 +1162,8 @@ if (typeof module !== 'undefined') module.exports = Consulta;
           linha('Coleta', coletas.length === 1 ? `${C.dataHora(coletas[0])}, ${unidadeColeta}`
             : coletas.length ? `De ${C.dataHora(coletas[0])} a ${C.dataHora(coletas[coletas.length - 1])}, ${unidadeColeta}` : '—'),
           linha('Arquivo usado', h('a', { href: arquivo }, c.arquivo.split('/').pop()), ', lido neste navegador, e a ',
-            h('a', { href: ficheiro }, 'ficha da série'), `, com o endereço, a data, o tamanho e o SHA-256 ${umaSo ? 'da planilha' : 'do arquivo de cada ano'}.`),
+            h('a', { href: ficheiro }, 'ficha da série'), c.rebanho ? ', com a cobertura por ano, os sinais, o tamanho e o SHA-256 do Parquet.'
+              : `, com o endereço, a data, o tamanho e o SHA-256 ${umaSo ? 'da planilha' : 'do arquivo de cada ano'}.`),
           metrica.unidade_na_origem && metrica.unidade_na_origem !== metrica.unidade
             ? linha('Unidade', `Reais (${metrica.unidade}). Na planilha do IBGE, os valores estão em ${metrica.unidade_na_origem}.`) : null,
           linha('Como a consulta foi feita', 'Cada número é uma linha do arquivo, do município e do ano pedidos, sem soma nem cálculo.'),
@@ -1104,7 +1190,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   const exportar = (i, painel, modelo, metrica, ressalvas, c, ficha, secao) => {
     const nome = `${painel.metrica}-${modelo.municipios.join('-')}-${painel.periodo.de}-${painel.periodo.ate}`;
     const contexto = { catalogo, painel, nomes: dados.nomes, ficha, ressalvas,
-      enderecoFicha: new URL(C.enderecoDaFicha(c.arquivo), RAIZ_DO_SITE).href };
+      enderecoFicha: new URL(C.enderecoDaFicha(c.arquivo, c.ficha), RAIZ_DO_SITE).href };
     return h('div', { class: 'exportar' },
       h('button', { type: 'button', class: 'acao', onclick: () => baixar(`${nome}.csv`, new Blob([C.csv(modelo, contexto)], { type: 'text/csv;charset=utf-8' })) }, 'Baixar CSV'),
       h('button', { type: 'button', class: 'acao', onclick: () => png(secao, painel, modelo, metrica, ressalvas, ficha)
@@ -1165,6 +1251,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       ...ressalvas.filter((r) => r.tipo === 'sem_dado').map((r) => `Sem estimativa do IBGE em ${C.juntar(r.periodos)}.`),
       ...ressalvas.filter((r) => r.tipo === 'nota_do_municipio').map((r) => `Nota: ${C.juntar(r.municipios.map((m) => C.nomeDe(dados.nomes, m)))} em ${C.juntar(r.periodos)} (ver a página).`),
       ...ressalvas.filter((r) => r.tipo === 'nota_da_serie').map((r) => `${r.resumo} (ver a página).`),
+      ...legendaDosSinais(modelo),
       `Fonte: ${metrica.fonte.orgao}, ${metrica.fonte.pesquisa}.`,
       coletas.length ? `Coletado em ${C.dataHora(coletas[coletas.length - 1])}.` : '',
       location.href,
@@ -1275,6 +1362,13 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const metrica = catalogo.metricas[painel.metrica];
     const depois = [];
     secao.append(...figura(painel, r.modelo, metrica, v.ressalvas, depois));
+    const sinais = legendaDosSinais(r.modelo);
+    if (sinais.length) {
+      const legenda = secao.querySelector('.legenda-consulta');
+      const itens = sinais.map((t) => h('span', { class: 'item' }, t));
+      if (legenda) legenda.append(...itens);
+      else secao.append(h('p', { class: 'legenda-consulta' }, itens));
+    }
     const ressalvas = blocoRessalvas(i, r.modelo, v.ressalvas, metrica);
     if (ressalvas) secao.append(ressalvas);
     secao.append(...tabela(i, painel, r.modelo, metrica));
@@ -1446,7 +1540,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       const ficha = C.fichaDe(dados.fichas, c.id);
       try {
         const indice = await carregarSerie(c, ficha);
-        const modelo = C.executar(indice, v.consulta, c, ficha);
+        const modelo = C.executar(indice, v.consulta, c, ficha, dados.nomes);
         return modelo.ok ? { validacao: v, modelo, cruzamento: c, ficha } : { validacao: v, falha: modelo };
       } catch (e) {
         return { validacao: v, falha: e.recusa || { motivo: 'sem_rede', mensagem: `Não foi possível baixar ou ler a série: ${e.message}.`, tentarDeNovo: true } };

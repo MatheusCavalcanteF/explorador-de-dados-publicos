@@ -36,6 +36,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 BASE, PASTA, RESUMO = "ibge_agropecuaria", "dados/agropecuaria/", "dados/agropecuaria/agropecuaria.json"
 REGRAS = agro.carregar_regras()
 OS_27 = sorted([RESUMO, *(f"{PASTA}{s}/{c}.parquet" for s, t in REGRAS["tabelas"].items() for c in t["categorias"])])
+FICHA_PPM = "dados/consulta/bovinos_por_ano.json"
 SANTOS = "municipio/3548500/index.html"
 COLETAR = agro.coletar
 PASSO = "Agropecuária: coleta e contrato"
@@ -145,7 +146,8 @@ def blocos(html):
 
 
 def sem_ela(execucao):
-    return not execucao.da_agropecuaria() and not blocos(execucao.pagina()) and "agropecuaria" not in json.loads(execucao.site["versao.json"])
+    return (not execucao.da_agropecuaria() and not blocos(execucao.pagina()) and "agropecuaria" not in json.loads(execucao.site["versao.json"])
+            and FICHA_PPM not in execucao.site and b"bovinos" not in execucao.site["consulta/index.html"])
 
 
 # --- Desligada: nada muda -------------------------------------------------------------------------------------
@@ -262,7 +264,9 @@ def test_coleta_que_passa_leva_a_secao_e_os_27_arquivos(ligada, publicar, versao
     sem, local = arquivos(tmp_path / "sem"), arquivos(tmp_path / "local")
     paginas = {n for n in sem if n.startswith("municipio/")}
     assert len(paginas) == 3 and all(e.site[n] == local[n] != sem[n] for n in paginas) and local.keys() == sem.keys()
-    assert {n for n in sem if e.site[n] != sem[n]} == paginas | {"versao.json"} and e.site.keys() - sem.keys() == set(OS_27)
+    assert local["consulta/index.html"] == sem["consulta/index.html"]
+    assert {n for n in sem if e.site[n] != sem[n]} == paginas | {"versao.json", "consulta/index.html"}
+    assert e.site.keys() - sem.keys() == set(OS_27) | {FICHA_PPM}
 
 
 def test_publicar_e_o_que_roda_no_ci(ligada, tmp_path, monkeypatch, versao):
@@ -279,8 +283,9 @@ def test_revisao_na_origem_muda_sitemap_e_data_so_quando_publicada(ligada, tmp_p
     # O IBGE só diz o dia: 15/01/2027 começa às 03:00 UTC.
     data = b"2027-01-15T03:00:00Z"
     assert local["sitemap.xml"] == sem["sitemap.xml"] and data not in local["sitemap.xml"] and data not in local[SANTOS]
-    # Todas as páginas de município, e só elas: a inicial e as de UF não mostram a agropecuária.
-    assert publicado["sitemap.xml"].count(b"<lastmod>" + data + b"</lastmod>") == len(coleta()["municipios"]) == 3
+    # Páginas de município e consulta, sem mudar a inicial nem as de UF.
+    assert publicado["sitemap.xml"].count(b"<lastmod>" + data + b"</lastmod>") == len(coleta()["municipios"]) + 1 == 4
+    assert b'"dateModified":"' + data + b'"' in publicado["consulta/index.html"].replace(b" ", b"")
     assert b'"dateModified":"' + data + b'"' in publicado[SANTOS].replace(b" ", b"")
     # Nos dois, a data mostrada na página é a mesma.
     assert "modificadas na origem até 15/01/2027 e coletadas em 16/01/2027" in blocos(publicado[SANTOS].decode("utf-8"))[1]
@@ -329,7 +334,9 @@ def test_falha_da_fonte_mantem_a_versao_que_esta_no_ar(fonte, erro, motivo, liga
     # As páginas saem deles, com a data da coleta da versão, e não a desta execução. O sitemap também não anda.
     assert blocos(e.pagina()) == blocos(site_antes[SANTOS].decode("utf-8")) and len(blocos(e.pagina())) == 2
     assert "coletadas em 16/01/2027" in blocos(e.pagina())[1] and "20/12/2026" not in blocos(e.pagina())[1]
-    assert e.site["sitemap.xml"].count(b"<lastmod>2027-01-15T03:00:00Z</lastmod>") == 3
+    assert e.site["sitemap.xml"].count(b"<lastmod>2027-01-15T03:00:00Z</lastmod>") == 4
+    assert e.site[FICHA_PPM] == site_antes[FICHA_PPM] and e.site["consulta/index.html"] == site_antes["consulta/index.html"]
+    assert json.loads(e.site[FICHA_PPM])["anos"]["2025"]["coletado_em"] == "2027-01-17T01:00:00Z"
     assert b'"dateModified":"2027-01-15T03:00:00Z"' in e.site[SANTOS].replace(b" ", b"")
     assert json.loads(e.site["versao.json"])["agropecuaria"] == "mantida como estava no site, com os arquivos em dados/agropecuaria"
     item = e.registro[BASE]

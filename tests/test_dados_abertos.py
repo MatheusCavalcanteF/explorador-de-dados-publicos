@@ -70,6 +70,7 @@ LICENCA = "dados/siconfi/licenca.txt"
 FICHA = "dados/ibge/populacao_por_ano.json"
 # As séries que o build tira do PIB para a consulta, com fichas no contrato da de cima, mais a lista de ressalvas.
 DA_CONSULTA = {f"dados/consulta/{nome}_por_ano.json" for nome in ("pib", "pib_per_capita")}
+FICHA_PPM = "dados/consulta/bovinos_por_ano.json"
 CAMPOS_DA_FICHA = {"cruzamento", "metrica", "rotulo", "unidade", "arquivo", "parquet_sha256", "parquet_bytes", "colunas", "fonte", "coletado_em", "anos", "sem_dado", "quebras", "notas", "supressao"}
 # Das fichas das bases com catálogo próprio, só `arquivos` é prometido.
 FICHAS = {f"dados/{nome}/{nome}.json" for nome in ("educacao", "pib", "agropecuaria", "cnes", "sim_sinasc", "tse", "siconfi")}
@@ -140,8 +141,11 @@ def test_o_que_foi_prometido_continua_no_lugar_com_o_mesmo_tipo(publicado):
             assert colunas.items() <= esquema(publicado, caminho).items(), caminho
             tabela = pq.read_table(publicado / caminho)
             assert tabela.group_by(CHAVES[prometido]).aggregate([]).num_rows == tabela.num_rows, f"{caminho}: chave repetida"
-    for caminho in (FICHA, *DA_CONSULTA):
+    for caminho in (FICHA, *DA_CONSULTA, FICHA_PPM):
         ficha, parquet = json.loads((publicado / caminho).read_text(encoding="utf-8")), caminho.replace(".json", ".parquet")
+        if caminho == FICHA_PPM:
+            parquet = "dados/agropecuaria/ppm/bovinos.parquet"
+            assert ficha["arquivo"] == parquet
         dados = (publicado / parquet).read_bytes()
         assert CAMPOS_DA_FICHA <= set(ficha) and set(ficha["colunas"]) == set(esquema(publicado, parquet)), caminho
         assert (ficha["parquet_bytes"], ficha["parquet_sha256"]) == (len(dados), rede.sha256(dados)), caminho
@@ -216,7 +220,7 @@ def test_a_lista_de_caminhos_e_a_dos_arquivos_que_o_site_publica(publicado, seca
     valores = {"PRODUTO": nomes(secao, "PRODUTO"), "REBANHO": nomes(secao, "REBANHO"), "AAAA": sorted({n.split("ano=")[1][:4] for n in no_ar(publicado) if "ano=" in n})}
     assert valores["PRODUTO"] == list(tabelas["pam"]["categorias"]) and valores["REBANHO"] == list(tabelas["ppm"]["categorias"])
     documentados = re.findall(r"^\| `(dados/[^`]+)` \|", secao, re.M)
-    assert set(documentados) == {*CONTRATO, FICHA, *DA_CONSULTA, *FICHAS, LICENCA} and len(documentados) == len(set(documentados))
+    assert set(documentados) == {*CONTRATO, FICHA, *DA_CONSULTA, FICHA_PPM, *FICHAS, LICENCA} and len(documentados) == len(set(documentados))
     expandidos = set()
     for caminho in documentados:
         marca = next((m for m in valores if m in caminho), None)

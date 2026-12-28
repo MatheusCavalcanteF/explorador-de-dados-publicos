@@ -13,10 +13,11 @@ import pyarrow.parquet as pq
 import pytest
 from conftest import catalogo_com_chave
 
-from pipeline import buscadores, catalogo, pib, projeto, rede, site, site_consulta, site_pib
+from pipeline import agropecuaria, buscadores, catalogo, pib, projeto, rede, site, site_consulta, site_pib
 from pipeline.contrato import sha256_valores
 from test_populacao_por_ano import coleta_com_serie
 from test_site import coleta as coleta_do_site, jsonld
+from test_site_agropecuaria import AGUAS, HERVAL, agro_sintetica, valores_padrao
 from test_site_pib import ANOS as ANOS_DO_PIB, linhas_padrao, pib_sintetico
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -65,6 +66,22 @@ def com_pib(tmp_path_factory):
         mp.setattr(pib, "CATALOGO", catalogo_com_chave("pib.yaml", True, pasta))
         site.construir(coleta, cat, pasta / "site", execucao="1", construtor=True, pib=pib_sintetico(pasta / "pib"))
     return pasta / "site", coleta, site_pib.carregar(pasta / "pib")
+
+
+@pytest.fixture(scope="module")
+def com_bovinos(tmp_path_factory):
+    """População, PIB e PPM juntos. Um município com todos os sinais, outro fora da PPM e outro só com número no último ano."""
+    pasta = tmp_path_factory.mktemp("com-bovinos")
+    coleta, cat = coleta_da_consulta(SORRISO | {"codigo": AGUAS, "nome": "Águas de São Pedro", "uf": "SP", "uf_nome": "São Paulo"})
+    valores = valores_padrao()
+    for ano, valor in enumerate([0, "-", "..", "...", "X", 100, 120, "X", 150, 180, 0, 200, 220], 2013):
+        valores["ppm", "bovinos"][HERVAL, ano] = (valor,)
+    with pytest.MonkeyPatch.context() as mp:
+        for modulo, arquivo in [(pib, "pib.yaml"), (agropecuaria, "agropecuaria.yaml")]:
+            mp.setattr(modulo, "CATALOGO", catalogo_com_chave(arquivo, True, pasta))
+        site.construir(coleta, cat, pasta / "site", execucao="1", construtor=True, pib=pib_sintetico(pasta / "pib"),
+                       agropecuaria=agro_sintetica(pasta / "agro", valores))
+    return pasta / "site"
 
 
 @pytest.fixture(scope="module")
@@ -345,6 +362,31 @@ def test_acrescentar_e_tirar_paineis_na_tela(consulta):
 def test_o_pib_do_link_ao_csv_e_na_tela(com_pib, sites, outro_pib):
     """As duas métricas do PIB: trocar de métrica, painéis de métricas diferentes, unidades, ressalvas, e o PIB que falha ou falta."""
     rodar_no_node(TESTE_DO_PIB, com_pib[0], sites[0], outro_pib)
+
+
+def test_bovinos_reutilizam_o_parquet_e_a_ficha_indica_a_cobertura(com_bovinos):
+    pasta = com_bovinos
+    c = embutido(pasta)["cruzamentos_da_origem"][-1]
+    assert c["metricas"] == ["bovinos"] and c["arquivo"] == "dados/agropecuaria/ppm/bovinos.parquet"
+    assert c["ficha"] == "dados/consulta/bovinos_por_ano.json"
+    assert not (pasta / "dados/consulta/bovinos_por_ano.parquet").exists()
+    ficha = json.loads((pasta / c["ficha"]).read_text(encoding="utf-8"))
+    bruto = (pasta / c["arquivo"]).read_bytes()
+    assert (ficha["parquet_bytes"], ficha["parquet_sha256"]) == (len(bruto), rede.sha256(bruto))
+    assert ficha["anos"]["2017"]["sinais"]["X"] == 1 and AGUAS in ficha["anos"]["2017"]["ausentes"]
+    assert ficha["anos"]["2013"]["valores_desde"] == "2025-09-18T03:00:00Z"
+    assert ficha["anos"]["2025"]["valores_desde"] == "2026-10-23T03:00:00Z"
+    dado = jsonld((pasta / "consulta/index.html").read_text(encoding="utf-8"))
+    buscadores.validar(dado, projeto.SITE + "consulta/")
+    assert {projeto.SITE + c[k] for k in ("arquivo", "ficha")} <= {d["contentUrl"] for d in dado["distribution"]}
+    parte = dado["hasPart"][-1]
+    assert parte["temporalCoverage"] == "2013/2025" and parte["isBasedOn"].endswith("/3939")
+    assert parte["citation"] == ficha["fonte"]["atribuicao"] and parte["license"]["name"] == "Licença não declarada na origem"
+    assert "/n6/all/v/105/p/2013,2014" in parte["distribution"]["contentUrl"] and parte["distribution"]["contentUrl"].endswith("/c79/2670")
+
+
+def test_bovinos_do_link_ao_csv_e_na_tela(com_bovinos, sites):
+    rodar_no_node(Path(__file__).with_name("consulta-bovinos.test.cjs"), com_bovinos, sites[0])
 
 
 def test_o_png_copia_o_contorno_do_rotulo_do_grafico():

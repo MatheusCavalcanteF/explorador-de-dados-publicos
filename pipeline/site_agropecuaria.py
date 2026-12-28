@@ -79,6 +79,7 @@ class Pesquisa:
     """A PAM ou a PPM. Em `linhas` só ficam as que têm algo além de `-`: são menos da metade, e as outras saem de `linha`."""
     regra: dict                                               # a tabela em catalogo/agropecuaria.yaml
     anos: list[int]
+    modificacoes: dict[int, str]                               # início de cada dia de modificação em Brasília, em UTC
     presentes: dict[str, set[int]]                            # em que anos cada município está na tabela
     linhas: dict[str, dict[tuple[str, int], tuple[Celula, ...]]]
     maiores: dict[str, list[tuple[int, str]]]                 # por município, (ano, parte) em que a parte passa do total
@@ -296,7 +297,8 @@ def _pesquisa(sigla: str, brutos: dict[str, bytes], resumo: dict, regras: dict, 
     for ano, ficha in anos.items():
         for item in ficha["partes_maiores_que_o_total"]:
             maiores.setdefault(item["municipio"], []).append((int(ano), item["categoria"]))
-    return Pesquisa(regra=regra, anos=[int(a) for a in anos], presentes=presentes, linhas=linhas, maiores=maiores)
+    modificacoes = {int(a): _data(f["modificacao"], "%d/%m/%Y").strftime("%Y-%m-%dT03:00:00Z") for a, f in anos.items()}
+    return Pesquisa(regra=regra, anos=list(modificacoes), modificacoes=modificacoes, presentes=presentes, linhas=linhas, maiores=maiores)
 
 
 def carregar(pasta: Path) -> DadosAgropecuaria:

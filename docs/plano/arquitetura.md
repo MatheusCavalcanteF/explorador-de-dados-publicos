@@ -264,7 +264,15 @@ Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes ca
 | `pib_per_capita_reais` | double | PIB per capita a preços correntes, em R$. Nulo é município sem valor no ano |
 | `comparavel_desde` | int16 | Primeiro ano do trecho da série em que a linha está. Linhas com valores diferentes nesta coluna não se comparam: muda a população usada na conta |
 
-**`pib_por_ano.json`** e **`pib_per_capita_por_ano.json`**: os mesmos campos de `populacao_por_ano.json`, mais `ressalvas`. A planilha do IBGE é uma só, e o endereço, o tamanho e o SHA-256 dela se repetem em cada ano.
+**`pib_por_ano.json`** e **`pib_per_capita_por_ano.json`** têm os mesmos campos de `populacao_por_ano.json`, mais `ressalvas`. Só `pib_per_capita_por_ano.json` inclui também `referencias`. A planilha do IBGE é uma só, e o endereço, o tamanho e o SHA-256 dela se repetem em cada ano.
+
+**Referências do PIB per capita.** Em `pib_per_capita_por_ano.json`, o campo `referencias` identifica edição, método, unidade e UFs. Cada ano informa o tipo e o ano-base da população e, por UF e Brasil, o valor calculado em reais por habitante e a quantidade de municípios, ou o motivo da ausência. O build usa só a edição do PIB que foi ao site, inclusive quando uma coleta reprova e a anterior é mantida. Na edição 2022–2023 a população vem da estimativa do próprio ano até 2021 e do Censo 2022 para os dois últimos anos. Permanecem as quebras de 2013, 2018 e 2022.
+
+`pipeline/referencias_pib.py` exige as 27 UFs e os [totais municipais da edição](fontes.md), 5.565 até 2012 e 5.570 a partir de 2013. Compara os códigos de cada UF aos da DTB, descontadas as ausências declaradas em `catalogo/pib.yaml`. Se o conjunto mudou em uma UF, a comparação fica indisponível ali e no Brasil. A verificação cobre os códigos e as siglas, sem reconstituir fronteiras históricas.
+
+Para cada município, o cálculo considera o PIB com margem de R$ 0,50 e o PIB por pessoa com margem de R$ 0,005. A divisão dos extremos em módulo delimita todas as populações inteiras positivas compatíveis. A planilha não informa a contagem exata. O site soma os limites da população e os do PIB de cada território, preservando o sinal do PIB. Só divulga a referência se os quatro quocientes dos extremos derem o mesmo valor arredondado ao real, com empates para longe de zero. Com R$ 10 milhões para mil pessoas e R$ 360 milhões para nove mil pessoas, o resultado é R$ 37 mil por habitante. A média simples dos dois valores municipais daria R$ 25 mil.
+
+O navegador confere a edição, a origem, o ano-base e as contagens por território no índice da série. Uma ficha antiga sem o bloco de referências preserva os valores municipais. A tabela e as colunas finais do CSV distinguem valores do IBGE, cálculos e motivos de ausência. No CSV, uma linha municipal sem valor também fica sem referência. O PNG mantém o recorte municipal e indica a base da população.
 
 **`PRODUTO.parquet`**
 

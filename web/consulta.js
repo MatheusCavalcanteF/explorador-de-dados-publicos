@@ -91,6 +91,7 @@ const Consulta = (() => {
   const indexar = (linhas, coluna, rebanho) => {
     const porCodigo = new Map();
     const comValor = new Map();
+    const porPrefixo = new Map();
     const sinais = new Map();
     for (const l of linhas) {
       const ano = Number(l.ano);
@@ -110,8 +111,12 @@ const Consulta = (() => {
         ? { valor, situacao: SINAIS[l.sinal] || (valor === 0 ? 'zero_arredondado' : 'valor'), comparavel: null }
         : { valor, comparavel: Number(l.comparavel_desde) });
       comValor.set(ano, (comValor.get(ano) || 0) + (valor === null ? 0 : 1));
+      if (coluna === 'pib_per_capita_reais' && valor !== null) {
+        const chave = `${ano}/${l.codigo.slice(0, 2)}`;
+        porPrefixo.set(chave, (porPrefixo.get(chave) || 0) + 1);
+      }
     }
-    return { porCodigo, comValor, rebanho, sinais };
+    return { porCodigo, comValor, porPrefixo, rebanho, sinais };
   };
 
   // A PPM não tem a coluna comparavel_desde. Cada município começa um trecho próprio depois de uma lacuna.
@@ -174,6 +179,44 @@ const Consulta = (() => {
     return indice.rebanho ? conferirRebanho(indice, ficha, daFicha, nomes) : { ok: true };
   };
 
+  // Uma ficha de antes das referências ou com metadados incompatíveis ainda serve para
+  // ler os valores municipais. A população e a cobertura só valem para a edição conferida.
+  const referenciasDoPib = (ficha, codigos, anos, nomes, ufs, indice) => {
+    const ref = ficha.referencias;
+    if (ficha.metrica !== 'pib_per_capita' || ficha.supressao?.aplica !== false || ref?.edicao !== '2022–2023'
+      || ref.unidade !== 'R$ por habitante' || typeof ref.metodo !== 'string' || !ref.metodo.trim()
+      || typeof ficha.fonte?.valor_exato !== 'string' || !ficha.fonte.valor_exato.includes('/2022_2023/')
+      || !/^[a-f0-9]{64}$/.test(ficha.parquet_sha256) || !ufs || !ref.ufs) return null;
+    const prefixos = {};
+    for (const codigo of codigos) {
+      const prefixo = codigo.slice(0, 2);
+      const uf = ufs[prefixo];
+      if (typeof uf !== 'string' || (nomes?.has(codigo) && nomes.get(codigo).uf !== uf)) return null;
+      prefixos[uf] = prefixo;
+    }
+    const origem = ficha.anos[anos[0]];
+    if (!/^[a-f0-9]{64}$/.test(origem?.sha256)) return null;
+    const conferidos = {};
+    for (const ano of anos) {
+      const dados = ref.anos?.[ano];
+      const f = ficha.anos[ano];
+      if (ano < 2010 || ano > 2023 || !dados?.territorios || f.url !== ficha.fonte.valor_exato || f.sha256 !== origem.sha256
+        || f.coletado_em !== ficha.coletado_em || dados.ano_base !== Math.min(ano, 2022)
+        || dados.populacao !== (ano < 2022 ? 'estimativa anual' : 'Censo')) return null;
+      const territorios = {};
+      for (const local of [...Object.keys(prefixos), 'BR']) {
+        const prefixo = prefixos[local];
+        const quantidade = local === 'BR' ? indice.comValor.get(ano) : indice.porPrefixo.get(`${ano}/${prefixo}`);
+        const item = dados.territorios[local];
+        if ((prefixo && ref.ufs[prefixo] !== local) || (item?.reais !== undefined && item.municipios !== quantidade)) {
+          territorios[local] = { motivo: 'cobertura' };
+        } else territorios[local] = item;
+      }
+      conferidos[ano] = { ...dados, territorios };
+    }
+    return { ...ref, ufs, anos: conferidos };
+  };
+
   // A consulta de modelo: as linhas do cruzamento, para os municípios e os anos pedidos. Não soma, não junta e
   // não calcula: cada célula é uma linha do arquivo, ou a razão de não haver uma.
   const executar = (indice, consulta, c, ficha, nomes) => {
@@ -206,8 +249,33 @@ const Consulta = (() => {
         else return divergentes();
       }
     }
+    const referencias = referenciasDoPib(ficha, codigos, coletados, nomes, c.ufs, indice);
     return { ok: true, anos, municipios: [...codigos], celulas, coletados: coletados.filter((a) => a >= anos[0] && a <= anos[anos.length - 1]),
+      ...(referencias ? { referencias } : {}),
       ...(c.rebanho ? { rebanho: c.rebanho } : {}) };
+  };
+
+  // A referência vem da mesma ficha que identifica o arquivo municipal. O prefixo do código
+  // vincula a UF à edição do PIB mesmo quando a lista de nomes está indisponível.
+  const ufDoPib = (modelo, codigo) => modelo.referencias.ufs[codigo.slice(0, 2)];
+  const referencia = (modelo, ano, local) => {
+    const dados = modelo.referencias.anos[ano];
+    if (!dados) return { motivo: 'ano sem PIB' };
+    const temValor = modelo.municipios.some((c) => (local === 'BR' || ufDoPib(modelo, c) === local) && modelo.celulas[c][ano].valor !== null);
+    if (!temValor) return { motivo: 'sem valor municipal' };
+    const item = dados.territorios[local];
+    if (!item?.motivo && Number.isSafeInteger(item?.reais) && Number.isSafeInteger(item.municipios) && item.municipios > 0) return { reais: item.reais };
+    const motivos = { cobertura: 'cobertura incompleta', denominador: 'população incompatível', arredondamento: 'arredondamento incerto' };
+    return { motivo: motivos[item?.motivo] || 'sem referência' };
+  };
+  const baseDoPib = (modelo) => {
+    const ref = modelo.referencias;
+    if (!ref) return '';
+    const anuais = modelo.coletados.filter((ano) => ref.anos[ano]?.populacao === 'estimativa anual');
+    const censo = modelo.coletados.filter((ano) => ref.anos[ano]?.populacao === 'Censo');
+    const bases = [anuais.length && `estimativa anual do próprio ano do PIB (${faixas(anuais)})`,
+      censo.length && `Censo ${ref.anos[censo[0]].ano_base} para o PIB de ${faixas(censo)}`].filter(Boolean);
+    return `População usada pelo IBGE na edição ${ref.edicao} — ${juntar(bases)}.`;
   };
 
   // A situação de um ano, igual para todos os municípios quando não há linha no arquivo.
@@ -414,6 +482,9 @@ const Consulta = (() => {
     const quebras = (ressalvas || []).filter((r) => r.tipo === 'quebra_de_serie').map((r) => r.a_partir_de);
     const linhas = [['municipio', 'uf', 'codigo_ibge', 'ano', 'valor', 'unidade', 'situacao', 'comparavel_desde',
       'metrica', 'fonte', 'valor_exato', 'coletado_em', 'nota', 'quebras_de_serie_no_periodo', 'documentacao']];
+    const ref = modelo.referencias;
+    if (ref) linhas[0].push('edicao_pib', 'populacao', 'ano_base_populacao', 'uf_referencia', 'uf_calculada_reais_por_habitante',
+      'motivo_sem_uf', 'brasil_calculado_reais_por_habitante', 'motivo_sem_brasil');
     for (const codigo of modelo.municipios) {
       const m = nomes && nomes.get(codigo);
       for (const ano of modelo.anos) {
@@ -426,6 +497,15 @@ const Consulta = (() => {
           .map((n) => n.texto).join(' ');
         linhas.push([m ? m.nome : '', m ? m.uf : '', codigo, ano, c.valor === null ? '' : String(c.valor).replace('.', ','), metrica.unidade || '', situacao(metrica, c.situacao),
           c.comparavel || '', metrica.rotulo, fonte, exato, coletado, nota, quebras.join(', '), enderecoFicha]);
+        if (ref) {
+          const uf = ufDoPib(modelo, codigo);
+          const base = ref.anos[ano];
+          const valores = [uf, 'BR'].flatMap((local) => {
+            const r = base && c.valor === null ? { motivo: 'sem valor municipal' } : referencia(modelo, ano, local);
+            return [r.reais, r.motivo];
+          });
+          linhas[linhas.length - 1].push(base && ref.edicao, base?.populacao, base?.ano_base, base && uf, ...valores);
+        }
       }
     }
     return `﻿${linhas.map((l) => l.map(campo).join(';')).join('\r\n')}\r\n`;
@@ -435,7 +515,7 @@ const Consulta = (() => {
     termo, naCelula, ESTADOS, NOME_DO_GRAFICO, emReais, formatar, comUnidade, minuscula, juntar, faixas, dataHora, cruzamento, comFicha, metricas, serieDa, enderecoDaFicha,
     fichaDe, colunaDoValor, abrir, comCobertura, exigir, indexar, conferirArquivo, conferir, executar, situacaoDoAno, trechos, segmentos,
     nomeDe, listaDeMunicipios, textoDoPeriodo, rotuloDaMetrica, nomeDaMetrica, titulo, descrever, estadoCom, estadoComMais, estadoSem,
-    painelNovo, painelQueMudou, codigosNoTexto,
+    painelNovo, painelQueMudou, codigosNoTexto, ufDoPib, referencia, baseDoPib,
     painelDaSerie, trocarMetrica, escala, formatoDoEixo, csv, FAIXA_MINIMA, dominioDaLinha, variacoes, porcentagem, textoDasVariacoes,
   };
 })();
@@ -1145,10 +1225,18 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const nomes = dados.nomes;
     const grupos = C.trechos(modelo);
     const comQuebra = new Set(grupos.filter((g) => g.tipo === 'linha').map((g) => g.comparavel)).size > 1;
-    const colunas = modelo.municipios.length + 1;
+    const ref = modelo.referencias;
+    const locais = ref ? [...new Set(modelo.municipios.map((c) => C.ufDoPib(modelo, c))), 'BR'] : [];
+    const rotulo = (local) => `${local === 'BR' ? 'Brasil' : local || 'UF'} (cálculo)`;
+    const calculo = (local, ano) => {
+      const r = C.referencia(modelo, ano, local);
+      return r.motivo ? h('td', { class: 'ausente' }, r.motivo)
+        : h('td', null, h('data', { value: String(r.reais) }, C.formatar({ ...metrica, casas: 0 }, r.reais)));
+    };
+    const colunas = modelo.municipios.length + locais.length + 1;
     const corpo = grupos.map((g, k) => {
       const linhas = g.anos.map((ano) => h('tr', null, h('th', { scope: 'row' }, String(ano)),
-        modelo.municipios.map((codigo) => celulaDaTabela(metrica, modelo.celulas[codigo][ano]))));
+        modelo.municipios.map((codigo) => celulaDaTabela(metrica, modelo.celulas[codigo][ano])), locais.map((local) => calculo(local, ano))));
       if (!comQuebra) return linhas;
       const de = g.anos[0];
       const ate = g.anos[g.anos.length - 1];
@@ -1160,12 +1248,21 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const id = `p${i}-tabela`;
     const legenda = h('p', { class: 'tabela__titulo', id: `${id}-legenda` },
       `Tabela: ${C.minuscula(metrica.rotulo)}, em ${unidade(metrica)}, ${C.listaDeMunicipios(modelo.municipios, nomes, 10)}, ${C.textoDoPeriodo(painel.periodo)}`);
-    const umAno = modelo.anos.length === 1 && modelo.municipios.length > 1;
-    const cabeca = umAno ? h('tr', null, h('th', { scope: 'col' }, 'Município'), h('th', { scope: 'col' }, String(modelo.anos[0])))
-      : h('tr', null, h('th', { scope: 'col' }, 'Ano'), modelo.municipios.map((codigo) => h('th', { scope: 'col' }, C.nomeDe(nomes, codigo))));
-    const linhas = umAno ? modelo.municipios.map((codigo) => h('tr', null, h('th', { scope: 'row' }, C.nomeDe(nomes, codigo)), celulaDaTabela(metrica, modelo.celulas[codigo][modelo.anos[0]]))) : corpo;
-    return [legenda, h('div', { class: 'rolagem', role: 'region', 'aria-labelledby': `${id}-legenda`, tabindex: '0' },
-      h('table', { class: 'tabela tabela--consulta', id, 'aria-labelledby': `${id}-legenda` }, h('thead', null, cabeca), h('tbody', null, linhas)))];
+    const ano = modelo.anos[0];
+    const umAno = modelo.anos.length === 1 && (modelo.municipios.length > 1 || ref);
+    const cabeca = umAno ? h('tr', null, h('th', { scope: 'col' }, ref ? 'Território' : 'Município'), h('th', { scope: 'col' }, String(ano)))
+      : h('tr', null, h('th', { scope: 'col' }, 'Ano'), modelo.municipios.map((codigo) => h('th', { scope: 'col' }, C.nomeDe(nomes, codigo))),
+        locais.map((local) => h('th', { scope: 'col' }, rotulo(local))));
+    const linhas = umAno ? [
+      modelo.municipios.map((codigo) => h('tr', null, h('th', { scope: 'row' }, C.nomeDe(nomes, codigo)), celulaDaTabela(metrica, modelo.celulas[codigo][ano]))),
+      locais.map((local) => h('tr', null, h('th', { scope: 'row' }, rotulo(local)), calculo(local, ano))),
+    ] : corpo;
+    const nota = painel.metrica === 'pib_per_capita' ? h('p', { class: 'nota-grafico', id: `${id}-base` },
+      ref ? [C.baseDoPib(modelo), ' O IBGE publica o valor municipal por habitante. O site calcula as referências da UF e do Brasil em reais inteiros.']
+        : 'A ficha desta edição não permite confirmar a população usada nem calcular referências para a UF e o Brasil.') : null;
+    return [legenda, nota, h('div', { class: 'rolagem', role: 'region', 'aria-labelledby': `${id}-legenda`, tabindex: '0' },
+      h('table', { class: 'tabela tabela--consulta', id, 'aria-labelledby': `${id}-legenda`, 'aria-describedby': nota ? `${id}-base` : null },
+        h('thead', null, cabeca), h('tbody', null, linhas)))].filter(Boolean);
   };
 
   const fonteEMetodo = (modelo, metrica, c, ficha) => {
@@ -1214,7 +1311,10 @@ if (typeof module !== 'undefined') module.exports = Consulta;
               : `, com o endereço, a data, o tamanho e o SHA-256 ${umaSo ? 'da planilha' : 'do arquivo de cada ano'}.`),
           metrica.unidade_na_origem && metrica.unidade_na_origem !== metrica.unidade
             ? linha('Unidade', `Reais (${metrica.unidade}). Na planilha do IBGE, os valores estão em ${metrica.unidade_na_origem}.`) : null,
-          linha('Como a consulta foi feita', 'Cada número é uma linha do arquivo, do município e do ano pedidos, sem soma nem cálculo.'),
+          modelo.referencias ? [
+            linha('PIB por habitante', 'O IBGE divide o PIB municipal pela população. A consulta exibe o valor publicado em reais por habitante. ', C.baseDoPib(modelo)),
+            linha('Referências calculadas', modelo.referencias.metodo),
+          ] : linha('Como a consulta foi feita', 'Cada número é uma linha do arquivo, do município e do ano pedidos, sem soma nem cálculo.'),
           (metrica.ressalvas || []).length ? linha('Ressalvas', h('ul', null, metrica.ressalvas.map((r) => h('li', null, r)))) : null,
           linha('Privacidade', supressao),
           linha('Licença', licenca))));
@@ -1302,6 +1402,8 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       ...ressalvas.filter((r) => r.tipo === 'nota_do_municipio').map((r) => `Nota: ${C.juntar(r.municipios.map((m) => C.nomeDe(dados.nomes, m)))} em ${C.juntar(r.periodos)} (ver a página).`),
       ...ressalvas.filter((r) => r.tipo === 'nota_da_serie').map((r) => `${r.resumo} (ver a página).`),
       ...legendaDosSinais(modelo),
+      C.baseDoPib(modelo),
+      modelo.referencias && 'Este PNG mostra os valores municipais. As referências da UF e do Brasil ficam na página e no CSV.',
       `Fonte: ${metrica.fonte.orgao}, ${metrica.fonte.pesquisa}.`,
       coletas.length ? `Coletado em ${C.dataHora(coletas[coletas.length - 1])}.` : '',
       location.href,

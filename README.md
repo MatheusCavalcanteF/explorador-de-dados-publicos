@@ -86,6 +86,8 @@ A página de consulta aceita perguntas sobre a população estimada, o PIB e o P
 
 "Economia de Santos" oferece as duas medidas de PIB. "PIB de Santos nos últimos 5 anos" usa os cinco últimos anos da série de PIB, de 2019 a 2023. Os valores estão a preços correntes. O PIB per capita divide a produção do município pela população e não informa a renda dos moradores.
 
+Na consulta de PIB per capita, a tabela e o CSV mostram o valor municipal do IBGE e as referências calculadas pelo site para a UF e o Brasil. Na edição 2022–2023, o IBGE usou a estimativa anual até 2021 e a população do Censo 2022 nos dois anos seguintes. O site só mostra a razão entre PIB e população totais quando há cobertura completa e os arredondamentos da planilha levam ao mesmo valor em reais inteiros. Quando falta uma referência, a tabela explica o motivo. O gráfico e o PNG continuam mostrando os valores municipais.
+
 O conjunto de população e a bateria de novembro avaliam a consulta com a população estimada. O conjunto de PIB avalia as três métricas juntas. Em 28/12/2026, a avaliação reservou 64 novas perguntas de população e 112 de PIB até o fim do desenvolvimento.
 
 | Conjunto | Perguntas | Acerto nas respondíveis | Recusa ou desambiguação correta | Resposta errada |

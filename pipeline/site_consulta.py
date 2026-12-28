@@ -22,7 +22,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from . import buscadores, projeto, rede, site, site_agropecuaria, site_pib
+from . import buscadores, projeto, rede, referencias_pib, site, site_agropecuaria, site_pib
 from .populacao_por_ano import comparavel_desde
 
 CAMINHO = "consulta/"
@@ -208,6 +208,9 @@ def gravar_pib(dados: site_pib.DadosPib, municipios: list[dict], saida: Path) ->
                                          "comparavel_desde": desde[ano]} for ano in anos},
             "sem_dado": {"anos": [], "ressalva": None}, "quebras": quebras, "notas": notas, "ressalvas": regras["ressalvas"],
             "supressao": base["supressao"]}
+        if coluna == site_pib.PER_CAPITA:
+            cruzamentos[-1]["ufs"] = referencias_pib.UFS
+            fichas[nome]["referencias"] = referencias_pib.ficha(dados, municipios)
         destino.with_suffix(".json").write_text(json.dumps(fichas[nome], ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     return {"bases": {base["id"]: {c: v for c, v in base.items() if c in CAMPOS_DA_BASE}}, "metricas": metricas,
             "cruzamentos_da_origem": cruzamentos, "fichas": fichas}

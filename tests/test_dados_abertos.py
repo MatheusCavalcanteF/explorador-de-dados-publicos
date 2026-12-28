@@ -203,8 +203,15 @@ def test_a_documentacao_descreve_exatamente_as_colunas_gravadas(publicado, secao
     ficha = json.loads((publicado / FICHA).read_text(encoding="utf-8"))
     assert set(re.findall(r"`(\w+)`", campos)) == set(ficha)
     for caminho in DA_CONSULTA:
-        assert set(json.loads((publicado / caminho).read_text(encoding="utf-8"))) == set(ficha) | {"ressalvas"}, caminho
-    assert "**`pib_por_ano.json`** e **`pib_per_capita_por_ano.json`**: os mesmos campos de `populacao_por_ano.json`, mais `ressalvas`" in secao
+        campos_pib = set(ficha) | {"ressalvas"}
+        da_serie = json.loads((publicado / caminho).read_text(encoding="utf-8"))
+        if caminho == "dados/consulta/pib_per_capita_por_ano.json":
+            campos_pib.add("referencias")
+            assert set(da_serie["referencias"]) == {"edicao", "metodo", "unidade", "ufs", "anos"}
+            assert da_serie["referencias"]["anos"].keys() == da_serie["anos"].keys()
+        assert set(da_serie) == campos_pib, caminho
+    assert ("**`pib_por_ano.json`** e **`pib_per_capita_por_ano.json`** têm os mesmos campos de `populacao_por_ano.json`, mais `ressalvas`. "
+            "Só `pib_per_capita_por_ano.json` inclui também `referencias`.") in secao
     # Os valores de cargo que o texto lista são os do catálogo.
     cargos = re.search(r"^\| `cargo` \| string \| (`presidente`.*?)\. ", secao, re.M)[1]
     assert set(re.findall(r"`(\w+)`", cargos)) == set(tse.carregar_regras()["cargos"])

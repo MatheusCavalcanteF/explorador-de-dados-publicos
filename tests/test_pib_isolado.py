@@ -184,6 +184,9 @@ def test_pib_mantido_continua_na_consulta_com_a_ficha_dele(com_series, ligado, p
     # Nada além da base é pedido ao site: as séries saem do pib.parquet mantido, iguais às de antes, e a página também.
     assert sorted(u.split("?")[0].removeprefix(projeto.SITE) for u in e.no_ar.pedidos) == DO_PIB
     assert {n: e.site[n] for n in DA_CONSULTA} == series and e.site["consulta/index.html"] == pagina_antes
+    ficha = json.loads(e.site["dados/consulta/pib_per_capita_por_ano.json"])
+    assert ficha["referencias"]["anos"]["2023"]["ano_base"] == 2022
+    assert ficha["anos"]["2023"]["sha256"] == json.loads(e.site["dados/pib/pib.json"])["fonte"]["sha256"]
     assert metricas_da_consulta(e) == ["populacao_estimada", "pib", "pib_per_capita"]
 
 

@@ -10,7 +10,7 @@ const L = require('../web/leitor.js');
 const C = require('../web/consulta.js');
 const { telaDe } = require('./dom.cjs');
 
-const [site, siteSemPib, outraColeta] = process.argv.slice(2);
+const [site, siteSemPib, outraColeta, siteCompleto] = process.argv.slice(2);
 const [SANTOS, HERVAL, BOA, GUAMARE, MOJUI] = ['3548500', '4206504', '5101837', '2404507', '1504752'];
 const P = (metrica, codigos, periodo, grafico = 'linha') => `p=m:${metrica};t:n,${codigos};p:${periodo};g:${grafico}`;
 const link = (...paineis) => ['v=1', ...paineis].join('&');
@@ -146,6 +146,33 @@ const motor = async () => {
   linhas = csv(um('pib_per_capita', SANTOS, '2010', 'numero'));
   assert.deepEqual([linhas[0][4], linhas[0][5]], [String(origem.get(`${SANTOS} 2010`).pib_per_capita_reais).replace('.', ','), 'R$']);
   assert.match(linhas[0][4], /^\d+,\d+$/);
+  assert.deepEqual(linhas[0].slice(15), ['2022–2023', 'estimativa anual', '2010', 'SP', '', 'cobertura incompleta', '', 'cobertura incompleta']);
+  const fichaCompleta = JSON.parse(fs.readFileSync(path.join(siteCompleto, 'dados/consulta/pib_per_capita_por_ano.json'), 'utf-8'));
+  const rCompleto = um('pib_per_capita', SANTOS, '2021,2023');
+  const indiceCompleto = C.indexar(await linhasDe(bytesDe(path.join(siteCompleto, rCompleto.c.arquivo))), C.colunaDoValor(fichaCompleta));
+  const completo = C.executar(indiceCompleto, rCompleto.v.consulta, rCompleto.c, fichaCompleta);
+  linhas = csv({ ...rCompleto, m: completo, ficha: fichaCompleta });
+  assert.deepEqual(linhas.map((l) => l.slice(16, 18)), [['estimativa anual', '2021'], ['Censo', '2022'], ['Censo', '2022']]);
+  assert.ok(linhas.every((l) => l[4] === '10000' && l.slice(18).join(';') === 'SP;37000;;28000;'));
+  const misto = um('pib_per_capita', `5107925,${BOA}`, '2023', 'tabela');
+  const modeloMisto = C.executar(indiceCompleto, misto.v.consulta, misto.c, fichaCompleta);
+  linhas = csv({ ...misto, m: modeloMisto, ficha: fichaCompleta });
+  assert.deepEqual(linhas.map((l) => l.slice(18)), [['MT', '20000', '', '28000', ''], ['MT', '', 'sem valor municipal', '', 'sem valor municipal']]);
+  const alem = um('pib_per_capita', SANTOS, '2023,2024');
+  const futuro = C.executar(indiceCompleto, alem.v.consulta, alem.c, fichaCompleta);
+  assert.deepEqual(csv({ ...alem, m: futuro, ficha: fichaCompleta })[1].slice(15), ['', '', '', '', '', 'ano sem PIB', '', 'ano sem PIB']);
+  assert.equal(C.referencia(futuro, 2024, 'BR').motivo, 'ano sem PIB');
+  for (const [mudar, esperados] of [
+    [(ref) => { ref.anos[2023].territorios.SP.municipios = 1; }, [undefined, 28000]],
+    [(ref) => { ref.anos[2023].territorios.BR.municipios = 1; }, [37000, undefined]],
+    [(ref) => { ref.ufs['35'] = 'RJ'; }, [undefined, 28000]],
+  ]) {
+    const trocada = structuredClone(fichaCompleta);
+    mudar(trocada.referencias);
+    const m = C.executar(indiceCompleto, rCompleto.v.consulta, rCompleto.c, trocada);
+    assert.equal(C.ufDoPib(m, SANTOS), 'SP');
+    assert.deepEqual(['SP', 'BR'].map((local) => C.referencia(m, 2023, local).reais), esperados);
+  }
 
   // ------------------------------------------------ Parquet de outra coleta
 
@@ -188,11 +215,50 @@ const tela = async () => {
   await t.mudar('p0-metrica', 'pib_per_capita');
   assert.deepEqual([t.estado(), conteudo(t, '.entendi')], [link(P('pib_per_capita', SANTOS, '2013,2023')), []]);
   assert.match(conteudo(t, '.ressalvas')[0], /Quebra de série em 2018\..*Quebra de série em 2022\..*O PIB per capita não é a renda dos moradores\./);
-  assert.ok(conteudo(t, 'td').every((c) => /^R\$ \d{2,3}\.\d{3},\d{2}$/.test(c)));
+  assert.ok(conteudo(t, 'td').filter((_, i) => i % 3 === 0).every((c) => /^R\$ \d{2,3}\.\d{3},\d{2}$/.test(c)));
+  assert.deepEqual(conteudo(t, 'td.ausente'), Array(22).fill('cobertura incompleta'));
   assert.doesNotMatch(conteudo(t, '.fonte')[0], /R\$ mil/);
   await t.mudar('p0-metrica', 'populacao_estimada');
   assert.equal(t.estado(), link(P('populacao_estimada', SANTOS, '2013,2023')));
   assert.equal(t.id('titulo').textContent, 'População estimada');
+
+  const abrirCompleto = telaDe(siteCompleto);
+  const estado = link(P('pib_per_capita', SANTOS, '2023', 'numero'));
+  t = await abrirCompleto(estado);
+  assert.equal(t.estado(), estado);
+  assert.match(t.documento.title, /^PIB per capita a preços correntes, em R\$, de Santos \(SP\), em 2023/);
+  assert.deepEqual(conteudo(t, '.destaque__numero'), ['R$ 10.000,00']);
+  assert.deepEqual(conteudo(t, 'td'), ['R$ 10.000,00', 'R$ 37.000', 'R$ 28.000']);
+  assert.equal(t.id('p0-tabela').getAttribute('aria-describedby'), 'p0-tabela-base');
+  assert.match(t.id('p0-tabela-base').textContent, /Censo 2022 para o PIB de 2023/);
+  assert.match(conteudo(t, '.fonte')[0], /O IBGE divide o PIB municipal.*A planilha não informa o número exato de habitantes/);
+  t = await abrirCompleto(link(P('pib_per_capita', `${SANTOS},3500600,${HERVAL}`, '2021,2023', 'tabela')));
+  assert.match(t.id('p0-tabela-base').textContent, /estimativa anual.*2021.*Censo 2022 para o PIB de 2022 e 2023/);
+  assert.deepEqual(conteudo(t, 'thead th').slice(-3), ['SP (cálculo)', 'SC (cálculo)', 'Brasil (cálculo)']);
+  assert.equal(t.documento.querySelector('tr.trecho th').getAttribute('colspan'), '7');
+  t = await abrirCompleto(link(P('pib_per_capita', BOA, '2023', 'numero')));
+  assert.deepEqual(conteudo(t, 'td'), ['sem valor', 'sem valor municipal', 'sem valor municipal']);
+  const arquivoFicha = 'dados/consulta/pib_per_capita_por_ano.json';
+  for (const mudar of [
+    (f) => { delete f.referencias; },
+    (f) => { delete f.referencias.ufs; },
+    (f) => { f.referencias.edicao = '2024'; },
+    (f) => { f.referencias.anos[2023].ano_base = 2023; },
+    (f) => { f.anos[2023].sha256 = 'f'.repeat(64); },
+    (f) => { f.supressao.aplica = true; },
+    (f) => { f.fonte.valor_exato = 123; },
+  ]) {
+    const ficha = JSON.parse(fs.readFileSync(path.join(siteCompleto, arquivoFicha), 'utf-8'));
+    mudar(ficha);
+    t = await abrirCompleto(estado, (p) => (p === arquivoFicha ? Buffer.from(JSON.stringify(ficha)) : p));
+    assert.deepEqual(conteudo(t, 'td'), ['R$ 10.000,00']);
+    assert.match(t.id('p0-tabela-base').textContent, /não permite confirmar/);
+  }
+  const invalida = JSON.parse(fs.readFileSync(path.join(siteCompleto, arquivoFicha), 'utf-8'));
+  invalida.referencias.anos[2023].territorios.SP.reais = '37000';
+  delete invalida.referencias.anos[2023].territorios.BR;
+  t = await abrirCompleto(estado, (p) => (p === arquivoFicha ? Buffer.from(JSON.stringify(invalida)) : p));
+  assert.deepEqual(conteudo(t, 'td'), ['R$ 10.000,00', 'sem referência', 'sem referência']);
 
   // Um número, barras com quem não tem valor e com o negativo, e vários municípios.
   t = await abrirTela(link(P('pib', SANTOS, '2010', 'numero')));

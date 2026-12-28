@@ -13,12 +13,12 @@ import pyarrow.parquet as pq
 import pytest
 from conftest import catalogo_com_chave
 
-from pipeline import agropecuaria, buscadores, catalogo, pib, projeto, rede, site, site_consulta, site_pib
+from pipeline import agropecuaria, buscadores, catalogo, pib, projeto, rede, referencias_pib, site, site_consulta, site_pib
 from pipeline.contrato import sha256_valores
 from test_populacao_por_ano import coleta_com_serie
 from test_site import coleta as coleta_do_site, jsonld
 from test_site_agropecuaria import AGUAS, HERVAL, agro_sintetica, valores_padrao
-from test_site_pib import ANOS as ANOS_DO_PIB, linhas_padrao, pib_sintetico
+from test_site_pib import ANOS as ANOS_DO_PIB, SANTOS, linha, linhas_padrao, pib_sintetico
 
 RAIZ = Path(__file__).resolve().parent.parent
 TESTE = Path(__file__).with_name("consulta.test.cjs")
@@ -66,6 +66,21 @@ def com_pib(tmp_path_factory):
         mp.setattr(pib, "CATALOGO", catalogo_com_chave("pib.yaml", True, pasta))
         site.construir(coleta, cat, pasta / "site", execucao="1", construtor=True, pib=pib_sintetico(pasta / "pib"))
     return pasta / "site", coleta, site_pib.carregar(pasta / "pib")
+
+
+@pytest.fixture(scope="module")
+def com_referencias(tmp_path_factory):
+    """Edição fictícia inteira, com três UFs e quatro municípios no PIB. Boa Esperança ainda não existia."""
+    pasta = tmp_path_factory.mktemp("com-referencias")
+    coleta, cat = coleta_da_consulta(SORRISO | {"codigo": AGUAS, "nome": "Águas de São Pedro", "uf": "SP", "uf_nome": "São Paulo"})
+    valores = [(SANTOS, 1000, 10000), (AGUAS, 9000, 40000), (HERVAL, 1000, 10000), (SORRISO["codigo"], 9000, 20000)]
+    linhas = [linha(c, a) | {site_pib.PIB: n * v / 1000, site_pib.PER_CAPITA: v} for c, n, v in valores for a in ANOS_DO_PIB]
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(pib, "CATALOGO", catalogo_com_chave("pib.yaml", True, pasta))
+        mp.setattr(referencias_pib, "UFS", {"35": "SP", "42": "SC", "51": "MT"})
+        mp.setattr(referencias_pib, "MUNICIPIOS", dict.fromkeys(ANOS_DO_PIB, len(valores)))
+        site.construir(coleta, cat, pasta / "site", execucao="1", construtor=True, pib=pib_sintetico(pasta / "pib", linhas))
+    return pasta / "site"
 
 
 @pytest.fixture(scope="module")
@@ -359,9 +374,9 @@ def test_acrescentar_e_tirar_paineis_na_tela(consulta):
     rodar_no_node(TESTE_DA_TELA, *consulta)
 
 
-def test_o_pib_do_link_ao_csv_e_na_tela(com_pib, sites, outro_pib):
+def test_o_pib_do_link_ao_csv_e_na_tela(com_pib, sites, outro_pib, com_referencias):
     """As duas métricas do PIB: trocar de métrica, painéis de métricas diferentes, unidades, ressalvas, e o PIB que falha ou falta."""
-    rodar_no_node(TESTE_DO_PIB, com_pib[0], sites[0], outro_pib)
+    rodar_no_node(TESTE_DO_PIB, com_pib[0], sites[0], outro_pib, com_referencias)
 
 
 def test_bovinos_reutilizam_o_parquet_e_a_ficha_indica_a_cobertura(com_bovinos):

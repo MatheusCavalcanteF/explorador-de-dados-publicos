@@ -216,21 +216,32 @@ def gravar_pib(dados: site_pib.DadosPib, municipios: list[dict], saida: Path) ->
             "cruzamentos_da_origem": cruzamentos, "fichas": fichas}
 
 
-def gravar_bovinos(dados: site_agropecuaria.DadosAgropecuaria, municipios: list[dict], saida: Path) -> dict:
-    """A PPM já publica um Parquet por rebanho. Só a ficha da consulta é nova, fora dos arquivos da base isolada.
+def gravar_ppm(dados: site_agropecuaria.DadosAgropecuaria, municipios: list[dict], saida: Path) -> dict:
+    """A PPM já publica um Parquet por rebanho. Só as fichas da consulta são novas, fora dos arquivos da base isolada."""
+    base = dados.regras["base"]
+    dtb = {m["codigo"] for m in municipios}
+    metricas, cruzamentos, fichas = {}, [], {}
+    for nome in ("bovinos", "ovinos"):
+        metricas[nome], cruzamento, fichas[nome] = _gravar_rebanho(dados, nome, dtb, saida)
+        cruzamentos.append(cruzamento)
+    return {"bases": {base["id"]: {c: v for c, v in base.items() if c in CAMPOS_DA_BASE}}, "metricas": metricas,
+            "cruzamentos_da_origem": cruzamentos, "fichas": fichas}
 
-    Ausências vêm da diferença entre a DTB e a tabela em cada ano. Pesquisa.linha sozinha daria "..." também
+
+def _gravar_rebanho(dados: site_agropecuaria.DadosAgropecuaria, nome: str, dtb: set[str], saida: Path) -> tuple[dict, dict, dict]:
+    """Ausências vêm da diferença entre a DTB e a tabela em cada ano. Pesquisa.linha sozinha daria "..." também
     para quem não está na tabela, e esse sinal é reservado aos municípios que o IBGE trouxe sem número.
     """
     ppm, base = dados.pesquisas["ppm"], dados.regras["base"]
     t, anos = ppm.regra, ppm.anos
-    nome, rotulo, unidade = "bovinos", "Efetivo bovino", site_agropecuaria.CABECAS
+    categoria = t["categorias"][nome]
+    rotulo, unidade = f"Efetivo {categoria['nome'].lower()}", site_agropecuaria.CABECAS
     parquet = f"ppm/{nome}.parquet"
     meta = dados.arquivos[parquet]
     arquivo = f"{dados.regras['superficie']['pasta']}/{parquet}"
     ficha = f"{PASTA_DAS_SERIES}/{nome}_por_ano.json"
     url = (f"https://apisidra.ibge.gov.br/values/t/{t['tabela']}/n6/{{municipio}}/v/{t['variaveis']['cabecas']['id']}"
-           f"/p/{{periodo}}/c{t['classificacao']['id']}/{t['categorias'][nome]['id']}")
+           f"/p/{{periodo}}/c{t['classificacao']['id']}/{categoria['id']}")
     fonte = {"orgao": base["orgao"], "pesquisa": site_agropecuaria.TEXTOS["ppm"]["pesquisa"],
              "tabela": f"{site_agropecuaria.SIDRA}{t['tabela']}", "acesso": {"tipo": "sidra", "url": url}}
     ressalvas = [r for r in dados.regras["ressalvas"] if "rebanho" in r]
@@ -240,7 +251,6 @@ def gravar_bovinos(dados: site_agropecuaria.DadosAgropecuaria, municipios: list[
                   "arquivo": arquivo, "ficha": ficha, "rebanho": nome, "anos": {"primeiro": anos[0]}, "quebras": [],
                   "notas": [{"resumo": "Efetivo em 31 de dezembro",
                              "ressalva": next((r for r in ressalvas if "último dia do ano" in r), "O IBGE conta as cabeças no último dia do ano.")}]}
-    dtb = {m["codigo"] for m in municipios}
     cobertura = {}
     for ano in anos:
         presentes = {c for c, lista in ppm.presentes.items() if ano in lista}
@@ -263,8 +273,7 @@ def gravar_bovinos(dados: site_agropecuaria.DadosAgropecuaria, municipios: list[
     destino = Path(saida) / ficha
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(json.dumps(serie, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
-    return {"bases": {base["id"]: {c: v for c, v in base.items() if c in CAMPOS_DA_BASE}}, "metricas": {nome: metrica},
-            "cruzamentos_da_origem": [cruzamento], "fichas": {nome: serie}}
+    return metrica, cruzamento, serie
 
 
 def alterado_em(coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None) -> str:
@@ -315,7 +324,7 @@ def _dados_consulta(catalogo: dict, publicado: dict, coleta: dict, ficha: dict |
             distribuicao += _downloads(c["arquivo"], c.get("ficha"))
     return buscadores.dataset(
         f"{rotulo} por município e ano", descricao, CAMINHO, alterado_em(coleta, ficha, pib, ppm), buscadores.BRASIL, partes,
-        ["consulta", "municípios", "população", *(["PIB"] if pib else []), *(["bovinos"] if ppm else []),
+        ["consulta", "municípios", "população", *(["PIB"] if pib else []), *(ppm["metricas"] if ppm else []),
          "série histórica", "IBGE", "Brasil", "dados públicos"],
         distribuicao)
 

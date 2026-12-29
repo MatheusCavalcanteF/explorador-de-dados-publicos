@@ -9,7 +9,7 @@ const [site, pib, completo] = process.argv.slice(2);
 const pagina = 'https://exemplo.org/site/consulta/';
 const parametros = '?pergunta=ignorar';
 const pop = 'p=m:populacao_estimada;t:n,3548500;p:2021,2024;g:linha';
-const ppm = 'p=m:bovinos;t:n,4206504,3500600;p:2013,2017;g:tabela';
+const ppm = (nome) => `p=m:${nome};t:n,4206504,3500600;p:2013,2017;g:tabela`;
 const link = (...paineis) => ['v=1', ...paineis].join('&');
 const botao = (t, i, nome) => t.id(`painel-${i}`).querySelectorAll('.exportar button').find((b) => b.textContent === nome);
 
@@ -55,7 +55,7 @@ async function recortes() {
     f.anos[2021].coletado_em = '2026-05-02T12:00:00Z';
     f.anos[2024].coletado_em = '2026-05-01T13:00:00Z';
   });
-  const estado = link(pop.replace(';t:', ';k:populacao;t:'), ppm);
+  const estado = link(pop.replace(';t:', ';k:populacao;t:'), ppm('bovinos'), ppm('ovinos'));
   const t = await abrir(estado, datas);
   t.id('pergunta-texto').value = 'não exportar';
   let copia;
@@ -63,16 +63,23 @@ async function recortes() {
   botao(t, 2, 'Copiar link').click();
   assert.equal(copia, pagina + parametros + '#' + estado);
   const baixar = exportador(t);
-  const bovinos = await baixar(2);
-  assert.ok(bovinos.png.endsWith(pagina + '#' + link(ppm)));
-  for (const sinal of ['0 (arredondado)', 'zero declarado (-)', 'não se aplica (..)', 'indisponível (...)', 'sigilo (X)', 'fora do levantamento']) {
-    assert.ok(bovinos.png.includes(sinal) && bovinos.csv.includes(sinal));
+  const rebanhos = [];
+  for (const [i, nome, rotulo, categoria] of [[2, 'bovinos', 'Efetivo bovino', 2670], [3, 'ovinos', 'Efetivo ovino', 2677]]) {
+    const arquivos = await baixar(i);
+    const { png, csv } = arquivos;
+    assert.ok(png.includes(rotulo) && csv.includes(`;${rotulo};`));
+    assert.ok(csv.includes(`/3939/n6/4206504/v/105/p/2017/c79/${categoria};`));
+    assert.ok(csv.includes(`/dados/consulta/${nome}_por_ano.json`));
+    for (const sinal of ['0 (arredondado)', 'zero declarado (-)', 'não se aplica (..)', 'indisponível (...)', 'sigilo (X)', 'fora do levantamento']) {
+      assert.ok(png.includes(sinal) && csv.includes(sinal));
+    }
+    assert.match(csv, /;4206504;2017;;cabeças;sigilo \(X\);/);
+    assert.match(csv, /;3500600;2017;;cabeças;fora do levantamento;/);
+    rebanhos.push([ppm(nome), arquivos]);
   }
-  assert.match(bovinos.csv, /;4206504;2017;;cabeças;sigilo \(X\);/);
-  assert.match(bovinos.csv, /;3500600;2017;;cabeças;fora do levantamento;/);
   const populacao = await baixar(1, () => t.mudar('p0-ate', '2026'));
   assert.ok(t.estado().includes('2021,2026'));
-  for (const [painel, arquivos] of [[pop, populacao], [ppm, bovinos]]) {
+  for (const [painel, arquivos] of [[pop, populacao], ...rebanhos]) {
     const url = new URL(arquivos.png.split('\n').at(-1));
     assert.equal(url.href, pagina + '#' + link(painel));
     const reaberto = await telaDe(site)(url.hash.slice(1), datas);

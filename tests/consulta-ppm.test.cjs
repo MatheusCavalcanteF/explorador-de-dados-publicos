@@ -6,15 +6,18 @@ const C = require('../web/consulta.js');
 const L = require('../web/leitor.js');
 const { telaDe } = require('./dom.cjs');
 
-const [site, sem] = process.argv.slice(2);
+const [site, sem, nome] = process.argv.slice(2);
 const ler = (p) => fs.readFileSync(path.join(site, p));
 const catalogo = JSON.parse(/id="catalogo">(.*?)<\/script>/s.exec(ler('consulta/index.html'))[1]);
-const c = C.serieDa(catalogo, 'bovinos');
+const c = C.serieDa(catalogo, nome);
+const outro = C.serieDa(catalogo, nome === 'ovinos' ? 'bovinos' : 'ovinos');
+const outraFicha = JSON.parse(ler(outro.ficha));
+const [rotulo, categoria, cabecas] = nome === 'ovinos' ? ['Efetivo ovino', 2677, 221] : ['Efetivo bovino', 2670, 15600];
 const ficha = JSON.parse(ler(c.ficha));
 const [SANTOS, HERVAL, BOA, AGUAS] = ['3548500', '4206504', '5101837', '3500600'];
 const painel = (metrica, municipios, periodo, grafico = 'linha') => `p=m:${metrica};t:n,${municipios};p:${periodo};g:${grafico}`;
 const link = (...paineis) => ['v=1', ...paineis].join('&');
-const ppm = (...args) => painel('bovinos', ...args);
+const ppm = (...args) => painel(nome, ...args);
 const rotulos = ['0 (arredondado)', 'zero declarado (-)', 'não se aplica (..)', 'indisponível (...)', 'sigilo (X)'];
 
 async function modelo() {
@@ -36,16 +39,19 @@ async function modelo() {
   assert.equal(C.textoDasVariacoes(pontos(SANTOS)), '+1.200,0% de 2013 a 2025');
   assert.equal(C.textoDasVariacoes(pontos(BOA)), '');
   assert.equal(m.celulas[BOA][2025].comparavel, 2025);
+  assert.equal(m.celulas[SANTOS][2025].valor, cabecas);
+  assert.equal(m.celulas[HERVAL][2020].situacao, nome === 'ovinos' ? 'indisponivel' : 'sigilo');
   const csv = C.csv(m, { catalogo, painel: v.painel, ressalvas: v.ressalvas, ficha, enderecoFicha: c.ficha });
   const registros = csv.trim().split('\r\n').slice(1).map((l) => l.split(';'));
   assert.deepEqual(registros.slice(0, 5).map((l) => l.slice(4, 7)), rotulos.map((r, i) => [i ? '' : '0', 'cabeças', r]));
   assert.ok(registros.every((l) => l[11] === ficha.coletado_em && l[14] === c.ficha));
-  assert.match(registros[4][10], /\/3939\/n6\/4206504\/v\/105\/p\/2017\/c79\/2670$/);
+  assert.ok(registros.every((l) => l[8] === rotulo && l[12].includes('último dia do ano') && !l[13]));
+  assert.ok(registros[4][10].endsWith(`/3939/n6/4206504/v/105/p/2017/c79/${categoria}`));
   assert.deepEqual(registros[13].slice(4, 8), ['', 'cabeças', 'fora do levantamento', '']);
   assert.equal(registros[13][10], '');
 
   const linha = linhas.find((l) => l.cabecas > 0);
-  for (const troca of [{ codigo: '999' }, { rebanho: 'outro' }, { ano: null }, { cabecas: -1 }, { cabecas: '0' },
+  for (const troca of [{ codigo: '999' }, { rebanho: outro.rebanho }, { ano: null }, { cabecas: -1 }, { cabecas: '0' },
     { cabecas: null }, { sinal: '-' }, { cabecas: null, sinal: '?' }]) {
     assert.throws(() => indiceDe([{ ...linha, ...troca }]), /inválida/);
   }
@@ -61,13 +67,14 @@ async function tela() {
   const abrir = telaDe(site);
   const pop = painel('populacao_estimada', SANTOS, '2013,2026');
   const pib = painel('pib', SANTOS, '2010,2023');
-  const bovinos = ppm(HERVAL, '2013,2025');
-  const juntos = link(pop, bovinos, pib);
+  const rebanho = ppm(HERVAL, '2013,2025');
+  const juntos = link(pop, rebanho, pib);
   let t = await abrir(juntos);
   assert.deepEqual((await abrir(t.estado())).paineis(), t.paineis());
-  assert.doesNotMatch(t.id('pergunta-ajuda').textContent, /bovino|rebanho/i);
+  assert.doesNotMatch(t.id('pergunta-ajuda').textContent, /\b(?:bovino|ovino|rebanho)/i);
   const painelPpm = t.id('painel-2');
-  assert.match(painelPpm.querySelector('h2').textContent, /Efetivo bovino, em cabeças/);
+  assert.ok(painelPpm.querySelector('h2').textContent.includes(`${rotulo}, em cabeças`));
+  assert.ok(!t.pedidos.includes(outro.arquivo));
   assert.match(painelPpm.querySelector('.fonte').textContent, /Pesquisa da Pecuária Municipal.*Licença não declarada na origem/);
   assert.match(painelPpm.querySelector('.ressalvas').textContent, /último dia do ano/);
   assert.deepEqual(painelPpm.querySelectorAll('td').slice(0, 5).map((td) => td.textContent), rotulos);
@@ -76,16 +83,16 @@ async function tela() {
   assert.equal(painelPpm.querySelectorAll('.quebra').length, 0);
   const grafico = painelPpm.querySelector('.grafico-consulta');
   assert.ok(grafico.alvos.slice(0, 5).every((a, i) => a.texto.includes(rotulos[i])));
-  await t.mudar('p0-metrica', 'bovinos');
-  assert.equal(t.estado(), link(ppm(SANTOS, '2013,2025'), bovinos, pib));
+  await t.mudar('p0-metrica', nome);
+  assert.equal(t.estado(), link(ppm(SANTOS, '2013,2025'), rebanho, pib));
   assert.match(t.id('painel-1').querySelector('.entendi').textContent, /2013 a 2026 para 2013 a 2025/);
   assert.equal(t.pedidos.filter((p) => p === c.arquivo).length, 1);
   await t.mudar('p0-metrica', 'pib');
-  assert.equal(t.estado(), link(painel('pib', SANTOS, '2013,2023'), bovinos, pib));
-  await t.mudar('p2-metrica', 'bovinos');
+  assert.equal(t.estado(), link(painel('pib', SANTOS, '2013,2023'), rebanho, pib));
+  await t.mudar('p2-metrica', nome);
   assert.match(t.id('painel-3').querySelector('.entendi').textContent, /2010 a 2023 para 2013 a 2023/);
-  for (const [de, para, periodo] of [['bovinos', 'pib', '2024,2025'], ['bovinos', 'populacao_estimada', '2022,2023'],
-    ['populacao_estimada', 'bovinos', '2026'], ['pib', 'bovinos', '2010,2012']]) {
+  for (const [de, para, periodo] of [[nome, 'pib', '2024,2025'], [nome, 'populacao_estimada', '2022,2023'],
+    ['populacao_estimada', nome, '2026'], ['pib', nome, '2010,2012']]) {
     t = await abrir(link(painel(de, SANTOS, periodo)));
     await t.mudar('p0-metrica', para);
     assert.equal(t.estado(), link(painel(para, SANTOS, periodo)));
@@ -108,19 +115,35 @@ async function tela() {
   assert.equal(t.documento.querySelectorAll('.barra').length, 1);
   const acessos = () => t.documento.querySelector('.fonte').querySelectorAll('a').map((a) => a.getAttribute('href'));
   assert.deepEqual(acessos().filter((a) => a.includes('/n6/')).map((a) => a.split('/n6/')[1].split('/')[0]), [HERVAL, SANTOS]);
+  assert.ok(acessos().filter((a) => a.includes('/n6/')).every((a) => a.endsWith(`/v/105/p/2017/c79/${categoria}`)));
+  for (const caminho of [c.arquivo, c.ficha]) assert.ok(acessos().some((a) => a.endsWith('/' + caminho)));
   t = await abrir(link(ppm(AGUAS, '2017', 'numero')));
   assert.doesNotMatch(t.documento.querySelector('.fonte').textContent, /Valores exatos/);
   assert.ok(!acessos().some((a) => a.includes('/n6/')) && acessos().includes('https://sidra.ibge.gov.br/tabela/3939'));
+  const vizinho = painel(outro.rebanho, SANTOS, '2025', 'numero');
+  const misto = link(pop, rebanho, pib, vizinho);
+  t = await abrir(misto);
+  assert.deepEqual((await abrir(t.estado())).paineis(), t.paineis());
+  await t.mudar('p3-metrica', nome);
+  assert.equal(t.estado(), link(pop, rebanho, pib, ppm(SANTOS, '2025', 'numero')));
+  assert.ok(t.id('painel-4').querySelector('.destaque__numero').textContent.includes(cabecas.toLocaleString('pt-BR')));
+  await t.mudar('p3-metrica', outro.rebanho);
+  assert.equal(t.estado(), misto);
+  assert.ok(t.id('painel-4').querySelector('h2').textContent.includes(outraFicha.rotulo));
+
+  const adulterada = (troca) => Buffer.from(JSON.stringify({ ...ficha, ...troca }));
   for (const [arquivo, substituto] of [[c.arquivo, null], [c.ficha, null], [c.arquivo, Buffer.alloc(ler(c.arquivo).length)],
-    [c.ficha, Buffer.from(JSON.stringify({ ...ficha, parquet_sha256: undefined }))],
-    [c.ficha, Buffer.from(JSON.stringify({ ...ficha, arquivo: '../outro.parquet' }))]]) {
-    t = await abrir(juntos, (p) => p === arquivo ? substituto : p);
-    assert.ok(t.id('painel-1').querySelector('table') && t.id('painel-3').querySelector('table'));
+    [c.arquivo, ler(outro.arquivo)], [c.ficha, ler(outro.ficha)], [c.ficha, adulterada({ parquet_sha256: undefined })],
+    [c.ficha, adulterada({ arquivo: '../outro.parquet' })], [c.ficha, adulterada({ unidade: 'pessoas' })],
+    [c.ficha, adulterada({ arquivo: outro.arquivo })], [c.ficha, adulterada({ metrica: outro.rebanho })],
+    [c.ficha, adulterada({ rotulo: outraFicha.rotulo })], [c.ficha, adulterada({ fonte: outraFicha.fonte })]]) {
+    t = await abrir(misto, (p) => p === arquivo ? substituto : p);
+    for (const i of [1, 3, 4]) assert.ok(t.id(`painel-${i}`).querySelector('table'));
     assert.ok(t.id('painel-2').querySelector('.recusa') && !t.id('painel-2').querySelector('table'));
   }
-  t = await telaDe(sem)(link(bovinos));
+  t = await telaDe(sem)(link(rebanho));
   assert.match(t.documento.querySelector('.recusa').textContent, /não existe no catálogo/);
-  assert.ok(!t.pedidos.some((p) => p.includes('bovinos')));
+  assert.ok(!t.pedidos.includes(c.ficha) && !t.pedidos.includes(c.arquivo));
 }
 
 modelo().then(tela).catch((erro) => {

@@ -72,9 +72,9 @@ Mais sete bases têm caminhos estáveis. Seis estão no ar desde 26/12/2026, e a
 | Eleições | [`dados/tse/tse.json`](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/tse/tse.json) | Comparecimento e votos por turno e cargo, e votos válidos por partido, em 2022, 2024 e 2026 | Tribunal Superior Eleitoral, Portal de Dados Abertos |
 | Finanças municipais | [`dados/siconfi/siconfi.json`](https://matheuscavalcantef.github.io/explorador-de-dados-publicos/dados/siconfi/siconfi.json) | Receita por origem, despesa por natureza e despesa por função, um arquivo por ano, em 2024 e 2025, com o aviso da licença, a ODbL-1.0, em `licenca.txt` | Secretaria do Tesouro Nacional, Siconfi |
 
-Em `dados/consulta/` ficam as séries do PIB e do PIB per capita por município e ano, em reais, com a ficha ao lado. A ficha `bovinos_por_ano.json` usa o Parquet já disponível em `dados/agropecuaria/ppm/bovinos.parquet`. As fichas entram na próxima publicação.
+Em `dados/consulta/` ficam as séries do PIB e do PIB per capita por município e ano, em reais, com a ficha ao lado. As fichas `bovinos_por_ano.json` e `ovinos_por_ano.json` apontam para os arquivos `bovinos.parquet` e `ovinos.parquet` já disponíveis em `dados/agropecuaria/ppm/`. A nova ficha de ovinos entra na próxima publicação.
 
-No campo **Métrica**, escolha **Efetivo bovino** para comparar o número de cabeças em 31 de dezembro de cada ano. A página distingue o zero arredondado do zero declarado pelo IBGE e explica os sinais da pesquisa na legenda. A busca em português continua limitada à população e ao PIB.
+No campo **Métrica**, escolha **Efetivo bovino** ou **Efetivo ovino** para comparar o número de cabeças em 31 de dezembro de cada ano. Para ver as duas espécies lado a lado, abra um painel para cada uma. A página distingue o zero arredondado do zero declarado pelo IBGE e explica os sinais da pesquisa na legenda. A busca em português continua limitada à população e ao PIB.
 
 Em educação, óbitos e nascidos vivos, valor nulo também pode ser contagem oculta por privacidade.
 

@@ -17,7 +17,7 @@ from pipeline import agropecuaria, buscadores, catalogo, pib, projeto, rede, ref
 from pipeline.contrato import sha256_valores
 from test_populacao_por_ano import coleta_com_serie
 from test_site import coleta as coleta_do_site, jsonld
-from test_site_agropecuaria import AGUAS, HERVAL, agro_sintetica, valores_padrao
+from test_site_agropecuaria import AGUAS, BOA, HERVAL, agro_sintetica, valores_padrao
 from test_site_pib import ANOS as ANOS_DO_PIB, SANTOS, linha, linhas_padrao, pib_sintetico
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -84,13 +84,17 @@ def com_referencias(tmp_path_factory):
 
 
 @pytest.fixture(scope="module")
-def com_bovinos(tmp_path_factory):
+def com_ppm(tmp_path_factory):
     """População, PIB e PPM juntos. Um município com todos os sinais, outro fora da PPM e outro só com número no último ano."""
-    pasta = tmp_path_factory.mktemp("com-bovinos")
+    pasta = tmp_path_factory.mktemp("com-ppm")
     coleta, cat = coleta_da_consulta(SORRISO | {"codigo": AGUAS, "nome": "Águas de São Pedro", "uf": "SP", "uf_nome": "São Paulo"})
     valores = valores_padrao()
     for ano, valor in enumerate([0, "-", "..", "...", "X", 100, 120, "X", 150, 180, 0, 200, 220], 2013):
         valores["ppm", "bovinos"][HERVAL, ano] = (valor,)
+    for ano, valor in enumerate([0, "-", "..", "...", "X", 50, 60, "...", 70, 80, 0, 90, 100], 2013):
+        valores["ppm", "ovinos"][HERVAL, ano] = (valor,)
+        valores["ppm", "ovinos"][SANTOS, ano] = (17 * (ano - 2012),)
+    valores["ppm", "ovinos"][BOA, 2025] = (38,)
     with pytest.MonkeyPatch.context() as mp:
         for modulo, arquivo in [(pib, "pib.yaml"), (agropecuaria, "agropecuaria.yaml")]:
             mp.setattr(modulo, "CATALOGO", catalogo_com_chave(arquivo, True, pasta))
@@ -379,37 +383,46 @@ def test_o_pib_do_link_ao_csv_e_na_tela(com_pib, sites, outro_pib, com_referenci
     rodar_no_node(TESTE_DO_PIB, com_pib[0], sites[0], outro_pib, com_referencias)
 
 
-def test_bovinos_reutilizam_o_parquet_e_a_ficha_indica_a_cobertura(com_bovinos):
-    pasta = com_bovinos
-    c = embutido(pasta)["cruzamentos_da_origem"][-1]
-    assert c["metricas"] == ["bovinos"] and c["arquivo"] == "dados/agropecuaria/ppm/bovinos.parquet"
-    assert c["ficha"] == "dados/consulta/bovinos_por_ano.json"
-    assert not (pasta / "dados/consulta/bovinos_por_ano.parquet").exists()
+@pytest.mark.parametrize("nome, rotulo, categoria", [("bovinos", "Efetivo bovino", 2670), ("ovinos", "Efetivo ovino", 2677)])
+def test_ppm_reutiliza_o_parquet_e_a_ficha_indica_a_cobertura(com_ppm, nome, rotulo, categoria):
+    pasta = com_ppm
+    cat = embutido(pasta)
+    c, = [c for c in cat["cruzamentos_da_origem"] if c.get("rebanho") == nome]
+    assert c["metricas"] == [nome] and c["arquivo"] == f"dados/agropecuaria/ppm/{nome}.parquet"
+    assert c["ficha"] == f"dados/consulta/{nome}_por_ano.json"
+    assert not (pasta / f"dados/consulta/{nome}_por_ano.parquet").exists()
     ficha = json.loads((pasta / c["ficha"]).read_text(encoding="utf-8"))
+    assert ficha["cruzamento"] == c["id"] == f"ibge_{nome}_ano" and ficha["metrica"] == nome
+    assert ficha["rotulo"] == cat["metricas"][nome]["rotulo"] == rotulo
+    assert ficha["unidade"] == "cabeças" and ficha["quebras"] == [] and ficha["notas"] == c["notas"]
+    url = f"https://apisidra.ibge.gov.br/values/t/3939/n6/{{municipio}}/v/105/p/{{periodo}}/c79/{categoria}"
+    assert ficha["fonte"]["valor_exato"] == cat["metricas"][nome]["fonte"]["acesso"]["url"] == url
     bruto = (pasta / c["arquivo"]).read_bytes()
     assert (ficha["parquet_bytes"], ficha["parquet_sha256"]) == (len(bruto), rede.sha256(bruto))
     assert ficha["anos"]["2017"]["sinais"]["X"] == 1 and AGUAS in ficha["anos"]["2017"]["ausentes"]
+    assert ficha["anos"]["2020"]["sinais"].get("X", 0) == (1 if nome == "bovinos" else 0)
     assert ficha["anos"]["2013"]["valores_desde"] == "2025-09-18T03:00:00Z"
     assert ficha["anos"]["2025"]["valores_desde"] == "2026-10-23T03:00:00Z"
     dado = jsonld((pasta / "consulta/index.html").read_text(encoding="utf-8"))
     buscadores.validar(dado, projeto.SITE + "consulta/")
     assert {projeto.SITE + c[k] for k in ("arquivo", "ficha")} <= {d["contentUrl"] for d in dado["distribution"]}
-    parte = dado["hasPart"][-1]
+    parte, = [p for p in dado["hasPart"] if p.get("variableMeasured", {}).get("name") == rotulo]
     assert parte["temporalCoverage"] == "2013/2025" and parte["isBasedOn"].endswith("/3939")
     assert parte["citation"] == ficha["fonte"]["atribuicao"] and parte["license"]["name"] == "Licença não declarada na origem"
-    assert "/n6/all/v/105/p/2013,2014" in parte["distribution"]["contentUrl"] and parte["distribution"]["contentUrl"].endswith("/c79/2670")
+    assert parte["distribution"]["contentUrl"] == url.format(municipio="all", periodo=",".join(map(str, range(2013, 2026))))
 
 
-def test_bovinos_do_link_ao_csv_e_na_tela(com_bovinos, sites):
-    rodar_no_node(Path(__file__).with_name("consulta-bovinos.test.cjs"), com_bovinos, sites[0])
+@pytest.mark.parametrize("nome", ["bovinos", "ovinos"])
+def test_ppm_do_link_ao_csv_e_na_tela(com_ppm, sites, nome):
+    rodar_no_node(Path(__file__).with_name("consulta-ppm.test.cjs"), com_ppm, sites[0], nome)
 
 
-def test_leitura_dos_graficos_por_toque_ponteiro_e_teclado(com_bovinos):
-    rodar_no_node(Path(__file__).with_name("consulta-graficos.test.cjs"), com_bovinos)
+def test_leitura_dos_graficos_por_toque_ponteiro_e_teclado(com_ppm):
+    rodar_no_node(Path(__file__).with_name("consulta-graficos.test.cjs"), com_ppm)
 
 
-def test_csv_e_png_do_painel_e_link_da_consulta(com_bovinos, com_pib, com_referencias):
-    rodar_no_node(Path(__file__).with_name("consulta-exportar.test.cjs"), com_bovinos, com_pib[0], com_referencias)
+def test_csv_e_png_do_painel_e_link_da_consulta(com_ppm, com_pib, com_referencias):
+    rodar_no_node(Path(__file__).with_name("consulta-exportar.test.cjs"), com_ppm, com_pib[0], com_referencias)
 
 
 def test_o_png_copia_o_contorno_do_rotulo_do_grafico():

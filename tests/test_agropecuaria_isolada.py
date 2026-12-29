@@ -36,7 +36,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 BASE, PASTA, RESUMO = "ibge_agropecuaria", "dados/agropecuaria/", "dados/agropecuaria/agropecuaria.json"
 REGRAS = agro.carregar_regras()
 OS_27 = sorted([RESUMO, *(f"{PASTA}{s}/{c}.parquet" for s, t in REGRAS["tabelas"].items() for c in t["categorias"])])
-FICHA_PPM = "dados/consulta/bovinos_por_ano.json"
+FICHAS_PPM = {f"dados/consulta/{nome}_por_ano.json" for nome in ("bovinos", "ovinos")}
 SANTOS = "municipio/3548500/index.html"
 COLETAR = agro.coletar
 PASSO = "Agropecuária: coleta e contrato"
@@ -147,7 +147,8 @@ def blocos(html):
 
 def sem_ela(execucao):
     return (not execucao.da_agropecuaria() and not blocos(execucao.pagina()) and "agropecuaria" not in json.loads(execucao.site["versao.json"])
-            and FICHA_PPM not in execucao.site and b"bovinos" not in execucao.site["consulta/index.html"])
+            and FICHAS_PPM.isdisjoint(execucao.site) and b"ibge_agropecuaria" not in execucao.site["consulta/index.html"]
+            and all(nome not in execucao.site["consulta/index.html"] for nome in (b'"bovinos"', b'"ovinos"')))
 
 
 # --- Desligada: nada muda -------------------------------------------------------------------------------------
@@ -266,7 +267,7 @@ def test_coleta_que_passa_leva_a_secao_e_os_27_arquivos(ligada, publicar, versao
     assert len(paginas) == 3 and all(e.site[n] == local[n] != sem[n] for n in paginas) and local.keys() == sem.keys()
     assert local["consulta/index.html"] == sem["consulta/index.html"]
     assert {n for n in sem if e.site[n] != sem[n]} == paginas | {"versao.json", "consulta/index.html"}
-    assert e.site.keys() - sem.keys() == set(OS_27) | {FICHA_PPM}
+    assert e.site.keys() - sem.keys() == set(OS_27) | FICHAS_PPM
 
 
 def test_publicar_e_o_que_roda_no_ci(ligada, tmp_path, monkeypatch, versao):
@@ -335,8 +336,10 @@ def test_falha_da_fonte_mantem_a_versao_que_esta_no_ar(fonte, erro, motivo, liga
     assert blocos(e.pagina()) == blocos(site_antes[SANTOS].decode("utf-8")) and len(blocos(e.pagina())) == 2
     assert "coletadas em 16/01/2027" in blocos(e.pagina())[1] and "20/12/2026" not in blocos(e.pagina())[1]
     assert e.site["sitemap.xml"].count(b"<lastmod>2027-01-15T03:00:00Z</lastmod>") == 4
-    assert e.site[FICHA_PPM] == site_antes[FICHA_PPM] and e.site["consulta/index.html"] == site_antes["consulta/index.html"]
-    assert json.loads(e.site[FICHA_PPM])["anos"]["2025"]["coletado_em"] == "2027-01-17T01:00:00Z"
+    assert e.site["consulta/index.html"] == site_antes["consulta/index.html"]
+    for caminho in FICHAS_PPM:
+        assert e.site[caminho] == site_antes[caminho]
+        assert json.loads(e.site[caminho])["anos"]["2025"]["coletado_em"] == "2027-01-17T01:00:00Z"
     assert b'"dateModified":"2027-01-15T03:00:00Z"' in e.site[SANTOS].replace(b" ", b"")
     assert json.loads(e.site["versao.json"])["agropecuaria"] == "mantida como estava no site, com os arquivos em dados/agropecuaria"
     item = e.registro[BASE]

@@ -590,9 +590,13 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       Promise.all(C.comFicha(catalogo).map((c) => baixarJson(`../${C.enderecoDaFicha(c.arquivo, c.ficha)}`, { cache: 'no-cache' })
         .then((f) => {
           if (f?.cruzamento !== c.id) throw new Error('a ficha é de outra série');
-          if (c.rebanho && (f.arquivo !== c.arquivo || f.metrica !== c.rebanho || !/^[a-f0-9]{64}$/.test(f.parquet_sha256)
-            || !Number.isSafeInteger(f.parquet_bytes) || f.parquet_bytes <= 0 || !Number.isFinite(Date.parse(f.coletado_em)))) {
-            throw new Error('a ficha da PPM não confere');
+          if (c.rebanho) {
+            const metrica = catalogo.metricas[c.rebanho];
+            if (f.arquivo !== c.arquivo || f.metrica !== c.rebanho || f.rotulo !== metrica.rotulo || f.unidade !== metrica.unidade
+              || f.fonte?.valor_exato !== metrica.fonte.acesso.url || !/^[a-f0-9]{64}$/.test(f.parquet_sha256)
+              || !Number.isSafeInteger(f.parquet_bytes) || f.parquet_bytes <= 0 || !Number.isFinite(Date.parse(f.coletado_em))) {
+              throw new Error('a ficha da PPM não confere');
+            }
           }
           return { id: c.id, ficha: f };
         }).catch((e) => ({ id: c.id, falha: e.message })))),

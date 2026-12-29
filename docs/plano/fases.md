@@ -66,7 +66,7 @@ A divisão proposta (deploy e CI; SIH e catálogo; educação e IBGE) foi mantid
 
 **PIB e PIB per capita, em 27/12/2026:** a segunda e a terceira métricas da consulta, por município e ano, de 2010 a 2023, escolhidas no painel. A população continua sendo o padrão, e os links dela abrem iguais. Cada métrica tem um Parquet próprio, em `dados/consulta/`, com cerca de um sexto do tamanho do `pib.parquet`, e a ficha no contrato da população. O PIB que reprova ou é desligado some da consulta sem levar a população junto (ver [PIB na consulta](arquitetura.md#pib-na-consulta)). Entra no site no próximo `Publicar`. A busca em português também cobre as duas séries desde 28/12. O navegador foi conferido em 390 e 1.280 px.
 
-**Efetivo bovino, em 28/12/2026.** O campo de métricas passa a oferecer a [série da PPM](arquitetura.md#efetivo-bovino-na-consulta) quando a agropecuária está no site. O painel mostra o número de cabeças no último dia de cada ano, de 2013 a 2025 na versão atual.
+**Efetivos bovino e ovino.** Desde 28/12/2026, o campo de métricas oferece o efetivo bovino quando a agropecuária está no site. A segunda [série da PPM](arquitetura.md#efetivos-bovino-e-ovino-na-consulta) acrescenta os ovinos. Cada painel mostra o número de cabeças da espécie escolhida no último dia de cada ano, de 2013 a 2025 na versão atual.
 
 - Especificação na URL, exportação, **leitor em JavaScript sobre arquivos por UF**.
 - **Teste de igualdade entre leitor e motor no CI.** O motor só entra na v1 se uma função provar que precisa dele.

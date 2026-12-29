@@ -731,7 +731,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     `pib` é a do PIB para publicar, com a mesma regra em catalogo/pib.yaml: a seção nas páginas e os dois arquivos no site, mais as séries
     que a página de consulta lê, tiradas dele.
     `agropecuaria` é a das lavouras e dos rebanhos, com a regra em catalogo/agropecuaria.yaml: a seção, os 27 arquivos e
-    a ficha do efetivo bovino para a consulta.
+    as fichas dos efetivos bovino e ovino para a consulta.
     `cnes` é a dos leitos e dos estabelecimentos de saúde, com a regra em catalogo/cnes.yaml: a seção e os três arquivos.
     `sim_sinasc` é a dos óbitos e nascidos vivos, com a regra em catalogo/sim_sinasc.yaml: a seção e os três arquivos.
     `tse` é a das eleições, com a regra em catalogo/tse.yaml: a seção e os cinco arquivos.
@@ -819,7 +819,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     publicado = isoladas.aplicar(saida, catalogo, coleta["coletado_em"], execucao, reprovadas or {}, mantidos)
     # Do PIB que está no site, publicado agora ou mantido: a versão mantida pode ser de antes de ele entrar na consulta.
     pib_na_consulta = site_consulta.gravar_pib(dados_pib, municipios, saida) if construtor and pasta_pib else None
-    ppm_na_consulta = site_consulta.gravar_bovinos(dados_agropecuaria, municipios, saida) if construtor and pasta_agropecuaria else None
+    ppm_na_consulta = site_consulta.gravar_ppm(dados_agropecuaria, municipios, saida) if construtor and pasta_agropecuaria else None
     series = site_consulta.links_da_serie(saida, catalogo) if construtor else {}
     gravar("index.html", pagina_inicial(coleta, catalogo))
     gravar("404.html", pagina_404(rodape(coleta)))

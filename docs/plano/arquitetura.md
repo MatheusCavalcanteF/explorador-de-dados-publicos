@@ -56,7 +56,7 @@ Implementada em 12/11/2026 e ligada à primeira página em 18/11/2026: está em 
 
 A validação liga cada painel a **um cruzamento pré-calculado, no grão exato**. O navegador nunca soma células de uma tabela suprimida para chegar a outro grão: somar por cima de células ocultas daria um total errado e silencioso. Internações só por sexo, por exemplo, é recusada, embora a tabela de faixa de idade e sexo exista. Vale o que está publicado: a base precisa ir para o site (`publicacao.site`), e, quando ela declara uma superfície, o cruzamento e a medida precisam estar nela. Se o cruzamento pedido não existe, a resposta é uma recusa com o motivo e até três sugestões, cada uma conferida pela mesma validação antes de sair. O que a validação aceita são os parâmetros de uma consulta de modelo (cruzamento, municípios, filtros, período), nunca um número.
 
-**A consulta oferece cinco métricas por município e ano. São a população estimada, o PIB a preços correntes, o PIB per capita e os [efetivos bovino e ovino](#efetivos-bovino-e-ovino-na-consulta).** As duas do PIB entram pela página de consulta, só enquanto ele está no site (ver [PIB na consulta](#pib-na-consulta)). Com o catálogo de 15/11/2026, a única que validava era a população; o SIH segue com `publicacao.site: false`, e tudo dele é recusado, com a população como sugestão. A população já vem agregada do IBGE e fica numa lista à parte do catálogo, `cruzamentos_da_origem`, que a supressão e o teste de dedução não percorrem. O cruzamento declara os anos que tem e onde a série quebra, e a validação usa os dois: período antes de 2013, ou só com 2022 e 2023, é recusado, com o período mais próximo que tem dado como sugestão. Uma consulta aceita devolve, além dos parâmetros, as **ressalvas** do pedido, sem número: cada quebra de série que o período atravessa (2018 e 2024, a segunda pela troca do Censo 2010 pelo de 2022), os anos sem estimativa dentro dele e a nota de um município num ano. A tela mostra essas ressalvas junto do gráfico, não só em "Fonte e método". O último ano não fica no catálogo, porque é o que a SIDRA tiver: vem da coleta, pela ficha `.json` da série, que `comCobertura` junta ao catálogo antes de validar. Um período que começa depois do último ano coletado é recusado, com esse ano como sugestão; um que só termina depois dele vale, com a ressalva dos anos sem dado. Sem a ficha, ou com uma ficha que contradiz o catálogo, a consulta é recusada: a validação não supõe até onde a série vai. Com o SIH ligado numa cópia do catálogo, passam as cinco tabelas da superfície, só nas medidas que ela mostra. O próprio exemplo acima seria recusado, porque capítulo por trimestre não está na superfície, com a sugestão do mesmo capítulo por ano.
+**A consulta oferece seis métricas por município e ano. São a população estimada, o PIB a preços correntes, o PIB per capita, os [efetivos bovino e ovino](#efetivos-bovino-e-ovino-na-consulta) e as [escolas da rede municipal](#escolas-municipais-na-consulta), que entram na próxima publicação.** As duas do PIB entram pela página de consulta, só enquanto ele está no site (ver [PIB na consulta](#pib-na-consulta)). Com o catálogo de 15/11/2026, a única que validava era a população; o SIH segue com `publicacao.site: false`, e tudo dele é recusado, com a população como sugestão. A população já vem agregada do IBGE e fica numa lista à parte do catálogo, `cruzamentos_da_origem`, que a supressão e o teste de dedução não percorrem. O cruzamento declara os anos que tem e onde a série quebra, e a validação usa os dois: período antes de 2013, ou só com 2022 e 2023, é recusado, com o período mais próximo que tem dado como sugestão. Uma consulta aceita devolve, além dos parâmetros, as **ressalvas** do pedido, sem número: cada quebra de série que o período atravessa (2018 e 2024, a segunda pela troca do Censo 2010 pelo de 2022), os anos sem estimativa dentro dele e a nota de um município num ano. A tela mostra essas ressalvas junto do gráfico, não só em "Fonte e método". O último ano não fica no catálogo, porque é o que a SIDRA tiver: vem da coleta, pela ficha `.json` da série, que `comCobertura` junta ao catálogo antes de validar. Um período que começa depois do último ano coletado é recusado, com esse ano como sugestão; um que só termina depois dele vale, com a ressalva dos anos sem dado. Sem a ficha, ou com uma ficha que contradiz o catálogo, a consulta é recusada: a validação não supõe até onde a série vai. Com o SIH ligado numa cópia do catálogo, passam as cinco tabelas da superfície, só nas medidas que ela mostra. O próprio exemplo acima seria recusado, porque capítulo por trimestre não está na superfície, com a sugestão do mesmo capítulo por ano.
 
 **Na URL.** O estado vai depois do `#`, que não chega ao servidor, num texto legível e sempre igual para o mesmo estado:
 
@@ -114,6 +114,30 @@ O campo **Métrica** oferece o efetivo bovino (`m:bovinos`, categoria 2670) e o 
 
 No ensaio com dados fictícios de população, PIB e bovinos, incluir os ovinos levou o HTML de 23.440 a 26.072 bytes. A nova ficha ocupou 6.244 bytes. Com gzip -9, o acréscimo total foi de 1.763 bytes, dos quais 83 no HTML, 48 em `consulta.js` e 1.632 na ficha. O navegador só baixa o Parquet de cada espécie ao abrir um painel dela.
 
+### Escolas municipais na consulta
+
+Feita em 29/12/2026, entra no site na próxima publicação. No campo **Métrica**, a opção "Escolas da rede municipal" (`m:escolas_municipais`) abre a série "Escolas com matrícula na rede municipal", do Censo Escolar do Inep. O título, a tabela e as exportações usam o nome completo. Exemplo de estado, com Santos de 2019 a 2025:
+
+```
+v=1&p=m:escolas_municipais;t:n,3548500;p:2019,2025;g:linha
+```
+
+- **O que conta.** Estabelecimentos da rede municipal com pelo menos uma matrícula no ano. Não é número de alunos nem de matrículas, e as redes federal, estadual e privada ficam de fora.
+- **Uma ficha, um Parquet por ano.** O build grava só `escolas_municipais_por_ano.json` em `dados/consulta/`, fora da base isolada da educação. A ficha aponta para os `censo_mun_rede.parquet` já publicados, ou mantidos da versão anterior, sem copiar nem derivar valores. Sem a educação no site, ou no ensaio local, a métrica não aparece.
+- **Leitura.** O navegador baixa só os anos do período, até três ao mesmo tempo, e confere o tamanho e o SHA-256 antes de ler. O ano conferido serve aos outros painéis enquanto a página estiver aberta. Se um ano falhar, o painel não mostra valores, e "Tentar de novo" baixa só o que falhou.
+- **Ausência não é zero.** Zero é a rede municipal que está na tabela sem nenhuma escola com matrícula. A tela distingue o município sem rede municipal na tabela, o município fora da tabela, o ano retido pelo critério de publicação e o ano que não está no site.
+- **Fonte e datas.** Na ficha, cada ano traz o endereço e o SHA-256 do arquivo do Inep, com as datas da coleta e da última modificação na origem quando a versão as guardou. A tela avisa quando falta a da coleta. O ano já publicado fica congelado, mesmo que o Inep o republique.
+- **Busca em português.** Ainda não atende a esta métrica. A escolha é pelo campo **Métrica** ou pelo link.
+
+**Medição anterior à implementação, em 29/12/2026,** no Chrome local de um computador de mesa, com três rodadas e dados fictícios: 5.570 códigos, 27 UFs e até quatro redes. As medianas abaixo são da primeira leitura, sem cópia guardada. Incluem o manifesto e a conferência do hash, mas não o desenho da tela.
+
+| Período | HTTP com gzip | Tempo até a leitura |
+|---|---:|---:|
+| 1 ano | 138.180 bytes | 27,8 ms |
+| 5 anos | 689.620 bytes | 75,9 ms |
+
+Repetir a leitura na mesma página não gerou tráfego, porque as promessas ficam guardadas. Nos cinco anos, as 27.850 posições conferidas não tiveram divergência, com 1.063 zeros e 865 ausências, e o arquivo com hash adulterado foi recusado. Esses números não preveem o tempo nem o tráfego do site publicado ou de um celular.
+
 ### Busca em português
 
 Feita em 24/12/2026, em [`web/pergunta.js`](../../web/pergunta.js), sem dependência nem pedido de rede além da lista de municípios e da ficha que a página de consulta já lê. O campo fica na placa, acima dos que ela preenche, no início e com painéis abertos.
@@ -150,6 +174,7 @@ Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes ca
 | `dados/consulta/pib_per_capita_por_ano.json` | Ficha da série do PIB per capita | (não é tabela) |
 | `dados/consulta/bovinos_por_ano.json` | Ficha do efetivo bovino, com o caminho do Parquet, os sinais e a cobertura da PPM por ano | (não é tabela) |
 | `dados/consulta/ovinos_por_ano.json` | Ficha do efetivo ovino, com o caminho do Parquet, os sinais e a cobertura da PPM por ano | (não é tabela) |
+| `dados/consulta/escolas_municipais_por_ano.json` | Ficha das escolas da rede municipal, com o caminho do `censo_mun_rede.parquet` de cada ano e a cobertura | (não é tabela) |
 | `dados/agropecuaria/agropecuaria.json` | Ficha das lavouras (PAM) e dos rebanhos (PPM), do IBGE | (não é tabela) |
 | `dados/agropecuaria/pam/PRODUTO.parquet` | Área, quantidade e valor da produção, um arquivo por lavoura, de 2013 em diante | Município e ano |
 | `dados/agropecuaria/ppm/REBANHO.parquet` | Efetivo, um arquivo por rebanho, de 2013 em diante | Município e ano |
@@ -199,6 +224,10 @@ Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes ca
 | `comparavel_desde` | int16 | Primeiro ano do trecho da série em que a linha está. Linhas com valores diferentes nesta coluna não se comparam |
 
 **`populacao_por_ano.json`**: `cruzamento`, `metrica`, `rotulo`, `unidade`, `arquivo`, `parquet_sha256` e `parquet_bytes` (o SHA-256 e o tamanho do Parquet ao lado), `colunas`, `fonte`, `coletado_em`, `anos` (de cada ano, o endereço do arquivo do IBGE, a coleta, o SHA-256 e quantos municípios têm valor), `sem_dado`, `quebras` (com os documentos do IBGE), `notas` e `supressao`.
+
+**`escolas_municipais_por_ano.json`**: `cruzamento`, `metrica`, `rotulo`, `unidade`, `coluna` e `filtro` (a coluna lida e a rede escolhida), `colunas`, `fonte`, `anos`, `sem_dado`, `nao_publicados` (anos com a tabela retida), `lacunas` (anos que não estão no site), `quebras`, `notas`, `ressalvas` e `supressao`.
+
+**Cada ano da ficha das escolas**: `arquivo`, `parquet_sha256` e `parquet_bytes` (o Parquet publicado), `linhas`, `url`, `sha256` e `bytes` (o arquivo do Inep), `coletado_em` e `valores_desde` (só quando a versão guarda essas datas), `municipios_com_valor`, `municipios_sem_valor`, `zeros`, `sem_rede_municipal`, `ausentes` e `fora_da_dtb` (códigos do Censo Escolar fora da lista atual de municípios).
 
 **`censo_mun_rede.parquet`**
 

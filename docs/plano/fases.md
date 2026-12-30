@@ -68,6 +68,8 @@ A divisão proposta (deploy e CI; SIH e catálogo; educação e IBGE) foi mantid
 
 **Efetivos bovino e ovino.** Desde 28/12/2026, o campo de métricas oferece o efetivo bovino quando a agropecuária está no site. A segunda [série da PPM](arquitetura.md#efetivos-bovino-e-ovino-na-consulta) acrescenta os ovinos. Cada painel mostra o número de cabeças da espécie escolhida no último dia de cada ano, de 2013 a 2025 na versão atual.
 
+**Escolas da rede municipal, em 29/12/2026.** A sexta métrica da consulta conta as escolas municipais com matrícula, por município e ano, a partir do Censo Escolar do Inep. A página lê os Parquets anuais da educação por uma ficha única (ver [Escolas municipais na consulta](arquitetura.md#escolas-municipais-na-consulta)). Entra no site no próximo `Publicar`. A busca em português ainda não atende a esta métrica.
+
 - Especificação na URL, exportação, **leitor em JavaScript sobre arquivos por UF**.
 - **Teste de igualdade entre leitor e motor no CI.** O motor só entra na v1 se uma função provar que precisa dele.
 - **Publicar os arquivos como dados abertos e documentar os caminhos estáveis** (feito em 24/12/2026 para a população): três arquivos em `dados/ibge/`, com colunas, política de estabilidade e um teste que compara a documentação com o build. Desde 26/12/2026, a lista traz também as seis bases ligadas; o SIH só entra quando for ligado. Do SIH, só a superfície (decidido em 10/11/2026): um cruzamento a mais no construtor amplia a superfície e passa antes pelo teste de dedução e pelos dois motores.

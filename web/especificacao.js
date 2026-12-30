@@ -199,8 +199,9 @@ const Especificacao = (() => {
     const faltam = (c.anos.sem_dado || []).filter((ano) => ano >= de && ano <= ate);
     if (faltam.length) saida.push({ tipo: 'sem_dado', periodos: faltam.map(String), texto: c.anos.sem_dado_ressalva });
     // Anos pedidos depois do último coletado: o gráfico termina antes do fim do período, e a tela diz por quê.
+    // O ano que o catálogo já declara sem dado tem a razão dele acima, e não é um ano por coletar.
     const ultimo = c.anos.coletados[c.anos.coletados.length - 1];
-    const alem = anosDoPeriodo(painel.periodo).filter((ano) => ano > ultimo);
+    const alem = anosDoPeriodo(painel.periodo).filter((ano) => ano > ultimo && !faltam.includes(ano));
     if (alem.length) {
       saida.push({ tipo: 'fora_da_cobertura', periodos: alem.map(String),
         texto: `Sem dado em ${enumerar(alem)}: o último ano coletado da fonte é ${ultimo}.` });
@@ -402,13 +403,28 @@ const Especificacao = (() => {
       }
       const primeiro = cruzamento.anos.primeiro;
       const ultimo = coletados[coletados.length - 1];
+      const de = Number(painel.periodo.de);
+      const ate = Number(painel.periodo.ate);
+      // Nas escolas, um ano retido pode vir antes do primeiro publicado ou depois do último, e o catálogo diz por que ele não
+      // tem número: não é um ano fora da série. Nas outras métricas, as pontas são as dos anos publicados.
+      const declarados = metrica.unidade === 'escolas' ? cruzamento.anos.sem_dado || [] : [];
+      const inicio = Math.min(primeiro, ...declarados);
+      const semNumero = declarados.filter((ano) => ano >= de && ano <= ate);
+      if (semNumero.length && !coletados.some((ano) => ano >= de && ano <= ate)) {
+        // O pedido que também passa dos anos declarados ouve, além da razão deles, até onde a série vai.
+        const passa = de < inicio || ate > Math.max(ultimo, ...declarados);
+        return recusa('periodo_sem_dado', [`${rotulo}: sem dado em ${enumerar(semNumero)}.`, cruzamento.anos.sem_dado_ressalva,
+          passa && `A série vai de ${primeiro} a ${ultimo}.`].filter(Boolean).join(' '), [painel.metrica]);
+      }
       // Fora das pontas da série, nem que seja em parte no começo: a sugestão traz o período para dentro dela.
-      if (Number(painel.periodo.de) < primeiro || Number(painel.periodo.de) > ultimo) {
-        return recusa('periodo_indisponivel', `${rotulo} está ${metrica.genero === 'm' ? 'publicado' : 'publicada'} de ${primeiro} a ${ultimo}.`, [painel.metrica]);
+      if (de < inicio || de > ultimo) {
+        // O rótulo das escolas está no plural, e a frase com verbo no singular não concorda com ele.
+        return recusa('periodo_indisponivel', metrica.unidade === 'escolas' ? `${rotulo}: a série vai de ${primeiro} a ${ultimo}.`
+          : `${rotulo} está ${metrica.genero === 'm' ? 'publicado' : 'publicada'} de ${primeiro} a ${ultimo}.`, [painel.metrica]);
       }
       const anos = anosDoPeriodo(painel.periodo);
       if (anos.every((ano) => !temDado(cruzamento, ano))) {
-        return recusa('periodo_sem_dado', `${rotulo} não tem dado em ${enumerar(anos)}. ${cruzamento.anos.sem_dado_ressalva || ''}`.trim(),
+        return recusa('periodo_sem_dado', `${rotulo}${metrica.unidade === 'escolas' ? ': sem dado' : ' não tem dado'} em ${enumerar(anos)}. ${cruzamento.anos.sem_dado_ressalva || ''}`.trim(),
           [painel.metrica]);
       }
     }

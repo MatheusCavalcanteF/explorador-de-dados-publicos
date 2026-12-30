@@ -18,9 +18,15 @@ const Consulta = (() => {
     indisponivel: 'indisponível (...)',
     sigilo: 'sigilo (X)',
     ausente: 'fora do levantamento',
+    // As das escolas municipais. Zero é um valor da tabela; estas são as razões de não haver número.
+    sem_rede_municipal: 'sem rede municipal na tabela do ano',
+    municipio_ausente: 'município fora da tabela do ano',
+    tabela_retida: 'tabela do ano não publicada neste site',
+    lacuna_anual: 'Censo Escolar do ano não está neste site',
   };
+  const DO_ANO_INTEIRO = ['tabela_retida', 'lacuna_anual'];
   const situacao = (metrica, s) => ({
-    valor: `${termo(metrica)} do IBGE`,
+    valor: `${termo(metrica)} do ${metrica.base === 'inep_censo_escolar' ? 'Inep' : 'IBGE'}`,
     sem_estimativa: `sem ${termo(metrica)} do IBGE para o município no ano`,
     sem_dado: `sem ${termo(metrica)} do IBGE no ano`,
     fora_da_cobertura: 'ano depois do último coletado',
@@ -40,7 +46,10 @@ const Consulta = (() => {
     const casas = { minimumFractionDigits: metrica.casas, maximumFractionDigits: metrica.casas };
     return cifrao(valor) + Math.abs(valor).toLocaleString('pt-BR', casas);
   };
-  const comUnidade = (metrica, valor) => (emReais(metrica) ? formatar(metrica, valor) : `${numero(valor)} ${metrica.unidade || ''}`.trim());
+  const unidadeDe = (metrica, valor) => (metrica.unidade === 'escolas' && valor === 1 ? 'escola' : metrica.unidade || '');
+  const comUnidade = (metrica, valor) => (emReais(metrica) ? formatar(metrica, valor) : `${numero(valor)} ${unidadeDe(metrica, valor)}`.trim());
+  // "Escolas com matrícula, em escolas" não diz nada: ali a unidade é o que se conta.
+  const emUnidade = (metrica) => (metrica.unidade === 'escolas' ? ', número de escolas' : `, em ${metrica.unidade || ''}`);
   const juntar = (lista) => (lista.length > 1 ? `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}` : lista[0] || '');
 
   // Anos em trechos contínuos: [2013..2021, 2024..2026] vira "2013 a 2021 e 2024 a 2026".
@@ -66,7 +75,9 @@ const Consulta = (() => {
   const todos = (catalogo) => [...(catalogo.cruzamentos || []), ...(catalogo.cruzamentos_da_origem || [])];
   const cruzamento = (catalogo, id) => todos(catalogo).find((c) => c.id === id) || null;
   // Por padrão a ficha fica ao lado do arquivo. A PPM usa o Parquet já publicado e tem a ficha em dados/consulta/.
-  const comFicha = (catalogo) => (catalogo.cruzamentos_da_origem || []).filter((c) => c.anos && c.arquivo);
+  // As escolas municipais não têm um arquivo só: a ficha aponta para o Parquet de cada ano.
+  const porAno = (c) => !c.arquivo && Boolean(c.ficha) && c.rede === 'municipal';
+  const comFicha = (catalogo) => (catalogo.cruzamentos_da_origem || []).filter((c) => c.anos && (c.arquivo || porAno(c)));
   const enderecoDaFicha = (arquivo, ficha) => ficha || arquivo.replace(/\.parquet$/, '.json');
   // As métricas que a consulta mostra, na ordem do catálogo: a primeira é o padrão.
   const metricas = (catalogo) => comFicha(catalogo).flatMap((c) => c.metricas);
@@ -255,6 +266,152 @@ const Consulta = (() => {
       ...(c.rebanho ? { rebanho: c.rebanho } : {}) };
   };
 
+  // ---------------------------------------------------------------- escolas municipais, um arquivo por ano
+
+  // Só estas colunas do Parquet são pedidas. As contagens de pessoas do mesmo arquivo não são lidas.
+  const COLUNAS_DAS_ESCOLAS = ['ano', 'codigo', 'uf', 'rede', 'escolas'];
+  const REDES = ['federal', 'estadual', 'municipal', 'privada'];
+  const UFS = { 11: 'RO', 12: 'AC', 13: 'AM', 14: 'RR', 15: 'PA', 16: 'AP', 17: 'TO', 21: 'MA', 22: 'PI', 23: 'CE', 24: 'RN', 25: 'PB',
+    26: 'PE', 27: 'AL', 28: 'SE', 29: 'BA', 31: 'MG', 32: 'ES', 33: 'RJ', 35: 'SP', 41: 'PR', 42: 'SC', 43: 'RS', 50: 'MS', 51: 'MT', 52: 'GO', 53: 'DF' };
+  const CODIGO = /^[1-5]\d{6}$/;
+  const sha256Valido = (s) => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s);
+  const contagem = (n) => Number.isSafeInteger(n) && n >= 0;
+  const tamanho = (n) => contagem(n) && n > 0;
+  const listaDeCodigos = (l) => Array.isArray(l) && l.every((x) => typeof x === 'string' && CODIGO.test(x)) && new Set(l).size === l.length;
+  const listaDeAnos = (l) => Array.isArray(l) && l.every((a, i) => Number.isInteger(a) && (!i || a > l[i - 1]));
+  // O endereço inteiro do .zip do ano, como em pipeline/site_escolas.py. O de 2025 também saiu com "_" antes da extensão.
+  const doInep = (url, ano) => {
+    const zip = `https://download.inep.gov.br/dados_abertos/microdados_censo_escolar_${ano}`;
+    return url === `${zip}.zip` || (ano === '2025' && url === `${zip}_.zip`);
+  };
+
+  // A ficha decide que arquivos são pedidos, e por isso é conferida por inteiro com o catálogo embutido na página.
+  // Devolve null, ou o que não confere.
+  const conferirFichaDasEscolas = (f, c, nome, metrica) => {
+    const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    if (f.metrica !== nome || f.rotulo !== metrica.rotulo || f.unidade !== metrica.unidade || f.coluna !== 'escolas'
+      || !igual(f.filtro, { rede: c.rede }) || f.fonte?.orgao !== metrica.fonte.orgao || f.fonte?.pesquisa !== metrica.fonte.pesquisa
+      || f.fonte?.tabela !== 'censo_mun_rede') return 'a ficha das escolas não descreve esta série';
+    if (!f.anos || typeof f.anos !== 'object' || Array.isArray(f.anos)) return 'a ficha das escolas não traz os anos';
+    const anos = Object.keys(f.anos);
+    if (!anos.length || !anos.every((a) => /^\d{4}$/.test(a)) || !listaDeAnos(f.nao_publicados) || !listaDeAnos(f.lacunas)
+      || !listaDeAnos(f.sem_dado?.anos)) return 'a ficha das escolas não traz os anos';
+    const faltam = [...f.nao_publicados, ...f.lacunas].sort((a, b) => a - b);
+    if (!listaDeAnos(faltam) || !igual(faltam, f.sem_dado.anos) || !igual(faltam, c.anos.sem_dado || []) || anos.some((a) => faltam.includes(Number(a)))
+      || Math.min(...anos.map(Number)) !== c.anos.primeiro
+      // A união pode ser a mesma com um ano retido no lugar de uma lacuna, e a razão mostrada seria a errada.
+      || !igual(f.nao_publicados, c.anos.nao_publicados || []) || !igual(f.lacunas, c.anos.lacunas || [])
+      || !igual(f.sem_dado.ressalva, c.anos.sem_dado_ressalva ?? null)
+      || (faltam.length ? typeof f.sem_dado.ressalva !== 'string' || !f.sem_dado.ressalva.trim() : f.sem_dado.ressalva !== null)) {
+      return 'a ficha das escolas e esta página são de publicações diferentes';
+    }
+    const pastas = new Set();
+    for (const ano of anos) {
+      const i = f.anos[ano];
+      const pasta = typeof i?.arquivo === 'string' && /^(dados\/[a-z0-9_-]+)\/ano=(\d{4})\/censo_mun_rede\.parquet$/.exec(i.arquivo);
+      if (!pasta || pasta[2] !== ano) return `a ficha das escolas não traz o arquivo de ${ano}`;
+      pastas.add(pasta[1]);
+      const datas = [i.coletado_em, i.valores_desde].filter((d) => d !== undefined);
+      if (!sha256Valido(i.parquet_sha256) || !sha256Valido(i.sha256) || !tamanho(i.parquet_bytes) || !tamanho(i.bytes)
+        || !contagem(i.linhas) || !doInep(i.url, ano) || datas.some((d) => typeof d !== 'string' || !Number.isFinite(Date.parse(d)))
+        || ![i.municipios_com_valor, i.municipios_sem_valor, i.zeros].every(contagem) || i.zeros > i.municipios_com_valor
+        || ![i.sem_rede_municipal, i.ausentes, i.fora_da_dtb].every(listaDeCodigos)
+        || !listaDeCodigos([...i.sem_rede_municipal, ...i.ausentes, ...i.fora_da_dtb])
+        || i.municipios_sem_valor !== i.sem_rede_municipal.length + i.ausentes.length) return `a ficha das escolas está inválida em ${ano}`;
+    }
+    return pastas.size === 1 ? null : 'a ficha das escolas aponta para mais de uma pasta';
+  };
+
+  // Os anos do período que têm arquivo: só eles são baixados.
+  const anosComArquivo = (consulta, ficha) => Object.keys(ficha.anos).map(Number).filter((a) => a >= Number(consulta.de) && a <= Number(consulta.ate))
+    .sort((a, b) => a - b);
+
+  const recusaDoAno = (ano, motivo, mensagem) => ({ ok: false, motivo, ano, mensagem: `Censo Escolar de ${ano}: ${mensagem}`, tentarDeNovo: true });
+  // Aqui o SHA-256 é obrigatório: são vários arquivos com o mesmo nome, e nada mais separa uma edição da outra.
+  const conferirArquivoDoAno = async (bytes, item, ano, subtle) => {
+    if (!subtle) {
+      return { ok: false, motivo: 'sem_verificacao', ano, mensagem: 'Este navegador não consegue conferir o SHA-256 dos arquivos nesta página, e por isso '
+        + 'nenhum valor é mostrado. Abra o site por https.' };
+    }
+    const r = await conferirArquivo(bytes, item, subtle);
+    return r.ok ? r : recusaDoAno(ano, r.motivo, DIVERGENTES);
+  };
+
+  // As linhas de um ano, conferidas uma a uma e com o que a ficha conta delas. Devolve código -> escolas da rede municipal.
+  const indexarEscolas = (linhas, item, ano) => {
+    const falhar = (oque) => exigir(recusaDoAno(ano, 'arquivo_invalido', `o arquivo ${oque}. Por isso nenhum valor dele é mostrado.`));
+    const inteiro = (v) => (typeof v === 'bigint' ? Number(v) : v);
+    const fora = new Set(item.fora_da_dtb);
+    const vistos = new Set();
+    const presentes = new Set();
+    const valores = new Map();
+    for (const l of linhas) {
+      const escolas = inteiro(l.escolas);
+      if (inteiro(l.ano) !== ano || typeof l.codigo !== 'string' || !CODIGO.test(l.codigo) || UFS[l.codigo.slice(0, 2)] === undefined
+        || l.uf !== UFS[l.codigo.slice(0, 2)] || !REDES.includes(l.rede) || !contagem(escolas)) falhar('traz uma linha inválida');
+      const chave = `${l.codigo}/${l.rede}`;
+      if (vistos.has(chave)) falhar(`repete o município ${l.codigo} na rede ${l.rede}`);
+      vistos.add(chave);
+      presentes.add(l.codigo);
+      if (l.rede === 'municipal' && !fora.has(l.codigo)) valores.set(l.codigo, escolas);
+    }
+    const semRede = [...presentes].filter((codigo) => !fora.has(codigo) && !valores.has(codigo));
+    const declarados = new Set(item.sem_rede_municipal);
+    if (linhas.length !== item.linhas || valores.size !== item.municipios_com_valor || [...valores.values()].filter((n) => n === 0).length !== item.zeros
+      || semRede.length !== declarados.size || semRede.some((codigo) => !declarados.has(codigo))
+      || item.ausentes.some((codigo) => presentes.has(codigo)) || item.fora_da_dtb.some((codigo) => !presentes.has(codigo))) {
+      exigir(recusaDoAno(ano, 'arquivos_divergentes', DIVERGENTES));
+    }
+    return valores;
+  };
+
+  // O mesmo modelo das outras séries. `porAnoLido` é ano -> código -> escolas. Todo município da lista do site tem, em cada
+  // ano, um valor ou uma razão declarada na ficha; sem nenhum dos dois, a ficha e a lista são de publicações diferentes.
+  const executarEscolas = (porAnoLido, consulta, ficha, nomes) => {
+    if (consulta.tempo !== 'ano' || Object.keys(consulta.filtros).length || consulta.detalhar.length) {
+      return { ok: false, motivo: 'sem_modelo', mensagem: 'Esta tela ainda não desenha consultas com filtros ou detalhes.' };
+    }
+    const coletados = anosComArquivo(consulta, ficha);
+    const estados = new Map();
+    for (const ano of coletados) {
+      const item = ficha.anos[ano];
+      const valores = porAnoLido.get(ano);
+      if (!valores) return divergentes();
+      const doAno = new Map([...valores].map(([codigo, valor]) => [codigo, { valor, situacao: 'valor', comparavel: null }]));
+      for (const codigo of item.sem_rede_municipal) doAno.set(codigo, { valor: null, situacao: 'sem_rede_municipal', comparavel: null });
+      for (const codigo of item.ausentes) doAno.set(codigo, { valor: null, situacao: 'municipio_ausente', comparavel: null });
+      if (nomes && (doAno.size !== nomes.size || [...doAno.keys()].some((codigo) => !nomes.has(codigo))
+        || item.fora_da_dtb.some((codigo) => nomes.has(codigo)))) return divergentes();
+      estados.set(ano, doAno);
+    }
+    const codigos = consulta.territorio.municipios;
+    const desconhecidos = codigos.filter((codigo) => (nomes ? !nomes.has(codigo) : coletados.some((ano) => !estados.get(ano).has(codigo))));
+    if (desconhecidos.length) {
+      const mudaram = desconhecidos.filter((codigo) => Object.values(ficha.anos).some((i) => i.fora_da_dtb.includes(codigo)));
+      const outros = desconhecidos.filter((codigo) => !mudaram.includes(codigo));
+      const frase = (lista, um, mais) => (lista.length ? [`${lista.length === 1 ? 'O código' : 'Os códigos'} ${juntar(lista)} ${lista.length === 1 ? um : mais}`] : []);
+      return { ok: false, motivo: 'municipio_desconhecido', codigos: desconhecidos, mensagem: [
+        ...frase(mudaram, 'aparece no Censo Escolar, mas não está na lista atual de municípios do IBGE que o site usa.',
+          'aparecem no Censo Escolar, mas não estão na lista atual de municípios do IBGE que o site usa.'),
+        ...frase(outros, 'não é de nenhum município da lista do IBGE que o site usa.', 'não são de nenhum município da lista do IBGE que o site usa.'),
+        'Confira o link ou escolha o município pelo nome.'].join(' ') };
+    }
+    const ultimo = Math.max(...Object.keys(ficha.anos).map(Number));
+    const anos = [];
+    for (let ano = Number(consulta.de); ano <= Number(consulta.ate); ano += 1) anos.push(ano);
+    const celulas = {};
+    for (const codigo of codigos) {
+      celulas[codigo] = {};
+      for (const ano of anos) {
+        const razao = ficha.nao_publicados.includes(ano) ? 'tabela_retida' : ficha.lacunas.includes(ano) ? 'lacuna_anual' : ano > ultimo ? 'fora_da_cobertura' : null;
+        const celula = estados.get(ano)?.get(codigo) || (razao && { valor: null, situacao: razao, comparavel: null });
+        if (!celula) return divergentes();
+        celulas[codigo][ano] = celula;
+      }
+    }
+    return { ok: true, anos, municipios: [...codigos], celulas, coletados, rede: 'municipal' };
+  };
+
   // A referência vem da mesma ficha que identifica o arquivo municipal. O prefixo do código
   // vincula a UF à edição do PIB mesmo quando a lista de nomes está indisponível.
   const ufDoPib = (modelo, codigo) => modelo.referencias.ufs[codigo.slice(0, 2)];
@@ -281,7 +438,7 @@ const Consulta = (() => {
   // A situação de um ano, igual para todos os municípios quando não há linha no arquivo.
   const situacaoDoAno = (modelo, ano) => {
     // Na PPM os trechos variam por município. Nenhuma coluna decide a comparabilidade das demais.
-    if (modelo.rebanho && modelo.coletados.includes(ano)) return { tipo: 'linha', comparavel: null };
+    if ((modelo.rebanho || modelo.rede) && modelo.coletados.includes(ano)) return { tipo: 'linha', comparavel: null };
     const s = modelo.municipios.map((codigo) => modelo.celulas[codigo][ano]);
     const linha = s.find((x) => x.situacao === 'valor' || x.situacao === 'sem_estimativa');
     return linha ? { tipo: 'linha', comparavel: linha.comparavel } : { tipo: s[0].situacao, comparavel: null };
@@ -490,6 +647,8 @@ const Consulta = (() => {
     const ref = modelo.referencias;
     if (ref) linhas[0].push('edicao_pib', 'populacao', 'ano_base_populacao', 'uf_referencia', 'uf_calculada_reais_por_habitante',
       'motivo_sem_uf', 'brasil_calculado_reais_por_habitante', 'motivo_sem_brasil');
+    if (modelo.rede) linhas[0].push('dependencia_administrativa', 'origem_alterada_em', 'origem_sha256', 'arquivo_publicado', 'arquivo_publicado_sha256', 'ressalvas');
+    const semDado = (ressalvas || []).find((r) => r.tipo === 'sem_dado');
     for (const codigo of modelo.municipios) {
       const m = nomes && nomes.get(codigo);
       for (const ano of modelo.anos) {
@@ -511,12 +670,21 @@ const Consulta = (() => {
           });
           linhas[linhas.length - 1].push(base && ref.edicao, base?.populacao, base?.ano_base, base && uf, ...valores);
         }
+        if (modelo.rede) {
+          const item = ficha.anos[ano];
+          // A ficha fica em <raiz>/dados/consulta/, e o endereço do Parquet sai da mesma raiz.
+          linhas[linhas.length - 1].push(modelo.rede, item?.valores_desde, item?.sha256, item && new URL(`../../${item.arquivo}`, enderecoFicha).href,
+            item?.parquet_sha256, [...(DO_ANO_INTEIRO.includes(c.situacao) && semDado ? [semDado.texto] : []),
+              ...(item && !item.coletado_em ? ['A data de coleta deste ano não foi guardada.'] : []), ...(metrica.ressalvas || [])].join(' '));
+        }
       }
     }
     return `﻿${linhas.map((l) => l.map(campo).join(';')).join('\r\n')}\r\n`;
   };
 
   return {
+    porAno, COLUNAS_DAS_ESCOLAS, conferirFichaDasEscolas, anosComArquivo, recusaDoAno, conferirArquivoDoAno, indexarEscolas, executarEscolas,
+    DO_ANO_INTEIRO, unidadeDe, emUnidade,
     termo, naCelula, ESTADOS, NOME_DO_GRAFICO, emReais, formatar, comUnidade, minuscula, juntar, faixas, dataHora, cruzamento, comFicha, metricas, serieDa, enderecoDaFicha,
     fichaDe, colunaDoValor, abrir, comCobertura, exigir, indexar, conferirArquivo, conferir, executar, situacaoDoAno, trechos, segmentos,
     nomeDe, listaDeMunicipios, textoDoPeriodo, rotuloDaMetrica, nomeDaMetrica, titulo, descrever, estadoCom, estadoComMais, estadoSem,
@@ -598,6 +766,10 @@ if (typeof module !== 'undefined') module.exports = Consulta;
               throw new Error('a ficha da PPM não confere');
             }
           }
+          if (C.porAno(c)) {
+            const problema = C.conferirFichaDasEscolas(f, c, c.metricas[0], catalogo.metricas[c.metricas[0]]);
+            if (problema) throw new Error(problema);
+          }
           return { id: c.id, ficha: f };
         }).catch((e) => ({ id: c.id, falha: e.message })))),
       baixarJson('../dados/municipios.json').catch(() => null),
@@ -630,6 +802,66 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       dados.series.set(c.id, promessa);
     }
     return dados.series.get(c.id);
+  };
+
+  // As escolas: um Parquet por ano, só dos anos pedidos, com poucos pedidos ao mesmo tempo. O ano lido e conferido fica
+  // guardado com o que a ficha diz dele, e serve a qualquer painel; se a ficha mudar, a chave muda. O ano que falhou sai
+  // daqui, e a nova tentativa baixa só ele de novo.
+  const SIMULTANEOS = 3;
+  const escolas = { lidos: new Map(), falhou: new Set(), fila: [], ativos: 0 };
+  const andar = () => {
+    while (escolas.ativos < SIMULTANEOS && escolas.fila.length) {
+      const { tarefa, resolver, rejeitar } = escolas.fila.shift();
+      escolas.ativos += 1;
+      tarefa().then(resolver, rejeitar).then(() => { escolas.ativos -= 1; andar(); });
+    }
+  };
+  const naFila = (tarefa) => new Promise((resolver, rejeitar) => { escolas.fila.push({ tarefa, resolver, rejeitar }); andar(); });
+  const chaveDoAno = (ano, item) => `${ano} ${JSON.stringify(item)}`;
+  const baixarAno = async (ano, item, cache) => {
+    // Sem conferência não há por que baixar.
+    const subtle = typeof crypto === 'undefined' ? undefined : crypto.subtle;
+    if (!subtle) C.exigir(await C.conferirArquivoDoAno(null, item, ano, subtle));
+    let file;
+    try {
+      const r = await fetch(new URL(`${item.arquivo}?versao=${item.parquet_sha256.slice(0, 16)}`, RAIZ_DO_SITE).href, { cache, redirect: 'error' });
+      if (!r.ok) throw new Error(`o servidor respondeu ${r.status}`);
+      file = await r.arrayBuffer();
+    } catch (e) {
+      C.exigir(C.recusaDoAno(ano, 'sem_rede', `não foi possível baixar o arquivo (${e.message}).`));
+    }
+    C.exigir(await C.conferirArquivoDoAno(file, item, ano, subtle));
+    let linhas;
+    try {
+      linhas = await Leitor.parquetReadObjects({ file, columns: C.COLUNAS_DAS_ESCOLAS });
+    } catch (e) {
+      C.exigir(C.recusaDoAno(ano, 'arquivo_invalido', `o arquivo não pôde ser lido (${e.message}).`));
+    }
+    return C.indexarEscolas(linhas, item, ano);
+  };
+  const carregarAno = (ano, item) => {
+    const chave = chaveDoAno(ano, item);
+    if (!escolas.lidos.has(chave)) {
+      const lido = { pronto: false };
+      lido.promessa = naFila(() => baixarAno(ano, item, escolas.falhou.has(chave) ? 'reload' : 'no-cache'));
+      lido.promessa.then(() => { lido.pronto = true; escolas.falhou.delete(chave); }, () => { escolas.lidos.delete(chave); escolas.falhou.add(chave); });
+      escolas.lidos.set(chave, lido);
+    }
+    return escolas.lidos.get(chave).promessa;
+  };
+  // Espera todos os anos pedidos antes de dizer que um falhou: os que deram certo já ficam guardados.
+  const carregarAnos = async (consulta, ficha) => {
+    const anos = C.anosComArquivo(consulta, ficha);
+    const lidos = await Promise.allSettled(anos.map((ano) => carregarAno(ano, ficha.anos[ano])));
+    const falha = lidos.find((l) => l.status === 'rejected');
+    if (falha) throw falha.reason;
+    return new Map(anos.map((ano, k) => [ano, lidos[k].value]));
+  };
+  const estaPronto = (v) => {
+    const c = C.cruzamento(catalogo, v.cruzamento);
+    if (!C.porAno(c)) return dados.prontas.has(c.id);
+    const ficha = C.fichaDe(dados.fichas, c.id);
+    return C.anosComArquivo(v.consulta, ficha).every((ano) => escolas.lidos.get(chaveDoAno(ano, ficha.anos[ano]))?.pronto);
   };
   const recomecar = () => {
     base = null;
@@ -684,7 +916,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const semDado = (c && c.anos && c.anos.sem_dado) || [];
     const select = h('select', { id, onchange: (e) => aoMudar(e.target.value) },
       opcoes.map((ano) => h('option', { value: String(ano), selected: String(ano) === valor },
-        String(ano) + (semDado.includes(ano) ? ' (sem estimativa)' : anos.length && !anos.includes(ano) ? ' (fora da série)' : ''))));
+        String(ano) + (semDado.includes(ano) ? (C.porAno(c) ? ' (sem publicação)' : ' (sem estimativa)') : anos.length && !anos.includes(ano) ? ' (fora da série)' : ''))));
     return h('label', { class: 'entendido__ano', for: id }, h('span', { class: 'sr-only' }, 'Período, '), h('span', null, rotulo), select);
   };
 
@@ -770,8 +1002,10 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       h('p', { class: 'entendido__ajuda', id: `${prefixo}-numero-ajuda` }, 'Número em destaque: com um município e um ano.'));
 
     // A métrica do link que não está no site fica no campo, como está, ao lado das que dá para escolher.
-    const nomeNoCampo = (nome) => (Object.hasOwn(catalogo.metricas, nome) ? `${catalogo.metricas[nome].rotulo}${catalogo.metricas[nome].unidade ? `, em ${catalogo.metricas[nome].unidade}` : ''}`
+    const nomeNoCampo = (nome) => (Object.hasOwn(catalogo.metricas, nome) ? `${catalogo.metricas[nome].rotulo}${catalogo.metricas[nome].unidade ? C.emUnidade(catalogo.metricas[nome]) : ''}`
       : `"${nome}", que não está publicada no site`);
+    // No celular, o campo fechado corta o rótulo inteiro das escolas antes de "municipal". Só o texto da opção é mais curto.
+    const nomeNaOpcao = (nome) => (nome === 'escolas_municipais' && Object.hasOwn(catalogo.metricas, nome) ? 'Escolas da rede municipal' : nomeNoCampo(nome));
     const opcoes = [...new Set([...C.metricas(catalogo), painel.metrica])];
     const escolher = (e) => {
       const r = C.trocarMetrica(completo, painel, e.target.value);
@@ -782,7 +1016,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       onsubmit: (e) => e.preventDefault() },
     h('div', { class: 'entendido__grupo' }, C.metricas(catalogo).length > 1
       ? [h('label', { class: 'entendido__rotulo', for: `${prefixo}-metrica` }, 'Métrica'), h('select', { class: 'entendido__metrica', id: `${prefixo}-metrica`, onchange: escolher },
-        opcoes.map((nome) => h('option', { value: nome, selected: nome === painel.metrica }, nomeNoCampo(nome))))]
+        opcoes.map((nome) => h('option', { value: nome, selected: nome === painel.metrica }, nomeNaOpcao(nome))))]
       : [h('span', { class: 'entendido__rotulo' }, 'Métrica'), h('span', { class: 'entendido__valor' }, nomeNoCampo(painel.metrica))]),
     h('fieldset', { class: 'entendido__grupo' }, h('legend', null, codigos.length > 1 ? 'Municípios' : 'Município'), fichas,
       adicionar(prefixo, codigos, (codigo, foco) => trocar(i, comMunicipio(codigo),
@@ -844,6 +1078,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   const largura = (caixa) => Math.max(MIN_LARGURA, Math.floor(caixa.getBoundingClientRect().width));
   const svgNovo = (W, H) => s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, 'aria-hidden': 'true', class: 'grafico' });
   const larguraDoTexto = (texto) => texto.length * 6.6;
+  const NOME_DA_FAIXA = { sem_dado: 'sem estimativa', fora_da_cobertura: 'ainda sem dado', tabela_retida: 'tabela não publicada', lacuna_anual: 'ano sem publicação' };
 
   // Linha ou colunas de uma série no tempo. Cada ano é uma faixa da mesma largura, também os que não têm dado:
   // o espaço do tempo fica honesto. A linha se interrompe nas quebras e nos anos sem valor.
@@ -854,7 +1089,8 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const valores = o.pontos.filter((p) => p.valor !== null).map((p) => p.valor);
     let e = C.escala(0, 1, true);
     if (valores.length && colunas) e = C.escala(Math.min(...valores), Math.max(...valores), true);
-    else if (valores.length) {
+    else if (valores.length && !(o.metrica.unidade === 'escolas' && valores.every((v) => v === 0))) {
+      // Uma série só de zeros fica no eixo de 0 a 1: número de escolas não desce abaixo de zero.
       const d = C.dominioDaLinha(Math.min(...valores), Math.max(...valores));
       e = C.escala(d.lo, d.hi, false);
     }
@@ -876,7 +1112,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     let grupo = null;
     const faixas = [];
     for (const p of o.pontos) {
-      const tipo = p.situacao === 'sem_dado' || p.situacao === 'fora_da_cobertura' ? p.situacao : null;
+      const tipo = Object.hasOwn(NOME_DA_FAIXA, p.situacao) ? p.situacao : null;
       if (tipo && grupo && grupo.tipo === tipo) grupo.ate = p.ano;
       else if (tipo) faixas.push(grupo = { tipo, de: p.ano, ate: p.ano });
       else grupo = null;
@@ -885,7 +1121,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       const x0 = esq + (f.de - o.anos[0]) * passo;
       const w = (f.ate - f.de + 1) * passo;
       s('rect', { class: 'faixa', x: x0, y: topo - 6, width: w, height: base - topo + 6 }, svg);
-      const texto = f.tipo === 'sem_dado' ? 'sem estimativa' : 'ainda sem dado';
+      const texto = NOME_DA_FAIXA[f.tipo];
       if (w >= larguraDoTexto(texto) + 8) s('text', { class: 'eixo', x: x0 + w / 2, y: base - 8, 'text-anchor': 'middle' }, svg, texto);
     }
     // Quebras de série: um fio entre o último ano de um trecho e o primeiro do seguinte.
@@ -1107,12 +1343,16 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   const unidade = (metrica) => metrica.unidade || '';
 
   // A legenda também acompanha o PNG. Um espaço na linha não basta para dizer por que não há ponto.
-  const legendaDosSinais = (modelo) => modelo.rebanho ? modelo.municipios.flatMap((codigo) =>
+  // A razão que vale para o ano inteiro sai uma vez, sem o nome de cada município.
+  const legendaDosSinais = (modelo) => modelo.rebanho || modelo.rede ? modelo.municipios.flatMap((codigo, k) =>
     Object.entries(C.ESTADOS).flatMap(([situacao, texto]) => {
       const anos = modelo.anos.filter((ano) => modelo.celulas[codigo][ano].situacao === situacao);
-      const nome = modelo.municipios.length > 1 ? `${C.nomeDe(dados.nomes, codigo)} · ` : '';
-      return anos.length ? [`${nome}${C.faixas(anos)}: ${texto}`] : [];
+      const doAno = C.DO_ANO_INTEIRO.includes(situacao);
+      const nome = modelo.municipios.length > 1 && !doAno ? `${C.nomeDe(dados.nomes, codigo)} · ` : '';
+      return anos.length && !(doAno && k) ? [`${nome}${C.faixas(anos)}: ${texto}`] : [];
     })) : [];
+  const REDE_MUNICIPAL = 'Conta só as escolas que dependem da prefeitura. Não é o total de escolas do município.';
+  const anosSemColeta = (modelo, ficha) => (modelo.rede ? modelo.coletados.filter((ano) => !ficha.anos[ano].coletado_em) : []);
 
   const dicaDoPonto = (metrica, nome, ressalvas) => (p) => {
     const quebra = ressalvas.some((r) => r.tipo === 'quebra_de_serie' && Number(r.a_partir_de) === p.ano);
@@ -1133,8 +1373,10 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       return [h('figure', { class: 'destaque' },
         c.valor === null ? h('p', { class: 'destaque__numero destaque__numero--ausente' }, C.naCelula(metrica, c.situacao))
           : C.emReais(metrica) ? h('p', { class: 'destaque__numero destaque__numero--reais' }, h('data', { value: String(c.valor) }, C.formatar(metrica, c.valor)))
-            : h('p', { class: 'destaque__numero' }, h('data', { value: String(c.valor) }, C.formatar(metrica, c.valor)), ' ', h('span', { class: 'destaque__unidade' }, unidade(metrica))),
-        c.valor === null && !modelo.rebanho ? h('p', { class: 'nota' }, `A ausência não é zero: o IBGE não publicou ${C.termo(metrica)} para este município neste ano.`) : null)];
+            : h('p', { class: 'destaque__numero' }, h('data', { value: String(c.valor) }, C.formatar(metrica, c.valor)), ' ', h('span', { class: 'destaque__unidade' }, C.unidadeDe(metrica, c.valor))),
+        c.valor === null && modelo.rede ? h('p', { class: 'nota' }, `A ausência não é zero: ${c.situacao === 'sem_rede_municipal'
+          ? 'a tabela do Inep traz o município neste ano, mas sem nenhuma linha da rede municipal.' : 'o município não está na tabela do Inep neste ano.'}`) : null,
+        c.valor === null && !modelo.rebanho && !modelo.rede ? h('p', { class: 'nota' }, `A ausência não é zero: o IBGE não publicou ${C.termo(metrica)} para este município neste ano.`) : null)];
     }
     if (painel.grafico === 'tabela') return [];
     const rotuloDoGrafico = painel.grafico === 'linha' && !umAno ? 'Gráfico de linha' : painel.grafico === 'barras' && !umAno ? 'Gráfico de colunas' : 'Gráfico de barras';
@@ -1227,6 +1469,13 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       itens.push(h('li', null, h('strong', null, texto + ' '),
         'A tabela do IBGE não traz valor para o município nesses anos. A ausência não é zero.'));
     }
+    if (modelo.rede) {
+      itens.unshift(h('li', null, h('strong', null, 'Só a rede municipal. '), REDE_MUNICIPAL));
+      if (modelo.municipios.some((codigo) => modelo.coletados.some((ano) => modelo.celulas[codigo][ano].valor === null))) {
+        itens.push(h('li', null, h('strong', null, 'Sem número não é zero. '),
+          'O município pode estar na tabela do ano só com outras redes, ou não estar nela. A tabela abaixo diz qual é o caso em cada ano.'));
+      }
+    }
     if (!itens.length) return null;
     return h('section', { class: 'ressalvas', 'aria-labelledby': `p${i}-ressalvas` },
       h('h3', { id: `p${i}-ressalvas` }, 'Antes de comparar'), h('ul', null, itens));
@@ -1262,7 +1511,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     });
     const id = `p${i}-tabela`;
     const legenda = h('p', { class: 'tabela__titulo', id: `${id}-legenda` },
-      `Tabela: ${C.minuscula(metrica.rotulo)}, em ${unidade(metrica)}, ${C.listaDeMunicipios(modelo.municipios, nomes, 10)}, ${C.textoDoPeriodo(painel.periodo)}`);
+      `Tabela: ${C.minuscula(metrica.rotulo)}${C.emUnidade(metrica)}, ${C.listaDeMunicipios(modelo.municipios, nomes, 10)}, ${C.textoDoPeriodo(painel.periodo)}`);
     const ano = modelo.anos[0];
     const umAno = modelo.anos.length === 1 && (modelo.municipios.length > 1 || ref);
     const cabeca = umAno ? h('tr', null, h('th', { scope: 'col' }, ref ? 'Território' : 'Município'), h('th', { scope: 'col' }, String(ano)))
@@ -1287,7 +1536,38 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     return datas.length === 1 ? C.dataHora(datas[0]) : `De ${C.dataHora(datas[0])} a ${C.dataHora(datas[datas.length - 1])}`;
   };
 
+  // A fonte das escolas: o .zip do Inep e o Parquet do site são arquivos diferentes, um de cada por ano.
+  const fonteDasEscolas = (modelo, metrica, c, ficha) => {
+    const f = metrica.fonte;
+    const datas = datasDaColeta(modelo, ficha);
+    const semColeta = anosSemColeta(modelo, ficha);
+    const comOrigem = modelo.coletados.filter((ano) => ficha.anos[ano].valores_desde);
+    const semOrigem = modelo.coletados.filter((ano) => !ficha.anos[ano].valores_desde);
+    const linha = (dt, ...dd) => [h('dt', null, dt), h('dd', null, ...dd)];
+    const links = (endereco) => modelo.coletados.map((ano, k) => [k ? ', ' : '', h('a', { href: endereco(ficha.anos[ano]) }, String(ano))]);
+    const s = ficha.supressao;
+    return h('details', { class: 'fonte' },
+      h('summary', null, 'Fonte e método', SETA()),
+      h('section', { class: 'fonte__bloco' },
+        h('dl', { class: 'ficha' },
+          linha('Órgão e pesquisa', `${f.orgao}, ${f.pesquisa}.`),
+          linha('Acesso', 'Microdados oficiais do Inep em .zip, por ano: ', links((i) => i.url), '.'),
+          linha('Período de referência', C.faixas(modelo.coletados)),
+          linha('Coleta', [datas && `${datas}.`, semColeta.length && `A data de coleta de ${C.faixas(semColeta)} não foi guardada.`].filter(Boolean).join(' ')),
+          linha('Alteração na origem', [comOrigem.length && `${comOrigem.map((ano) => `${ano}: ${C.dataHora(ficha.anos[ano].valores_desde)}`).join('; ')}.`,
+            semOrigem.length && `A data do arquivo do Inep de ${C.faixas(semOrigem)} não foi guardada.`].filter(Boolean).join(' ')),
+          linha('Arquivos usados', 'Parquet do site, por ano: ', links((i) => new URL(i.arquivo, RAIZ_DO_SITE).href), ', lidos neste navegador, e a ',
+            h('a', { href: new URL(c.ficha, RAIZ_DO_SITE).href }, 'ficha da série'), ', com o tamanho e o SHA-256 de cada Parquet e de cada .zip.'),
+          linha('Unidade', 'Número de escolas (estabelecimentos), não de alunos nem de matrículas.'),
+          linha('Rede', REDE_MUNICIPAL),
+          linha('Como a consulta foi feita', 'Cada número é uma linha do arquivo do ano, do município pedido e da rede municipal, sem soma nem cálculo.'),
+          (metrica.ressalvas || []).length ? linha('Ressalvas', h('ul', null, metrica.ressalvas.map((r) => h('li', null, r)))) : null,
+          linha('Privacidade', s && s.aplica === false ? `Sem supressão: ${s.motivo}` : 'Ver a ficha da série.'),
+          linha('Licença', 'Não informada no catálogo do projeto.'))));
+  };
+
   const fonteEMetodo = (modelo, metrica, c, ficha) => {
+    if (modelo.rede) return fonteDasEscolas(modelo, metrica, c, ficha);
     const f = metrica.fonte;
     const nomes = dados.nomes;
     const base = catalogo.bases[c.base] || {};
@@ -1426,7 +1706,8 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const notas = [
       ...ressalvas.filter((r) => r.tipo === 'precos_correntes').map(() => 'Valores a preços correntes: a variação entre anos inclui a inflação.'),
       ...ressalvas.filter((r) => r.tipo === 'quebra_de_serie').map((r) => `Quebra de série em ${r.a_partir_de}: os valores de antes e de depois não se comparam.`),
-      ...ressalvas.filter((r) => r.tipo === 'sem_dado').map((r) => `Sem ${C.termo(metrica)} do IBGE em ${C.juntar(r.periodos)}.`),
+      ...ressalvas.filter((r) => r.tipo === 'sem_dado').map((r) => (modelo.rede ? `Sem número publicado neste site em ${C.juntar(r.periodos)}: não é zero.`
+        : `Sem ${C.termo(metrica)} do IBGE em ${C.juntar(r.periodos)}.`)),
       ...ressalvas.filter((r) => r.tipo === 'fora_da_cobertura').map((r) => r.texto),
       ...ressalvas.filter((r) => r.tipo === 'nota_do_municipio').map((r) => `Nota: ${alcanceDaNota(r)} (ver a página).`),
       ...ressalvas.filter((r) => r.tipo === 'nota_da_serie').map((r) => `${r.resumo} (ver a página).`),
@@ -1434,9 +1715,11 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       ...legendaDosSinais(modelo),
       C.baseDoPib(modelo),
       modelo.referencias && 'Este PNG mostra os valores municipais. As referências da UF e do Brasil ficam na página e no CSV.',
-      painel.metrica === 'populacao_estimada' && `Unidade: ${unidade(metrica)}.`,
+      (painel.metrica === 'populacao_estimada' || modelo.rede) && `Unidade: ${unidade(metrica)}.`,
+      modelo.rede && REDE_MUNICIPAL,
       `Fonte: ${metrica.fonte.orgao}, ${metrica.fonte.pesquisa}.`,
       datas && `Coleta: ${C.minuscula(datas)}.`,
+      anosSemColeta(modelo, ficha).length && `A data de coleta de ${C.faixas(anosSemColeta(modelo, ficha))} não foi guardada.`,
       endereco,
     ].filter(Boolean);
     const tela = document.createElement('canvas');
@@ -1707,11 +1990,12 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     if (desde !== undefined) foco = `p${C.painelQueMudou(desde, atual)}-titulo`;
     const varios = atual.paineis.length > 1;
     const chaveDe = (p, i) => JSON.stringify([i, varios, p]);
-    const precisa = aberto.paineis.filter((v) => v.ok).map((v) => C.cruzamento(catalogo, v.cruzamento));
-    if (precisa.some((c) => !dados.prontas.has(c.id))) {
+    const faltaLer = aberto.paineis.filter((v) => v.ok && !estaPronto(v)).map((v) => C.porAno(C.cruzamento(catalogo, v.cruzamento)));
+    if (faltaLer.length) {
       // Os painéis que não mudaram ficam na tela, e o aviso toma o lugar dos outros. Com um painel só, os campos já são os
       // do estado novo: quem trocar a métrica e logo depois o ano não volta para a métrica anterior.
-      const aviso = h('p', { class: 'carregando', role: 'status' }, 'Lendo a série do IBGE neste navegador…');
+      const aviso = h('p', { class: 'carregando', role: 'status' }, !faltaLer.includes(true) ? 'Lendo a série do IBGE neste navegador…'
+        : faltaLer.includes(false) ? 'Lendo as séries do IBGE e do Inep neste navegador…' : 'Lendo os arquivos do Inep, um por ano, neste navegador…');
       const secoes = atual.paineis.map((p, i) => (montados.find((m) => m.chave === chaveDe(p, i)) || { secao: aviso }).secao);
       conciliar([...new Set(secoes)]);
       if (!varios && document.getElementById('p0-entendido')) placa.replaceChildren(entendido(0, atual.paineis[0]));
@@ -1722,8 +2006,8 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       const c = C.cruzamento(catalogo, v.cruzamento);
       const ficha = C.fichaDe(dados.fichas, c.id);
       try {
-        const indice = await carregarSerie(c, ficha);
-        const modelo = C.executar(indice, v.consulta, c, ficha, dados.nomes);
+        const modelo = C.porAno(c) ? C.executarEscolas(await carregarAnos(v.consulta, ficha), v.consulta, ficha, dados.nomes)
+          : C.executar(await carregarSerie(c, ficha), v.consulta, c, ficha, dados.nomes);
         return modelo.ok ? { validacao: v, modelo, cruzamento: c, ficha } : { validacao: v, falha: modelo };
       } catch (e) {
         return { validacao: v, falha: e.recusa || { motivo: 'sem_rede', mensagem: `Não foi possível baixar ou ler a série: ${e.message}.`, tentarDeNovo: true } };

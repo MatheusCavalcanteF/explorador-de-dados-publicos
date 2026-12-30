@@ -76,6 +76,10 @@ Em `dados/consulta/` ficam as séries do PIB e do PIB per capita por município 
 
 No campo **Métrica**, escolha **Efetivo bovino** ou **Efetivo ovino** para comparar o número de cabeças em 31 de dezembro de cada ano. Para ver as duas espécies lado a lado, abra um painel para cada uma. A página distingue o zero arredondado do zero declarado pelo IBGE e explica os sinais da pesquisa na legenda.
 
+Na próxima publicação, o campo **Métrica** ganha a opção **Escolas da rede municipal**. Ela permite comparar, por exemplo, Santos e Campinas de 2019 a 2025, com os dados do Censo Escolar do Inep. A série conta as escolas municipais com pelo menos uma matrícula no ano, não os alunos, e deixa de fora as redes federal, estadual e privada. Município ou ano sem dado aparece com o motivo, nunca como zero. "Fonte e método" traz o arquivo do Inep de cada ano e a data da coleta, quando ela foi guardada.
+
+A ficha `escolas_municipais_por_ano.json`, em `dados/consulta/`, aponta para os arquivos `censo_mun_rede.parquet` de cada ano, já disponíveis em `dados/educacao/`. A busca em português ainda não atende a esta métrica: escolha-a no campo. Detalhes e medição: [Escolas municipais na consulta](docs/plano/arquitetura.md#escolas-municipais-na-consulta).
+
 Em educação, óbitos e nascidos vivos, valor nulo também pode ser contagem oculta por privacidade.
 
 Internações do SUS, emprego formal, saneamento, segurança pública e meio ambiente ainda não vão ao site (`publicacao: {site: false}`), e os arquivos deles só entram nesta lista quando forem ligados. Caminhos, colunas, tipos, política completa e disponibilidade: [Dados abertos e caminhos estáveis](docs/plano/arquitetura.md#dados-abertos-e-caminhos-estáveis).

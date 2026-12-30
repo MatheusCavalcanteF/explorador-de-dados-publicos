@@ -727,7 +727,8 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     SIM com o SINASC, do Siconfi, do TSE e do INPE, só para conferir no navegador enquanto ficam fora da publicação pelo catálogo: não mudam o catálogo nem o sitemap e param com erro no CI.
 
     `educacao` é a pasta das tabelas da educação para publicar: as páginas ganham a seção, e o site, os arquivos dela, que
-    são a versão no ar da execução seguinte. Só com publicacao.site: true em catalogo/educacao.yaml, no CI ou fora dele.
+    são a versão no ar da execução seguinte. Só com publicacao.site: true em catalogo/educacao.yaml, no CI ou fora dele. A página de
+    consulta ganha a ficha das escolas da rede municipal, que aponta para esses arquivos.
     `pib` é a do PIB para publicar, com a mesma regra em catalogo/pib.yaml: a seção nas páginas e os dois arquivos no site, mais as séries
     que a página de consulta lê, tiradas dele.
     `agropecuaria` é a das lavouras e dos rebanhos, com a regra em catalogo/agropecuaria.yaml: a seção, os 27 arquivos e
@@ -747,7 +748,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     a série e as bases isoladas são resolvidas antes das páginas."""
     from . import (agropecuaria as pipeline_agropecuaria, cnes as pipeline_cnes, educacao_no_ar, inpe as pipeline_inpe, pib as pipeline_pib,
                    siconfi as pipeline_siconfi, sim_sinasc as pipeline_sim_sinasc, site_agropecuaria, site_cnes, site_consulta, site_educacao,
-                   site_inpe, site_pib, site_siconfi, site_sim_sinasc, site_tse, tse as pipeline_tse)
+                   site_escolas, site_inpe, site_pib, site_siconfi, site_sim_sinasc, site_tse, tse as pipeline_tse)
     construtor = projeto.CONSTRUTOR if construtor is None else construtor
     sih = None
     if sih_local is not None:
@@ -820,6 +821,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     # Do PIB que está no site, publicado agora ou mantido: a versão mantida pode ser de antes de ele entrar na consulta.
     pib_na_consulta = site_consulta.gravar_pib(dados_pib, municipios, saida) if construtor and pasta_pib else None
     ppm_na_consulta = site_consulta.gravar_ppm(dados_agropecuaria, municipios, saida) if construtor and pasta_agropecuaria else None
+    escolas_na_consulta = site_escolas.gravar(dados_educacao, municipios, saida, pasta_educacao) if construtor and pasta_educacao else None
     series = site_consulta.links_da_serie(saida, catalogo) if construtor else {}
     gravar("index.html", pagina_inicial(coleta, catalogo))
     gravar("404.html", pagina_404(rodape(coleta)))
@@ -849,8 +851,9 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         enderecos.append((f"uf/{uf.lower()}/", buscadores.desde(fontes["dtb"])))
     if construtor:
         ficha = site_consulta.ficha_da_serie(saida, catalogo)
-        gravar(site_consulta.CAMINHO + "index.html", site_consulta.pagina(catalogo, coleta, ficha, pib_na_consulta, ppm_na_consulta))
-        enderecos.append((site_consulta.CAMINHO, site_consulta.alterado_em(coleta, ficha, pib_na_consulta, ppm_na_consulta)))
+        da_consulta = (coleta, ficha, pib_na_consulta, ppm_na_consulta, escolas_na_consulta)
+        gravar(site_consulta.CAMINHO + "index.html", site_consulta.pagina(catalogo, *da_consulta))
+        enderecos.append((site_consulta.CAMINHO, site_consulta.alterado_em(*da_consulta)))
     gravar("sitemap.xml", buscadores.sitemap(enderecos + sorted(paginas_municipio)))
     if google:
         nome, conteudo = buscadores.verificacao_google(google)

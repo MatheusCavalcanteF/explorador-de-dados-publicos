@@ -9,8 +9,8 @@ de projeto.yaml, ou com `construir --construtor` no build local.
 O catálogo embutido tem só o que vai para o site: base com `publicacao.site: false` fica de fora, com as
 métricas, cruzamentos e dimensões dela. Para a página, uma métrica dessas não existe.
 
-PIB e agropecuária têm catálogos próprios. Entram pelos dados que estão no site, publicados agora ou mantidos da versão
-anterior. Sem eles, a página sai sem as métricas dessas bases.
+PIB, agropecuária e educação têm catálogos próprios. Entram pelos dados que estão no site, publicados agora ou mantidos da versão
+anterior. Sem eles, a página sai sem as métricas dessas bases. O grupo da educação vem pronto de site_escolas.py.
 """
 from __future__ import annotations
 
@@ -276,7 +276,7 @@ def _gravar_rebanho(dados: site_agropecuaria.DadosAgropecuaria, nome: str, dtb: 
     return metrica, cruzamento, serie
 
 
-def alterado_em(coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None) -> str:
+def alterado_em(coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None, escolas: dict | None = None) -> str:
     """Data da última mudança dos dados usados pela página de consulta, para o sitemap e o JSON-LD."""
     fontes = coleta["fontes"]
     datas = [buscadores.desde(fontes["dtb"]), buscadores.desde(fontes["estimativa"])]
@@ -286,6 +286,9 @@ def alterado_em(coleta: dict, ficha: dict | None = None, pib: dict | None = None
             fichas.extend(grupo["fichas"].values())
     for f in fichas:
         datas.extend(buscadores.desde(a) for a in (f.get("anos") or {}).values())
+    # O ano do Censo Escolar pode não ter data nenhuma guardada, e aí não conta.
+    for f in (escolas["fichas"].values() if escolas else ()):
+        datas.extend(buscadores.desde(a) for a in f["anos"].values() if a.keys() & {"valores_desde", "coletado_em"})
     return max(datas)
 
 
@@ -295,8 +298,12 @@ def _downloads(arquivo: str, ficha: str | None = None) -> list[dict]:
         (arquivo, "application/vnd.apache.parquet"), (ficha or Path(arquivo).with_suffix(".json").as_posix(), "application/json"))]
 
 
+def _juntar(nomes: list[str]) -> str:
+    return nomes[0] if len(nomes) == 1 else f"{', '.join(nomes[:-1])} e {nomes[-1]}"
+
+
 def _dados_consulta(catalogo: dict, publicado: dict, coleta: dict, ficha: dict | None, pib: dict | None, ppm: dict | None,
-                    rotulo: str, descricao: str) -> dict:
+                    escolas: dict | None, rotulo: str, descricao: str) -> dict:
     fontes, bases, metricas = coleta["fontes"], catalogo["bases"], catalogo["metricas"]
     cruzamento = _serie(publicado)
     metrica_id = cruzamento["metricas"][0] if cruzamento else "populacao_estimada"
@@ -322,29 +329,35 @@ def _dados_consulta(catalogo: dict, publicado: dict, coleta: dict, ficha: dict |
             partes.append(buscadores.parte_metrica(nome, medida, grupo["bases"][c["base"]],
                                                    {"periodo": f"{anos[0]}/{anos[-1]}", "url": url}))
             distribuicao += _downloads(c["arquivo"], c.get("ficha"))
+    if escolas:
+        partes += escolas["partes"]
+        distribuicao += escolas["distribuicao"]
     return buscadores.dataset(
-        f"{rotulo} por município e ano", descricao, CAMINHO, alterado_em(coleta, ficha, pib, ppm), buscadores.BRASIL, partes,
+        f"{rotulo} por município e ano", descricao, CAMINHO, alterado_em(coleta, ficha, pib, ppm, escolas), buscadores.BRASIL, partes,
         ["consulta", "municípios", "população", *(["PIB"] if pib else []), *(ppm["metricas"] if ppm else []),
-         "série histórica", "IBGE", "Brasil", "dados públicos"],
+         *(["escolas", "Censo Escolar", "INEP"] if escolas else []), "série histórica", "IBGE", "Brasil", "dados públicos"],
         distribuicao)
 
 
-def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None) -> str:
+def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None,
+           escolas: dict | None = None) -> str:
     """A população vem antes das séries isoladas: é o título, e a consulta começa por ela."""
     publicado = catalogo_publicado(catalogo)
     cruzamento = _serie(publicado)
     rotulo = publicado["metricas"][cruzamento["metricas"][0]]["rotulo"] if cruzamento else "Consulta"
-    rotulos = rotulo
     nomes = [rotulo]
-    for grupo in (pib, ppm):
+    for grupo in (pib, ppm, escolas):
         if grupo:
             publicado["bases"] |= grupo["bases"]
             publicado["metricas"] |= grupo["metricas"]
             publicado["cruzamentos_da_origem"] += grupo["cruzamentos_da_origem"]
-            nomes.extend(m["rotulo"] for m in grupo["metricas"].values())
-    if len(nomes) > 1:
-        rotulos = f"{', '.join(nomes[:-1])} e {nomes[-1]}"
-    descricao = (f"{rotulos} pelo IBGE, por município e ano, em gráfico e tabela, com fonte, período, data da coleta "
+            if grupo is not escolas:
+                nomes.extend(m["rotulo"] for m in grupo["metricas"].values())
+    do_inep = [m["rotulo"][0].lower() + m["rotulo"][1:] for m in escolas["metricas"].values()] if escolas else []
+    rotulos = _juntar(nomes + do_inep)
+    # As escolas são do Inep: a descrição não pode atribuí-las ao IBGE.
+    quem = f"{_juntar(nomes)} pelo IBGE" + (f" e {_juntar(do_inep)} pelo Inep" if do_inep else "")
+    descricao = (f"{quem}, por município e ano, em gráfico e tabela, com fonte, período, data da coleta "
                  "e as ressalvas de cada consulta. O estado fica no endereço, para compartilhar.")
     cabeca = "".join(f'\n<script src="../{nome}" defer></script>' for nome in SCRIPTS)
     cabeca += '\n<link rel="stylesheet" href="../consulta.css">'
@@ -362,6 +375,6 @@ def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None, pib: dict | 
 </main>
 <p class="sr-only" id="anuncio" aria-live="polite"></p>
 <script type="application/json" id="catalogo">{_json_no_html(publicado)}</script>"""
-    dados = _dados_consulta(catalogo, publicado, coleta, ficha, pib, ppm, rotulos, descricao)
+    dados = _dados_consulta(catalogo, publicado, coleta, ficha, pib, ppm, escolas, rotulos, descricao)
     return site.pagina(f"Consulta · {site.NOME}", descricao, "../", corpo, rodape(coleta),
                        endereco=CAMINHO, dados=dados, cabeca_extra=cabeca)

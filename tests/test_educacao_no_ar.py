@@ -368,7 +368,9 @@ def test_educacao_publicada_leva_as_paginas_e_os_arquivos(tmp_path, pasta_coleta
     # As páginas são as que o build local mostra; o resto do site é o de sempre. Com a chave ligada e sem --educacao, nada muda.
     paginas = {n for n in sem if n.startswith("municipio/")}
     assert all(com[n] == local[n] != sem[n] for n in paginas) and not [n for n in (*sem, *local) if "educacao" in n]
-    assert {n for n in com if com[n] != sem.get(n)} == paginas | set(esperados) | {"versao.json"}
+    # A consulta ganha as escolas da rede municipal, com a ficha fora da pasta da base.
+    da_consulta = {"consulta/index.html", "dados/consulta/escolas_municipais_por_ano.json"}
+    assert {n for n in com if com[n] != sem.get(n)} == paginas | set(esperados) | da_consulta | {"versao.json"}
     assert json.loads(com["versao.json"])["educacao"] == "publicada, com os arquivos em dados/educacao"
     assert json.loads(local["versao.json"])["educacao"] == "build local, fora do catálogo publicado" and b"educacao" not in sem["versao.json"]
 

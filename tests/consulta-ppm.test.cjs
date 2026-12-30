@@ -71,7 +71,7 @@ async function tela() {
   const juntos = link(pop, rebanho, pib);
   let t = await abrir(juntos);
   assert.deepEqual((await abrir(t.estado())).paineis(), t.paineis());
-  assert.doesNotMatch(t.id('pergunta-ajuda').textContent, /\b(?:bovino|ovino|rebanho)/i);
+  assert.match(t.id('pergunta-ajuda').textContent, /efetivo bovino e o efetivo ovino/);
   const painelPpm = t.id('painel-2');
   assert.ok(painelPpm.querySelector('h2').textContent.includes(`${rotulo}, em cabeças`));
   assert.ok(!t.pedidos.includes(outro.arquivo));
@@ -141,7 +141,39 @@ async function tela() {
     for (const i of [1, 3, 4]) assert.ok(t.id(`painel-${i}`).querySelector('table'));
     assert.ok(t.id('painel-2').querySelector('.recusa') && !t.id('painel-2').querySelector('table'));
   }
+  // A pergunta e os links de desambiguação usam a mesma especificação que os campos.
+  t = await abrir(misto);
+  for (const pedido of [`valor de ${nome} de Santos`, `${nome} de Santos em 2012`, 'gado de Santos de 2021 a 2024 em tabela']) {
+    await t.perguntar(pedido);
+    assert.deepEqual([t.estado(), t.historico.length, t.foco()], [misto, 1, 'pergunta-texto']);
+  }
+  const opcoes = t.resposta().querySelectorAll('a').map((a) => a.getAttribute('href'));
+  assert.deepEqual(opcoes, ['bovinos', 'ovinos'].map((id) => '#' + link(painel(id, SANTOS, '2021,2024', 'tabela'))));
+  t.seguir(opcoes.find((url) => url.includes(`m:${nome};`)));
+  await t.assentar();
+  assert.deepEqual([t.estado(), t.foco()], [link(ppm(SANTOS, '2021,2024', 'tabela')), 'p0-titulo']);
+  await t.voltar();
+  assert.equal(t.estado(), misto);
+  await t.perguntar(`${nome} de Santos`);
+  assert.equal(t.estado(), link(ppm(SANTOS, '2025', 'numero')));
+  assert.ok(t.id('painel-1').querySelector('.destaque__numero').textContent.includes(cabecas.toLocaleString('pt-BR')));
+  assert.match(t.id('painel-1').querySelector('.entendi').textContent, /cabeças em 31 de dezembro/);
+  assert.deepEqual((await abrir(t.estado())).paineis(), t.paineis());
+  await t.voltar();
+  assert.equal(t.estado(), misto);
+
+  t = await abrir(link(pop), (p) => p === c.ficha ? null : p);
+  await t.perguntar(`${nome} em Santos`);
+  assert.equal(t.estado(), link(pop));
+  assert.match(t.resposta().textContent, /quais anos estão publicados/);
+  await t.perguntar(`${outro.rebanho} em Santos`);
+  assert.equal(t.estado(), link(vizinho));
+
   t = await telaDe(sem)(link(rebanho));
+  assert.doesNotMatch(t.id('pergunta-ajuda').textContent, /\b(?:bovino|ovino|rebanho)/i);
+  await t.perguntar(`${nome} em Santos`);
+  assert.equal(t.estado(), link(rebanho));
+  assert.match(t.resposta().textContent, /não está disponível/);
   assert.match(t.documento.querySelector('.recusa').textContent, /não existe no catálogo/);
   assert.ok(!t.pedidos.includes(c.ficha) && !t.pedidos.includes(c.arquivo));
 }

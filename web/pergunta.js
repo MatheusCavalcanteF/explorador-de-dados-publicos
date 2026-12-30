@@ -11,6 +11,9 @@ const Pergunta = (() => {
   const PREFIXO_COMUM = 30;    // nome que começa mais municípios do que isto, como São José, não basta sozinho
   const POP = 'populacao_estimada';
   const PIB = ['pib', 'pib_per_capita'];
+  const PPM = ['bovinos', 'ovinos'];
+  const TERMO_DA_PPM = /^(?:(?:bovin[oa]|ovin[oa]|gado|rebanho|cabeca|efetivo)s?|plantel|planteis|ppm)$/;
+  const PARTE_DO_REBANHO = /^(?:boi|vaca|bezerr[oa]|novilh[oa]|touro|garrote|ovelha|carneir[oa]|cordeir[oa]|borreg[oa]|matriz|macho|femea|leiteir[oa]|corte)s?$|^matrizes$/;
 
   // ---------------------------------------------------------------- dicionários, sem acento
   // Uma palavra vale também no plural com "s". Uma expressão usa "_" no lugar do espaço.
@@ -77,7 +80,7 @@ const Pergunta = (() => {
     linha_do_tempo ano_apos_ano`);
   const CRESCIMENTO = lista(`cresceu cresceram crescendo crescer crescimento aumentou aumentaram aumentando aumento
     aumentar diminuiu diminuindo diminuir diminuicao caiu cairam caindo queda encolheu encolhendo ganhou perdeu`);
-  const GRAFICOS = { barras: lista('barra coluna'), tabela: lista('tabela tabelado'), linha: lista('linha') };
+  const GRAFICOS = { barras: lista('barra coluna'), tabela: lista('tabela tabelado tabelar'), linha: lista('linha') };
   // Palavras que não mudam o pedido.
   const LIGACAO = new Set(lista(`a as o os um uma uns umas de do da dos das em no na nos nas num numa ao aos e ou com contra x vs versus entre
     para pra pro por pelo pela que qual quais quanto quanta quantos quantas quao qnto qnts qts qtos qtas quant n nro num numero numeros quantidade
@@ -176,6 +179,8 @@ const Pergunta = (() => {
     const series = (catalogo.cruzamentos_da_origem || []).filter((c) => c.anos && c.arquivo);
     const publicada = (id) => catalogo.metricas[id] && series.find((c) => c.metricas.includes(id));
     const temPib = PIB.some(publicada);
+    const temPpm = PPM.some(publicada);
+    const disponiveis = [POP, ...PIB, ...PPM].filter(publicada);
     const porCodigo = new Map(municipios.map((m) => [m.codigo, m]));
     const porNome = new Map();
     const guardar = (chave, m) => { if (!porNome.has(chave)) porNome.set(chave, []); if (!porNome.get(chave).includes(m)) porNome.get(chave).push(m); };
@@ -239,16 +244,22 @@ const Pergunta = (() => {
 
       const lugares = [];
       const estados = [];
+      const sobreRebanho = temPpm && palavras.some((p, i) => TERMO_DA_PPM.test(p.t) && trecho(i, 2) !== 'gado bravo');
       const comecaPorCidade = (i) => /^(cidade|municipio)( d[eoa])?$/.test(trecho(Math.max(0, i - 2), Math.min(2, i))) || ['cidade', 'municipio'].includes(t(i - 1));
       // Nome que também é palavra comum, como Contagem (MG), Saúde (BA) e Barras (PI): sem a UF nem "cidade de", só logo
       // depois de "população de", ou numa lista de municípios. "Em barras" é o gráfico, e "em março", o mês.
       const comoMunicipio = (i, chave, anteriores) => {
-        const { classe, detalhe } = CLASSES.get(chave);
-        if (['de', 'do', 'da', 'em'].includes(t(i + 1)) || /ç/i.test(palavras[i].escrita)) return false;
+        const { classe, detalhe } = CLASSES.get(chave) || {};
+        // "Cabeças de bezerros" nomeia o subgrupo. A UF ou "município de" desfaz a dúvida.
+        if (sobreRebanho && PARTE_DO_REBANHO.test(chave) && t(i - 1) === 'de'
+            && /^(?:(?:cabeca|efetivo|rebanho|gado|populacao)s?|plantel|planteis|cab)$/.test(t(i - 2))) return false;
+        const antesDoAno = sobreRebanho && t(i + 1) === 'em' && /^\d{4}$/.test(t(i + 2));
+        if ((!antesDoAno && ['de', 'do', 'da', 'em'].includes(t(i + 1))) || /ç/i.test(palavras[i].escrita)) return false;
         const soDepoisDeDe = classe === 'grafico' || detalhe === 'mes';
         const depoisDaMetrica = (t(i - 1) === 'de' || (t(i - 1) === 'em' && !soDepoisDeDe)) && (
           (CLASSES.get(t(i - 2)) || {}).classe === 'populacao'
-          || (temPib && /^(pib|bruto|capita|economia)$/.test(t(i - 2))));
+          || (temPib && /^(pib|bruto|capita|economia)$/.test(t(i - 2)))
+          || (sobreRebanho && TERMO_DA_PPM.test(t(i - 2))));
         const ultimo = anteriores[anteriores.length - 1];
         const naLista = classe === 'recorte' && detalhe !== 'mes' && ultimo
           && (ultimo.i + ultimo.k === i ? palavras[i].antes.includes(',') : ultimo.i + ultimo.k === i - 1 && ['e', 'x', 'ou', 'vs', 'com'].includes(t(i - 1)));
@@ -268,10 +279,13 @@ const Pergunta = (() => {
         const chave = trecho(i, k);
         // "Preços correntes" não cita Correntes (PE).
         if (chave === 'correntes' && ['precos', 'valores'].includes(t(i - 1))) { i += 1; continue; }
+        if (sobreRebanho && chave === 'corrente' && t(i - 1) === 'ano') { i += 1; continue; }
         const candidatos = porNome.get(chave);
         const uf = ufDepois(i + k, candidatos);
         const explicito = comecaPorCidade(i);
-        if (k === 1 && CLASSES.has(chave) && !(uf && !uf.errada) && !explicito && !comoMunicipio(i, chave, lugares)) { i += 1; continue; }
+        // "Bezerros" e "Carneiros" podem ser municípios ou apenas uma parte do rebanho.
+        const palavraComum = CLASSES.has(chave) || (sobreRebanho && PARTE_DO_REBANHO.test(chave));
+        if (k === 1 && palavraComum && !(uf && !uf.errada) && !explicito && !comoMunicipio(i, chave, lugares)) { i += 1; continue; }
         lugares.push({ i, k: uf ? uf.fim - i : k, chave, escrito: escrito(i, k), uf, explicito,
           candidatos: uf && !uf.errada ? candidatos.filter((m) => m.uf === uf.uf) : candidatos });
         marcar(i, uf ? uf.fim - i : k, 'municipio');
@@ -296,6 +310,10 @@ const Pergunta = (() => {
       const tempo = { pontos: [], aberto: null, n: null };
       // `fim`: o ano veio com "até" ou "antes de", e é dele que "últimos 5 anos" conta.
       const ponto = (ano, i, fim = false) => tempo.pontos.push({ ano, i, fim });
+      const inicio = (ano, i) => {
+        tempo.pontos.push({ ano, i, inicio: true });
+        tempo.aberto = 'fim';
+      };
       const N = `(0?[1-9]|[1-9]\\d|${Object.keys(NUMEROS).join('|')})`;
       const valor = (x) => NUMEROS[x] || Number(x);
       const duracao = (n, i) => {
@@ -304,6 +322,16 @@ const Pergunta = (() => {
         tempo.n = n;
       };
       casar(`(?:n?[oa]s |d[oa]s )?ultim[oa]s ${N} anos`, ([x], i) => duracao(valor(x), i));
+      if (sobreRebanho) {
+        casar(`(?:nos |dos )?${N} ultimos anos`, ([x], i) => duracao(valor(x), i));
+        casar('(?:no |do )?ultimo trienio', (_, i) => duracao(3, i));
+        // Exija o contexto temporal. "Animais de três anos" indica idade.
+        casar(`nos ${N} anos(?= ate )`, ([x], i) => duracao(valor(x), i));
+        casar(`nos ${N} anos anteriores a (1[5-9]\\d\\d|2[01]\\d\\d)`, ([x, ano], i) => {
+          duracao(valor(x), i);
+          ponto(Number(ano) - 1, i, true);
+        });
+      }
       casar(`(?:na |da )?ultima decada`, (_, i) => duracao(10, i));
       casar('(?:n?as? |d?as? )?decadas? de (\\d{2}|\\d{4})|(?:n?os )?anos (\\d0)', ([a, b], i) => {
         const x = Number(a || b);
@@ -320,25 +348,139 @@ const Pergunta = (() => {
       casar('hoje(?: em dia)?|agora|atual|atuais|atualmente|atualizad[oa]s?|no momento|(?:o |a )?mais recentes?'
         + '|ultim[oa] (?:ano|dado|estimativa|numero|periodo|valor)(?: (?:disponivel|publicad[oa]|divulgad[oa]|da serie))?', (_, i) => ponto(null, i));
       const ANO = '(1[5-9]\\d\\d|2[01]\\d\\d)';
-      casar(`(?:de |do ano de )?${ANO} em diante|(?:de )?${ANO} p(?:a)?ra ca`, ([a, b], i) => { ponto(Number(a || b), i); tempo.aberto = 'fim'; });
-      casar(`desde (?:o ano (?:de )?|de )?${ANO}|a partir (?:do ano )?de ${ANO}`, ([a, b], i) => { ponto(Number(a || b), i); tempo.aberto = 'fim'; });
-      casar(`(?:depois de|apos) ${ANO}`, ([a], i) => { ponto(Number(a) + 1, i); tempo.aberto = 'fim'; });
+      casar(`(?:de |do ano de )?${ANO} em diante|(?:de )?${ANO} p(?:a)?ra ca`, ([a, b], i) => inicio(Number(a || b), i));
+      casar(`desde (?:o ano (?:de )?|de )?${ANO}|a partir (?:do ano )?de ${ANO}`, ([a, b], i) => inicio(Number(a || b), i));
+      casar(`(?:depois de|apos) ${ANO}`, ([a], i) => inicio(Number(a) + 1, i));
       casar(`antes de ${ANO}`, ([a], i) => { ponto(Number(a) - 1, i, true); tempo.aberto = 'comeco'; });
       casar(`ate (?:o ano (?:de )?)?${ANO}`, ([a], i) => { ponto(Number(a), i, true); tempo.aberto = 'comeco'; });
       casar(ANO, ([a], i) => ponto(Number(a), i));
       // "de 2018 até hoje", "do começo ao fim": o "até" que sobrou ao lado de uma data.
+      // "Até 31 de dezembro do ano de 2020" e "até o fim do ano passado" têm a mesma
+      // função que "até 2020". A marca de fim precisa ficar no ano, inclusive com duração relativa.
+      if (sobreRebanho) {
+        localizar('(?:(?:dia )?31 (?:de dezembro|12)|fim|final|ultimo dia)(?: (?:do ano(?: de)?|do|de))?', (_, i, k) => {
+          const data = tempo.pontos.find((p) => p.i === i + k);
+          if (data) data.i = i;
+          else if (t(i + k - 1) !== 'ano' && !['12', 'dezembro'].includes(t(i + k - 1))) return;
+          marcar(i, k, 'tempo');
+        });
+        localizar('desde(?: o)?|a partir d[eo]', (_, i, k) => {
+          const data = tempo.pontos.find((p) => p.i === i + k && !p.fim);
+          if (!data) return;
+          marcar(i, k, 'tempo');
+          data.i = i;
+          data.inicio = true;
+          tempo.aberto = 'fim';
+        });
+      }
       casar('ate(?: o| a)?', (_, i, k) => {
-        for (const p of tempo.pontos) if (p.i === i + k) {
-          p.fim = true;
+        const data = tempo.pontos.find((p) => p.i === i + k);
+        if (data) {
+          data.fim = true;
           tempo.aberto = 'comeco';
-        }
+        } else if (sobreRebanho) tempo.fimIndefinido = true;
       });
 
       // ---- palavras e expressões dos dicionários
       const classes = {};
       const anotar = (i, k, classe, detalhe) => { marcar(i, k, classe, detalhe); (classes[classe] ||= []).push({ i, k, detalhe, escrito: escrito(i, k) }); };
-      if (t(0) === 'como' && /^(esta|evoluiu|variou|mudou|cresceu)$/.test(t(1))) anotar(0, 1, 'ligacao');
+      // Formas de pedir uma série ou um valor, comuns aos três temas.
+      localizar('como (?:ficou|foi|esta|se comportou)|em quanto ficou|quanto (?:ficou|deu|dava)|estou procurando|lado a lado|acompanhar',
+        (_, i, k) => anotar(i, k, 'ligacao'));
+      if (t(0) === 'como' && /^(evoluiu|variou|mudou|cresceu)$/.test(t(1))) anotar(0, 1, 'ligacao');
+      if (['liste', 'lista', 'prefiro'].includes(t(0)) && !uso[0]) anotar(0, 1, 'ligacao');
+      if (t(0) === 'como' && !uso[0] && palavras.some((p) => ['evolucao', 'crescimento'].includes(CLASSES.get(p.t)?.classe))) {
+        anotar(0, 1, 'ligacao');
+      }
       if (t(0) === 'quem' && /^(tem|tinha) (mais|menos)$/.test(trecho(1, 2))) anotar(0, 1, 'ligacao');
+      // O nome do município já foi consumido: "Gado Bravo" não pede uma espécie.
+      if (temPpm) {
+        if (sobreRebanho) localizar('(?:dia )?31 (?:de dezembro|12) de cada ano', (_, i, k) => {
+          marcar(i, k - 3, 'tempo');
+          anotar(i + k - 3, 3, 'evolucao');
+        });
+        localizar('pesquisa da pecuaria municipal', (_, i, k) => anotar(i, k, 'rebanho'));
+        localizar('especie (bovina|ovina)', ([especie], i, k) => {
+          if (!palavras[i + 1].antes) anotar(i, k, 'ppm', especie === 'bovina' ? 'bovinos' : 'ovinos');
+        });
+        localizar('(?:populacao (?:de |do |da )?)?(bovin[oa]|ovin[oa])s?', ([especie], i, k) => {
+          // "População bovina" é um efetivo. "População, bovinos" pede duas métricas.
+          const j = i + k - 1;
+          const separado = palavras.slice(i + 1, j + 1).some((p) => p.antes);
+          // Em "população de bovinas" o feminino pode restringir o efetivo a fêmeas.
+          const adjetivo = (k === 2 && !separado && t(j) === especie)
+            || (k === 1 && !palavras[j].antes && t(j - 1) === (t(j) === especie ? 'cabeca' : 'cabecas'));
+          if (especie.endsWith('a') && !adjetivo) anotar(j, 1, 'recorte', 'parte');
+          else anotar(separado ? j : i, separado ? 1 : k, 'ppm', especie.startsWith('b') ? 'bovinos' : 'ovinos');
+        });
+        localizar('(?:por (?:cada )?|cada )(?:cabeca|animal|rebanho|plantel|efetivo)s?', (_, i, k) => anotar(i, k, 'unidadePpm'));
+        // A unidade publicada é a cabeça. Não há contagem de rebanhos.
+        localizar(`(?:num|${N})(?: so| unico)? (?:rebanhos?|plantel|planteis)`, (_, i, k) => anotar(i, k, 'unidadePpm'));
+        localizar('planteis|(?:no|do|em|de) (?:mesmo|unico|outro|determinado) (?:plantel|rebanho)', (_, i, k) => anotar(i, k, 'unidadePpm'));
+        localizar('rebanhos', (_, i) => {
+          const emCabecas = /^(?:efetivos?|cabecas?) (?:de|dos|nos)$/.test(trecho(Math.max(0, i - 2), 2));
+          // "Rebanhos bovinos de Santos e Campinas" compara os efetivos. "Quantos rebanhos" conta grupos.
+          const pedeGrupos = palavras.some((p, j) => uso[j]?.classe !== 'municipio'
+            && /^(quant\w*|qtd\w*|qts|qtos|qtas|qnto|qnts|quais|qual|n|num|numeros?|nro|list\w*|relacao|total|contagem|cada|por|existem|existiam|havia|ha)$/.test(p.t));
+          const comparacao = lugares.length > 1 && classes.ppm && !pedeGrupos;
+          if (!emCabecas && !comparacao) anotar(i, 1, 'unidadePpm');
+        });
+        localizar('rebanhos?|plantel|gados?|cabecas?|efetivos?|ppm', (_, i, k) => anotar(i, k, 'rebanho'));
+        localizar('abates?|abatid[oa]s?|producao|produzid[oa]s?|carne|leite|arrobas?|caprinos?|bufalos?|bubalinos?|suinos?|equinos?|aves?|galinhas?|porcos?',
+          (_, i, k) => anotar(i, k, 'foraPpm'));
+        palavras.forEach((p, i) => {
+          if (!uso[i] && PARTE_DO_REBANHO.test(p.t)) anotar(i, 1, 'recorte', 'parte');
+        });
+        if (classes.ppm || classes.rebanho) {
+          // Não confunda um nome de propriedade com o município homônimo.
+          for (const x of lugares) {
+            if (!x.explicito && /^(?:uma?|numa?)$/.test(t(x.i - 1))) anotar(x.i - 1, 1, 'recorte', 'parte');
+          }
+          for (const x of classes.rebanho || []) {
+            if (/^(?:plantel|rebanho|gado)$/.test(t(x.i)) && /^(?:n|nro|num|numero|a|x|um|dois)$/.test(t(x.i + 1))) {
+              if (t(x.i + 1) !== 'a' || !['partir', 'cada'].includes(t(x.i + 2))) anotar(x.i + 1, 1, 'recorte', 'parte');
+            }
+          }
+          // Possessivos e demonstrativos podem restringir o pedido a um único plantel.
+          localizar('dele|dela|deles|delas|deste|desta|desse|dessa|esses?|essas?|estes?|estas?', (_, i, k) => {
+            if (!/^(?:municipio|cidade|ano|periodo|dado)s?$/.test(t(i + k))) anotar(i, k, 'recorte', 'parte');
+          });
+          localizar('(?:de|da|do|para|pra|pro|em|na|no|com) (?:a |o )?(?:pesquisas?|estudos?|trabalho|comparacao|consulta)', (_, i, k) => anotar(i, k, 'recorte', 'parte'));
+          localizar('(?:em )?relacao (?:a|ao|aos|as|com|entre)', (_, i, k) => anotar(i, k, 'recorte', 'conta'));
+          localizar('por (?:municipio|cidade) e ano|por ano e (?:municipio|cidade)', (_, i, k) => {
+            anotar(i, k, tempo.pontos.length === 1 && !tempo.n && !tempo.aberto ? 'ligacao' : 'evolucao');
+          });
+          localizar('(?:de|com|sem) pelo', (_, i, k) => anotar(i, k, 'recorte', 'parte'));
+          localizar('a (?:mais|menos)', (_, i, k) => anotar(i, k, 'recorte', 'conta'));
+          const separadoPorCidade = /\b(?:(?:por|cada) (?:municipio|cidade)s?|compara|compare|comparar|comparacao|barras|colunas|tabela|tabelar|lado a lado)\b/.test(livre());
+          if (lugares.length > 1 && (!separadoPorCidade || /\b(?:no total|dois|duas|ambos|ambas|juntos|juntas)\b/.test(livre()))) {
+            // O painel compara os municípios. Não calcula um total conjunto.
+            localizar('total', (_, i) => anotar(i, 1, 'recorte', 'conta'));
+          }
+          // "Tamanho do rebanho" pede o efetivo. "Tamanho dos bovinos" não.
+          localizar('tamanho', (_, i) => {
+            const j = i + (trecho(i + 1, 2) === 'em cabecas' ? 3 : 1);
+            if (/^(do rebanho|do plantel|do efetivo|da populacao)$/.test(trecho(j, 2)) && ['ppm', 'rebanho'].includes(uso[j + 1]?.classe)) {
+              anotar(i, 1, 'ligacao');
+            }
+          });
+          // "Cria uma tabela" é pedido. "De cria" e "com cria" restringem o rebanho.
+          localizar('crias?', (_, i) => {
+            const verbo = t(i) === 'cria' && (i === 0 || ['favor', 'me'].includes(t(i - 1)))
+              && /^(?:um |uma |o |a )?(?:grafico|tabela|painel|mapa|lista)\b/.test(trecho(i + 1, 2));
+            if (!verbo) anotar(i, 1, 'recorte', 'parte');
+          });
+          // As datas relativas já foram consumidas. "Até um ano" e "de um a dois anos" indicam idade.
+          localizar(`fazendas?|propriedades?|estabelecimentos?|racas?|idades?|${N}(?: so| unico)? anos?`, (_, i, k) => anotar(i, k, 'recorte', 'parte'));
+          localizar('valor|valores|precos?|peso|quilos?|kg|custo|rendimento|la', (_, i, k) => anotar(i, k, 'foraPpm'));
+          localizar('municipal|animais|existentes?|estoque|dados|inclusive|qtde?|quantitativo|cab|contagem de', (_, i, k) => anotar(i, k, 'ligacao'));
+          localizar('anualmente|serie anual', (_, i, k) => anotar(i, k, 'evolucao'));
+          if (!tempo.pontos.length && !tempo.n) localizar('ultimo levantamento(?: disponivel)?', (_, i, k) => anotar(i, k, 'ligacao'));
+          if (lugares.length === 1 && classes.ppm?.length === 1) {
+            localizar('contava|formavam|compunham|(?:como )?(?:fechou|terminou|encerrou)|somava', (_, i, k) => anotar(i, k, 'ligacao'));
+          }
+        }
+      }
       // Só o catálogo com as séries do PIB ganha este vocabulário. "Por habitante" junto de PIB
       // é parte da métrica, não um segundo pedido sobre população.
       if (temPib) {
@@ -347,9 +489,6 @@ const Pergunta = (() => {
           ([por], i, k) => anotar(i, k, 'pib', por ? 'pib_per_capita' : 'pib'));
         localizar('economia', (_, i, k) => anotar(i, k, 'economia'));
         if (classes.pib || classes.economia) {
-          palavras.forEach((p, i) => {
-            if (!uso[i] && Object.hasOwn(UFS, p.t.toUpperCase())) anotar(i, 1, 'recorte', 'territorio');
-          });
           localizar('mais alto|mais baixo|mais rico|mais rica', (_, i, k) => anotar(i, k, 'recorte', 'ranking'));
         }
         if (classes.pib) {
@@ -368,7 +507,8 @@ const Pergunta = (() => {
             anotar(i, k, 'pib', 'pib_per_capita');
           });
           localizar('total', (_, i, k) => {
-            if (!/^(populacao|habitantes|moradores)$/.test(t(i - 1))) anotar(i, k, 'pib', 'pib');
+            const doRebanho = [i - 1, i + 1, i + 2].some((j) => ['ppm', 'rebanho'].includes(uso[j]?.classe));
+            if (!doRebanho && !/^(populacao|habitantes|moradores)$/.test(t(i - 1))) anotar(i, k, 'pib', 'pib');
           });
           // Em "reais atualizados", o adjetivo especifica a moeda, não a data da série.
           localizar('reais|precos|valores|moeda', (_, i, k) => {
@@ -384,6 +524,29 @@ const Pergunta = (() => {
             (_, i, k) => anotar(i, k, 'recorte', 'setor'));
         }
       }
+      if (classes.ppm || classes.rebanho) {
+        localizar('por (?:habitante|pessoa|morador)|per capita', (_, i, k) => anotar(i, k, 'recorte', 'conta'));
+      }
+      if (classes.pib || classes.economia || classes.ppm || classes.rebanho) {
+        // Formas de pedir um valor. Não trate "último" como um ano quando ele qualifica a métrica.
+        localizar('(?:em quanto|quanto|como) fechou', (_, i, k) => anotar(i, k, 'ligacao'));
+        if (classes.ppm) {
+          localizar('foram (?:registrad[oa]s|contad[oa]s|contabilizad[oa]s)', (_, i, k) => {
+            if (palavras.some((p) => /^quant[oa]s$/.test(p.t))) anotar(i, k, 'ligacao');
+          });
+        }
+        localizar('ultimo', (_, i) => {
+          if (['pib', 'ppm', 'rebanho'].includes(uso[i + 1]?.classe) && !tempo.pontos.length) {
+            anotar(i, 1, 'ligacao');
+            localizar('disponivel|divulgado|publicado', (_, j) => {
+              if (j > i) anotar(j, 1, 'ligacao');
+            });
+          }
+        });
+        palavras.forEach((p, i) => {
+          if (!uso[i] && Object.hasOwn(UFS, p.t.toUpperCase())) anotar(i, 1, 'recorte', 'territorio');
+        });
+      }
       for (const x of expressoes) {
         for (let i = 0; i + x.partes.length <= palavras.length; i += 1) {
           if (x.partes.every((p, j) => !uso[i + j] && t(i + j) === p)) anotar(i, x.partes.length, x.classe, x.detalhe);
@@ -397,7 +560,8 @@ const Pergunta = (() => {
       // ---- grafia: o que sobrou pode ser uma palavra ou um município com uma letra errada
       const sobrou = () => palavras.map((_, i) => i).filter((i) => !uso[i]);
       for (const i of sobrou()) {
-        if (uso[i]) continue;
+        // Uma palavra desconhecida pode restringir o rebanho. Não a substitua por um município de grafia próxima.
+        if (uso[i] || classes.ppm || classes.rebanho) continue;
         let achado = null;
         // A janela mais comprida primeiro, com a palavra que sobrou e as vizinhas que não são tempo nem "população".
         for (let k = Math.min(maisLongo, palavras.length); k > 0 && !achado; k -= 1) {
@@ -451,7 +615,11 @@ const Pergunta = (() => {
         const ate = (pontos.find((p) => p.fim) || { ano: ultimo }).ano;
         const de = ate - n + 1;
         // "Últimos 5 anos até 2020 até 2021": um ano que não é ponta do intervalo pede outro período.
-        if (pontos.some((p) => p.ano !== ate && (p.fim || p.ano !== de))) return { de: primeiro, ate: ultimo, conflito: true };
+        if (pontos.some((p) => {
+          if (p.fim) return p.ano !== ate;
+          if (p.inicio) return p.ano !== de;
+          return p.ano !== ate && p.ano !== de;
+        })) return { de: primeiro, ate: ultimo, conflito: true };
         return { de, ate, dito: true, umAnoSo: n === 1 && (evolucao || crescimento) };
       }
       if (!anos.length) return evolucao || crescimento ? { de: primeiro, ate: ultimo } : { de: ultimo, ate: ultimo };
@@ -463,6 +631,7 @@ const Pergunta = (() => {
 
     const TEXTO_DO_RECORTE = {
       inflacao: 'O PIB e o PIB per capita estão a preços correntes, sem correção pela inflação.',
+      parte: 'O efetivo é o total da espécie no município. A consulta não separa grupos de animais nem fazendas.',
       setor: 'A consulta mostra o PIB do município, sem divisão por setor de atividade.',
       ranking: 'A consulta não faz ranking nem procura o maior ou o menor. Ela compara os municípios que você disser, até 10 de uma vez.',
       territorio: 'A consulta é por município. Estado, região e o Brasil inteiro ainda não estão nela.',
@@ -475,6 +644,28 @@ const Pergunta = (() => {
       grafico: 'Os gráficos da consulta são linha e barras, sempre com a tabela.',
     };
 
+    // Leia os divisores mesmo quando o dicionário consumiu "ha" como "há" ou "Granja" como município.
+    const divisaoDoRebanho = (l) => l.palavras.some((p, i) => {
+      if (l.uso[i]?.classe === 'municipio') return false;
+      if (p.t === 'cada' && !/^(ano|cidade|municipio)$/.test(l.t(i + 1))) return true;
+      if (p.t === 'sobre' && /^(o|a|total|rebanho|efetivo|populacao)$/.test(l.t(i + 1))
+          && l.uso.slice(0, i).some((x) => x?.classe === 'ppm')) return true;
+      if (p.t === 'por') {
+        let j = i + 1;
+        if (l.t(j) === 'favor') return false;
+        for (;;) {
+          if (!/^(?:ano|municipio|cidade)s?$/.test(l.t(j))) return true;
+          if (l.t(j + 1) !== 'e') return false;
+          j += 2;
+          if (l.t(j) === 'por') j++;
+        }
+      }
+      const anterior = l.t(i - 1);
+      if (p.t === 'ha') return /[([/⁄∕]/.test(p.antes) || ['cada', 'em', 'de', 'num', 'numa', 'x'].includes(anterior)
+        || Object.hasOwn(NUMEROS, anterior) || /^\d+$/.test(anterior);
+      return /[/⁄∕]/.test(p.antes) && /^(?:cabecas?|animais|animal|rebanhos?|efetivos?)$/.test(p.t);
+    });
+
     const exemplo = 'Escreva o município e o que quer saber, como "população de Santos em 2020".';
     const interpretar = (texto) => {
       const limpo = String(texto || '').trim();
@@ -482,16 +673,105 @@ const Pergunta = (() => {
       if (limpo.length > MAXIMO) return recusa('nao_entendida', `A pergunta passou de ${MAXIMO} caracteres. ${exemplo}`);
       const l = ler(limpo);
       const c = l.classes;
-      const pedidas = [...new Set((c.pib || []).map((x) => x.detalhe))];
+      if (!temPpm && l.palavras.some((p, i) => l.uso[i]?.classe !== 'municipio' && /^(?:(?:bovin[oa]|ovin[oa]|gado|rebanho)s?|plantel|planteis)$/.test(p.t))) {
+        return recusa('tema_nao_publicado', 'A consulta de rebanhos não está disponível neste catálogo.', [], { tema: 'agropecuaria' });
+      }
+      const rebanho = c.ppm || c.rebanho;
+      if (c.recorte?.some((x) => x.detalhe === 'parte')) return recusa('recorte_nao_suportado', TEXTO_DO_RECORTE.parte);
+      if (rebanho && l.palavras.some((p, i) => {
+        if (l.uso[i]?.classe === 'municipio') return false;
+        const comUnidade = /^(cabecas?|cab|animais|animal|bovinos?|ovinos?)$/.test(l.t(i + 1)) && !l.palavras[i + 1].antes;
+        if (Object.hasOwn(NUMEROS, p.t)) {
+          if (l.uso[i]?.classe === 'tempo') return false;
+          if (comUnidade) return true;
+          return !/^(?:anos?|cidades?|municipios?|grafico|tabela|linha|comparacao|consulta|serie|lista|painel|evolucao|historico|ultimos|ultimas)$/.test(l.t(i + 1));
+        }
+        if (!/^\d{4}$/.test(p.t)) return false;
+        if (comUnidade) return true;
+        // Antes de aceitar quatro dígitos como ano, distinga "em 2021" de
+        // "foi exatamente 2021" ou "chegou a cerca de 2021".
+        const contexto = l.palavras.slice(Math.max(0, i - 6), i).map((x) => x.t).join(' ');
+        if (/\b(?:exatamente|aproximadamente|apenas|so|uns|umas|cerca de|mais de|menos de|mais ou menos|pelo menos|no maximo|total de)$/.test(contexto)) return true;
+        if (/\b(?:estava|ficou|fechou|terminou|encerrou) em$/.test(contexto)) return true;
+        // “De 2018 até 2021” delimita anos. “Era de até 2021” impõe um teto ao número de animais.
+        const perguntaQuantidade = l.palavras.some((x) => /^quant[oa]s$/.test(x.t));
+        if (perguntaQuantidade && /\b(?:(?:tinha|tem|havia|possuia|possui|existiam) (?:ate|entre)|fechou|terminou|encerrou)$/.test(contexto)) return false;
+        if (/\b(?:de|com|em|era|eram|estava|estavam|e|sao|foi|foram|tinha|tem|teve|possui|possuia|somava|contava|havia|existiam|ficou|chegou|passou) (?:ate|entre)$/.test(contexto)) return true;
+        if (/\b(?:ano|ano de|anos|em|desde|ate|entre|para|depois de|antes de|partir de|anteriores a|entre \d{4} e)$/.test(contexto)) return false;
+        // Um ano solto pode acompanhar a cidade ou a espécie. Depois de um
+        // verbo, exija uma indicação temporal em vez de adivinhar a unidade.
+        let j = i - 1;
+        if (['com', 'de', 'a', 'ao'].includes(l.t(j))) j--;
+        if (j < 0 || ['municipio', 'ppm', 'rebanho', 'tempo', 'grafico'].includes(l.uso[j]?.classe)) return false;
+        return !/^(?:ano|anos|fim|final|dezembro|periodo|evolucao|serie|historico|ate|desde|dados)$/.test(l.t(j));
+      })) {
+        return recusa('recorte_nao_suportado', 'A consulta informa o efetivo publicado. Para indicar o ano, escreva, por exemplo, “em 2020”.');
+      }
+      if (rebanho && l.palavras.some((p) => p.t === 'inclusive')
+          && l.palavras.some((p) => ['antes', 'anteriores', 'depois', 'apos'].includes(p.t))) {
+        return recusa('recorte_nao_suportado', 'O período inclui o ano indicado? Escreva o primeiro e o último ano.');
+      }
+      // A barra entre dois pedidos pode ser uma divisão. Preserve datas e siglas como Santos/SP.
+      if (rebanho && l.palavras.some((p, i) => /[/⁄∕]/.test(p.antes)
+          && l.uso[i]?.classe !== 'tempo' && !(l.uso[i]?.classe === 'municipio' && Object.hasOwn(UFS, p.t.toUpperCase())))) {
+        return recusa('recorte_nao_suportado', TEXTO_DO_RECORTE.conta);
+      }
+      if (c.unidadePpm || (rebanho && divisaoDoRebanho(l))) return recusa('recorte_nao_suportado',
+        'O efetivo conta cabeças por município em 31 de dezembro. Não há divisão por área, animal ou rebanho nem contagem de rebanhos.');
+      // Sem preposição, "ovinos Santa Inês" pode identificar uma raça.
+      if (c.ppm && l.lugares.some((x) => !x.explicito && (!x.uf || l.t(x.uf.fim - 1) !== x.uf.uf.toLowerCase())
+          && l.uso[x.i - 1]?.classe === 'ppm'
+          && !l.palavras[x.i].antes && (/^(?:santa ines|tabapua|morada nova)$/.test(x.chave)
+            || /^(?:ha|havia|tem|existem|existiam)$/.test(l.t(x.i + x.k))))) {
+        return duvida('homonimo', 'Você quis indicar um município? Escreva o nome com a UF. O efetivo não separa raças.');
+      }
+      // "Com marcação" pode qualificar os animais. Para comparar, aceite "com Marcação PB".
+      if (rebanho && l.lugares.some((x) => !x.uf && !x.explicito
+          && (/^(marcacao|registro|rodeio|granja|estancia|campanha|reserva|sertao|mata|serra|fronteira|liberdade)$/.test(x.chave)
+            || (l.t(x.i - 1) === 'com' && !l.palavras.some((p) => /^(compare|comparar|compara|comparacao)$/.test(p.t)))))) {
+        return duvida('homonimo', 'Você quis indicar um município? Acrescente a UF ao nome. A pesquisa não separa os animais por área, registro ou finalidade.');
+      }
+      if (c.foraPpm) return recusa('fora_do_escopo', 'A consulta mostra o efetivo bovino ou ovino em cabeças em 31 de dezembro. Não informa preços, produção ou abates.');
+      if (rebanho && l.tempo.fimIndefinido) return recusa('recorte_nao_suportado', 'Indique o ano final do período, por exemplo, "até 2020".');
+      // A tokenização ignora pontuação, inclusive no fim da pergunta. Estes símbolos mudam a unidade ou pedem uma conta.
+      if (rebanho && /[%‰@\p{Sc}+=<>÷×]/u.test(limpo)) return recusa('recorte_nao_suportado',
+        'A consulta mostra o efetivo em cabeças por município, sem porcentagens, valores monetários ou outras contas.');
+      const pedidas = [...new Set([...(c.pib || []), ...(c.ppm || [])].map((x) => x.detalhe))];
       if (c.populacao) pedidas.push(POP);
       if (c.economia && !c.pib) pedidas.push(...PIB);
 
+      const faltaEspecie = c.rebanho && !c.ppm;
+      // Em uma comparação, a espécie de um grupo não identifica o outro.
+      const separados = (a, b) => l.palavras.slice(Math.min(a, b) + 1, Math.max(a, b) + 1)
+        .some((p) => /[,;:&+]/.test(p.antes) || /^(e|ou|com|contra|x|vs|versus)$/.test(p.t));
+      if (c.ppm && !c.recorte?.some((x) => x.detalhe === 'conta')
+          && c.rebanho?.some((x) => /^(gado|rebanho|plantel)s?$/.test(l.t(x.i))
+          && c.ppm.every((m) => separados(m.i, x.i)))) {
+        return duvida('falta_metrica', 'Qual é a espécie do rebanho? Indique uma espécie de cada vez.');
+      }
+      if (faltaEspecie) pedidas.push(...PPM);
+      // Em "até o ano passado (em 2025)", a segunda data explica a primeira.
+      // Verifique todas as métricas antes de oferecer opções. "Hoje" depende da ficha.
+      if (rebanho && l.tempo.pontos.length === 2) {
+        const [data, detalhe] = [...l.tempo.pontos].sort((a, b) => a.i - b.i);
+        const sinais = l.palavras.slice(data.i + 1, detalhe.i + 1).map((p) => p.antes).join('');
+        const explica = /[([][^)\]]*$/.test(sinais);
+        const outroInicio = detalhe.inicio;
+        if ((explica || data.fim) && !detalhe.fim && !outroInicio) {
+          const diverge = pedidas.some((id) => {
+            const ultimo = publicada(id)?.anos.coletados?.at(-1);
+            return ultimo != null && (data.ano ?? ultimo) !== (detalhe.ano ?? ultimo);
+          });
+          if (diverge) return recusa('recorte_nao_suportado', 'As duas datas não coincidem. Escreva só o ano desejado ou indique o início e o fim do intervalo.');
+          l.tempo.pontos = [data];
+        }
+      }
       const anos = l.tempo.pontos.map((p) => p.i);
-      const metricas = [...(c.pib || []), ...(c.populacao || [])];
+      const metricas = [...(c.pib || []), ...(c.populacao || []), ...(rebanho || [])];
       if (l.tempo.n) anos.push(l.tempo.indiceDuracao);
       const periodosDistintos = metricas.some((m) => m.i > Math.min(...anos) && m.i < Math.max(...anos));
       const entreCidades = l.lugares.length > 1 && l.lugares.some((x) => x.i > Math.min(...anos) && x.i < Math.max(...anos));
-      if (c.pib && (entreCidades || (periodosDistintos && c.pib.length > 1 && pedidas.length === 1))) {
+      if ((c.pib || rebanho) && (entreCidades || (periodosDistintos && metricas.length > 1 && pedidas.length === 1))) {
         return recusa('recorte_nao_suportado', 'Uma consulta tem um período só para todos os municípios. Pergunte um de cada vez.');
       }
       const cidades = l.lugares.map((x) => x.i);
@@ -504,18 +784,20 @@ const Pergunta = (() => {
       if (pedidas.length === 1) return decidir(l, pedidas[0]);
 
       // A mesma pergunta pode dar períodos diferentes. Cada opção passa pela validação com a sua ficha.
-      const candidatas = pedidas.length ? pedidas : [POP, ...PIB.filter(publicada)];
+      const candidatas = pedidas.length ? pedidas : disponiveis;
+      if (!candidatas.length) return recusa('indisponivel', 'A consulta não tem séries disponíveis.');
       const respostas = candidatas.map((id) => decidir(l, id));
       const validas = respostas.filter((r) => r.tipo !== 'sem_resposta');
       if (!validas.length) return respostas[0];
       const opcoes = validas.flatMap((r) => r.ok ? [sugerir(r.painel)] : r.opcoes);
       if (!opcoes.length) return validas[0];
-      const varias = c.populacao || c.pib;
+      const varias = c.populacao || c.pib || c.ppm;
       const faltou = respostas.flatMap((r, i) => r.tipo === 'sem_resposta' ? [catalogo.metricas[candidatas[i]]?.rotulo] : []).filter(Boolean);
       const aviso = faltou.length ? ` Sem dados disponíveis para esta consulta em ${juntar(faltou)}.` : '';
       const rotulos = candidatas.map((id) => catalogo.metricas[id]?.rotulo).filter(Boolean);
       const locais = juntar(l.lugares.map((x) => x.escrito));
-      if (!temPib) return duvida('falta_metrica', `O que você quer saber de ${locais}? A busca responde sobre população:`, opcoes);
+      if (faltaEspecie && !varias) return duvida('falta_metrica', `De qual espécie é o rebanho? Escolha o efetivo em 31 de dezembro.${aviso}`, opcoes);
+      if (!temPib && !temPpm) return duvida('falta_metrica', `O que você quer saber de ${locais}? A busca responde sobre população:`, opcoes);
       const pedido = varias ? 'Cada painel mostra uma métrica. Qual você quer ver?' : `O que você quer saber de ${locais}?`;
       return duvida(varias ? 'varias_metricas' : 'falta_metrica', `${pedido} As métricas são ${juntar(rotulos)}.${aviso}`, opcoes);
     };
@@ -539,7 +821,8 @@ const Pergunta = (() => {
       const codigosCertos = [...new Set(l.lugares.filter(certo).map((x) => x.candidatos[0].codigo))].slice(0, E.LIMITES.municipios);
       // O que dá para ver no lugar do que foi pedido: a série dos municípios que a pergunta cita sem dúvida.
       const noLugar = codigosCertos.length ? [opcao(codigosCertos, serie)] : [];
-      const nada = temPib ? 'A busca responde sobre população estimada, PIB e PIB per capita por município.'
+      const nada = temPpm ? `A busca responde sobre ${juntar(disponiveis.map((m) => catalogo.metricas[m].rotulo))} por município.`
+        : temPib ? 'A busca responde sobre população estimada, PIB e PIB per capita por município.'
         : `${metrica.rotulo} por município, de ${primeiro} a ${ultimo}, é o que a busca responde hoje.`;
 
       if (temPib && c.tema?.some((x) => /^(renda|salario|riqueza)s?$/.test(l.t(x.i)))) {
@@ -548,13 +831,15 @@ const Pergunta = (() => {
       if (c.tema) {
         const tema = c.tema[0].detalhe;
         const nomeDoTema = (catalogo.temas || {})[tema];
+        if (temPpm && tema === 'agropecuaria') return recusa('fora_do_escopo',
+          `A consulta de agropecuária só traz o efetivo dos rebanhos, sem dados sobre "${c.tema[0].escrito}".`);
         if (temPib && tema === 'economia') return recusa('tema_nao_publicado',
           `Não há dados sobre "${c.tema[0].escrito}" na consulta. As métricas de economia são PIB e PIB per capita a preços correntes.`, [], { tema });
         return recusa('tema_nao_publicado', `${nomeDoTema ? `O tema ${nomeDoTema} ainda não está na consulta` : 'Esse dado não está no site'} (li "${c.tema[0].escrito}"). ${nada}`, noLugar, { tema });
       }
       // Na população, "qual é maior" com dois municípios pede comparação. Para PIB, a busca não indica o maior.
       const varios = l.lugares.length > 1;
-      const recortes = (c.recorte || []).filter((x) => !(varios && ((!c.pib && !c.economia && x.detalhe === 'ranking') || ['cidades', 'municipios'].includes(l.t(x.i)))));
+      const recortes = (c.recorte || []).filter((x) => !(varios && ((!c.pib && !c.economia && !c.ppm && !c.rebanho && x.detalhe === 'ranking') || ['cidades', 'municipios'].includes(l.t(x.i)))));
       if (c.fora && !((c.pib || c.economia) && recortes.length)) {
         return recusa('fora_do_escopo', `Essa pergunta não tem resposta nos dados do site (li "${c.fora[0].escrito}"). ${nada}`, noLugar);
       }
@@ -567,7 +852,9 @@ const Pergunta = (() => {
         const tipo = recortes.length ? recortes[0].detalhe : 'territorio';
         const li = recortes.length ? recortes[0].escrito : l.escrito(estadoSolto[0].i, estadoSolto[0].k);
         const sobrePib = { mes: 'A série do PIB é anual.', perfil: 'O PIB do município não separa grupos da população.' };
-        const mensagem = (id !== POP && sobrePib[tipo]) || TEXTO_DO_RECORTE[tipo];
+        const sobrePpm = { mes: 'A pesquisa registra as cabeças em 31 de dezembro de cada ano.',
+          perfil: 'A consulta mostra o rebanho inteiro, sem divisão por sexo ou idade.' };
+        const mensagem = (PPM.includes(id) && sobrePpm[tipo]) || (PIB.includes(id) && sobrePib[tipo]) || TEXTO_DO_RECORTE[tipo];
         return recusa('recorte_nao_suportado', `${mensagem} (Li "${li}".)`, noLugar);
       }
 
@@ -597,9 +884,19 @@ const Pergunta = (() => {
       if (l.tempo.n) datas.push(l.tempo.indiceDuracao);
       const entreDatas = l.palavras.slice(Math.min(...datas), Math.max(...datas));
       const alternativos = entreDatas.some((p) => p.t === 'ou');
+      const pontas = [...pontos].sort((a, b) => a.i - b.i);
+      // Não transforme datas isoladas ou uma explicação conflitante ("ano passado (2020)") em série.
+      if (PPM.includes(id) && pontas.length === 2 && !fim) {
+        const [de, ate] = pontas.map((p) => p.ano ?? ultimo);
+        const direcao = entreDatas.some((p) => ['a', 'ao'].includes(p.t)) || /[-–—]/.test(l.palavras[pontas[1].i].antes);
+        const entre = l.t(pontas[0].i - 1) === 'entre' && entreDatas.some((p) => p.t === 'e');
+        if (direcao ? de > ate : !entre && de !== ate) {
+          return recusa('recorte_nao_suportado', 'Indique um intervalo contínuo, por exemplo, de 2018 a 2020, ou consulte um ano por vez.');
+        }
+      }
       const isolados = pontos.length === 2 && l.palavras.some((p) => ['apenas', 'somente', 'so'].includes(p.t))
         && !fim && !entreDatas.some((p) => p.t === 'a');
-      const mesmaPonta = pontos.length > 1 && (pontos.every((p) => p.fim) || pontos.every((p) => ['desde', 'depois', 'apos', 'a'].includes(l.t(p.i))));
+      const mesmaPonta = pontos.length > 1 && (pontos.every((p) => p.fim) || pontos.every((p) => p.inicio));
       if (id !== POP && (l.tempo.varias || pontos.length > 2 || invertido || alternativos || isolados || mesmaPonta)) {
         return recusa('recorte_nao_suportado', 'A consulta mostra um intervalo contínuo por painel. Pergunte por um período de cada vez.');
       }
@@ -634,7 +931,7 @@ const Pergunta = (() => {
 
       // ---- onde
       if (!l.lugares.length) {
-        if (!c.populacao && !c.pib && !c.economia && !l.tempo.pontos.length && !c.evolucao && !c.crescimento && !c.sem_municipio) return recusa('nao_entendida', `Não entendi o que você quer saber. ${exemplo}`);
+        if (!c.populacao && !c.pib && !c.economia && !c.ppm && !c.rebanho && !l.tempo.pontos.length && !c.evolucao && !c.crescimento && !c.sem_municipio) return recusa('nao_entendida', `Não entendi o que você quer saber. ${exemplo}`);
         return duvida('falta_municipio', `De qual município? ${exemplo}`);
       }
       const errada = l.lugares.find((x) => x.uf && x.uf.errada);
@@ -700,7 +997,7 @@ const Pergunta = (() => {
       const lidos = lugares.map((x) => (x.grafia ? `${nome(x.candidatos[0])}, que você escreveu "${x.escrito}"` : nome(x.candidatos[0])));
       const semAno = !quando.dito && quando.de === quando.ate;
       return { ok: true, painel: v.painel,
-        explicacao: `Entendi: ${id === POP ? metrica.rotulo.toLowerCase() : metrica.rotulo} de ${juntar(lidos)}, ${quando.de === quando.ate ? `em ${quando.de}` : `de ${quando.de} a ${quando.ate}`}${semAno ? ', o ano mais recente, porque a pergunta não diz outro' : ''}.` };
+        explicacao: `Entendi: ${PIB.includes(id) ? metrica.rotulo : metrica.rotulo.toLowerCase()} de ${juntar(lidos)}, ${quando.de === quando.ate ? `em ${quando.de}` : `de ${quando.de} a ${quando.ate}`}${semAno ? ', o ano mais recente, porque a pergunta não diz outro' : ''}.${PPM.includes(id) ? ' O efetivo é contado em cabeças em 31 de dezembro.' : ''}` };
     };
     return { interpretar };
   };

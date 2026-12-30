@@ -74,7 +74,7 @@ Mais sete bases têm caminhos estáveis. Seis estão no ar desde 26/12/2026, e a
 
 Em `dados/consulta/` ficam as séries do PIB e do PIB per capita por município e ano, em reais, com a ficha ao lado. As fichas `bovinos_por_ano.json` e `ovinos_por_ano.json` apontam para os arquivos `bovinos.parquet` e `ovinos.parquet` já disponíveis em `dados/agropecuaria/ppm/`. A nova ficha de ovinos entra na próxima publicação.
 
-No campo **Métrica**, escolha **Efetivo bovino** ou **Efetivo ovino** para comparar o número de cabeças em 31 de dezembro de cada ano. Para ver as duas espécies lado a lado, abra um painel para cada uma. A página distingue o zero arredondado do zero declarado pelo IBGE e explica os sinais da pesquisa na legenda. A busca em português continua limitada à população e ao PIB.
+No campo **Métrica**, escolha **Efetivo bovino** ou **Efetivo ovino** para comparar o número de cabeças em 31 de dezembro de cada ano. Para ver as duas espécies lado a lado, abra um painel para cada uma. A página distingue o zero arredondado do zero declarado pelo IBGE e explica os sinais da pesquisa na legenda.
 
 Em educação, óbitos e nascidos vivos, valor nulo também pode ser contagem oculta por privacidade.
 
@@ -82,28 +82,32 @@ Internações do SUS, emprego formal, saneamento, segurança pública e meio amb
 
 ## Busca em português
 
-A página de consulta aceita perguntas sobre a população estimada, o PIB e o PIB per capita, conforme as séries disponíveis. Experimente "quantos habitantes tinha Campinas em 2020?" ou "PIB de Londrina e Maringá desde 2015". A pergunta gera o mesmo endereço que os campos do painel. A tela mostra a métrica, os municípios e o período para você conferir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (52,0 KB, ou 17,5 KB com gzip).
+A página de consulta aceita perguntas sobre a população estimada, o PIB, o PIB per capita e os efetivos bovino e ovino, conforme as séries disponíveis. A busca por rebanhos entra na próxima publicação. Experimente "quantos habitantes tinha Campinas em 2020?" ou "PIB de Londrina e Maringá desde 2015". A pergunta gera o mesmo endereço que os campos do painel. A tela mostra a métrica, os municípios e o período para você conferir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (73,8 KB, ou 23,5 KB com gzip).
+
+"Gado de Santos e Recife desde 2021 em tabela" oferece dois links, um para bovinos e outro para ovinos. Se você disser a espécie, como em "quantos ovinos havia em Bagé em 2020?", a consulta abre o painel direto. O número de cabeças corresponde a 31 de dezembro de cada ano. A busca recusa pedidos sobre preços, produção, abate ou partes do rebanho, como vacas leiteiras.
 
 "Economia de Santos" oferece as duas medidas de PIB. "PIB de Santos nos últimos 5 anos" usa os cinco últimos anos da série de PIB, de 2019 a 2023. Os valores estão a preços correntes. O PIB per capita divide a produção do município pela população e não informa a renda dos moradores.
 
 Na consulta de PIB per capita, a tabela e o CSV mostram o valor municipal do IBGE e as referências calculadas pelo site para a UF e o Brasil. Na edição 2022–2023, o IBGE usou a estimativa anual até 2021 e a população do Censo 2022 nos dois anos seguintes. O site só mostra a razão entre PIB e população totais quando há cobertura completa e os arredondamentos da planilha levam ao mesmo valor em reais inteiros. Quando falta uma referência, a tabela explica o motivo. O gráfico e o PNG continuam mostrando os valores municipais.
 
-O conjunto de população e a bateria de novembro avaliam a consulta com a população estimada. O conjunto de PIB avalia as três métricas juntas. Em 28/12/2026, a avaliação reservou 64 novas perguntas de população e 112 de PIB até o fim do desenvolvimento.
+O conjunto de população e a bateria de novembro avaliam a consulta com a população estimada. O conjunto de PIB acrescenta o PIB total e o PIB per capita. O da Pesquisa da Pecuária Municipal (PPM) reúne as cinco métricas. A avaliação reservou 64 novas perguntas de população, 80 de PIB e 100 de rebanhos até o fim do desenvolvimento.
 
 | Conjunto | Perguntas | Acerto nas respondíveis | Recusa ou desambiguação correta | Resposta errada |
 |---|---:|---:|---:|---:|
-| População, treino | 256 | 97,7% (125 de 128) | 99,2% (127 de 128) | 0% (0 de 256) |
-| População, teste | 64 | 93,8% (30 de 32) | 96,9% (31 de 32) | 0% (0 de 64) |
-| PIB e PIB per capita, treino | 160 | 100% (74 de 74) | 97,7% (84 de 86) | 0% (0 de 160) |
-| PIB e PIB per capita, teste | 112 | 100% (56 de 56) | 96,4% (54 de 56) | 0% (0 de 112) |
+| População, treino | 704 | 97,4% (343 de 352) | 97,7% (344 de 352) | 0% (0 de 704) |
+| População, teste | 64 | 93,8% (30 de 32) | 93,8% (30 de 32) | 0% (0 de 64) |
+| PIB e PIB per capita, treino | 752 | 97,8% (362 de 370) | 96,6% (369 de 382) | 0% (0 de 752) |
+| PIB e PIB per capita, teste | 80 | 85% (34 de 40) | 90% (36 de 40) | 1,3% (1 de 80) |
+| Bovinos e ovinos, treino | 644 | 97,2% (313 de 322) | 97,2% (313 de 322) | 0% (0 de 644) |
+| Bovinos e ovinos, teste | 100 | 96% (48 de 50) | 98% (49 de 50) | 0% (0 de 100) |
 | Bateria registrada em novembro, treino | 84 | 100% (6 de 6) | 100% (78 de 78) | 0% (0 de 84) |
 | Bateria registrada em novembro, teste | 36 | 100% (2 de 2) | 100% (34 de 34) | 0% (0 de 36) |
 
-Das 176 perguntas inéditas, cinco receberam recusas indevidas. A busca deixou de responder a duas perguntas sobre população (J21 e J29) e de pedir esclarecimento em três casos (J41, K070 e K072). Nenhuma resposta apresentou dados errados.
+Das 244 perguntas inéditas, a busca respondeu corretamente a 112 das 122 que tinham resposta. Nas outras 122, recusou ou pediu esclarecimento corretamente em 115. Houve 16 recusas indevidas e uma resposta errada no teste de PIB.
 
 **Limites conhecidos**
-- A busca responde pela população estimada e pelas duas séries de PIB quando publicadas. Não há estimativa de população em 2022 e 2023. A série de PIB vai de 2010 a 2023.
-- Recusa pergunta legítima que use palavra fora do dicionário.
+- A cobertura vem da ficha de cada série. Não há estimativa de população em 2022 e 2023. As séries de PIB vão de 2010 a 2023 e as de rebanhos de 2013 a 2025 na edição usada na avaliação.
+- Pode recusar perguntas legítimas quando sobra uma palavra fora do dicionário. Para rebanhos, escreva o nome do município sem abreviar e acrescente a UF se houver dúvida.
 - Um erro de digitação que forma o nome de outro município não dá para perceber: "Faro" é uma cidade do Pará, ainda que a pessoa quisesse Farol (PR). A tela mostra o município que entendeu.
 - Uma pergunta, um período e até 10 municípios. Não soma, não faz ranking nem calcula diferença.
 

@@ -826,7 +826,9 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   const EXEMPLOS = ['população de Natal', 'moradores de Santos e Guarujá desde 2019'];
   const montarPergunta = () => {
     if (!lugarDaPergunta || typeof Pergunta === 'undefined') return;
-    const assuntos = C.metricas(catalogo).includes('pib') ? 'a população estimada, o PIB e o PIB per capita' : 'a população estimada';
+    const descricoes = { populacao_estimada: 'a população estimada', pib: 'o PIB', pib_per_capita: 'o PIB per capita',
+      bovinos: 'o efetivo bovino', ovinos: 'o efetivo ovino' };
+    const assuntos = C.juntar(C.metricas(catalogo).map((id) => descricoes[id]).filter(Boolean));
     const campo = h('input', { id: 'pergunta-texto', type: 'text', maxlength: '200', autocomplete: 'off', enterkeyhint: 'search',
       placeholder: `Ex.: ${EXEMPLOS[0]}`, 'aria-describedby': 'pergunta-ajuda' });
     lugarDaPergunta.replaceChildren(h('form', { class: 'pergunta', 'aria-label': 'Perguntar em português', onsubmit: (e) => { e.preventDefault(); perguntar(campo.value); } },

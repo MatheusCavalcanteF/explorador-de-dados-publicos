@@ -1,7 +1,7 @@
 // Avalia a busca em português (web/pergunta.js) nos conjuntos de docs/avaliacao/, sem rede e com a lista real de
 // municípios. As regras estão em docs/avaliacao/README.md, e foram escritas antes do motor.
 //
-//   node ferramentas/avaliar_perguntas.mjs --catalogo catalogo.json --ficha populacao_por_ano.json --pib pib.json [--com-teste] [--saida arquivo.json]
+//   node ferramentas/avaliar_perguntas.mjs --catalogo catalogo.json --ficha populacao_por_ano.json --pib pib.json --ppm ppm.json [--com-teste] [--saida arquivo.json]
 //
 // O catálogo e a ficha são os que o site publica; tests/test_pergunta.py os monta e chama este arquivo. Sem --com-teste,
 // só o treino roda e aparece: o teste não é para ajustar o motor. O resultado publicado, em
@@ -67,6 +67,7 @@ export const conjuntos = (partes = ['treino', 'teste']) => {
   return {
     f3: conjunto('f3'),
     pib: conjunto('pib'),
+    ppm: conjunto('ppm'),
     bateria_de_novembro: Object.fromEntries(partes.map((parte) => [parte, bateria.filter((l) => l.conjunto === parte).map(daBateria)])),
   };
 };
@@ -133,16 +134,26 @@ const principal = () => {
   const catalogo = json(opcao('--catalogo'));
   const ficha = json(opcao('--ficha'));
   const pib = json(opcao('--pib'));
+  const ppm = json(opcao('--ppm'));
   const municipios = Busca.indexar(json(path.join(RAIZ, 'tests/fixtures/municipios.json')));
-  const completo = { ...catalogo, bases: { ...catalogo.bases, ...pib.bases }, metricas: { ...catalogo.metricas, ...pib.metricas },
-    cruzamentos_da_origem: [...catalogo.cruzamentos_da_origem, ...pib.cruzamentos_da_origem] };
-  const preparar = (c, fichas) => Pergunta.preparar(Especificacao.comCobertura(c, fichas), municipios, { anoCorrente: ANO_CORRENTE });
-  // A bateria original supõe a consulta só com população. A do PIB mede as três métricas juntas.
-  const populacao = preparar(catalogo, [ficha]);
-  const economia = preparar(completo, [ficha, ...Object.values(pib.fichas)]);
+  const preparar = (...grupos) => {
+    const c = { ...catalogo, bases: { ...catalogo.bases }, metricas: { ...catalogo.metricas },
+      cruzamentos_da_origem: [...catalogo.cruzamentos_da_origem] };
+    const fichas = [ficha];
+    for (const grupo of grupos) {
+      Object.assign(c.bases, grupo.bases);
+      Object.assign(c.metricas, grupo.metricas);
+      c.cruzamentos_da_origem.push(...grupo.cruzamentos_da_origem);
+      fichas.push(...Object.values(grupo.fichas));
+    }
+    return Pergunta.preparar(Especificacao.comCobertura(c, fichas), municipios, { anoCorrente: ANO_CORRENTE });
+  };
+  // Cada bateria mantém seu catálogo de referência. A PPM mede as cinco métricas juntas.
+  const populacao = preparar();
+  const motores = { f3: populacao, bateria_de_novembro: populacao, pib: preparar(pib), ppm: preparar(pib, ppm) };
   const partes = args.includes('--com-teste') ? ['treino', 'teste'] : ['treino'];
   const resultado = Object.fromEntries(Object.entries(conjuntos(partes)).map(([nome, c]) => [nome,
-    Object.fromEntries(partes.map((parte) => [parte, medir(c[parte], (texto) => (nome === 'pib' ? economia : populacao).interpretar(texto))]))]));
+    Object.fromEntries(partes.map((parte) => [parte, medir(c[parte], motores[nome].interpretar)]))]));
   const saida = opcao('--saida');
   if (saida) {
     const motorLido = fs.readFileSync(path.join(RAIZ, 'web/pergunta.js'));

@@ -1,6 +1,6 @@
 // Testes da busca em português (web/pergunta.js) no Node, sem rede. São casos escritos para o motor, um por regra; os
 // conjuntos de avaliação ficam em docs/avaliacao e rodam em ferramentas/avaliar_perguntas.mjs. Chamado por
-// tests/test_pergunta.py, com o catálogo publicado, a ficha da população e as séries sintéticas do PIB.
+// tests/test_pergunta.py, com o catálogo publicado, a ficha da população e as séries sintéticas do PIB e da PPM.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,7 +9,7 @@ const B = require('../web/busca.js');
 const P = require('../web/pergunta.js');
 
 const json = (caminho) => JSON.parse(fs.readFileSync(caminho, 'utf-8'));
-const [catalogo, ficha, pib] = process.argv.slice(2).map(json);
+const [catalogo, ficha, pib, ppm] = process.argv.slice(2).map(json);
 const municipios = B.indexar(json(path.join(__dirname, 'fixtures/municipios.json')));
 const NOMES = new Map(municipios.map((m) => [m.codigo, `${m.nome} ${m.uf}`]));
 const motor = P.preparar(E.comCobertura(catalogo, [ficha]), municipios, { anoCorrente: 2026 });
@@ -194,10 +194,10 @@ const publicado = { ...catalogo, bases: { ...catalogo.bases, ...pib.bases }, met
   cruzamentos_da_origem: [...catalogo.cruzamentos_da_origem, ...pib.cruzamentos_da_origem] };
 const coberto = E.comCobertura(publicado, [ficha, ...Object.values(pib.fichas)]);
 const comPib = P.preparar(coberto, municipios, { anoCorrente: 2026 });
-const conferirLink = (painel) => {
+const conferirLink = (painel, cat = coberto) => {
   const estado = E.serializar({ v: 1, paineis: [painel] });
   assert.ok(estado.ok);
-  assert.deepEqual(E.abrir(coberto, estado.texto).paineis[0].painel, painel);
+  assert.deepEqual(E.abrir(cat, estado.texto).paineis[0].painel, painel);
 };
 for (const [pergunta, metrica, esperado] of [
   ['PIB a preços correntes de Correntes', 'pib', 'Correntes PE | 2023-2023 | numero'],
@@ -211,6 +211,9 @@ for (const [pergunta, metrica, esperado] of [
   ['PIB em reais de Recife em 2019', 'pib', 'Recife PE | 2019-2019 | numero'],
   ['PIB de Campinas até hoje', 'pib', 'Campinas SP | 2010-2023 | linha'],
   ['PIB de Aracaju SE em 2021', 'pib', 'Aracaju SE | 2021-2021 | numero'],
+  ['em quanto ficou o PIB de Aracaju em 2021?', 'pib', 'Aracaju SE | 2021-2021 | numero'],
+  ['quanto deu o PIB per capita de Recife em 2020?', 'pib_per_capita', 'Recife PE | 2020-2020 | numero'],
+  ['qual o último PIB de Campinas?', 'pib', 'Campinas SP | 2023-2023 | numero'],
   ['PIB de Belém no Pará', 'pib', 'Belém PA | 2023-2023 | numero'],
   ['PIB de Natal de 2020 até 2020', 'pib', 'Natal RN | 2020-2020 | numero'],
   ['PIB de Natal depois de 2019 e antes de 2021', 'pib', 'Natal RN | 2020-2020 | numero'],
@@ -301,3 +304,254 @@ const parcial = P.preparar(E.comCobertura(publicado, [curta]), municipios);
 assert.equal(parcial.interpretar('PIB de Natal').painel.periodo.ate, '2011');
 assert.equal(parcial.interpretar('PIB por habitante de Natal').motivo, 'indisponivel');
 assert.equal(parcial.interpretar('população de Natal').motivo, 'indisponivel');
+
+// ---------------------------------------------------------------- PPM e as outras séries publicadas
+
+const completo = { ...publicado, bases: { ...publicado.bases, ...ppm.bases }, metricas: { ...publicado.metricas, ...ppm.metricas },
+  cruzamentos_da_origem: [...publicado.cruzamentos_da_origem, ...ppm.cruzamentos_da_origem] };
+const fichas = [ficha, ...Object.values(pib.fichas), ...Object.values(ppm.fichas)];
+const cinco = E.comCobertura(completo, fichas);
+const busca = P.preparar(cinco, municipios, { anoCorrente: 2026 });
+const contagem = busca.interpretar('quantos rebanhos em Santos em 2020?');
+assert.equal(contagem.tipo, 'sem_resposta');
+assert.match(contagem.mensagem, /contagem de rebanhos/);
+assert.deepEqual(contagem.opcoes, []);
+for (const pergunta of ['ovinos em Guamaré com registro', 'bovinos para rodeio em 2020',
+  'ovinos em Bagé com marcação em 2020', 'quantos bovinos com marcação em 2021?',
+  'bovinos de Taubaté, em liberdade, em 2024',
+  'quantos ovinos Santa Inês existem na Bahia?', 'quantos bovinos Tabapuã existem?',
+  'quantos ovinos Santa Inês na Bahia?',
+  'quantos ovinos Morada Nova no Ceará?', 'quantos ovinos Morada Nova em 2020?',
+  'ovinos no sertão em 2020', 'ovinos na mata e no sertão em 2020']) {
+  const r = busca.interpretar(pergunta);
+  assert.equal(r.tipo, 'ambigua', pergunta);
+  assert.deepEqual(r.opcoes, []);
+  assert.match(r.mensagem, /UF/);
+}
+for (const [pergunta, metrica, esperado] of [
+  ['bovinos de Gado Bravo em 31/12/2017', 'bovinos', 'Gado Bravo PB | 2017-2017 | numero'],
+  ['plantel de ovinos de Santos desde 31/12/2020', 'ovinos', 'Santos SP | 2020-2025 | linha'],
+  ['ovinos em Santa Inês BA em 2020', 'ovinos', 'Santa Inês BA | 2020-2020 | numero'],
+  ['ovinos em Morada Nova no Ceará em 2020', 'ovinos', 'Morada Nova CE | 2020-2020 | numero'],
+  ['ovinos Morada Nova CE em 2020', 'ovinos', 'Morada Nova CE | 2020-2020 | numero'],
+  ['quantos bovinos Santos tinha até 2020?', 'bovinos', 'Santos SP | 2013-2020 | linha'],
+  ['quantos bovinos tem a cidade de Fazenda Nova em 2020?', 'bovinos', 'Fazenda Nova GO | 2020-2020 | numero'],
+  ['como evoluiu o rebanho de bovinos de Santos nos dois últimos anos?', 'bovinos', 'Santos SP | 2024-2025 | linha'],
+  ['comparar o efetivo de ovinos nos dois municípios de Santos e Campinas em 2020', 'ovinos', 'Santos SP, Campinas SP | 2020-2020 | barras'],
+  ['qual o tamanho do plantel bovino de Santos?', 'bovinos', 'Santos SP | 2025-2025 | numero'],
+  ['bovinos de Santos nos últimos três anos desde 2023', 'bovinos', 'Santos SP | 2023-2025 | linha'],
+  ['contagem de bovinos de Santos nos três anos anteriores a 2021', 'bovinos', 'Santos SP | 2018-2020 | linha'],
+  ['qtd. de cab. de ovinos em Santos nos três anos até 2020', 'ovinos', 'Santos SP | 2018-2020 | linha'],
+  ['quantos bovinos Santos tinha no último triênio?', 'bovinos', 'Santos SP | 2023-2025 | linha'],
+  ['série anual de ovinos em Santos', 'ovinos', 'Santos SP | 2013-2025 | linha'],
+  ['tabelar o efetivo bovino de Santos em 2021', 'bovinos', 'Santos SP | 2021-2021 | tabela'],
+  ['ovinos de Santos no último levantamento', 'ovinos', 'Santos SP | 2025-2025 | numero'],
+  ['com quantas cabeças de bovinos Santos encerrou 2020?', 'bovinos', 'Santos SP | 2020-2020 | numero'],
+  ['ovinos em Santos em 31 de dezembro de cada ano desde 2020', 'ovinos', 'Santos SP | 2020-2025 | linha'],
+  ['bovinos em Santos em 31/12 de cada ano', 'bovinos', 'Santos SP | 2013-2025 | linha'],
+  ['compare os rebanhos bovinos de Santos e Campinas em 2020', 'bovinos', 'Santos SP, Campinas SP | 2020-2020 | barras'],
+  ['quantas cabeças formavam o rebanho ovino em Santos em 2020?', 'ovinos', 'Santos SP | 2020-2020 | numero'],
+  ['como ficou a população de Santos em 2021?', 'populacao_estimada', 'Santos SP | 2021-2021 | numero'],
+  ['ovinos de Taubaté até o ano passado (2025)', 'ovinos', 'Taubaté SP | 2013-2025 | linha'],
+  ['ovinos de Taubaté até o ano passado (em 2025)', 'ovinos', 'Taubaté SP | 2013-2025 | linha'],
+  ['ovinos de Taubaté desde 2019 (2019)', 'ovinos', 'Taubaté SP | 2019-2025 | linha'],
+  ['bovinos em Taubaté com Marcação PB em 2021', 'bovinos', 'Taubaté SP, Marcação PB | 2021-2021 | barras'],
+  ['como fechou o efetivo bovino de Marcação PB em 2021?', 'bovinos', 'Marcação PB | 2021-2021 | numero'],
+  ['em quanto fechou o efetivo bovino de Marcação PB em 2021?', 'bovinos', 'Marcação PB | 2021-2021 | numero'],
+  ['qual o último efetivo bovino disponível em Santos?', 'bovinos', 'Santos SP | 2025-2025 | numero'],
+  ['quantas cabeças de ovinos foram contadas em Santos em 2020?', 'ovinos', 'Santos SP | 2020-2020 | numero'],
+  ['lista os ovinos de Taubaté em 2021 em tabela', 'ovinos', 'Taubaté SP | 2021-2021 | tabela'],
+  ['população bovina de Santos em 2020', 'bovinos', 'Santos SP | 2020-2020 | numero'],
+  ['efetivo dos rebanhos bovinos de Santos em 2020', 'bovinos', 'Santos SP | 2020-2020 | numero'],
+  ['quantos ovinos há em Santos em 2020?', 'ovinos', 'Santos SP | 2020-2020 | numero'],
+  ['quantos bovinos ha em Santos?', 'bovinos', 'Santos SP | 2025-2025 | numero'],
+  ['ovinos em Santos há dois anos', 'ovinos', 'Santos SP | 2024-2024 | numero'],
+  ['qtd. de ovinos em Santos nos três últimos anos até 2020', 'ovinos', 'Santos SP | 2018-2020 | linha'],
+  ['qtde de bovinos em Santos entre 2018 e 2020', 'bovinos', 'Santos SP | 2018-2020 | linha'],
+  ['ovinos pelo IBGE em Santos em 2020', 'ovinos', 'Santos SP | 2020-2020 | numero'],
+  ['compare os bovinos em Santos e Campinas em 2020', 'bovinos', 'Santos SP, Campinas SP | 2020-2020 | barras'],
+  ['total de bovinos por município em Santos e Campinas em 2020', 'bovinos', 'Santos SP, Campinas SP | 2020-2020 | barras'],
+  ['compare o total de bovinos em Santos e Campinas em 2020', 'bovinos', 'Santos SP, Campinas SP | 2020-2020 | barras'],
+  ['qual é o tamanho do rebanho ovino em Santos em 2020?', 'ovinos', 'Santos SP | 2020-2020 | numero'],
+  ['qual era o tamanho em cabeças do rebanho ovino em Santos em 2020?', 'ovinos', 'Santos SP | 2020-2020 | numero'],
+  ['tamanho da população bovina em Santos em 2020', 'bovinos', 'Santos SP | 2020-2020 | numero'],
+  ['quantos animais da espécie bovina havia em Santos em 2020?', 'bovinos', 'Santos SP | 2020-2020 | numero'],
+  ['efetivo ovino de Santos em 2020 segundo a Pesquisa da Pecuária Municipal', 'ovinos', 'Santos SP | 2020-2020 | numero'],
+  ['pesquisa do efetivo de bovinos de Santos em 2020', 'bovinos', 'Santos SP | 2020-2020 | numero'],
+  ['bovinos de Guamaré RN e Registro SP em 2020', 'bovinos', 'Guamaré RN, Registro SP | 2020-2020 | barras'],
+  ['ovinos no município de Rodeio em 2020', 'ovinos', 'Rodeio SC | 2020-2020 | numero'],
+  ['ovinos por município e ano em Santos em 2020', 'ovinos', 'Santos SP | 2020-2020 | numero'],
+  ['bovinos por município e ano em Santos e Guarujá', 'bovinos', 'Santos SP, Guarujá SP | 2013-2025 | linha'],
+  ['bovinos por ano e município em Santos e Guarujá', 'bovinos', 'Santos SP, Guarujá SP | 2013-2025 | linha'],
+  ['ovinos de Santos de 2018-2022', 'ovinos', 'Santos SP | 2018-2022 | linha'],
+  ['população ovina de Santos em 2020', 'ovinos', 'Santos SP | 2020-2020 | numero'],
+  ['cabeças ovinas de Santos em 2020', 'ovinos', 'Santos SP | 2020-2020 | numero'],
+  ['cabeças de bovinos de Bezerros em 2020', 'bovinos', 'Bezerros PE | 2020-2020 | numero'],
+  ['efetivo de Carneiros AL em 2020 de ovinos', 'ovinos', 'Carneiros AL | 2020-2020 | numero'],
+  ['cria uma tabela de bovinos de Santos em 2020', 'bovinos', 'Santos SP | 2020-2020 | tabela'],
+  ['por favor cria uma tabela de ovinos de Santos em 2020', 'ovinos', 'Santos SP | 2020-2020 | tabela'],
+  ['quantos ovinos no fim do ano passado em Bezerros PE?', 'ovinos', 'Bezerros PE | 2025-2025 | numero'],
+  ['gado ovino de Cordeiros em 2018', 'ovinos', 'Cordeiros BA | 2018-2018 | numero'],
+  ['rebanho bovino de Touros RN e Carneiros AL até 2017', 'bovinos', 'Touros RN, Carneiros AL | 2013-2017 | linha'],
+  ['bovinos de Pará de Minas nos últimos 3 anos até o fim de 2021', 'bovinos', 'Pará de Minas MG | 2019-2021 | linha'],
+  ['ovinos de Santos nos últimos 3 anos até 31 de dezembro do ano de 2023', 'ovinos', 'Santos SP | 2021-2023 | linha'],
+  ['ovinos de Santos nos últimos 2 anos até 31/12 do ano retrasado', 'ovinos', 'Santos SP | 2023-2024 | linha'],
+  ['bovinos de Santos até 31 de dezembro do ano de 2021', 'bovinos', 'Santos SP | 2013-2021 | linha'],
+  ['ovinos de Natal no último dia de 2020', 'ovinos', 'Natal RN | 2020-2020 | numero'],
+  ['população de Gado Bravo em 2018', 'populacao_estimada', 'Gado Bravo PB | 2018-2018 | numero'],
+  ['população de Guamaré e Touros em 2021', 'populacao_estimada', 'Guamaré RN, Touros RN | 2021-2021 | barras'],
+  ['PIB de Santos e Bezerros', 'pib', 'Santos SP, Bezerros PE | 2023-2023 | barras'],
+  ['PIB de Santos e Carneiros em 2022', 'pib', 'Santos SP, Carneiros AL | 2022-2022 | barras'],
+  ['PIB de Bezerros em 2022', 'pib', 'Bezerros PE | 2022-2022 | numero'],
+]) {
+  const r = busca.interpretar(pergunta);
+  assert.deepEqual(r.ok && [r.painel.metrica, resumo(r.painel)], [metrica, esperado], pergunta);
+  if (metrica.endsWith('vinos')) assert.match(r.explicacao, /cabeças em 31 de dezembro/);
+  conferirLink(r.painel, cinco);
+}
+for (const m of municipios) {
+  for (const especie of ['bovinos', 'ovinos']) {
+    const pergunta = `${especie} de ${m.nome} ${m.uf}`;
+    const r = busca.interpretar(pergunta);
+    assert.deepEqual(r.ok && [r.painel.metrica, r.painel.territorio.municipios], [especie, [m.codigo]], pergunta);
+  }
+}
+for (const [pergunta, motivo, opcoes] of [
+  ['tabela do gado de Santos e Recife desde 2021', 'falta_metrica', ['bovinos', 'ovinos']],
+  ['rebanho de Recife em 2019', 'falta_metrica', ['bovinos', 'ovinos']],
+  ['plantel de Recife em 2019', 'falta_metrica', ['bovinos', 'ovinos']],
+  ['quantas cabeças de gado e de ovinos em Santos em 2020', 'falta_metrica', []],
+  ['compare o gado de Santos com os ovinos de Campinas em 2020', 'falta_metrica', []],
+  ['gado de Santos vs ovinos de Campinas em 2021', 'falta_metrica', []],
+  ['compare ovinos com gado em Santos', 'falta_metrica', []],
+  ['gado em Santos, ovinos em Campinas em 2021', 'falta_metrica', []],
+  ['quantos ovinos havia em Santos, quantas cabeças de gado em Campinas?', 'falta_metrica', []],
+  ['compare os ovinos de Santos e o plantel de Campinas em 2020', 'falta_metrica', []],
+  ['compare os ovinos de Santos e o rebanho de Campinas em 2020', 'falta_metrica', []],
+  ['compare o gado e os ovinos dos municípios de Santos e Campinas em 2020', 'falta_metrica', []],
+  ['compare o gado das cidades de Santos e Recife com os ovinos de Campinas em 2020', 'falta_metrica', []],
+  ['bovinos de Santos no último triênio desde 2025', 'periodo_vago', []],
+  ['bovinos de Santos nos últimos três anos desde 31/12/2025', 'periodo_vago', []],
+  ['ovinos de Santos nos três anos anteriores a 2021 desde 2020', 'periodo_vago', []],
+  ['ovinos de Santos nos últimos três anos, de 2025 para cá', 'periodo_vago', []],
+  ['ovinos de Santos nos últimos três anos, de 2025 em diante', 'periodo_vago', []],
+  ['bovinos e ovinos de Recife em 2021', 'varias_metricas', ['bovinos', 'ovinos']],
+  ['PIB per capita e total de ovinos de Recife em 2021', 'varias_metricas', ['pib_per_capita', 'ovinos']],
+  ['população, bovinos em Recife', 'varias_metricas', ['bovinos', 'populacao_estimada']],
+  ['bovinos e população de Gado Bravo PB em 2021', 'varias_metricas', ['bovinos', 'populacao_estimada']],
+  ['ovinos de São Paulo', 'municipio_ou_estado', ['ovinos']],
+  ['efetivo bovino de Palmas', 'homonimo', ['bovinos', 'bovinos']],
+  ['Santos em 2020', 'falta_metrica', ['populacao_estimada', 'pib', 'pib_per_capita', 'bovinos', 'ovinos']],
+]) {
+  const r = busca.interpretar(pergunta);
+  assert.deepEqual([r.tipo, r.motivo, r.opcoes.map((o) => o.painel.metrica)], ['ambigua', motivo, opcoes], pergunta);
+  for (const o of r.opcoes) {
+    conferirLink(o.painel, cinco);
+    if (pergunta.startsWith('tabela')) assert.equal(resumo(o.painel), 'Santos SP, Recife PE | 2021-2025 | tabela');
+  }
+}
+for (const pergunta of [
+  'quantos bovinos por rebanho em Santos em 2021?', 'quantidade de ovinos por rebanho em Santos',
+  'quantos bovinos tem cada rebanho em Santos em 2020?', 'ovinos de cada rebanho em Santos',
+  'ovinos por ha em Guamaré em 2018', 'bovinos de Guamaré por ha', 'ovinos /ha em Santos em 2020',
+  'quantos bovinos há em um ha em Santos em 2020?', 'quantos ovinos havia em dois ha em Santos em 2020?',
+  'ovinos (ha) em Santos em 2020', 'bovinos [ha] em Santos em 2020', 'ovinos x ha em Santos em 2020',
+  'ovinos em Santos no ano passado (2020)', 'ovinos em Santos em 2020 (ano retrasado)',
+  'ovinos de Taubaté até o ano passado (2020)', 'ovinos de Taubaté até 31/12 do ano passado (2020)',
+  'ovinos de Taubaté desde 2019 (2020)',
+  'ovinos de Taubaté até o ano passado (em 2023)', 'população e bovinos de Taubaté até o ano passado (2020)',
+  'ovinos de Taubaté até o ano passado no ano de 2020',
+  'bovinos sobre o total do rebanho de Santos em 2020', 'quantos ovinos para cada dois animais em Santos em 2020?',
+  'o rebanho bovino de Santos tinha 2020 cabeças?', 'Santos tem 2020 ovinos?',
+  'ovinos com um só ano em Santos em 2020', 'ovinos/total do rebanho em Santos em 2020',
+  'ovinos de três anos em Santos em 2020', 'ovinos de Santos desde 30/12/2020',
+  'quantos rebanhos bovinos há em Santos e Campinas em 2020?',
+  'nº de rebanhos bovinos em Santos e Campinas em 2020', 'N° de rebanhos de ovinos em Santos e Campinas em 2020',
+  'liste os rebanhos bovinos de Santos e Campinas', 'quais são os rebanhos de ovinos de Santos e Campinas?',
+  'relação de rebanhos bovinos de Santos e Campinas', 'lista dos rebanhos de ovinos em Santos e Campinas em 2020',
+  'o rebanho de Santos era de 2020 cabeças de bovinos?',
+  'quantos ovinos havia em apenas um plantel de Piracicaba em 2019?',
+  'quantos bovinos tem cada plantel de Santos em 2020?', 'número de plantéis de ovinos em Santos em 2020',
+  'o número de bovinos de Piracicaba foi exatamente 2021?', 'o total de ovinos de Piracicaba em 31/12 era 2019?',
+  'quantos ovinos tinha apenas esse plantel de Corumbá em 2021?',
+  'quantas cabeças havia no rebanho de bovinos dele em Corumbá em 2019?',
+  'em Corumbá, em 2020, o número de ovinos era de até 2022?',
+  'o número de bovinos em Santos chegou até 2022?',
+  'o número de bovinos em Santos estava em até 2022?',
+  'quantos bovinos havia no plantel número dois de Santos em 2020?', 'ovinos no rebanho nº um de Santos em 2021',
+  'quantos bovinos havia no plantel A de Santos em 2020?', 'o total de bovinos em Santos era de dois em 2020?',
+  'quantos bovinos havia no plantel X de Santos em 2020?',
+  'o rebanho de ovinos de Santos tinha só dois em 2020?', 'quantos bovinos há numa fazenda nova?',
+  'quantos ovinos tem uma fazenda nova?', 'quantos bovinos há em um campo verde?',
+  'quantos ovinos existem numa fazenda nova em Goiás?',
+  'o total de ovinos em Santos era entre 2019 e 2021?', 'o total de bovinos em Santos estava entre 2019 e 2021?',
+  'os ovinos de Santos eram 2020?', 'o efetivo bovino de Santos era mais ou menos 2020?',
+  'o rebanho de bovinos de Santos era de uns 2020?', 'Santos tinha apenas dois ovinos em 2020?',
+  'plantel de bezerros e bovinos em Santos', 'plantel de bezerros (bovinos)',
+  'quantos ovinos havia no plantel de carneiros em 2020?', 'existem 2021 no rebanho de ovinos em Santos?',
+  'o rebanho de bovinos de Santos é de 2020?', 'o efetivo de ovinos em Santos chegou a cerca de 2018?',
+  'Taubaté tinha 2020 cab. de bovinos?', 'O rebanho ovino de Taubaté era de até 2020 cabeças?',
+  'o rebanho de ovinos de Santos fechou em 2020 cabeças?', 'o rebanho de ovinos de Santos somava de 2019 a 2020 cabeças?',
+  'ovinos de Taubaté nos três anos anteriores a 2020 inclusive',
+  'o total de cabeças de bovinos de Santos somava 2019 em 31/12?',
+  'o rebanho bovino de Santos fechou com 2020 em 31/12?',
+  'o número de cabeças de ovinos de Santos em 31/12 era de 2020?',
+  'bovinos em relação ao total do rebanho de Santos em 2020', 'quantos bovinos havia para pesquisa em Santos em 2020?',
+  'bovinos de pesquisa em Santos em 2020', 'ovinos da pesquisa em Santos em 2020',
+  'ovinos em Santos em 2018 e em 2020', 'quantos bovinos há num rebanho em Santos em 2020?',
+  'quantos bovinos em um só rebanho em Santos em 2020?', 'quantos bovinos num só rebanho em Santos em 2020?',
+  'quantos ovinos de pelo em Santos em 2020', 'número de ovinos com pelo em Santos em 2020',
+  'quantos bovinos há no total nas duas cidades Santos e Campinas em 2020?',
+  'qual o total de ovinos dos dois municípios Santos e Campinas em 2020',
+  'total de cabeças bovinas dos dois municípios Santos e Campinas em 2020',
+  'bovinos em Santos / bovinos em Campinas em 2020',
+  'número de bovinos de Santos / número de bovinos de Campinas em 2020',
+  'quantidade de bovinos de Santos / quantidade de bovinos de Campinas em 2020',
+  'quantos bovinos a mais Campinas tinha do que Santos em 2020', 'quantos ovinos a menos em Santos entre 2018 e 2020',
+  'ovinos por município e rebanho em Guamaré em 2018', 'ovinos (cabeças/ha) de Santos',
+  'ovinos por ano e por efetivo em Santos', 'ovinos por granja em 2020', 'bovinos por estância em 2020',
+  'bovinos por município e registro em SP em 2020', 'ovinos por rodeio em 2020',
+  'tamanho dos bovinos em Santos', 'tamanho dos animais da espécie ovina em Santos',
+  'tamanho médio do rebanho ovino de Santos', 'peso dos animais da espécie ovina em Santos',
+  'quantos bovinos existem em cada um dos rebanhos de Santos em 2020?', 'quantos são os rebanhos ovinos em Santos?',
+  'quantas cabeças de bovinos existem em um rebanho de Santos em 2020?',
+  'ovinos de Santos do ano de 2022 ao ano de 2018', 'ovinos de Santos de 2022-2018',
+  'número de rebanhos ovinos de Santos em 2020', 'quantos rebanhos de bovinos existiam em Santos em 2020?',
+  'efetivo de carneiros e ovinos em Santos', 'em Santos, quantas cabeças de cordeiros havia no rebanho ovino em 2020?',
+  'Em Santos, quantas cabeças de bezerros há no rebanho bovino?',
+  'bovinos de cria de Santos', 'ovinos com cria em Santos em 2020', 'bovinos com crias em Natal',
+  'população de bovinas de Santos', 'população de ovinas em Natal em 2020', 'população de ovina em Recife',
+  'população bovinas de Recife', 'população da bovina em Santos', 'cabeças de ovinas em Santos',
+  'ovinos de Santos em %', 'bovinos em @ de Natal', 'gado em Santos + Recife', 'bovinos de Recife de 2022 a 2018',
+  'quantas bovinas em Bagé', 'lã de ovinos em Pelotas', 'gado de corte de Natal', 'quantas ovelhas havia em Natal?', 'ovinos com até um ano em Bagé',
+  'bovinos de um a dois anos de Natal', 'quantos bezerros no rebanho de Santos?', 'ovinos e carneiros em Santos',
+  'ovinos de Santos por propriedade', 'vacas ordenhadas em Natal', 'bovinos e caprinos em Natal', 'gado leiteiro de Campinas',
+  'ovinos de Santos em janeiro', 'ovinos de Santos em 30 de dezembro de 2020', 'ovinos de Natal no ano corrente',
+  'ovinos de Natal em 2020 e de Recife em 2021', 'efetivo de bovinos de Natal em 2014 ou em 2020',
+  'bovinos de SE e de Aracaju', 'rebanho bovino de Recife x se', 'bovinos de Cascavel e do Ceará',
+  'ovinos da região Nordeste', 'bovinos do sul de São Paulo', 'gado do estado do Rio de Janeiro',
+  'bovinos de Santos e do Pará', 'bovinos de Santos por habitante', 'quantos bovinos fictícios em Santos?',
+]) assert.equal(busca.interpretar(pergunta).tipo, 'sem_resposta', pergunta);
+for (const especie of ['bovinos', 'ovinos']) {
+  for (const pedido of ['valor', 'preço', 'produção', 'abate']) {
+    const r = busca.interpretar(`${pedido} de ${especie} em Santos`);
+    assert.equal(r.tipo, 'sem_resposta');
+    assert.match(r.mensagem, /efetivo.*cabeças/);
+  }
+  assert.equal(comPib.interpretar(`${especie} de Santos`).tipo, 'sem_resposta');
+}
+// Uma ficha mais curta muda só sua própria opção. Se faltar, não substitua a espécie pedida pela que sobrou.
+const menor = { ...ppm.fichas.ovinos, anos: { 2016: {}, 2017: {}, 2018: {} } };
+const encurtada = P.preparar(E.comCobertura(completo, [menor, ppm.fichas.bovinos]), municipios, { anoCorrente: 2026 });
+assert.deepEqual(encurtada.interpretar('gado em Natal nos últimos 2 anos').opcoes.map((o) => resumo(o.painel)),
+  ['Natal RN | 2024-2025 | linha', 'Natal RN | 2017-2018 | linha']);
+assert.equal(encurtada.interpretar('ovinos de Natal no ano passado').motivo, 'ano_fora_da_serie');
+assert.equal(encurtada.interpretar('ovinos de Natal até 2017').painel.periodo.de, '2016');
+const ate2021 = { ...ppm.fichas.ovinos, anos: { 2019: {}, 2020: {}, 2021: {} } };
+const outraEdicao = P.preparar(E.comCobertura(completo, [ate2021]), municipios, { anoCorrente: 2026 });
+assert.deepEqual(outraEdicao.interpretar('ovinos de Santos nos últimos 2 anos até 31 de dezembro do ano de 2020').painel.periodo,
+  { de: '2019', ate: '2020' });
+const semBovinos = P.preparar(E.comCobertura(completo, [menor]), municipios);
+assert.equal(semBovinos.interpretar('bovinos em Natal').motivo, 'indisponivel');
+const escolha = semBovinos.interpretar('gado em Natal');
+assert.deepEqual([escolha.tipo, escolha.opcoes.map((o) => o.painel.metrica)], ['ambigua', ['ovinos']]);

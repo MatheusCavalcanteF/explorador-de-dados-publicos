@@ -74,10 +74,10 @@ A divisão proposta (deploy e CI; SIH e catálogo; educação e IBGE) foi mantid
 - Teste em aparelho físico e Safari no iOS.
 
 ### F3. Busca em português
-A [busca em português](arquitetura.md#busca-em-português) começou em 24/12/2026 com a população estimada e passou a reconhecer o PIB e o PIB per capita em 28/12. Usa dicionário e correspondência aproximada no navegador.
+A [busca em português](arquitetura.md#busca-em-português) começou em 24/12/2026 com a população estimada e passou a reconhecer o PIB e o PIB per capita em 28/12. Também identifica os efetivos bovino e ovino quando publicados. Usa dicionário e correspondência aproximada no navegador.
 
-- Os [conjuntos de avaliação](../avaliacao/README.md) somam 712 perguntas, com 120 da bateria de novembro, 320 de população e 272 de PIB. As perguntas já medidas passaram ao treino antes da nova rodada.
-- No teste de população, houve 30 acertos em 32 perguntas respondíveis e 31 recusas ou desambiguações corretas em 32. No teste de PIB, foram 56 de 56 e 54 de 56. Na bateria de novembro, foram 2 de 2 e 34 de 34. Nenhuma resposta com dados errados.
+- Os [conjuntos de avaliação](../avaliacao/README.md) somam 2.464 perguntas, com 120 da bateria de novembro, 768 de população, 832 de PIB e 744 de rebanhos. As perguntas já medidas passaram ao treino antes da nova rodada.
+- Em 29/12/2026, no teste de população, a busca acertou 30 de 32 perguntas respondíveis e 30 de 32 recusas ou desambiguações. No PIB, acertou 34 de 40 e 36 de 40, respectivamente. Nos rebanhos, foram 48 de 50 e 49 de 50. Das 2.464 perguntas, uma resultou em dado errado, no teste de PIB.
 - As perguntas foram escritas para avaliação. Falta medir com perguntas de quem usa o site.
 
 ### Depois da v1

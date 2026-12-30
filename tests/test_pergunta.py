@@ -10,11 +10,13 @@ import os
 import re
 import shutil
 import subprocess
+import unicodedata
 from pathlib import Path
 
 import pytest
 
-from pipeline import catalogo, site_consulta, site_pib
+from pipeline import catalogo, site_agropecuaria, site_consulta, site_pib
+from test_site_agropecuaria import agro_sintetica
 from test_site_pib import pib_sintetico
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -28,13 +30,16 @@ METAS = {"treino": {"acerto_pct": 95, "recusa_ou_desambiguacao_correta_pct": 95,
 
 @pytest.fixture(scope="module")
 def insumos(tmp_path_factory):
-    """Catálogo, ficha da população e duas séries de PIB sintéticas no formato da página."""
+    """Catálogo, ficha da população e séries sintéticas do PIB e da PPM no formato da página."""
     pasta = tmp_path_factory.mktemp("pergunta")
     (pasta / "catalogo.json").write_text(json.dumps(site_consulta.catalogo_publicado(catalogo.carregar()), ensure_ascii=False), encoding="utf-8")
     (pasta / "ficha.json").write_text(json.dumps({"cruzamento": "ibge_pop_ano", "anos": {str(a): {} for a in ANOS}}), encoding="utf-8")
     dados = site_pib.carregar(pib_sintetico(pasta / "origem"))
     pib = site_consulta.gravar_pib(dados, [{"codigo": codigo} for codigo in dados.municipios], pasta)
     (pasta / "pib.json").write_text(json.dumps(pib, ensure_ascii=False), encoding="utf-8")
+    agro = site_agropecuaria.carregar(agro_sintetica(pasta / "agro"))
+    ppm = site_consulta.gravar_ppm(agro, [{"codigo": codigo} for codigo in agro.pesquisas["ppm"].presentes], pasta)
+    (pasta / "ppm.json").write_text(json.dumps(ppm, ensure_ascii=False), encoding="utf-8")
     return pasta
 
 
@@ -61,18 +66,23 @@ def test_o_avaliador_nao_troca_pib_total_por_per_capita():
         for (const metrica of ['pib_per_capita', 'populacao_estimada']) {
           assert.equal(pontuar(q, { ok: true, painel: { ...painel, metrica } }), 'resposta_errada');
         }
+        for (const [especie, outra] of [['bovinos', 'ovinos'], ['ovinos', 'bovinos']]) {
+          const pergunta = { ...q, esperado: { ...esperado, metrica: especie } };
+          assert.equal(pontuar(pergunta, { ok: true, painel: { ...painel, metrica: especie } }), 'acerto');
+          assert.equal(pontuar(pergunta, { ok: true, painel: { ...painel, metrica: outra } }), 'resposta_errada');
+        }
     """)
 
 
 def test_regras_da_busca_e_todos_os_municipios(insumos):
-    node(RAIZ / "tests/pergunta.test.cjs", insumos / "catalogo.json", insumos / "ficha.json", insumos / "pib.json")
+    node(RAIZ / "tests/pergunta.test.cjs", insumos / "catalogo.json", insumos / "ficha.json", insumos / "pib.json", insumos / "ppm.json")
 
 
 @pytest.fixture(scope="module")
 def medicao(insumos):
     saida = insumos / "resultado.json"
     node(RAIZ / "ferramentas/avaliar_perguntas.mjs", "--catalogo", insumos / "catalogo.json", "--ficha", insumos / "ficha.json",
-         "--pib", insumos / "pib.json", "--com-teste", "--saida", saida)
+         "--pib", insumos / "pib.json", "--ppm", insumos / "ppm.json", "--com-teste", "--saida", saida)
     if os.environ.get("GRAVAR_AVALIACAO") == "1":
         shutil.copyfile(saida, RESULTADO)
     return json.loads(saida.read_text(encoding="utf-8"))
@@ -101,18 +111,29 @@ def test_os_conjuntos_sao_os_que_foram_registrados(medicao):
     declarado = re.search(r"\| SHA-256 \| `([0-9a-f]{64})` \|", (AVALIACAO / "compromisso.md").read_text(encoding="utf-8"))[1]
     assert hashlib.sha256((AVALIACAO / "perguntas_busca.csv").read_bytes()).hexdigest() == declarado
     assert {p: m["perguntas"] for p, m in medicao["conjuntos"]["bateria_de_novembro"].items()} == {"treino": 84, "teste": 36}
-    totais = {"f3_treino": (128, 40, 88), "f3_teste": (32, 10, 22), "pib_treino": (74, 27, 59), "pib_teste": (56, 18, 38)}
+    totais = {"f3_treino": (352, 124, 228), "f3_teste": (32, 12, 20), "pib_treino": (370, 143, 239), "pib_teste": (40, 16, 24),
+              "ppm_treino": (322, 143, 179), "ppm_teste": (50, 22, 28)}
     partes = {p: json.loads((AVALIACAO / f"perguntas_{p}.json").read_text(encoding="utf-8"))["perguntas"] for p in totais}
     textos = [q["pergunta"].casefold() for lista in partes.values() for q in lista]
-    assert len(textos) == len(set(textos)) == 592
+    assert len(textos) == len(set(textos)) == 2344
     for parte, lista in partes.items():
         assert tuple(sum(q["categoria"] == c for q in lista) for c in ("respondivel", "ambigua", "sem_resposta")) == totais[parte]
-        if parte.startswith("pib_"):
+        nome, divisao = parte.split("_")
+        assert medicao["conjuntos"][nome][divisao]["perguntas"] == len(lista)
+        if nome in {"pib", "ppm"}:
             metricas = [q["esperado"]["metrica"] for q in lista if q["categoria"] == "respondivel"]
-            assert (metricas.count("pib"), metricas.count("pib_per_capita")) == ((38, 36) if parte == "pib_treino" else (28, 28))
+            if nome == "pib":
+                assert (metricas.count("pib"), metricas.count("pib_per_capita")) == ((186, 184) if divisao == "treino" else (20, 20))
+            else:
+                assert (metricas.count("bovinos"), metricas.count("ovinos")) == ((161, 161) if divisao == "treino" else (25, 25))
     # Os códigos do gabarito são de municípios que existem, e as opções das ambíguas, todos os de nome igual.
     municipios = json.loads((RAIZ / "tests/fixtures/municipios.json").read_text(encoding="utf-8"))
-    nomes = {codigo: nome for codigo, nome, _ in municipios}
+    # A busca ignora acentuação e apóstrofos, inclusive ao reunir homônimos.
+    def chave(nome):
+        texto = "".join(c for c in unicodedata.normalize("NFD", nome.lower()) if not unicodedata.combining(c))
+        return re.sub("[^a-z0-9]+", " ", re.sub("['’`´]", "", texto)).strip()
+
+    nomes = {codigo: chave(nome) for codigo, nome, _ in municipios}
     assert len(nomes) == len(municipios) == 5570
     for q in (q for lista in partes.values() for q in lista):
         assert set(q["esperado"].get("municipios", [])) <= set(nomes)
@@ -122,7 +143,8 @@ def test_os_conjuntos_sao_os_que_foram_registrados(medicao):
 
 def test_o_readme_publica_as_taxas_medidas(medicao):
     leiame = (RAIZ / "README.md").read_text(encoding="utf-8")
-    for nome, rotulo in (("f3", "População"), ("pib", "PIB e PIB per capita"), ("bateria_de_novembro", "Bateria registrada em novembro")):
+    for nome, rotulo in (("f3", "População"), ("pib", "PIB e PIB per capita"), ("ppm", "Bovinos e ovinos"),
+                         ("bateria_de_novembro", "Bateria registrada em novembro")):
         for parte, m in medicao["conjuntos"][nome].items():
             certas = m["recusas_ou_desambiguacoes_corretas"]
             outras = m["ambiguas"] + m["sem_resposta"]

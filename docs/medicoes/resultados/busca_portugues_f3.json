@@ -1,42 +1,47 @@
 {
  "motor": {
   "arquivo": "web/pergunta.js",
-  "bytes": 52026,
-  "sha256": "6f8c17470a5502b00c11d250d3cf8e239c8d1f19e40337c54d87b51ac753e80b"
+  "bytes": 73803,
+  "sha256": "a2856dfce4ecbc92fc173eda8c86270f7d1d02c3a6b89f7ca5a02cf2bc6fa1e0"
  },
  "regras": "docs/avaliacao/README.md",
  "conjuntos": {
   "f3": {
    "treino": {
-    "perguntas": 256,
-    "respondiveis": 128,
-    "acertos": 125,
-    "acerto_pct": 97.7,
-    "ambiguas": 40,
-    "sem_resposta": 88,
-    "recusas_ou_desambiguacoes_corretas": 127,
-    "recusa_ou_desambiguacao_correta_pct": 99.2,
+    "perguntas": 704,
+    "respondiveis": 352,
+    "acertos": 343,
+    "acerto_pct": 97.4,
+    "ambiguas": 124,
+    "sem_resposta": 228,
+    "recusas_ou_desambiguacoes_corretas": 344,
+    "recusa_ou_desambiguacao_correta_pct": 97.7,
     "respostas_erradas": 0,
     "resposta_errada_pct": 0,
     "outro_grafico": 0,
     "motivo_diferente_do_gabarito": [
      "C56",
      "F54",
-     "F64"
+     "F64",
+     "J55",
+     "J64",
+     "L53",
+     "L64",
+     "R50",
+     "R52",
+     "R58",
+     "U54",
+     "X53",
+     "AA050",
+     "AA052",
+     "AD050",
+     "AD056",
+     "AD058"
     ],
     "falhas": [
      {
       "id": "C19",
       "pergunta": "Como era a população de Franca há um ano?",
-      "veredito": "nao_respondida",
-      "resposta": {
-       "tipo": "sem_resposta",
-       "motivo": "nao_entendida"
-      }
-     },
-     {
-      "id": "F08",
-      "pergunta": "Como ficou a população de Sobral nos últimos 4 anos?",
       "veredito": "nao_respondida",
       "resposta": {
        "tipo": "sem_resposta",
@@ -60,34 +65,6 @@
        "tipo": "ambigua",
        "motivo": "municipio_ou_estado"
       }
-     }
-    ]
-   },
-   "teste": {
-    "perguntas": 64,
-    "respondiveis": 32,
-    "acertos": 30,
-    "acerto_pct": 93.8,
-    "ambiguas": 10,
-    "sem_resposta": 22,
-    "recusas_ou_desambiguacoes_corretas": 31,
-    "recusa_ou_desambiguacao_correta_pct": 96.9,
-    "respostas_erradas": 0,
-    "resposta_errada_pct": 0,
-    "outro_grafico": 0,
-    "motivo_diferente_do_gabarito": [
-     "J55",
-     "J64"
-    ],
-    "falhas": [
-     {
-      "id": "J21",
-      "pergunta": "Como ficou a população de Petrolina e Juazeiro BA de 2015 a 2020?",
-      "veredito": "nao_respondida",
-      "resposta": {
-       "tipo": "sem_resposta",
-       "motivo": "nao_entendida"
-      }
      },
      {
       "id": "J29",
@@ -106,24 +83,211 @@
        "tipo": "sem_resposta",
        "motivo": "nao_entendida"
       }
+     },
+     {
+      "id": "L32",
+      "pergunta": "Que população o IBGE estima para Vitória da Conquista em 2026?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "L46",
+      "pergunta": "Tem dados de Cascavel PR desde 2021?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "U05",
+      "pergunta": "Qual era o tamanho da população de Erechim no ano de 2013?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "X17",
+      "pergunta": "De 2018 até 2024, como variou a população estimada de Macapá?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "X29",
+      "pergunta": "Quantas pessoas viviam em Pouso Alegre de 2018 a 2020? Prefiro tabela.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "X41",
+      "pergunta": "Sete Lagoas, dados de 2017 a 2019",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "X42",
+      "pergunta": "E para Ananindeua, tem algo de 2021?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "X44",
+      "pergunta": "Tem como mostrar a população daqui nos últimos 4 anos?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "AA032",
+      "pergunta": "Que população o IBGE estima para Porto Seguro?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AD005",
+      "pergunta": "Queria ver como mudou o número de habitantes de Itajaí de 2019 a 2025.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AD038",
+      "pergunta": "Quero ver como evoluiu a população de Estrela do Norte.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AD041",
+      "pergunta": "Me mostra os dados de Guaratuba de 2020 a 2025.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     }
+    ]
+   },
+   "teste": {
+    "perguntas": 64,
+    "respondiveis": 32,
+    "acertos": 30,
+    "acerto_pct": 93.8,
+    "ambiguas": 12,
+    "sem_resposta": 20,
+    "recusas_ou_desambiguacoes_corretas": 30,
+    "recusa_ou_desambiguacao_correta_pct": 93.8,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [
+     "AG044",
+     "AG053",
+     "AG057",
+     "AG059"
+    ],
+    "falhas": [
+     {
+      "id": "AG024",
+      "pergunta": "Pela estimativa deste ano, qual é a população de Varginha?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AG025",
+      "pergunta": "Quero ver os dados de população de Três Lagoas desde 2019.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AG033",
+      "pergunta": "Quantos habitantes tem Japurá pela estimativa mais nova?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AG042",
+      "pergunta": "Como estavam Uberlândia e Uberaba no ano passado?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
      }
     ]
    }
   },
   "pib": {
    "treino": {
-    "perguntas": 160,
-    "respondiveis": 74,
-    "acertos": 74,
-    "acerto_pct": 100,
-    "ambiguas": 27,
-    "sem_resposta": 59,
-    "recusas_ou_desambiguacoes_corretas": 84,
-    "recusa_ou_desambiguacao_correta_pct": 97.7,
+    "perguntas": 752,
+    "respondiveis": 370,
+    "acertos": 362,
+    "acerto_pct": 97.8,
+    "ambiguas": 143,
+    "sem_resposta": 239,
+    "recusas_ou_desambiguacoes_corretas": 369,
+    "recusa_ou_desambiguacao_correta_pct": 96.6,
     "respostas_erradas": 0,
     "resposta_errada_pct": 0,
     "outro_grafico": 0,
-    "motivo_diferente_do_gabarito": [],
+    "motivo_diferente_do_gabarito": [
+     "K102",
+     "K106",
+     "K111",
+     "M59",
+     "M71",
+     "M74",
+     "S73",
+     "V61",
+     "V66",
+     "V71",
+     "V72",
+     "V80",
+     "Y66",
+     "Y70",
+     "Y72",
+     "AB067",
+     "AB073",
+     "AE060",
+     "AE065",
+     "AE068",
+     "AE079"
+    ],
     "falhas": [
      {
       "id": "E21",
@@ -134,35 +298,6 @@
        "motivo": "nao_entendida"
       }
      },
-     {
-      "id": "G38",
-      "pergunta": "Como foi a economia de Ponta Grossa em 2020?",
-      "veredito": "recusou_em_vez_de_perguntar",
-      "resposta": {
-       "tipo": "sem_resposta",
-       "motivo": "nao_entendida"
-      }
-     }
-    ]
-   },
-   "teste": {
-    "perguntas": 112,
-    "respondiveis": 56,
-    "acertos": 56,
-    "acerto_pct": 100,
-    "ambiguas": 18,
-    "sem_resposta": 38,
-    "recusas_ou_desambiguacoes_corretas": 54,
-    "recusa_ou_desambiguacao_correta_pct": 96.4,
-    "respostas_erradas": 0,
-    "resposta_errada_pct": 0,
-    "outro_grafico": 0,
-    "motivo_diferente_do_gabarito": [
-     "K102",
-     "K106",
-     "K111"
-    ],
-    "falhas": [
      {
       "id": "K070",
       "pergunta": "Como anda a economia de Araucária?",
@@ -179,6 +314,550 @@
       "resposta": {
        "tipo": "sem_resposta",
        "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "M52",
+      "pergunta": "Apresente os dados econômicos de Divinópolis em 2020",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "M57",
+      "pergunta": "Mostre em barras tanto o PIB per capita quanto o PIB total de Teresina",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "S20",
+      "pergunta": "De 2013 a 2019, como variou o PIB de Cuiabá?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "V08",
+      "pergunta": "Quanto somou o PIB de Colatina em 2015?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "V32",
+      "pergunta": "Quanto foi o PIB per capita de Betim e de Contagem em 2012?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "V52",
+      "pergunta": "Queria o valor mais atual do PIB per capita.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "municipio_desconhecido"
+      }
+     },
+     {
+      "id": "V56",
+      "pergunta": "Porto Velho em 2023, quero tanto o PIB per capita quanto o PIB total.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "Y01",
+      "pergunta": "Quanto vale o PIB de Joinville no último ano disponível?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "Y05",
+      "pergunta": "Quanto somou o PIB de Limeira em 2010?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "Y15",
+      "pergunta": "De 2017 a 2021, como variou o PIB de Luís Eduardo Magalhães?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "Y49",
+      "pergunta": "Dados anuais de Bauru de 2016 a 2018",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "Y53",
+      "pergunta": "Qual o PIB de Caucaia em 2021, tanto total quanto por habitante?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AB003",
+      "pergunta": "Quanto Cascavel/PR registrou de produto interno bruto em 2015?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AB050",
+      "pergunta": "Dados de São Leopoldo dos últimos 3 anos",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AB053",
+      "pergunta": "Junte PIB total e PIB por habitante de Anápolis em 2021.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AE005",
+      "pergunta": "Qual foi o PIB total registrado em Goiana/PE em 2010?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AE049",
+      "pergunta": "Dados de Brusque e Itajaí em 2016, por favor.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AE053",
+      "pergunta": "Quanto foram o PIB e o PIB per capita de Pinheiro em 2022?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     }
+    ]
+   },
+   "teste": {
+    "perguntas": 80,
+    "respondiveis": 40,
+    "acertos": 34,
+    "acerto_pct": 85,
+    "ambiguas": 16,
+    "sem_resposta": 24,
+    "recusas_ou_desambiguacoes_corretas": 36,
+    "recusa_ou_desambiguacao_correta_pct": 90,
+    "respostas_erradas": 1,
+    "resposta_errada_pct": 1.3,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [
+     "AH064",
+     "AH067",
+     "AH070",
+     "AH079"
+    ],
+    "falhas": [
+     {
+      "id": "AH001",
+      "pergunta": "Quanto somou o PIB de Divinópolis em 2013?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AH005",
+      "pergunta": "Organize em tabela o PIB de Teófilo Otoni entre 2014 e 2019.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AH008",
+      "pergunta": "Como se comparam os valores mais recentes do PIB de Caruaru e Petrolina?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "AH009",
+      "pergunta": "Três Corações teve um PIB de quantos reais em 2011?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AH019",
+      "pergunta": "Tem os valores anuais do PIB total de Jataí de 2012 até 2016?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AH028",
+      "pergunta": "Dá pra colocar em tabela o PIB per capita de Criciúma, Içara e Tubarão em 2022?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AH044",
+      "pergunta": "Tem como comparar o PIB de Iguatu e Crato em 2020?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AH045",
+      "pergunta": "Quanto foi o PIB total de Nova Aurora no último levantamento?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AH050",
+      "pergunta": "Preciso dos dados de Volta Redonda em 2021.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AH071",
+      "pergunta": "Em dólares, qual o PIB per capita de Paracatu em 2016?",
+      "veredito": "resposta_errada",
+      "resposta": {
+       "metrica": "pib_per_capita",
+       "municipios": [
+        "1502608",
+        "3147006"
+       ],
+       "periodo": {
+        "de": "2016",
+        "ate": "2016"
+       },
+       "grafico": "barras"
+      }
+     }
+    ]
+   }
+  },
+  "ppm": {
+   "treino": {
+    "perguntas": 644,
+    "respondiveis": 322,
+    "acertos": 313,
+    "acerto_pct": 97.2,
+    "ambiguas": 143,
+    "sem_resposta": 179,
+    "recusas_ou_desambiguacoes_corretas": 313,
+    "recusa_ou_desambiguacao_correta_pct": 97.2,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [
+     "N64",
+     "N65",
+     "N80",
+     "P49",
+     "P52",
+     "P54",
+     "T078",
+     "T089",
+     "T091",
+     "T093",
+     "T098",
+     "W075",
+     "W089",
+     "W093",
+     "W094",
+     "W098",
+     "W099",
+     "Z086",
+     "Z091",
+     "Z092",
+     "Z097",
+     "AC084",
+     "AC095",
+     "AC096",
+     "AC098",
+     "AC100",
+     "AF086",
+     "AF091",
+     "AF093",
+     "AF098",
+     "AF100"
+    ],
+    "falhas": [
+     {
+      "id": "P46",
+      "pergunta": "quantas cabeças de gado ovino temos aqui?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "T015",
+      "pergunta": "Em 2014, qual era o total de bovinos em Marabá, Paragominas e Altamira/PA?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "T068",
+      "pergunta": "Qual o efetivo bovino do município de 2015 até 2021?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "T069",
+      "pergunta": "Compara os rebanhos de bovinos e ovinos de Dourados em 2018.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "W001",
+      "pergunta": "Em quantas cabeças está estimado o rebanho bovino de Alta Floresta?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "W012",
+      "pergunta": "Em 2020, como se comparam os rebanhos bovinos de Unaí e Paracatu?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "W018",
+      "pergunta": "Quantos bovinos havia em Aquidauana nos 5 anos encerrados em 2020?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "W067",
+      "pergunta": "Como evoluiu o rebanho bovino daqui nos últimos 5 anos?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "Z017",
+      "pergunta": "Quantos bovinos tinha Alta Floresta D'Oeste em cada um dos últimos 4 anos?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "Z024",
+      "pergunta": "Tem como listar em tabela os rebanhos bovinos de Dourados e Ponta Porã em 2023?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "Z040",
+      "pergunta": "Dá para ver como evoluiu o rebanho ovino de Santa Vitória do Palmar?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "Z044",
+      "pergunta": "Como variou o total de ovinos de Remanso e Casa Nova entre 2018 e 2024?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "Z062",
+      "pergunta": "Quero o histórico dos rebanhos de Rio Pardo.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "Z064",
+      "pergunta": "Quantos animais compunham o rebanho de Castro em 2022?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "Z065",
+      "pergunta": "Efetivo pecuário de Januária em 2014",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AC069",
+      "pergunta": "Compare os rebanhos bovino e ovino de Lages em 2019.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "AF048",
+      "pergunta": "Número de ovinos de Candiota em barras em 2024 e 2025",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "AF061",
+      "pergunta": "Dados de Ponta Porã e Dourados de 2014 até 2019",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     }
+    ]
+   },
+   "teste": {
+    "perguntas": 100,
+    "respondiveis": 50,
+    "acertos": 48,
+    "acerto_pct": 96,
+    "ambiguas": 22,
+    "sem_resposta": 28,
+    "recusas_ou_desambiguacoes_corretas": 49,
+    "recusa_ou_desambiguacao_correta_pct": 98,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [
+     "AJ081",
+     "AJ086",
+     "AJ091",
+     "AJ093",
+     "AJ094",
+     "AJ095",
+     "AJ098"
+    ],
+    "falhas": [
+     {
+      "id": "AJ014",
+      "pergunta": "Pode colocar o total de bovinos de Angatuba e Itapetininga em uma tabela para 2017?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AJ027",
+      "pergunta": "Me diz quantos ovinos tem Casa Nova pela última pesquisa.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "AJ066",
+      "pergunta": "Qual era o rebanho bovino no encerramento de 2024?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
       }
      }
     ]

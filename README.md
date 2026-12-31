@@ -80,6 +80,8 @@ Na próxima publicação, o campo **Métrica** ganha a opção **Escolas da rede
 
 A ficha `escolas_municipais_por_ano.json`, em `dados/consulta/`, aponta para os arquivos `censo_mun_rede.parquet` de cada ano, já disponíveis em `dados/educacao/`. A busca em português ainda não atende a esta métrica: escolha-a no campo. Detalhes e medição: [Escolas municipais na consulta](docs/plano/arquitetura.md#escolas-municipais-na-consulta).
 
+Também para a próxima publicação, **Estabelecimentos de saúde ativos** permite comparar municípios na data da cópia do CNES. O total inclui estabelecimentos públicos e privados e não indica atendimento pelo SUS. Escolha a opção no campo **Métrica**. O link guarda o dia exato e, quando a posição muda, pede uma escolha antes de abrir a nova. Veja [CNES na consulta](docs/plano/arquitetura.md#cnes-na-consulta).
+
 Em educação, óbitos e nascidos vivos, valor nulo também pode ser contagem oculta por privacidade.
 
 Internações do SUS, emprego formal, saneamento, segurança pública e meio ambiente ainda não vão ao site (`publicacao: {site: false}`), e os arquivos deles só entram nesta lista quando forem ligados. Caminhos, colunas, tipos, política completa e disponibilidade: [Dados abertos e caminhos estáveis](docs/plano/arquitetura.md#dados-abertos-e-caminhos-estáveis).

@@ -70,6 +70,8 @@ A divisão proposta (deploy e CI; SIH e catálogo; educação e IBGE) foi mantid
 
 **Escolas da rede municipal, em 29/12/2026.** A sexta métrica da consulta conta as escolas municipais com matrícula, por município e ano, a partir do Censo Escolar do Inep. A página lê os Parquets anuais da educação por uma ficha única (ver [Escolas municipais na consulta](arquitetura.md#escolas-municipais-na-consulta)). Entra no site no próximo `Publicar`. A busca em português ainda não atende a esta métrica.
 
+**Estabelecimentos de saúde ativos, em 30/12/2026.** A sétima métrica compara municípios na posição do dia da cópia do CNES, sem histórico. O link, a tabela, o CSV e o PNG identificam o dia. A escolha pelo campo **Métrica** entra no próximo `Publicar`. A busca em português fica para outra etapa. Veja [CNES na consulta](arquitetura.md#cnes-na-consulta).
+
 - Especificação na URL, exportação, **leitor em JavaScript sobre arquivos por UF**.
 - **Teste de igualdade entre leitor e motor no CI.** O motor só entra na v1 se uma função provar que precisa dele.
 - **Publicar os arquivos como dados abertos e documentar os caminhos estáveis** (feito em 24/12/2026 para a população): três arquivos em `dados/ibge/`, com colunas, política de estabilidade e um teste que compara a documentação com o build. Desde 26/12/2026, a lista traz também as seis bases ligadas; o SIH só entra quando for ligado. Do SIH, só a superfície (decidido em 10/11/2026): um cruzamento a mais no construtor amplia a superfície e passa antes pelo teste de dedução e pelos dois motores.

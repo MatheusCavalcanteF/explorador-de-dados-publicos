@@ -24,13 +24,16 @@ const Especificacao = (() => {
   const TERRITORIOS = [...Object.values(PAPEIS), SEM_PAPEL];
   // "numero" é o valor único em destaque: só vale quando o painel resolve para uma célula.
   const GRAFICOS = ['linha', 'barras', 'tabela', 'numero'];
-  const TEMPOS = ['mes', 'tri', 'ano'];
-  const ROTULO_DO_TEMPO = { mes: 'por mês', tri: 'por trimestre', ano: 'por ano' };
+  const TEMPOS = ['dia', 'mes', 'tri', 'ano'];
+  const ROTULO_DO_TEMPO = { dia: 'na posição do dia', mes: 'por mês', tri: 'por trimestre', ano: 'por ano' };
 
   const ID = /^[a-z][a-z0-9_]{0,39}$/;
   const VALOR = /^[A-Za-z0-9+_-]{1,16}$/;
   const MUNICIPIO = /^[1-5]\d{6}$/;
-  const PERIODO = { ano: /^(19|20)\d\d$/, tri: /^(19|20)\d\d-T[1-4]$/, mes: /^(19|20)\d\d-(0[1-9]|1[0-2])$/ };
+  const PERIODO = { ano: /^(19|20)\d\d$/, tri: /^(19|20)\d\d-T[1-4]$/, mes: /^(19|20)\d\d-(0[1-9]|1[0-2])$/, dia: /^(19|20)\d\d-\d\d-\d\d$/ };
+  const data = (iso) => iso.split('-').reverse().join('/');
+  const diaValido = (s) => typeof s === 'string' && PERIODO.dia.test(s) && Number.isFinite(Date.parse(s))
+    && new Date(s).toISOString().slice(0, 10) === s;
 
   const objeto = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
   const lista = (x, padrao, max) => Array.isArray(x) && x.length <= max && x.every((v) => typeof v === 'string')
@@ -104,7 +107,7 @@ const Especificacao = (() => {
       erro('período precisa de "de" e "ate"');
     } else {
       const tempo = tempoDe(per.de);
-      if (!tempo || tempoDe(per.ate) !== tempo) erro('período: use 2025, 2025-T1 ou 2025-03, com "de" e "ate" no mesmo formato');
+      if (!tempo || tempoDe(per.ate) !== tempo) erro('período: use 2025, 2025-T1, 2025-03 ou 2025-03-01, com "de" e "ate" no mesmo formato');
       else if (per.de > per.ate) erro('período: "de" vem depois de "ate"');
       else painel.periodo = { de: per.de, ate: per.ate };
     }
@@ -170,6 +173,11 @@ const Especificacao = (() => {
   const comCobertura = (catalogo, fichas) => {
     const copia = { ...catalogo, cruzamentos_da_origem: (catalogo.cruzamentos_da_origem || []).map((c) => ({ ...c })) };
     for (const c of copia.cruzamentos_da_origem) {
+      if (c.tempo === 'dia') {
+        c.disponivel = diaValido(c.posicao_em) && Array.isArray(fichas) && fichas.some((f) => f?.cruzamento === c.id && f.posicao_em === c.posicao_em
+          && f.parquet_sha256 === c.parquet_sha256 && f.parquet_bytes === c.parquet_bytes && f.arquivo === c.arquivo);
+        continue;
+      }
       const ficha = (Array.isArray(fichas) ? fichas : []).find((f) => objeto(f) && f.cruzamento === c.id && objeto(f.anos));
       if (!c.anos || !ficha) continue;
       const anos = Object.keys(ficha.anos).filter((a) => PERIODO.ano.test(a)).map(Number).sort((a, b) => a - b);
@@ -277,8 +285,8 @@ const Especificacao = (() => {
       territorio: { ...(papel ? { papel } : {}), municipios: [...painel.territorio.municipios] },
       filtros,
       detalhar: livres.filter((d) => !Object.hasOwn(filtros, d)).sort(),
-      periodo: ajustarAosAnos(converterPeriodo(painel.periodo, c.tempo), c),
-      grafico: painel.grafico,
+      periodo: c.tempo === 'dia' ? { de: c.posicao_em, ate: c.posicao_em } : ajustarAosAnos(converterPeriodo(painel.periodo, c.tempo), c),
+      grafico: c.tempo === 'dia' && painel.grafico === 'linha' ? 'barras' : painel.grafico,
     };
     // O número em destaque não sobrevive a um grão com mais de uma célula: a sugestão vira tabela.
     if (adaptado.grafico === 'numero' && !umaCelula(adaptado)) adaptado.grafico = 'tabela';
@@ -301,7 +309,8 @@ const Especificacao = (() => {
   const descrever = (catalogo, painel) => {
     const metrica = catalogo.metricas[painel.metrica];
     const dims = [...Object.keys(painel.filtros), ...painel.detalhar].sort();
-    return [metrica.rotulo, `por ${ROTULO_DO_PAPEL[painel.territorio.papel] || 'município'}`, ROTULO_DO_TEMPO[tempoDe(painel.periodo.de)],
+    const quando = tempoDe(painel.periodo.de) === 'dia' ? `em ${data(painel.periodo.de)}` : ROTULO_DO_TEMPO[tempoDe(painel.periodo.de)];
+    return [metrica.rotulo, `por ${ROTULO_DO_PAPEL[painel.territorio.papel] || 'município'}`, quando,
       ...(dims.length ? [`com ${dims.join(' e ')}`] : [])].join(', ');
   };
 
@@ -345,6 +354,9 @@ const Especificacao = (() => {
     };
     const metrica = Object.hasOwn(catalogo.metricas, painel.metrica) ? catalogo.metricas[painel.metrica] : null;
     if (!metrica) {
+      if (painel.metrica === 'estabelecimentos') {
+        return recusa('nao_publicada', 'O CNES está indisponível ou desligado nesta publicação. A posição pedida não está no site.', []);
+      }
       return recusa('metrica_desconhecida', `A métrica "${painel.metrica}" não existe no catálogo.`,
         outrasMetricas(catalogo, painel.tema, null));
     }
@@ -390,6 +402,15 @@ const Especificacao = (() => {
     const pedidas = [painel.territorio.papel ? PAPEIS[painel.territorio.papel] : SEM_PAPEL,
       ...Object.keys(painel.filtros), ...painel.detalhar];
     const tempo = tempoDe(painel.periodo.de);
+    const posicao = publicados.find((c) => c.tempo === 'dia');
+    if (posicao) {
+      if (!posicao.disponivel) return recusa('cobertura_desconhecida', `${rotulo}: não foi possível confirmar a posição do CNES.`, []);
+      const dia = posicao.posicao_em;
+      if (painel.periodo.de !== dia || painel.periodo.ate !== dia || painel.grafico === 'linha') {
+        return recusa('posicao_indisponivel', `O CNES só tem a posição de ${data(dia)} neste site, sem série histórica. `
+          + 'Para usar essa posição, escolha a consulta abaixo.', [painel.metrica]);
+      }
+    }
     const cruzamento = publicados.find((c) => c.tempo === tempo && c.dimensoes.length === pedidas.length
       && pedidas.every((d) => c.dimensoes.includes(d)));
     if (!cruzamento) {
@@ -564,7 +585,7 @@ const Especificacao = (() => {
     return { ok: true, estado: r.estado, paineis: r.estado.paineis.map((p) => validarNormalizado(catalogo, p)) };
   };
 
-  return { VERSAO, LIMITE_ESTADO, LIMITES, GRAFICOS, normalizar, validar, comCobertura, serializar, ler, abrir };
+  return { VERSAO, LIMITE_ESTADO, LIMITES, GRAFICOS, data, normalizar, validar, comCobertura, serializar, ler, abrir };
 })();
 
 if (typeof module !== 'undefined') module.exports = Especificacao;

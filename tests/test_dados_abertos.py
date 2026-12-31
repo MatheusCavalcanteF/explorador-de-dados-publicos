@@ -73,6 +73,7 @@ DA_CONSULTA = {f"dados/consulta/{nome}_por_ano.json" for nome in ("pib", "pib_pe
 FICHAS_PPM = {f"dados/consulta/{nome}_por_ano.json": f"dados/agropecuaria/ppm/{nome}.parquet" for nome in ("bovinos", "ovinos")}
 # Uma ficha só para vários Parquets: os da educação, um por ano. Por isso não traz `arquivo` no topo.
 FICHA_ESCOLAS = "dados/consulta/escolas_municipais_por_ano.json"
+FICHA_CNES = "dados/consulta/estabelecimentos.json"
 CAMPOS_DA_FICHA = {"cruzamento", "metrica", "rotulo", "unidade", "arquivo", "parquet_sha256", "parquet_bytes", "colunas", "fonte", "coletado_em", "anos", "sem_dado", "quebras", "notas", "supressao"}
 # Das fichas das bases com catálogo próprio, só `arquivos` é prometido.
 FICHAS = {f"dados/{nome}/{nome}.json" for nome in ("educacao", "pib", "agropecuaria", "cnes", "sim_sinasc", "tse", "siconfi")}
@@ -216,6 +217,8 @@ def test_a_licenca_acompanha_as_financas_e_so_elas(publicado, secao):
 
 
 def test_a_documentacao_descreve_exatamente_as_colunas_gravadas(publicado, secao):
+    campos_cnes = re.search(r"^\*\*`estabelecimentos\.json`\*\*: (.*)$", secao, re.M)[1]
+    assert set(re.findall(r"`(\w+)`", campos_cnes)) == set(json.loads((publicado / FICHA_CNES).read_text(encoding="utf-8")))
     for prometido in CONTRATO:
         nome = re.sub(r"_[0-9]{4}\.parquet$", "_AAAA.parquet", prometido.rsplit("/", 1)[1])
         tabela = re.search(rf"\*\*`{re.escape(nome)}`\*\*\n\n(.*?)\n\n", secao, re.S)[1]
@@ -251,7 +254,7 @@ def test_a_lista_de_caminhos_e_a_dos_arquivos_que_o_site_publica(publicado, seca
     valores = {"PRODUTO": nomes(secao, "PRODUTO"), "REBANHO": nomes(secao, "REBANHO"), "AAAA": sorted({n.split("ano=")[1][:4] for n in no_ar(publicado) if "ano=" in n})}
     assert valores["PRODUTO"] == list(tabelas["pam"]["categorias"]) and valores["REBANHO"] == list(tabelas["ppm"]["categorias"])
     documentados = re.findall(r"^\| `(dados/[^`]+)` \|", secao, re.M)
-    assert set(documentados) == {*CONTRATO, FICHA, *DA_CONSULTA, *FICHAS_PPM, FICHA_ESCOLAS, *FICHAS, LICENCA} and len(documentados) == len(set(documentados))
+    assert set(documentados) == {*CONTRATO, FICHA, *DA_CONSULTA, *FICHAS_PPM, FICHA_ESCOLAS, FICHA_CNES, *FICHAS, LICENCA} and len(documentados) == len(set(documentados))
     expandidos = set()
     for caminho in documentados:
         marca = next((m for m in valores if m in caminho), None)

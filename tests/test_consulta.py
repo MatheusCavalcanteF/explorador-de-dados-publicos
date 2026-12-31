@@ -203,8 +203,24 @@ def test_pagina_de_consulta_cabe_no_limite_e_o_catalogo_embutido_nao_leva_o_sih(
     assert {d["contentUrl"] for d in dado["distribution"]} == {
         projeto.SITE + "dados/ibge/populacao_por_ano.parquet", projeto.SITE + "dados/ibge/populacao_por_ano.json"}
     assert {p["temporalCoverage"] for p in dado["hasPart"]} == {"2025-12-31", "2013/2026"}
-    scripts = re.findall(r'<script src="\.\./([\w.]+)" defer>', pagina)
-    assert scripts == list(site_consulta.SCRIPTS)
+    scripts = re.findall(r'<script src="\.\./([^"]+)" defer>', pagina)
+    par = ("especificacao.js", "consulta.js")
+    versao = rede.sha256(b"\0".join((com / nome).read_bytes() for nome in par))[:16]
+    assert scripts == [nome + ("?v=" + versao if nome in par else "") for nome in site_consulta.SCRIPTS]
+
+
+@pytest.mark.parametrize("alterado", ["especificacao.js", "consulta.js"])
+def test_mudar_um_dos_scripts_troca_os_dois_enderecos(tmp_path, monkeypatch, sites, alterado):
+    com, _, coleta, cat = sites
+    for nome in site_consulta.SCRIPTS:
+        shutil.copyfile(com / nome, tmp_path / nome)
+    monkeypatch.setattr(site, "WEB", tmp_path)
+    versoes = lambda: re.findall(r'<script src="\.\./(?:especificacao|consulta)\.js\?v=([0-9a-f]{16})"', site_consulta.pagina(cat, coleta))
+    antes = versoes()
+    with (tmp_path / alterado).open("ab") as arquivo:
+        arquivo.write(b"\n")
+    depois = versoes()
+    assert len(antes) == len(depois) == 2 and antes[0] == antes[1] != depois[0] == depois[1]
 
 
 def test_ressalva_neutra_no_catalogo_e_completa_so_na_pagina_de_municipio(sites):

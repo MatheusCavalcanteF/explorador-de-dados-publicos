@@ -9,7 +9,7 @@ de projeto.yaml, ou com `construir --construtor` no build local.
 O catálogo embutido tem só o que vai para o site: base com `publicacao.site: false` fica de fora, com as
 métricas, cruzamentos e dimensões dela. Para a página, uma métrica dessas não existe.
 
-PIB, agropecuária e educação têm catálogos próprios. Entram pelos dados que estão no site, publicados agora ou mantidos da versão
+PIB, agropecuária, educação e CNES têm catálogos próprios. Entram pelos dados que estão no site, publicados agora ou mantidos da versão
 anterior. Sem eles, a página sai sem as métricas dessas bases. O grupo da educação vem pronto de site_escolas.py.
 """
 from __future__ import annotations
@@ -22,13 +22,14 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from . import buscadores, projeto, rede, referencias_pib, site, site_agropecuaria, site_pib
+from . import buscadores, projeto, rede, referencias_pib, site, site_agropecuaria, site_cnes, site_pib
 from .populacao_por_ano import comparavel_desde
 
 CAMINHO = "consulta/"
 # Os arquivos de web/ que só a página de consulta usa: com a chave desligada, ficam fora do build.
 ARQUIVOS_WEB = ("especificacao.js", "leitor.js", "pergunta.js", "consulta.js", "consulta.css")
 SCRIPTS = ("busca.js", "especificacao.js", "leitor.js", "pergunta.js", "consulta.js")
+PAR_DA_CONSULTA = ("especificacao.js", "consulta.js")
 # A regra do link da página de município. Nunca vai para o site como arquivo: com a chave ligada, o build a
 # acrescenta ao fim de estilo.css; com ela desligada, estilo.css sai igual ao de antes da consulta.
 ESTILO_DO_LINK = "serie-link.css"
@@ -276,7 +277,49 @@ def _gravar_rebanho(dados: site_agropecuaria.DadosAgropecuaria, nome: str, dtb: 
     return metrica, cruzamento, serie
 
 
-def alterado_em(coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None, escolas: dict | None = None) -> str:
+def gravar_cnes(dados: site_cnes.DadosCnes, municipios: list[dict], saida: Path, pasta: str, situacao: str) -> dict:
+    """Só a ficha da posição. O Parquet, já conferido por site_cnes, continua na pasta da base isolada."""
+    nome = site_cnes.TOTAL
+    tabela = dados.regras["tabelas"][nome]
+    meta = dados.arquivos[tabela["arquivo"]]
+    arquivo = f"{pasta}/{tabela['arquivo']}"
+    bruto = (saida / arquivo).read_bytes()
+    if len(bruto) != meta["bytes"] or rede.sha256(bruto) != meta["sha256"] or rede.sha256((saida / pasta / site_cnes.RESUMO).read_bytes()) != dados.resumo_sha256:
+        raise site_cnes.ErroCnes(f"{pasta}: a versão do CNES no site diverge da que as páginas mostram")
+    origem = dados.fontes[nome]
+    modificado = site_cnes._instante(origem["last_modified"]).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # A opção local não chega aqui. A publicação já foi autorizada por _resolver_isolada.
+    base = dados.regras["base"] | {"publicacao": {"site": True}}
+    licenca = base["licenca"]
+    base = base | {"licenca": licenca | {"url": site_cnes.LICENCAS[licenca["id"]][1]}}
+    url = site_cnes.OPENDATASUS + "cnes-cadastro-nacional-de-estabelecimentos-de-saude"
+    fonte = {"orgao": base["orgao"], "pesquisa": base["nome"], "tabela": url, "acesso": {"tipo": "arquivo", "url": url}}
+    ressalvas = ["Posição do dia da cópia do CNES, sem histórico. O cadastro pode desativar ou reativar registros.",
+                 "O link guarda a data. Correções do cadastro para o mesmo dia podem alterar os valores. O CSV registra a versão consultada.",
+                 "Inclui estabelecimentos públicos e privados, como consultórios, clínicas e farmácias. O total não indica atendimento pelo SUS."]
+    medida = tabela["metricas"][nome]
+    metrica = medida | {"tema": "saude", "base": base["id"], "termo": "total", "fonte": fonte, "ressalvas": ressalvas}
+    caminho = f"dados/consulta/{nome}.json"
+    edicao = {"arquivo": arquivo, "posicao_em": dados.posicao_em, "parquet_sha256": meta["sha256"], "parquet_bytes": meta["bytes"]}
+    cruzamento = {"id": "estabelecimentos_ativos", "base": base["id"], "dimensoes": ["municipio"], "tempo": "dia",
+                  "metricas": [nome], "ficha": caminho, "mantida": situacao == "mantido", **edicao}
+    dtb, presentes = {m["codigo"] for m in municipios}, set(dados.estabelecimentos)
+    ficha = {"cruzamento": cruzamento["id"], "metrica": nome, **medida, **edicao, "coletado_em": dados.coletado_em,
+             "colunas": {"codigo": "Código do município no IBGE, com 7 dígitos", nome: medida["rotulo"]},
+             "fonte": fonte | {"licenca": base["licenca"], "valores_desde": modificado, "sha256": origem["sha256"]},
+             "linhas": meta["linhas"], "zeros": sum(v[nome] == 0 for v in dados.estabelecimentos.values()),
+             "ausentes": sorted(dtb - presentes), "fora_da_dtb": sorted(presentes - dtb),
+             "ressalvas": ressalvas, "supressao": base["supressao"]}
+    destino = saida / caminho
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(json.dumps(ficha, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    parte = buscadores.parte_metrica(nome, metrica, base, {"periodo": dados.posicao_em, "url": url})
+    return {"bases": {base["id"]: base}, "metricas": {nome: metrica}, "cruzamentos_da_origem": [cruzamento],
+            "fichas": {nome: ficha}, "partes": [parte], "distribuicao": _downloads(arquivo, caminho)}
+
+
+def alterado_em(coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None, escolas: dict | None = None,
+                cnes: dict | None = None) -> str:
     """Data da última mudança dos dados usados pela página de consulta, para o sitemap e o JSON-LD."""
     fontes = coleta["fontes"]
     datas = [buscadores.desde(fontes["dtb"]), buscadores.desde(fontes["estimativa"])]
@@ -289,6 +332,8 @@ def alterado_em(coleta: dict, ficha: dict | None = None, pib: dict | None = None
     # O ano do Censo Escolar pode não ter data nenhuma guardada, e aí não conta.
     for f in (escolas["fichas"].values() if escolas else ()):
         datas.extend(buscadores.desde(a) for a in f["anos"].values() if a.keys() & {"valores_desde", "coletado_em"})
+    if cnes:
+        datas.append(cnes["fichas"][site_cnes.TOTAL]["fonte"]["valores_desde"])
     return max(datas)
 
 
@@ -303,7 +348,7 @@ def _juntar(nomes: list[str]) -> str:
 
 
 def _dados_consulta(catalogo: dict, publicado: dict, coleta: dict, ficha: dict | None, pib: dict | None, ppm: dict | None,
-                    escolas: dict | None, rotulo: str, descricao: str) -> dict:
+                    escolas: dict | None, cnes: dict | None, rotulo: str, descricao: str) -> dict:
     fontes, bases, metricas = coleta["fontes"], catalogo["bases"], catalogo["metricas"]
     cruzamento = _serie(publicado)
     metrica_id = cruzamento["metricas"][0] if cruzamento else "populacao_estimada"
@@ -329,37 +374,43 @@ def _dados_consulta(catalogo: dict, publicado: dict, coleta: dict, ficha: dict |
             partes.append(buscadores.parte_metrica(nome, medida, grupo["bases"][c["base"]],
                                                    {"periodo": f"{anos[0]}/{anos[-1]}", "url": url}))
             distribuicao += _downloads(c["arquivo"], c.get("ficha"))
-    if escolas:
-        partes += escolas["partes"]
-        distribuicao += escolas["distribuicao"]
+    for grupo in (escolas, cnes):
+        if grupo:
+            partes += grupo["partes"]
+            distribuicao += grupo["distribuicao"]
     return buscadores.dataset(
-        f"{rotulo} por município e ano", descricao, CAMINHO, alterado_em(coleta, ficha, pib, ppm, escolas), buscadores.BRASIL, partes,
+        f"{rotulo} por município" + ("" if cnes else " e ano"), descricao, CAMINHO, alterado_em(coleta, ficha, pib, ppm, escolas, cnes), buscadores.BRASIL, partes,
         ["consulta", "municípios", "população", *(["PIB"] if pib else []), *(ppm["metricas"] if ppm else []),
-         *(["escolas", "Censo Escolar", "INEP"] if escolas else []), "série histórica", "IBGE", "Brasil", "dados públicos"],
+         *(["escolas", "Censo Escolar", "INEP"] if escolas else []), *(["CNES", "saúde"] if cnes else []), "série histórica", "IBGE", "Brasil", "dados públicos"],
         distribuicao)
 
 
 def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None,
-           escolas: dict | None = None) -> str:
+           escolas: dict | None = None, cnes: dict | None = None) -> str:
     """A população vem antes das séries isoladas: é o título, e a consulta começa por ela."""
     publicado = catalogo_publicado(catalogo)
     cruzamento = _serie(publicado)
     rotulo = publicado["metricas"][cruzamento["metricas"][0]]["rotulo"] if cruzamento else "Consulta"
     nomes = [rotulo]
-    for grupo in (pib, ppm, escolas):
+    for grupo in (pib, ppm, escolas, cnes):
         if grupo:
             publicado["bases"] |= grupo["bases"]
             publicado["metricas"] |= grupo["metricas"]
             publicado["cruzamentos_da_origem"] += grupo["cruzamentos_da_origem"]
-            if grupo is not escolas:
+            if grupo is not escolas and grupo is not cnes:
                 nomes.extend(m["rotulo"] for m in grupo["metricas"].values())
     do_inep = [m["rotulo"][0].lower() + m["rotulo"][1:] for m in escolas["metricas"].values()] if escolas else []
-    rotulos = _juntar(nomes + do_inep)
+    rotulos = _juntar(nomes + do_inep + (["estabelecimentos de saúde ativos"] if cnes else []))
     # As escolas são do Inep: a descrição não pode atribuí-las ao IBGE.
     quem = f"{_juntar(nomes)} pelo IBGE" + (f" e {_juntar(do_inep)} pelo Inep" if do_inep else "")
     descricao = (f"{quem}, por município e ano, em gráfico e tabela, com fonte, período, data da coleta "
                  "e as ressalvas de cada consulta. O estado fica no endereço, para compartilhar.")
-    cabeca = "".join(f'\n<script src="../{nome}" defer></script>' for nome in SCRIPTS)
+    if cnes:
+        dia = site_cnes._barras(cnes["fichas"][site_cnes.TOTAL]["posicao_em"])
+        descricao += f" Compare também os estabelecimentos de saúde ativos por município em {dia} (Ministério da Saúde, CNES)."
+    # O formato da posição deve chegar ao navegador junto da tela que o usa. Se um muda, os dois endereços mudam.
+    versao = rede.sha256(b"\0".join((site.WEB / nome).read_bytes() for nome in PAR_DA_CONSULTA))[:16]
+    cabeca = "".join(f'\n<script src="../{nome}{"?v=" + versao if nome in PAR_DA_CONSULTA else ""}" defer></script>' for nome in SCRIPTS)
     cabeca += '\n<link rel="stylesheet" href="../consulta.css">'
     corpo = f"""<header class="placa placa--consulta" id="conteudo">
 <div class="placa__face">
@@ -375,6 +426,6 @@ def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None, pib: dict | 
 </main>
 <p class="sr-only" id="anuncio" aria-live="polite"></p>
 <script type="application/json" id="catalogo">{_json_no_html(publicado)}</script>"""
-    dados = _dados_consulta(catalogo, publicado, coleta, ficha, pib, ppm, escolas, rotulos, descricao)
+    dados = _dados_consulta(catalogo, publicado, coleta, ficha, pib, ppm, escolas, cnes, rotulos, descricao)
     return site.pagina(f"Consulta · {site.NOME}", descricao, "../", corpo, rodape(coleta),
                        endereco=CAMINHO, dados=dados, cabeca_extra=cabeca)

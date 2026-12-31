@@ -289,7 +289,9 @@ def test_coleta_que_passa_leva_a_secao_e_os_tres_arquivos(ligada, publicar, vers
     sem, local = arquivos(tmp_path / "sem"), arquivos(tmp_path / "local")
     paginas = {n for n in sem if n.startswith("municipio/")}
     assert len(paginas) == 3 and all(e.site[n] == local[n] != sem[n] for n in paginas) and local.keys() == sem.keys()
-    assert {n for n in sem if e.site[n] != sem[n]} == paginas | {"versao.json"} and e.site.keys() - sem.keys() == set(OS_TRES)
+    assert {n for n in sem if e.site[n] != sem[n]} == paginas | {"versao.json", "consulta/index.html"}
+    assert e.site.keys() - sem.keys() == {*OS_TRES, "dados/consulta/estabelecimentos.json"}
+    assert local["consulta/index.html"] == sem["consulta/index.html"]
 
 
 def test_publicar_e_o_que_roda_no_ci(ligada, tmp_path, monkeypatch, versao):
@@ -305,8 +307,9 @@ def test_revisao_na_origem_muda_sitemap_e_data_so_quando_publicada(ligada, tmp_p
     sem, local, publicado = montar("sem"), montar("local", cnes_local=versao_nova), montar("publicado", cnes=versao_nova)
     data = b"2027-01-15T02:30:00Z"
     assert local["sitemap.xml"] == sem["sitemap.xml"] and data not in local["sitemap.xml"] and data not in local[SANTOS]
-    # Todas as páginas de município, e só elas: a inicial e as de UF não mostram o CNES.
-    assert publicado["sitemap.xml"].count(b"<lastmod>" + data + b"</lastmod>") == len(coleta()["municipios"]) == 3
+    # Todas as páginas de município e a consulta. A inicial e as de UF não mostram o CNES.
+    assert publicado["sitemap.xml"].count(b"<lastmod>" + data + b"</lastmod>") == len(coleta()["municipios"]) + 1 == 4
+    assert b'"dateModified":"' + data + b'"' in publicado["consulta/index.html"].replace(b" ", b"")
     assert b'"dateModified":"' + data + b'"' in publicado[SANTOS].replace(b" ", b"")
     # A data do dado e a da coleta, que a página mostra em Brasília, são as mesmas nos dois.
     assert blocos(publicado[SANTOS].decode("utf-8")) == blocos(local[SANTOS].decode("utf-8"))
@@ -368,7 +371,9 @@ def test_falha_da_fonte_mantem_a_versao_que_esta_no_ar(fonte, erro, motivo, liga
     # As páginas saem deles, com a data da coleta da versão, e não a desta execução. O sitemap também não anda.
     assert blocos(e.pagina()) == blocos(site_antes[SANTOS].decode("utf-8")) and len(blocos(e.pagina())) == 2
     assert "baixados em 16/01/2027" in blocos(e.pagina())[1] and "20/12/2026" not in blocos(e.pagina())[1]
-    assert e.site["sitemap.xml"].count(b"<lastmod>2027-01-15T02:30:00Z</lastmod>") == 3
+    assert e.site["sitemap.xml"].count(b"<lastmod>2027-01-15T02:30:00Z</lastmod>") == 4
+    assert b'"mantida":true' in e.site["consulta/index.html"].replace(b" ", b"")
+    assert e.site["dados/consulta/estabelecimentos.json"] == site_antes["dados/consulta/estabelecimentos.json"]
     assert b'"dateModified":"2027-01-15T02:30:00Z"' in e.site[SANTOS].replace(b" ", b"")
     assert json.loads(e.site["versao.json"])["cnes"] == "mantido como estava no site, com os arquivos em dados/cnes"
     item = e.registro[BASE]

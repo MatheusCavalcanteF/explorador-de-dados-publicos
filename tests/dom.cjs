@@ -202,7 +202,7 @@ const abrir = ({ fixos, scripts, buscar, estado, parametros = '', cripto = { sub
 };
 
 // A tela de um site construído, com os scripts e os arquivos dele, e o que os testes fazem nela.
-const telaDe = (site, parametros, ajustarCatalogo) => {
+const telaDe = (site, parametros, ajustarCatalogo, ajustarScript = (_, texto) => texto) => {
   const pagina = fs.readFileSync(path.join(site, 'consulta/index.html'), 'utf-8');
   const doHtml = (padrao) => padrao.exec(pagina)[1];
   const FIXOS = [['h1', 'titulo', doHtml(/<h1[^>]*id="titulo">(.*?)<\/h1>/)], ['p', 'lead', doHtml(/<p[^>]*id="lead">(.*?)<\/p>/)], ['div', 'pergunta'], ['div', 'entendido'],
@@ -213,7 +213,8 @@ const telaDe = (site, parametros, ajustarCatalogo) => {
     ajustarCatalogo(catalogo);
     campo[2] = JSON.stringify(catalogo);
   }
-  const SCRIPTS = [...pagina.matchAll(/<script src="\.\.\/([\w.]+)" defer>/g)].map((m) => fs.readFileSync(path.join(site, m[1]), 'utf-8'));
+  const SCRIPTS = [...pagina.matchAll(/<script src="\.\.\/([\w.]+)(?:\?v=[a-f0-9]{16})?" defer>/g)]
+    .map((m) => ajustarScript(m[1], fs.readFileSync(path.join(site, m[1]), 'utf-8')));
 
   const ate = async (condicao, oque) => {
     for (let k = 0; k < 400; k += 1) {

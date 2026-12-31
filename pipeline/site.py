@@ -822,6 +822,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     pib_na_consulta = site_consulta.gravar_pib(dados_pib, municipios, saida) if construtor and pasta_pib else None
     ppm_na_consulta = site_consulta.gravar_ppm(dados_agropecuaria, municipios, saida) if construtor and pasta_agropecuaria else None
     escolas_na_consulta = site_escolas.gravar(dados_educacao, municipios, saida, pasta_educacao) if construtor and pasta_educacao else None
+    ativos = site_consulta.gravar_cnes(dados_cnes, municipios, saida, pasta_cnes, situacao_cnes) if construtor and pasta_cnes else None
     series = site_consulta.links_da_serie(saida, catalogo) if construtor else {}
     gravar("index.html", pagina_inicial(coleta, catalogo))
     gravar("404.html", pagina_404(rodape(coleta)))
@@ -851,7 +852,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
         enderecos.append((f"uf/{uf.lower()}/", buscadores.desde(fontes["dtb"])))
     if construtor:
         ficha = site_consulta.ficha_da_serie(saida, catalogo)
-        da_consulta = (coleta, ficha, pib_na_consulta, ppm_na_consulta, escolas_na_consulta)
+        da_consulta = (coleta, ficha, pib_na_consulta, ppm_na_consulta, escolas_na_consulta, ativos)
         gravar(site_consulta.CAMINHO + "index.html", site_consulta.pagina(catalogo, *da_consulta))
         enderecos.append((site_consulta.CAMINHO, site_consulta.alterado_em(*da_consulta)))
     gravar("sitemap.xml", buscadores.sitemap(enderecos + sorted(paginas_municipio)))

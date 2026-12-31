@@ -80,7 +80,7 @@ class Execucoes(Publicar):
         return {n: d for n, d in self.site.items() if n.split("/")[:2] in [["dados", p] for p in AS_SEIS.values()]}
 
     def metricas_da_consulta(self):
-        """As métricas da consulta, as séries do PIB e as fichas da PPM e das escolas."""
+        """As métricas da consulta, as séries do PIB e as fichas da PPM, das escolas e do CNES."""
         embutido = json.loads(re.search(r'id="catalogo">(.*?)</script>', self.site["consulta/index.html"].decode("utf-8"), re.S)[1])
         return [m for c in embutido["cruzamentos_da_origem"] for m in c["metricas"]], {n: d for n, d in self.site.items() if n.startswith("dados/consulta/")}
 
@@ -141,7 +141,7 @@ def test_primeira_publicacao_e_a_seguinte(publicar):
     for secao in ("educacao", "pib", "agropecuaria", "cnes", "sim-sinasc", "tse"):
         assert html.count(f'<h2 id="{secao}"') == 1, secao
     metricas, series = e.metricas_da_consulta()
-    assert metricas == ["populacao_estimada", "pib", "pib_per_capita", "bovinos", "ovinos", "escolas_municipais"] and len(series) == 7
+    assert metricas == ["populacao_estimada", "pib", "pib_per_capita", "bovinos", "ovinos", "escolas_municipais", "estabelecimentos"] and len(series) == 8
     # A seguinte confere no site as duas que têm supressão, e publica tudo de novo.
     antes = e.das_seis()
     e = publicar(coleta=SEMANA_SEGUINTE)
@@ -174,8 +174,8 @@ def test_fonte_fora_do_ar_depois_de_publicada_mantem_a_versao_no_ar(sem_fonte, p
     # Igual byte a byte ao que estava no ar, com a seção na página.
     assert e.das_seis() == antes and all(f"dados/{nome}/" in "".join(antes) for nome in AS_SEIS.values())
     assert e.pagina().count("<h2 id=") >= 6
-    # A consulta continua com o PIB, a PPM e as escolas, publicados de novo ou mantidos.
-    assert e.metricas_da_consulta() == da_consulta and len(da_consulta[1]) == 7
+    # A consulta continua com o PIB, a PPM, as escolas e o CNES, publicados de novo ou mantidos.
+    assert e.metricas_da_consulta() == da_consulta and len(da_consulta[1]) == 8
 
 
 def test_versao_no_ar_que_nao_responde_para_o_job_antes_do_site(publicar):

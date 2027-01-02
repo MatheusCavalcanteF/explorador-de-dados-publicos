@@ -74,7 +74,7 @@ def demora(url, **opcoes):
 
 demora.agora = 0
 FALHAS = [
-    (demora, "ErroDeRede", "a coleta passou do prazo de 20 min antes de https://servicodados.ibge.gov.br/api/v3/agregados/3939/periodos"),
+    (demora, "ErroDeRede", "a coleta passou do prazo de 30 min antes de https://servicodados.ibge.gov.br/api/v3/agregados/3939/periodos"),
     (fora_do_ar, "ErroDeRede", f"{PERIODOS} não respondeu após 3 tentativas (HTTP 503)"),
     (recusa, "ErroDeRede", f"HTTP 403 em {PERIODOS}: o servidor do IBGE recusou esta máquina"),
     (ano_novo, "ErroDeContrato", "Agropecuária municipal: a tabela 5457 já tem [2026], e o catálogo vai até 2025"),

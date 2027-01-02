@@ -66,8 +66,8 @@ from .pib import PASTA_NO_SITE, _gravar_json, _ler_indice, _positivo, ler_munici
 
 CATALOGO = Path(__file__).resolve().parent.parent / "catalogo" / "agropecuaria.yaml"
 # No Publicar (--isolar), a coleta que passa disto é falha da fonte. Servidor lento não é erro para ninguém, e sem prazo ele levaria o job ao
-# limite de 60 min, que cancela a publicação das outras bases junto. O pior caso medido é de 894 s, em 26/12/2026.
-PRAZO_S = 20 * 60
+# limite de 60 min, que cancela a publicação das outras bases junto. O pior caso medido é de 1.087 s, em 27/12/2026.
+PRAZO_S = 30 * 60
 # O leitor em C: o build consulta estas regras mais de uma vez (isoladas.bases).
 LEITOR = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 BASE = "ibge_agropecuaria"                                  # o id da base, no catálogo, em reprovadas.json e no manifesto

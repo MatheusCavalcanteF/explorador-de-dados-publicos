@@ -67,7 +67,7 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 - **São 27 arquivos:** o `agropecuaria.json` e os 26 Parquets do catálogo, em `dados/agropecuaria/`. `manter` só pede ao site o que está nessa lista: um caminho a mais no manifesto tira a base, sem nenhum pedido.
 - **A versão mantida é a mesma, byte a byte**, e as páginas dizem a data em que ela foi coletada. A que o catálogo de hoje não descreve mais, por um produto, um ano ou uma ressalva que mudou, sai do site.
 - **Duas falhas da fonte escapavam do isolamento** e foram corrigidas antes de ligar: resposta em gzip que não abre, que agora é falha de rede, com nova tentativa; e data de modificação ausente ou em outro formato, que a coleta aceitava e só quebrava na construção do site.
-- **A coleta tem prazo de 20 min, dentro dos 60 do job.** A coleta da agropecuária levou 118 s no runner e 894 s no pior caso medido, numa máquina local. Com mais de 20 min, ela reprova como falha da fonte (ver [As seis bases no `Publicar`](#as-seis-bases-no-publicar)).
+- **A coleta tem prazo de 30 min, dentro dos 60 do job.** A coleta da agropecuária levou de 118 s a 1.087 s no runner. Com mais de 30 min, ela reprova como falha da fonte (ver [As seis bases no `Publicar`](#as-seis-bases-no-publicar)).
 
 **CNES, em 25/12/2026** (ligado em 26/12/2026):
 
@@ -134,14 +134,15 @@ Os dados não entram no git, e o que está publicado não serve de base para rec
 | Testes sem rede, medidos no CI em 26/12/2026 | 230 a 310 s | 310 s |
 | Lista de municípios, população, alcance e o resto do job de antes, medido em 23/12/2026 | 73 s | 73 s |
 | PIB, CNES e TSE | 84 s | 84 s |
-| Agropecuária | 118 s | 20 min, o prazo da coleta |
+| Agropecuária | 118 s | 20 min, o prazo da coleta na época |
 | Educação: consulta e coleta, na primeira publicação | 54 s, com o cache do INEP | 14 min, com o cache vazio |
 | Educação: tabelas, supressão e motores, na primeira publicação | 220 s | 220 s |
 | SIM e SINASC, com a supressão e os motores, na primeira publicação | 268 s | 268 s |
 | Dependências dos motores e construção do site | cerca de 1 min 30 s | cerca de 1 min 30 s |
 | **Soma** | **cerca de 20 min** | **cerca de 51 min** |
 
-- **A agropecuária tem prazo.** Em 26/12/2026, com a API do IBGE lenta, a coleta levou 894 s numa máquina local, contra 118 s no runner dois dias antes. Servidor lento não é falha, então nada o isolava: se ele fosse mais lento, o job estouraria o limite, e nenhuma base seria publicada. Desde então, a coleta com `--isolar` que passa de 20 min (`PRAZO_S`, em `pipeline/agropecuaria.py`) é falha da fonte: a agropecuária fica com a versão que está no ar, e o resto segue.
+- **A agropecuária tem prazo.** Em 26/12/2026, com a API do IBGE lenta, a coleta levou 894 s numa máquina local, contra 118 s no runner dois dias antes. Servidor lento não é falha, então nada o isolava: se ele fosse mais lento, o job estouraria o limite, e nenhuma base seria publicada. Desde então, a coleta com `--isolar` que passa do prazo (`PRAZO_S`, em `pipeline/agropecuaria.py`) é falha da fonte: a agropecuária fica com a versão que está no ar, e o resto segue.
+- **O prazo dela passou de 20 para 30 min em 02/01/2027.** Nas três publicações de 26 e 27/12/2026, a coleta levou 905 s, 1.087 s e 720 s no runner: faltaram 113 s para a segunda reprovar por lentidão. Com 30 min, o pior caso fica em cerca de 47 min: 362 s de testes, 73 s da parte comum, 84 s de PIB, CNES e TSE, 30 min da agropecuária, 48 s da educação, 334 s do SIM e SINASC e uns 90 s das dependências e do site. A conta vale enquanto a educação não tiver ano novo para baixar.
 - **Com 30 minutos, o pior caso não cabia.** Com 60, sobram uns 9. É a conta da primeira publicação: depois dela, na educação e no SIM com o SINASC, ano publicado não é baixado nem refeito. Se o limite estourar, o job é cancelado, e o site inteiro fica como está.
 - **O cache pode estar vazio numa execução comum.** O GitHub apaga a entrada que passa de 7 dias sem uso, e o `Publicar` roda uma vez por semana, com atraso que varia. Uma execução que comece mais tarde que a anterior pode não achar o cache.
 - **Memória e disco cabem.** O maior pico é o do SIM e SINASC, 3,8 GB, num runner de 16 GB. As etapas rodam uma de cada vez.

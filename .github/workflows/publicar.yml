@@ -108,7 +108,7 @@ jobs:
       # catalogo/agropecuaria.yaml manda publicar (publicacao.site), como hoje. Com ela desligada, o passo seguinte é pulado,
       # inclusive os pedidos ao IBGE. Também não tem supressão nem versão anterior, e só usa requirements.txt. São 65 pedidos à
       # API de agregados do IBGE: medida em 24/12/2026, a coleta levou 118 s aqui. É base isolada: se a API recusar o runner, como
-      # em 23/12/2026, a coleta passar de 20 min, o contrato reprovar ou houver um ano que o catálogo não tem, o motivo vai para
+      # em 23/12/2026, a coleta passar de 30 min, o contrato reprovar ou houver um ano que o catálogo não tem, o motivo vai para
       # build/coleta/reprovadas.json, o job segue, e a execução termina vermelha.
       - name: O catálogo manda publicar a agropecuária?
         id: agropecuaria

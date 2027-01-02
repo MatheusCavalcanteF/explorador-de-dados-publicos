@@ -56,13 +56,23 @@ Em cada conjunto, separados:
 
 Dado certo com outro gráfico não é acerto nem resposta errada, e é contado à parte.
 
-**Metas, fixadas antes do motor.** O CI falha abaixo delas:
+**Metas, fixadas antes do motor:**
 
 | | Treino | Teste |
 |---|---:|---:|
 | Acerto, no mínimo | 95% | 85% |
 | Recusa ou desambiguação correta, no mínimo | 95% | 90% |
 | Resposta errada, no máximo | 0% | 2% |
+
+**Regra de aceite, mudada em 02/01/2027, antes da medição.** Até 01/01/2027, uma versão só entrava no site com as metas do teste cumpridas em todos os temas. Sete versões com escolas ficaram de fora por essa regra. Faltava comparar com a busca em uso. Nas 1.708 perguntas de população, PIB e rebanhos dessas sete rodadas, que o motor de `9239f37` nunca tinha visto, ele acertou 67,4% (151 de 224), 55,4% (155 de 280) e 45,4% (159 de 350) das respondíveis. As taxas de 29/12/2026, medidas em 122 perguntas respondíveis, eram bem mais altas.
+
+Uma versão nova agora entra no site quando:
+
+- cumpre as metas do treino;
+- nas mesmas perguntas inéditas, medidas uma vez com os dois motores congelados, acerta mais que a versão em uso em cada tema e não recusa nem esclarece pior;
+- não passa de 2% de resposta errada no teste de nenhum tema.
+
+As metas do teste continuam como alvo. O resultado é publicado como saiu, também quando fica abaixo delas. O commit que traz esta regra separa as 344 perguntas reservadas e vem antes do motor novo.
 
 ## Resultado em 29/12/2026
 

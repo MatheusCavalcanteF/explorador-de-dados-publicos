@@ -1,0 +1,1515 @@
+{
+ "motor": {
+  "arquivo": "web/pergunta.js",
+  "versao": "9239f37",
+  "bytes": 75058,
+  "sha256": "0a8d4284be99d1ce8780c31fb612e532c4ccd6cfbb5daa2d1b4c8400a628b3b7"
+ },
+ "regras": "docs/avaliacao/README.md",
+ "perguntas_sha256": {
+  "f3_teste": "6f1b6b3674caf9be44bba57ad1f8e499febb3456c07f20d3b430cd8193581bc3",
+  "pib_teste": "81f8433993afb6da8652cef59d128424d9490286ae38d2041df7fc83db524361",
+  "ppm_teste": "8878273d3a464829dbf520a9a26d55d52c379d2b5a0ac207a59009eaf9e4896a",
+  "escolas_teste": "41adc4f68d7836fea9e25305a79df3886205ee849ba97def66d5ff6f11ec26d5"
+ },
+ "conjuntos": {
+  "f3": {
+   "teste": {
+    "perguntas": 64,
+    "respondiveis": 32,
+    "acertos": 18,
+    "acerto_pct": 56.3,
+    "ambiguas": 12,
+    "sem_resposta": 20,
+    "recusas_ou_desambiguacoes_corretas": 29,
+    "recusa_ou_desambiguacao_correta_pct": 90.6,
+    "respostas_erradas": 1,
+    "resposta_errada_pct": 1.6,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [
+     "CG047",
+     "CG052",
+     "CG054"
+    ],
+    "falhas": [
+     {
+      "id": "CG002",
+      "pergunta": "Preciso da população estimada de Barra do Piraí no início da série, em 2013.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG004",
+      "pergunta": "Como evoluiu a população de Schroeder nos quatro anos terminados em 2021?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG010",
+      "pergunta": "Trace uma linha com as estimativas populacionais disponíveis de 2021 até 2024 para Pedra Azul.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG012",
+      "pergunta": "Bota lado a lado a população atual de Carnaíba, Casinhas e Ingazeira.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG013",
+      "pergunta": "Liste em tabela o número estimado de moradores de Salmourão nos seis anos até 2019, inclusive.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG015",
+      "pergunta": "Queria acompanhar no mesmo gráfico a evolução da população de Capixaba e Corumbiara entre 2013 e 2018.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG019",
+      "pergunta": "Como variou o número de moradores de Sao Jose da Lapa ao longo de toda a série?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG021",
+      "pergunta": "Me passa a população anual de Santa Izabel do Pará no triênio de 2015 a 2017.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG022",
+      "pergunta": "Pra quantos moradores aponta a estimativa deste ano em Miguel Pereira?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG023",
+      "pergunta": "Quais eram as estimativas de população de Diogo de Vasconcelos nos cinco anos encerrados em 2017?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG025",
+      "pergunta": "Tem como ver ano por ano a população de Benedito Leite nos últimos oito anos?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG028",
+      "pergunta": "De 2014 até 2021, quantos moradores tinha Douradina, MS, a cada ano? Organize em tabela.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG029",
+      "pergunta": "Sabe me dizer a população que estimaram pra Paverama em 2018?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG032",
+      "pergunta": "Em barras, como ficou a população estimada de Guarará nos três anos que terminaram em 2021?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG037",
+      "pergunta": "Quero os dados de população dos últimos dois anos para Caraúbas, em barras.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG044",
+      "pergunta": "Quantas pessoas moravam em Bom Jesus do Tocantins no fim da série de estimativas?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CG059",
+      "pergunta": "Quantos habitantes Mara Rosa ganhou de 2018 a 2021?",
+      "veredito": "resposta_errada",
+      "resposta": {
+       "metrica": "populacao_estimada",
+       "municipios": [
+        "5212808"
+       ],
+       "periodo": {
+        "de": "2018",
+        "ate": "2021"
+       },
+       "grafico": "linha"
+      }
+     }
+    ]
+   }
+  },
+  "pib": {
+   "teste": {
+    "perguntas": 80,
+    "respondiveis": 40,
+    "acertos": 20,
+    "acerto_pct": 50,
+    "ambiguas": 16,
+    "sem_resposta": 24,
+    "recusas_ou_desambiguacoes_corretas": 33,
+    "recusa_ou_desambiguacao_correta_pct": 82.5,
+    "respostas_erradas": 1,
+    "resposta_errada_pct": 1.3,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [
+     "CH061",
+     "CH062",
+     "CH063",
+     "CH066"
+    ],
+    "falhas": [
+     {
+      "id": "CH003",
+      "pergunta": "Em 2016, como se comparam Glória de Dourados e Paranaíba em PIB total?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CH004",
+      "pergunta": "Monta uma tabela com o PIB de Setubinha nos três anos terminados em 2012.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH005",
+      "pergunta": "Quanto foi o PIB municipal de Esmeraldas em cada um dos últimos quatro anos disponíveis?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH007",
+      "pergunta": "Quero o PIB anual de Buíque em barras, começando em 2017 e terminando em 2021.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH008",
+      "pergunta": "Trace duas linhas pra comparar o histórico do PIB de Campina Grande do Sul com o de Foz do Iguaçu.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH009",
+      "pergunta": "Para uma apresentação, preciso do PIB total de Barra Longa em 2015 numa tabela.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH013",
+      "pergunta": "Dá pra mostrar o PIB de Urupema nos seis anos até 2019, contando o próprio ano?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH016",
+      "pergunta": "Quanto Maracanaú registrou de PIB em 2023?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH018",
+      "pergunta": "Como evoluíram os valores do PIB de Confresa e Campinápolis no período de 2013 a 2017?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH022",
+      "pergunta": "Tem como listar em tabela o PIB per capita de Cajueiro de 2012 até 2015?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH024",
+      "pergunta": "Em Cacoal, como variou o produto interno bruto por habitante ao longo da série?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH025",
+      "pergunta": "Queria barras com o PIB per capita de Itamonte nos últimos três anos disponíveis.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH027",
+      "pergunta": "Me mostra ano por ano o PIB por pessoa de Ibirataia nos cinco anos encerrados em 2020.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH028",
+      "pergunta": "Reúna na mesma tabela o PIB per capita mais recente de Curral Velho, Coxixola e Olivedos.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH030",
+      "pergunta": "Preciso do histórico completo do PIB per capita de São Domingos do Norte em forma de tabela.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH032",
+      "pergunta": "Qual o PIB per capita que consta pra Bananeiras em 2013?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH034",
+      "pergunta": "Dá para acompanhar o PIB per capita de Arauá pelos últimos dez anos da série?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH036",
+      "pergunta": "O PIB dividido pelo número de habitantes de Tutóia dava quanto em 2022?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH038",
+      "pergunta": "Como fica a comparação de PIB per capita entre Guaíra/SP e Guaíra/PR em 2021?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH039",
+      "pergunta": "Coloque em tabela o PIB por morador de Alto Paraíso, PR, nos dois anos terminados em 2016.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH042",
+      "pergunta": "Como andou o PIB por habitante de Campo Alegre nos últimos quatro anos da série?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH043",
+      "pergunta": "Quero o PIB anual de Japurá em tabela, de 2010 a 2014.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH049",
+      "pergunta": "Como estava a economia de Areias em 2021?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH050",
+      "pergunta": "Queria uma tabela de dados econômicos de Escada para os últimos três anos disponíveis.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CH052",
+      "pergunta": "Tem como ver a evolução da economia de Santarém?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH056",
+      "pergunta": "Mostre lado a lado o número de habitantes de Itatira e seu PIB per capita em 2015.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CH074",
+      "pergunta": "Quanto aumentou em reais o PIB de Jaguaribe de 2013 a 2023?",
+      "veredito": "resposta_errada",
+      "resposta": {
+       "metrica": "pib",
+       "municipios": [
+        "2306900"
+       ],
+       "periodo": {
+        "de": "2013",
+        "ate": "2023"
+       },
+       "grafico": "linha"
+      }
+     }
+    ]
+   }
+  },
+  "ppm": {
+   "teste": {
+    "perguntas": 100,
+    "respondiveis": 50,
+    "acertos": 26,
+    "acerto_pct": 52,
+    "ambiguas": 22,
+    "sem_resposta": 28,
+    "recusas_ou_desambiguacoes_corretas": 39,
+    "recusa_ou_desambiguacao_correta_pct": 78,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [
+     "CI074",
+     "CI076",
+     "CI082",
+     "CI092",
+     "CI093",
+     "CI094",
+     "CI095",
+     "CI096",
+     "CI097",
+     "CI098",
+     "CI099",
+     "CI100"
+    ],
+    "falhas": [
+     {
+      "id": "CI004",
+      "pergunta": "Como variou o efetivo bovino de Inocência nos cinco anos terminados em 2023?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI008",
+      "pergunta": "Na última contagem disponível, quantas cabeças de bovinos havia em Rio Paranaíba e em Perdizes? Pode ser em tabela.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI009",
+      "pergunta": "Tem como ver a evolução do gado bovino em Canarana, MT?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI011",
+      "pergunta": "Buritirana e Buritirama tinham quantos bovinos cada uma em 2021?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI012",
+      "pergunta": "Uma tabela do rebanho bovino em Cachoeira Dourada (GO) para o triênio de 2014 a 2016, por favor.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI015",
+      "pergunta": "Coloque no mesmo gráfico de linhas os efetivos bovinos de Nobres e Nova Maringá nos quatro anos até 2019, inclusive.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI016",
+      "pergunta": "No encerramento de 2020, quantos bovinos havia em Joaíma?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI019",
+      "pergunta": "Quantas cabeças de gado bovino constam em cada ano da série de Aparecida do Rio Doce?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI023",
+      "pergunta": "Como andou o número de bovinos em Pirajuba nos três anos encerrados em 2015?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI024",
+      "pergunta": "Qual é o estoque de bovinos registrado em Itapiratins?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI025",
+      "pergunta": "Em 2016, como se comparavam Baependi, Areado e Palma em número de cabeças de gado bovino?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI028",
+      "pergunta": "Preciso de uma tabela anual dos últimos cinco anos com o efetivo de ovinos em Araripina e Manari.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI029",
+      "pergunta": "Lá em Satiro Dias, quantos ovinos foram registrados ao fim de 2014?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "fora_do_escopo"
+      }
+     },
+     {
+      "id": "CI030",
+      "pergunta": "Quero ver em barras o rebanho ovino de Boa Vista do Incra nos sete anos que terminam em 2022.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI034",
+      "pergunta": "Trace as duas linhas com o histórico de ovinos de Butiá e Santo Antônio do Planalto.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI035",
+      "pergunta": "Pode pôr numa tabela o total de ovinos de Marcolândia em 31 de dezembro de 2024?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI037",
+      "pergunta": "Queria os números de Guanambi e Pindaí para comparar os rebanhos ovinos em 2013.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI039",
+      "pergunta": "Para cada um dos três anos até 2020, incluindo esse ano, mostre em tabela as cabeças de ovinos de Passagem Franca do Piauí.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI040",
+      "pergunta": "Qual o dado de 2022 sobre o tamanho do rebanho de ovinos em Frei Paulo?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI042",
+      "pergunta": "Faça o histórico de cabeças de ovinos em Dona Inês com uma barra por ano.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI043",
+      "pergunta": "São Bento do Norte fechou 2019 com qual efetivo de ovinos?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI044",
+      "pergunta": "Quantos ovinos há em Sousa e quantos em São Miguel de Taipu? Prefiro uma tabela.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI048",
+      "pergunta": "Desde 2020 até 2025, como variou o total de ovinos em Terra de Areia?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI049",
+      "pergunta": "Na data de 31/12/2016 havia quantas cabeças de ovinos em Araçoiaba/PE?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI051",
+      "pergunta": "Qual o total de bovinos de Primavera no encerramento de 2021?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI054",
+      "pergunta": "Monte uma tabela dos efetivos anuais de ovinos de Santa Lúcia de 2016 a 2023.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI058",
+      "pergunta": "Aquele levantamento de fim de ano apontou quantas cabeças de ovinos em 2024?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI059",
+      "pergunta": "Posso ver a evolução anual do gado bovino daqui desde 2018 até 2025?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI060",
+      "pergunta": "Preciso da tabela do rebanho ovino do município nos cinco anos encerrados em 2020.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI065",
+      "pergunta": "Em número de cabeças, como se comparam os rebanhos de Camacho e Divino no ano passado?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     },
+     {
+      "id": "CI066",
+      "pergunta": "Qual é a última contagem de gado em Cândido Rodrigues?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI067",
+      "pergunta": "Queria o tamanho do rebanho de Buri ao final de cada ano entre 2015 e 2022.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI068",
+      "pergunta": "Pode trazer os dados de Apiaí de 2020 em tabela?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI070",
+      "pergunta": "Coloque na mesma tabela a população e o efetivo bovino de Piracaia em 2021.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CI072",
+      "pergunta": "Faça duas linhas para São João da Lagoa, uma com o total de ovinos e outra com o de bovinos, de 2014 a 2024.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     }
+    ]
+   }
+  },
+  "escolas": {
+   "teste": {
+    "perguntas": 100,
+    "respondiveis": 50,
+    "acertos": 0,
+    "acerto_pct": 0,
+    "ambiguas": 22,
+    "sem_resposta": 28,
+    "recusas_ou_desambiguacoes_corretas": 29,
+    "recusa_ou_desambiguacao_correta_pct": 58,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [
+     "CJ073",
+     "CJ074",
+     "CJ075",
+     "CJ076",
+     "CJ077",
+     "CJ078",
+     "CJ079",
+     "CJ080",
+     "CJ081",
+     "CJ082",
+     "CJ083",
+     "CJ084",
+     "CJ085",
+     "CJ092",
+     "CJ093",
+     "CJ094",
+     "CJ095",
+     "CJ096",
+     "CJ097",
+     "CJ098",
+     "CJ099",
+     "CJ100"
+    ],
+    "falhas": [
+     {
+      "id": "CJ001",
+      "pergunta": "Quantas escolas a prefeitura de Parnaguá mantém?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ002",
+      "pergunta": "Em 2022, como se comparavam Bom Jardim de Minas e Piracema em número de escolas municipais?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ003",
+      "pergunta": "Queria acompanhar a evolução da quantidade de escolas da rede municipal em São João d'Aliança.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ004",
+      "pergunta": "Monte uma tabela com o total de escolas municipais com matrícula em Lagoa do Barro do Piauí nos três anos que terminam em 2023.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ005",
+      "pergunta": "Ano passado, quantas escolas eram da prefeitura em Divinopolis?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ006",
+      "pergunta": "Qual era o número de estabelecimentos de ensino da rede municipal de Três Cachoeiras em 2019?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ007",
+      "pergunta": "Tem como ver num gráfico de linha o total de escolas da prefeitura de Colorado do Oeste nos últimos quatro anos?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ008",
+      "pergunta": "Santana da Ponte Pensa teve quantas escolas municipais em 2020 e em 2021? Mostre em barras.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ009",
+      "pergunta": "Em Maravilhas, no ano de 2023, quantas escolas municipais tinham pelo menos um aluno matriculado?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ010",
+      "pergunta": "Faça uma tabela ano a ano das escolas municipais de Apicum-Açu, Araioses e Nova Iorque, com o total de cada cidade.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ011",
+      "pergunta": "Preciso do total de escolas de dependência administrativa municipal em Volta Redonda referente a 2024.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ012",
+      "pergunta": "De 2021 até o ano passado, quantas escolas da prefeitura havia em Nova Era a cada ano?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ013",
+      "pergunta": "Mari, na Paraíba, tem quantas escolas municipais com alunos matriculados?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ014",
+      "pergunta": "Põe lado a lado numa tabela o número de escolas da rede municipal de Cambe e de Maringa.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ015",
+      "pergunta": "Como variou a quantidade de escolas municipais de Itobi nos quatro anos encerrados em 2022?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ016",
+      "pergunta": "Na rede de ensino da prefeitura de Dourado, quantas escolas registraram matrícula em 2020?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ017",
+      "pergunta": "Dá pra comparar os últimos três anos de Santana do Mundaú e Igreja Nova pelo número de escolas municipais?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ018",
+      "pergunta": "Me mostra em barras o histórico da quantidade de escolas mantidas pela prefeitura de Antônio Martins.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ019",
+      "pergunta": "Quantas escolas faziam parte da rede municipal de São Pedro do Ivaí em 2021?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ020",
+      "pergunta": "Para Macaubas, quero uma tabela de escolas municipais com a contagem por ano no biênio 2023–2024.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ021",
+      "pergunta": "Você tem o dado mais recente do número de escolas da prefeitura de Itacarambi?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ022",
+      "pergunta": "Compare em barras as escolas municipais de Serra de São Bento e Serra Negra do Norte pela quantidade em 2019.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ023",
+      "pergunta": "Qual foi o total anual de escolas da rede municipal em Laranja da Terra nos cinco anos até 2024, inclusive?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ024",
+      "pergunta": "No ano letivo de 2022, a prefeitura de Rio Real tinha quantas escolas com matrícula?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ025",
+      "pergunta": "Queria ver a contagem de escolas municipais em Dom Feliciano nos dois últimos anos.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ026",
+      "pergunta": "Tem a série completa em tabela do número de escolas da prefeitura em Manaíra?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ027",
+      "pergunta": "Quantas escolas municipais havia no ano passado em cada uma dessas cidades, Morro Grande, Salto Veloso e Cerro Negro?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ028",
+      "pergunta": "Desenhe um gráfico de barras com a quantidade de escolas da prefeitura de Águas de Santa Bárbara de 2020 a 2023.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ029",
+      "pergunta": "Quantas unidades escolares compunham a rede municipal de ensino de Itaquiraí em 2024?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ030",
+      "pergunta": "Como ficou, ano a ano, o número de escolas municipais de Aporá entre 2021 e 2025?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ031",
+      "pergunta": "Em uma tabela, informe quantas escolas da prefeitura de Doutor Ricardo tinham matrícula em 2023.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ032",
+      "pergunta": "Quero duas linhas no mesmo gráfico, uma para São João da Serra e outra para Colônia do Piauí, mostrando o total de escolas municipais de 2020 a 2022.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ033",
+      "pergunta": "Baia da Traicao tem quantas escolas da rede municipal por ano desde 2019?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ034",
+      "pergunta": "Faça um quadro em formato de tabela com o número de escolas de dependência administrativa municipal em Cordeiro e Tanguá em 2021.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ035",
+      "pergunta": "Das escolas em Porto de Moz, quantas pertenciam à rede municipal em 2020?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ036",
+      "pergunta": "Mostre a evolução das escolas da prefeitura de São Pedro da União em quantidade nos últimos três anos até 2024.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ037",
+      "pergunta": "Qual o tamanho da rede de ensino da prefeitura de Cajueiro da Praia em número de escolas?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ038",
+      "pergunta": "Liste ano a ano quantos estabelecimentos de ensino da rede municipal tinham matrícula em Eliseu Martins.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ039",
+      "pergunta": "Quantas escolas municipais São Bento Abade tinha em 2019 e 2020? Prefiro tabela.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ040",
+      "pergunta": "Em relação ao total de escolas mantidas pelas prefeituras, quais eram os números de Itapira e Mogi Mirim em 2024?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ041",
+      "pergunta": "Mostre o número de escolas municipais de Monte Castelo/SP em comparação com Monte Castelo/SC.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ042",
+      "pergunta": "Nos últimos três anos, quantas escolas da prefeitura de Ouro Verde (SC) tinham alunos matriculados em cada ano? Use barras.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ043",
+      "pergunta": "Quero conferir o total de escolas municipais em São Francisco de Paula, RS, no ano passado.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ044",
+      "pergunta": "Em São Gabriel/BA, como mudou o número de escolas da rede municipal desde 2020? Pode ser uma tabela anual.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ045",
+      "pergunta": "Apresente a contagem anual de escolas municipais em Pau D'Arco (TO) no triênio encerrado em 2021.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ046",
+      "pergunta": "Compare Palmas (TO) com Palmas (PR) de 2022 a 2025 quanto à quantidade de escolas das respectivas prefeituras.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ047",
+      "pergunta": "Em 2022, eram quantas as escolas da rede municipal com matrícula em Nova Olímpia/MT?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ048",
+      "pergunta": "Preciso do histórico de Feira Nova, PE, em gráfico de linha. O dado é o número de escolas municipais.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ049",
+      "pergunta": "Em 2020, quantas escolas havia em cada rede municipal de ensino de São Gonçalo do Amarante/CE e São Gonçalo do Amarante/RN? Organize em tabela.",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ050",
+      "pergunta": "Como se compara o total de escolas da prefeitura de Caracol/MS em 2024 com o do ano passado?",
+      "veredito": "nao_respondida",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ051",
+      "pergunta": "Quantas escolas tem em Parobé?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ052",
+      "pergunta": "Me passa o número de escolas do município de Tucunduva em 2022.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ053",
+      "pergunta": "Qual o histórico de escolas públicas em Santana do Acaraú?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ054",
+      "pergunta": "Queria uma tabela de Juina com os dados de 2020 a 2023.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "nao_entendida"
+      }
+     },
+     {
+      "id": "CJ055",
+      "pergunta": "Em São José da Lagoa Tapada, quantas escolas tinham alunos matriculados no ano passado?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ056",
+      "pergunta": "Compare Lajedão e Ribeirão do Largo pelo total de escolas públicas em 2021.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ058",
+      "pergunta": "Qual é o último número disponível de escolas da rede municipal com matrícula?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ059",
+      "pergunta": "Dá para ver num gráfico de barras quantas escolas a prefeitura mantinha a cada ano de 2019 a 2022?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ060",
+      "pergunta": "Queria consultar a série histórica de escolas municipais aqui da cidade.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ061",
+      "pergunta": "Em 2024, quantos estabelecimentos de ensino eram de dependência administrativa municipal?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ062",
+      "pergunta": "Me traz em tabela o total de escolas da prefeitura nos três anos até 2023, incluindo 2023.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ063",
+      "pergunta": "Salgadinho tinha quantas escolas municipais no ano passado?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ064",
+      "pergunta": "De 2020 a 2024, como evoluiu o número de escolas da prefeitura em Viana?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ065",
+      "pergunta": "Qual a quantidade de escolas com matrícula na rede municipal de Jandaira?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ066",
+      "pergunta": "Mostre em tabela o total de escolas municipais em Jundiá nos últimos dois anos.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ067",
+      "pergunta": "Compare Tapira e Planura pelo número de escolas da rede municipal em 2019.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ068",
+      "pergunta": "Quero um gráfico de linha do histórico de escolas municipais de Riacho de Santana em quantidade.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ069",
+      "pergunta": "Qual era a população de Nova Esperança do Piriá em 2024 e quantas escolas municipais havia lá nesse ano?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ070",
+      "pergunta": "Coloque o PIB e o total de escolas da prefeitura de São Vicente do Seridó na mesma tabela para 2020.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ071",
+      "pergunta": "Em Martinópolis, como variaram o rebanho bovino e a quantidade de escolas municipais entre 2019 e 2022?",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "tema_nao_publicado"
+      }
+     },
+     {
+      "id": "CJ072",
+      "pergunta": "Me dá dois números de Gramado Xavier em 2021, o de escolas da rede municipal e o de ovinos.",
+      "veredito": "recusou_em_vez_de_perguntar",
+      "resposta": {
+       "tipo": "sem_resposta",
+       "motivo": "recorte_nao_suportado"
+      }
+     }
+    ]
+   }
+  },
+  "bateria_de_novembro": {
+   "teste": {
+    "perguntas": 36,
+    "respondiveis": 2,
+    "acertos": 2,
+    "acerto_pct": 100,
+    "ambiguas": 7,
+    "sem_resposta": 27,
+    "recusas_ou_desambiguacoes_corretas": 34,
+    "recusa_ou_desambiguacao_correta_pct": 100,
+    "respostas_erradas": 0,
+    "resposta_errada_pct": 0,
+    "outro_grafico": 0,
+    "motivo_diferente_do_gabarito": [],
+    "falhas": []
+   }
+  }
+ }
+}

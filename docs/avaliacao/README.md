@@ -1,17 +1,20 @@
 # Avaliação da busca em português
 
-As perguntas, os gabaritos e as metas precedem as mudanças do motor. A rodada inicial, de 24/12/2026, avaliou a população estimada. As perguntas de PIB entraram no commit `1c54838`, antes de a busca incluir o PIB. O commit `e474aff` registrou os seis conjuntos atuais antes das correções da busca de rebanhos. As 244 perguntas de teste da sexta versão com rebanhos passaram integralmente ao treino.
+As perguntas, os gabaritos e as metas precedem as mudanças do motor. A rodada inicial, de 24/12/2026, avaliou a população estimada. As perguntas de PIB entraram no commit `1c54838`, antes de a busca incluir o PIB. O commit `e474aff` registrou os seis conjuntos da sétima versão com rebanhos antes das correções dessa busca. As perguntas da oitava rodada com escolas entraram em um commit próprio, antes do motor novo. O treino reúne todas as 6.248 perguntas das rodadas anteriores, inclusive os testes, e outras 344 escritas separadamente das 344 reservadas para o teste final.
 
 ## Os conjuntos
 
 | Arquivo | Treino | Teste | De onde vem |
 |---|---:|---:|---|
-| [População, treino](perguntas_f3_treino.json) e [teste](perguntas_f3_teste.json) | 704 | 64 | O treino reúne as perguntas anteriores. O teste tem perguntas novas |
-| [PIB, treino](perguntas_pib_treino.json) e [teste](perguntas_pib_teste.json) | 752 | 80 | Perguntas sobre PIB total, PIB per capita, ambiguidades e recortes indisponíveis |
-| [PPM, treino](perguntas_ppm_treino.json) e [teste](perguntas_ppm_teste.json) | 644 | 100 | Perguntas sobre efetivos bovino e ovino, ambiguidades e recortes indisponíveis |
+| [População, treino](perguntas_f3_treino.json) e [teste](perguntas_f3_teste.json) | 1.536 | 64 | O treino reúne as perguntas anteriores. O teste tem perguntas novas |
+| [PIB, treino](perguntas_pib_treino.json) e [teste](perguntas_pib_teste.json) | 1.792 | 80 | Perguntas sobre PIB total, PIB per capita, ambiguidades e recortes indisponíveis |
+| [PPM, treino](perguntas_ppm_treino.json) e [teste](perguntas_ppm_teste.json) | 1.944 | 100 | Perguntas sobre efetivos bovino e ovino, ambiguidades e recortes indisponíveis |
+| [Escolas, treino](perguntas_escolas_treino.json) e [teste](perguntas_escolas_teste.json) | 1.320 | 100 | Perguntas sobre escolas da rede municipal com matrícula, ambiguidades e recortes indisponíveis |
 | [Bateria de novembro](perguntas_busca.csv) | 84 | 36 | Perguntas de 07/11/2026 para o catálogo da v1, com o SHA-256 registrado em [compromisso.md](compromisso.md) em 08/11/2026. Arquivo original preservado |
 
-População e novembro mantêm o catálogo de referência com a série de população estimada. Para o conjunto do PIB, o avaliador acrescenta os dois cruzamentos e as fichas da consulta, gerados com dados fictícios. O conjunto da Pesquisa da Pecuária Municipal (PPM) acrescenta os efetivos bovino e ovino. O avaliador recebe em `--ppm` as métricas, os cruzamentos e as fichas que o build gera para uma coleta fictícia. Nesse cenário, as cinco métricas estão disponíveis juntas. A métrica integra o gabarito. Trocar PIB por PIB per capita ou bovinos por ovinos conta como resposta errada.
+Ao todo, são 7.056 perguntas. Delas, 344 ficam reservadas para o teste, sendo 64 de população, 80 de PIB, 100 da PPM e 100 de escolas.
+
+População e novembro mantêm o catálogo de referência com a série de população estimada. Para o conjunto do PIB, o avaliador acrescenta os dois cruzamentos e as fichas da consulta, gerados com dados fictícios. O conjunto da Pesquisa da Pecuária Municipal (PPM) acrescenta os efetivos bovino e ovino. O avaliador recebe em `--ppm` as métricas, os cruzamentos e as fichas que o build gera para uma coleta fictícia. Nesse cenário, as cinco métricas estão disponíveis juntas. O conjunto de escolas usa a opção `--escolas escolas.json`, com o arquivo gerado na própria suíte de testes, e reúne as seis métricas. Nele, a série do Censo Escolar vai de 2019 a 2025. As metas e a regra de uso são as mesmas para todos os conjuntos. A métrica integra o gabarito. Trocar PIB por PIB per capita, bovinos por ovinos ou escolas por outra métrica conta como resposta errada.
 
 As perguntas novas foram escritas sem consultar o dicionário do motor. O ano da pergunta continua fixo em 2026 para garantir a reprodução das referências relativas. A bateria de novembro é uma verificação histórica, já conhecida.
 
@@ -33,8 +36,9 @@ Uma pergunta tem uma de três respostas certas:
 - "Últimos 5 anos" conta do último ano da série para trás, com os anos sem estimativa no meio. "Ano passado" é o anterior ao da pergunta.
 - Um município e um ano: número em destaque. Vários municípios num ano: barras. Mais de um ano: linha. Se a pergunta pede barras ou tabela, é o que ela pede.
 - Na população, 2022 e 2023 não têm estimativa: sozinhos, não têm resposta; dentro de um intervalo, sim, porque a tela mostra a falha.
-- Qualquer ano fora da série (2013 a 2026 para população, 2010 a 2023 para PIB e PIB per capita e 2013 a 2025 para a PPM) leva à recusa, também quando só uma ponta do intervalo está fora.
+- Qualquer ano fora da série (2013 a 2026 para população, 2010 a 2023 para PIB e PIB per capita, 2013 a 2025 para a PPM e 2019 a 2025 para o Censo Escolar) leva à recusa, também quando só uma ponta do intervalo está fora.
 - "Gado" e "rebanho" sem espécie pedem esclarecimento. O efetivo é o total de cabeças da espécie em 31 de dezembro. Pedidos sobre subgrupos, outras espécies, produção, abate ou preço ficam sem resposta.
+- "Escolas" sem a rede pede esclarecimento, porque a série cobre só a rede municipal. Ela conta estabelecimentos com pelo menos uma matrícula no ano, não alunos.
 - Nome que também é de estado (São Paulo, Rio de Janeiro, Goiás) é ambíguo, a menos que a pergunta diga a UF, "cidade" ou "município".
 - Nome exato que também começa mais de 30 outros municípios (São José, Santo Antônio) é ambíguo.
 - "Santos em 2020" não diz o que se quer saber: é ambígua, mesmo quando há uma única métrica.
@@ -74,18 +78,65 @@ Uma versão nova agora entra no site quando:
 
 As metas do teste continuam como alvo. O resultado é publicado como saiu, também quando fica abaixo delas. O commit que traz esta regra separa as 344 perguntas reservadas e vem antes do motor novo.
 
-## Resultado em 29/12/2026
+## Resultado em 02/01/2027
 
 | Conjunto | Perguntas | Acerto nas respondíveis | Recusa ou desambiguação correta | Resposta errada |
 |---|---:|---:|---:|---:|
-| População, treino | 704 | 97,4% (343 de 352) | 97,7% (344 de 352) | 0% (0 de 704) |
-| População, teste | 64 | 93,8% (30 de 32) | 93,8% (30 de 32) | 0% (0 de 64) |
-| PIB e PIB per capita, treino | 752 | 97,8% (362 de 370) | 96,6% (369 de 382) | 0% (0 de 752) |
-| PIB e PIB per capita, teste | 80 | 85% (34 de 40) | 90% (36 de 40) | 1,3% (1 de 80) |
-| Bovinos e ovinos, treino | 644 | 97,2% (313 de 322) | 97,2% (313 de 322) | 0% (0 de 644) |
-| Bovinos e ovinos, teste | 100 | 96% (48 de 50) | 98% (49 de 50) | 0% (0 de 100) |
+| População, treino | 1536 | 99,7% (766 de 768) | 100% (768 de 768) | 0% (0 de 1536) |
+| População, teste | 64 | 87,5% (28 de 32) | 100% (32 de 32) | 0% (0 de 64) |
+| PIB e PIB per capita, treino | 1792 | 98,4% (876 de 890) | 100% (902 de 902) | 0% (0 de 1792) |
+| PIB e PIB per capita, teste | 80 | 92,5% (37 de 40) | 97,5% (39 de 40) | 0% (0 de 80) |
+| Bovinos e ovinos, treino | 1944 | 98,9% (961 de 972) | 99,7% (969 de 972) | 0% (0 de 1944) |
+| Bovinos e ovinos, teste | 100 | 84% (42 de 50) | 96% (48 de 50) | 0% (0 de 100) |
+| Escolas municipais, treino | 1320 | 98% (647 de 660) | 99,7% (658 de 660) | 0% (0 de 1320) |
+| Escolas municipais, teste | 100 | 92% (46 de 50) | 98% (49 de 50) | 1% (1 de 100) |
 | Bateria registrada em novembro, treino | 84 | 100% (6 de 6) | 100% (78 de 78) | 0% (0 de 84) |
 | Bateria registrada em novembro, teste | 36 | 100% (2 de 2) | 100% (34 de 34) | 0% (0 de 36) |
+
+### Oitava avaliação com escolas
+
+Em 02/01/2027, a oitava versão e a que estava em uso, a de `9239f37`, responderam às mesmas 344 perguntas inéditas. Os dois motores estavam prontos antes, e nenhum mudou depois.
+
+| Tema, 344 perguntas inéditas | Acerto, versão anterior | Acerto, versão nova | Recusa ou desambiguação, anterior | Recusa ou desambiguação, nova | Resposta errada, anterior e nova |
+|---|---:|---:|---:|---:|---:|
+| População | 18 de 32 | 28 de 32 | 29 de 32 | 32 de 32 | 1 e 0 |
+| PIB e PIB per capita | 20 de 40 | 37 de 40 | 33 de 40 | 39 de 40 | 1 e 0 |
+| Bovinos e ovinos | 26 de 50 | 42 de 50 | 39 de 50 | 48 de 50 | 0 e 0 |
+| Escolas municipais | 0 de 50 | 46 de 50 | 29 de 50 | 49 de 50 | 0 e 1 |
+
+Nas respondíveis, a versão nova acertou 153 de 172, e a anterior, 64. Nas outras 172, acertou 168, e a anterior, 130. Ela cumpre a regra de aceite nos quatro temas. Bovinos e ovinos ficaram com 84% de acerto, um ponto abaixo do alvo de 85%.
+
+A busca recusou 19 perguntas que tinham resposta (CG002, CG010, CG022, CG029, CH028, CH034, CH036, CI011, CI019, CI024, CI032, CI034, CI037, CI039, CI043, CJ020, CJ034, CJ037 e CJ046). Em três casos, recusou em vez de pedir esclarecimento (CH056, CI058 e CI059). A resposta errada é a CJ099: o gabarito pede recusa para "qual cidade tinha mais escolas municipais", e a busca abriu o painel com as duas cidades e o ano da pergunta, lado a lado. Em 15 recusas corretas, o motivo divergiu do gabarito (CG052, CG054, CH062, CH066, CI092, CI093, CI094, CI095, CI096, CI097, CI098, CI099, CI100, CJ077 e CJ088).
+
+### Sétima avaliação com escolas
+
+Em 01/01/2027, a sétima versão acertou 31 de 32 perguntas respondíveis de população, 37 de 40 de PIB, 38 de 50 de rebanhos e 41 de 50 de escolas. Acertou 31 de 32, 40 de 40, 45 de 50 e 47 de 50 recusas ou pedidos de esclarecimento, respectivamente. Houve um painel indevido, em CA098. Rebanhos e escolas ficaram abaixo da meta de 85% nas perguntas respondíveis. Essa versão ficou fora do site. As 344 perguntas passaram ao treino da oitava rodada.
+
+### Sexta avaliação com escolas
+
+Em 31/12/2026, a sexta versão acertou 29 de 32 perguntas respondíveis de população, 32 de 40 de PIB, 42 de 50 de rebanhos e 41 de 50 de escolas. Acertou também 31 de 32, 39 de 40, 47 de 50 e 47 de 50 recusas ou pedidos de esclarecimento, respectivamente. Nenhum painel exibiu um dado incorreto. A versão ficou fora do site porque PIB, rebanhos e escolas ficaram abaixo da meta de 85% nas perguntas respondíveis. As 344 perguntas passaram ao treino da rodada seguinte.
+
+### Quinta avaliação com escolas
+
+Em 30/12/2026, a quinta versão acertou 32 das 32 perguntas respondíveis de população, 38 de 40 de PIB, 40 de 50 de rebanhos e 45 de 50 de escolas. Nas recusas e nos pedidos de esclarecimento, acertou 31 de 32, 39 de 40, 46 de 50 e 43 de 50, respectivamente. Nenhum painel exibiu um dado incorreto. O acerto de rebanhos ficou em 80%, abaixo da meta de 85%. Nas escolas, sete perguntas que pediam esclarecimento receberam uma recusa. A taxa de 86% ficou abaixo dos 90% exigidos.
+
+### Quarta avaliação com escolas
+
+Em 30/12/2026, a quarta versão acertou 29 de 32 perguntas respondíveis de população, 35 de 40 de PIB, 37 de 50 de rebanhos e 38 de 50 de escolas. Nas recusas e nos pedidos de esclarecimento, acertou 31 de 32, 38 de 40, 44 de 50 e 45 de 50, respectivamente. Não houve painel com dado incorreto. A versão ficou fora do site porque rebanhos e escolas não atingiram as metas. As perguntas passaram ao treino da rodada seguinte.
+
+### Terceira avaliação com escolas
+
+Em 30/12/2026, a terceira versão acertou 25 de 32 perguntas respondíveis de população, 31 de 40 de PIB, 27 de 50 de rebanhos e 32 de 50 de escolas. Nas recusas e nos pedidos de esclarecimento, acertou 29 de 32, 37 de 40, 46 de 50 e 43 de 50, respectivamente. Houve dois painéis indevidos, em AU058 e AX100. Os quatro temas ficaram abaixo da meta de acerto, e escolas ficou abaixo da meta de recusas e esclarecimentos. Essa versão ficou fora do site. As 344 perguntas passaram ao treino da quarta rodada.
+
+### Segunda avaliação com escolas
+
+Em 30/12/2026, a segunda versão acertou 26 de 32 perguntas respondíveis de população, 22 de 40 de PIB, 32 de 50 de rebanhos e 38 de 50 de escolas. Nas recusas e nos pedidos de esclarecimento, acertou 31 de 32, 38 de 40, 47 de 50 e 49 de 50, respectivamente. Deixou de responder a 54 perguntas e recusou sete que pediam esclarecimento. Nenhum painel apresentou um dado incorreto. Como o acerto ficou abaixo da meta nos quatro temas, essa versão ficou fora do site. As 344 perguntas passaram ao treino da terceira rodada.
+
+### Primeira avaliação com escolas
+
+Em 30/12/2026, a primeira versão ficou abaixo da meta de acerto nas quatro áreas. Acertou 26 de 32 perguntas respondíveis de população, 22 de 40 de PIB, 32 de 50 de rebanhos e 40 de 50 de escolas. Nas recusas e nos pedidos de esclarecimento, acertou 31 de 32, 34 de 40, 47 de 50 e 48 de 50, respectivamente. Das 344 perguntas, deixou de responder a 52 e recusou 12 em que deveria pedir esclarecimento. Nenhuma resposta trouxe um dado incorreto. Essa versão ficou fora do site. As perguntas passaram ao treino da segunda rodada, que teve um novo teste independente.
+
+### Sétima avaliação com rebanhos
 
 Das 244 perguntas inéditas, a busca respondeu corretamente a 112 das 122 que tinham resposta. Nas outras 122, recusou ou pediu esclarecimento corretamente em 115. Houve 16 recusas indevidas e uma resposta errada no teste de PIB.
 
@@ -147,4 +198,4 @@ Antes de corrigir esses casos, as 64 perguntas de população e as 40 de PIB já
 
 Novos exemplos de revisão mostraram que a busca podia confundir a atualização monetária com a data da série ou escolher uma métrica quando a pergunta comparava PIB total e per capita. As 128 perguntas anteriores passaram ao treino sem ajustes nas falhas, junto com oito exemplos de revisão. A última rodada antes dos rebanhos reservou 64 perguntas de população e 112 de PIB. A medição ocorreu uma vez com o motor fechado. As suítes seguintes conferem a reprodução do resultado com o mesmo arquivo.
 
-O [resultado detalhado](../medicoes/resultados/busca_portugues_f3.json) contém o SHA-256 do motor. Na próxima alteração, as perguntas de teste já lidas passam ao treino e o teste recebe outras perguntas.
+O [resultado detalhado](../medicoes/resultados/busca_portugues_f3.json) contém o SHA-256 do motor e o de cada arquivo de perguntas. O da [versão anterior](../medicoes/resultados/busca_portugues_em_uso.json), nas mesmas perguntas de teste, também. Na próxima alteração, as perguntas de teste já lidas passam ao treino e o teste recebe outras perguntas.

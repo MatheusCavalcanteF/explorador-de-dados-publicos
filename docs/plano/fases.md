@@ -68,7 +68,7 @@ A divisão proposta (deploy e CI; SIH e catálogo; educação e IBGE) foi mantid
 
 **Efetivos bovino e ovino.** Desde 28/12/2026, o campo de métricas oferece o efetivo bovino quando a agropecuária está no site. A segunda [série da PPM](arquitetura.md#efetivos-bovino-e-ovino-na-consulta) acrescenta os ovinos. Cada painel mostra o número de cabeças da espécie escolhida no último dia de cada ano, de 2013 a 2025 na versão atual.
 
-**Escolas da rede municipal, em 29/12/2026.** A sexta métrica da consulta conta as escolas municipais com matrícula, por município e ano, a partir do Censo Escolar do Inep. A página lê os Parquets anuais da educação por uma ficha única (ver [Escolas municipais na consulta](arquitetura.md#escolas-municipais-na-consulta)). Entra no site no próximo `Publicar`. A busca em português ainda não atende a esta métrica.
+**Escolas da rede municipal, em 29/12/2026.** A sexta métrica da consulta conta as escolas municipais com matrícula, por município e ano, a partir do Censo Escolar do Inep. A página lê os Parquets anuais da educação por uma ficha única (ver [Escolas municipais na consulta](arquitetura.md#escolas-municipais-na-consulta)). Entra no site no próximo `Publicar`, junto com a [busca em português](arquitetura.md#busca-em-português) para esta métrica.
 
 **Estabelecimentos de saúde ativos, em 30/12/2026.** A sétima métrica compara municípios na posição do dia da cópia do CNES, sem histórico. O link, a tabela, o CSV e o PNG identificam o dia. A escolha pelo campo **Métrica** entra no próximo `Publicar`. A busca em português fica para outra etapa. Veja [CNES na consulta](arquitetura.md#cnes-na-consulta).
 
@@ -78,10 +78,10 @@ A divisão proposta (deploy e CI; SIH e catálogo; educação e IBGE) foi mantid
 - Teste em aparelho físico e Safari no iOS.
 
 ### F3. Busca em português
-A [busca em português](arquitetura.md#busca-em-português) começou em 24/12/2026 com a população estimada e passou a reconhecer o PIB e o PIB per capita em 28/12. Também identifica os efetivos bovino e ovino quando publicados. Usa dicionário e correspondência aproximada no navegador.
+A [busca em português](arquitetura.md#busca-em-português) começou em 24/12/2026 com a população estimada e passou a reconhecer o PIB e o PIB per capita em 28/12. Também identifica os efetivos bovino e ovino quando publicados. No próximo `Publicar`, passa a atender às escolas da rede municipal e pede esclarecimento quando a pergunta não diz a rede. A mesma versão corrige o tratamento de pedidos de PIB em moeda estrangeira e reconhece "no fim de 2023" em perguntas sobre rebanhos. Usa dicionário e correspondência aproximada no navegador.
 
-- Os [conjuntos de avaliação](../avaliacao/README.md) somam 2.464 perguntas, com 120 da bateria de novembro, 768 de população, 832 de PIB e 744 de rebanhos. As perguntas já medidas passaram ao treino antes da nova rodada.
-- Em 29/12/2026, no teste de população, a busca acertou 30 de 32 perguntas respondíveis e 30 de 32 recusas ou desambiguações. No PIB, acertou 34 de 40 e 36 de 40, respectivamente. Nos rebanhos, foram 48 de 50 e 49 de 50. Das 2.464 perguntas, uma resultou em dado errado, no teste de PIB.
+- Os [conjuntos de avaliação](../avaliacao/README.md) somam 7.056 perguntas, com 120 da bateria de novembro, 1.600 de população, 1.872 de PIB, 2.044 de rebanhos e 1.420 de escolas. As perguntas já medidas passaram ao treino antes da nova rodada, que reserva 344 inéditas.
+- Em 02/01/2027, nas 344 perguntas inéditas, a busca acertou 28 de 32 perguntas respondíveis de população, 37 de 40 de PIB, 42 de 50 de rebanhos e 46 de 50 de escolas. Acertou 168 das 172 recusas ou desambiguações, e uma pergunta de escolas resultou em resposta errada. A versão anterior, nas mesmas perguntas, acertou 64 das 172 respondíveis. Uma versão nova agora entra no site quando supera a que está em uso em cada tema (ver a [regra de aceite](../avaliacao/README.md#o-que-se-mede)).
 - As perguntas foram escritas para avaliação. Falta medir com perguntas de quem usa o site.
 
 ### Depois da v1

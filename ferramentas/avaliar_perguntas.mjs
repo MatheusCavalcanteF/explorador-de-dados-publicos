@@ -1,11 +1,14 @@
 // Avalia a busca em português (web/pergunta.js) nos conjuntos de docs/avaliacao/, sem rede e com a lista real de
 // municípios. As regras estão em docs/avaliacao/README.md, e foram escritas antes do motor.
 //
-//   node ferramentas/avaliar_perguntas.mjs --catalogo catalogo.json --ficha populacao_por_ano.json --pib pib.json --ppm ppm.json [--com-teste] [--saida arquivo.json]
+//   node ferramentas/avaliar_perguntas.mjs --catalogo catalogo.json --ficha populacao_por_ano.json --pib pib.json --ppm ppm.json --escolas escolas.json [--com-teste] [--saida arquivo.json]
 //
 // O catálogo e a ficha são os que o site publica; tests/test_pergunta.py os monta e chama este arquivo. Sem --com-teste,
 // só o treino roda e aparece: o teste não é para ajustar o motor. O resultado publicado, em
 // docs/medicoes/resultados/busca_portugues_f3.json, é gravado com GRAVAR_AVALIACAO=1 python -m pytest tests/test_pergunta.py.
+//
+// A regra de aceite compara a versão nova com a que está em uso, nas mesmas perguntas. Para medir a outra, copie o
+// web/pergunta.js dela e o web/especificacao.js para uma pasta e acrescente --motor pasta/pergunta.js --versao commit --so-teste.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -68,6 +71,7 @@ export const conjuntos = (partes = ['treino', 'teste']) => {
     f3: conjunto('f3'),
     pib: conjunto('pib'),
     ppm: conjunto('ppm'),
+    escolas: conjunto('escolas'),
     bateria_de_novembro: Object.fromEntries(partes.map((parte) => [parte, bateria.filter((l) => l.conjunto === parte).map(daBateria)])),
   };
 };
@@ -128,13 +132,15 @@ const principal = () => {
   const opcao = (nome) => (args.includes(nome) ? args[args.indexOf(nome) + 1] : null);
   const json = (caminho) => JSON.parse(fs.readFileSync(caminho, 'utf-8'));
   const require = createRequire(import.meta.url);
-  const Pergunta = require('../web/pergunta.js');
+  const arquivoDoMotor = opcao('--motor') ? path.resolve(opcao('--motor')) : path.join(RAIZ, 'web/pergunta.js');
+  const Pergunta = require(arquivoDoMotor);
   const Busca = require('../web/busca.js');
   const Especificacao = require('../web/especificacao.js');
   const catalogo = json(opcao('--catalogo'));
   const ficha = json(opcao('--ficha'));
   const pib = json(opcao('--pib'));
   const ppm = json(opcao('--ppm'));
+  const escolas = json(opcao('--escolas'));
   const municipios = Busca.indexar(json(path.join(RAIZ, 'tests/fixtures/municipios.json')));
   const preparar = (...grupos) => {
     const c = { ...catalogo, bases: { ...catalogo.bases }, metricas: { ...catalogo.metricas },
@@ -148,17 +154,21 @@ const principal = () => {
     }
     return Pergunta.preparar(Especificacao.comCobertura(c, fichas), municipios, { anoCorrente: ANO_CORRENTE });
   };
-  // Cada bateria mantém seu catálogo de referência. A PPM mede as cinco métricas juntas.
+  // Cada bateria mantém seu catálogo de referência. A PPM mede cinco métricas juntas, e a das escolas, as seis.
   const populacao = preparar();
-  const motores = { f3: populacao, bateria_de_novembro: populacao, pib: preparar(pib), ppm: preparar(pib, ppm) };
-  const partes = args.includes('--com-teste') ? ['treino', 'teste'] : ['treino'];
+  const motores = { f3: populacao, bateria_de_novembro: populacao, pib: preparar(pib), ppm: preparar(pib, ppm),
+    escolas: preparar(pib, ppm, escolas) };
+  const partes = args.includes('--so-teste') ? ['teste'] : args.includes('--com-teste') ? ['treino', 'teste'] : ['treino'];
   const resultado = Object.fromEntries(Object.entries(conjuntos(partes)).map(([nome, c]) => [nome,
     Object.fromEntries(partes.map((parte) => [parte, medir(c[parte], motores[nome].interpretar)]))]));
   const saida = opcao('--saida');
   if (saida) {
-    const motorLido = fs.readFileSync(path.join(RAIZ, 'web/pergunta.js'));
-    const motorMedido = { arquivo: 'web/pergunta.js', bytes: motorLido.length, sha256: crypto.createHash('sha256').update(motorLido).digest('hex') };
-    fs.writeFileSync(saida, `${JSON.stringify({ motor: motorMedido, regras: 'docs/avaliacao/README.md', conjuntos: resultado }, null, 1)}\n`);
+    const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+    const motorLido = fs.readFileSync(arquivoDoMotor);
+    const motorMedido = { arquivo: 'web/pergunta.js', ...(opcao('--versao') && { versao: opcao('--versao') }), bytes: motorLido.length, sha256: sha256(motorLido) };
+    const perguntas = Object.fromEntries(Object.keys(resultado).filter((nome) => nome !== 'bateria_de_novembro').flatMap((nome) => partes.map((parte) =>
+      [`${nome}_${parte}`, sha256(fs.readFileSync(path.join(AVALIACAO, `perguntas_${nome}_${parte}.json`)))])));
+    fs.writeFileSync(saida, `${JSON.stringify({ motor: motorMedido, regras: 'docs/avaliacao/README.md', perguntas_sha256: perguntas, conjuntos: resultado }, null, 1)}\n`);
   }
   for (const [nome, c] of Object.entries(resultado)) {
     for (const [parte, m] of Object.entries(c)) {

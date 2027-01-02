@@ -1309,7 +1309,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   const montarPergunta = () => {
     if (!lugarDaPergunta || typeof Pergunta === 'undefined') return;
     const descricoes = { populacao_estimada: 'a população estimada', pib: 'o PIB', pib_per_capita: 'o PIB per capita',
-      bovinos: 'o efetivo bovino', ovinos: 'o efetivo ovino' };
+      bovinos: 'o efetivo bovino', ovinos: 'o efetivo ovino', escolas_municipais: 'o número de escolas da rede municipal' };
     const assuntos = C.juntar(C.metricas(catalogo).map((id) => descricoes[id]).filter(Boolean));
     const campo = h('input', { id: 'pergunta-texto', type: 'text', maxlength: '200', autocomplete: 'off', enterkeyhint: 'search',
       placeholder: `Ex.: ${EXEMPLOS[0]}`, 'aria-describedby': 'pergunta-ajuda' });

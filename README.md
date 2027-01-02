@@ -78,7 +78,7 @@ No campo **Métrica**, escolha **Efetivo bovino** ou **Efetivo ovino** para comp
 
 Na próxima publicação, o campo **Métrica** ganha a opção **Escolas da rede municipal**. Ela permite comparar, por exemplo, Santos e Campinas de 2019 a 2025, com os dados do Censo Escolar do Inep. A série conta as escolas municipais com pelo menos uma matrícula no ano, não os alunos, e deixa de fora as redes federal, estadual e privada. Município ou ano sem dado aparece com o motivo, nunca como zero. "Fonte e método" traz o arquivo do Inep de cada ano e a data da coleta, quando ela foi guardada.
 
-A ficha `escolas_municipais_por_ano.json`, em `dados/consulta/`, aponta para os arquivos `censo_mun_rede.parquet` de cada ano, já disponíveis em `dados/educacao/`. A busca em português ainda não atende a esta métrica: escolha-a no campo. Detalhes e medição: [Escolas municipais na consulta](docs/plano/arquitetura.md#escolas-municipais-na-consulta).
+A ficha `escolas_municipais_por_ano.json`, em `dados/consulta/`, aponta para os arquivos `censo_mun_rede.parquet` de cada ano, já disponíveis em `dados/educacao/`. A [busca em português](#busca-em-português) para esta métrica entra na mesma publicação e abre o mesmo painel. Detalhes e medição: [Escolas municipais na consulta](docs/plano/arquitetura.md#escolas-municipais-na-consulta).
 
 Também para a próxima publicação, **Estabelecimentos de saúde ativos** permite comparar municípios na data da cópia do CNES. O total inclui estabelecimentos públicos e privados e não indica atendimento pelo SUS. Escolha a opção no campo **Métrica**. O link guarda o dia exato e, quando a posição muda, pede uma escolha antes de abrir a nova. Veja [CNES na consulta](docs/plano/arquitetura.md#cnes-na-consulta).
 
@@ -90,32 +90,36 @@ Internações do SUS, emprego formal, saneamento, segurança pública e meio amb
 
 ## Busca em português
 
-A página de consulta aceita perguntas sobre a população estimada, o PIB, o PIB per capita e os efetivos bovino e ovino, conforme as séries disponíveis. A busca por rebanhos entra na próxima publicação. Experimente "quantos habitantes tinha Campinas em 2020?" ou "PIB de Londrina e Maringá desde 2015". A pergunta gera o mesmo endereço que os campos do painel. A tela mostra a métrica, os municípios e o período para você conferir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (75,1 KB, ou 23,9 KB com gzip).
+A página de consulta aceita perguntas sobre a população estimada, o PIB, o PIB per capita, os efetivos bovino e ovino e as escolas da rede municipal, conforme as séries disponíveis. As buscas por rebanhos e por escolas entram na próxima publicação. Experimente "quantos habitantes tinha Campinas em 2020?" ou "PIB de Londrina e Maringá desde 2015". A pergunta gera o mesmo endereço que os campos do painel. A tela mostra a métrica, os municípios e o período para você conferir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (210,5 KB, ou 60,9 KB com gzip).
 
-"Gado de Santos e Recife desde 2021 em tabela" oferece dois links, um para bovinos e outro para ovinos. Se você disser a espécie, como em "quantos ovinos havia em Bagé em 2020?", a consulta abre o painel direto. O número de cabeças corresponde a 31 de dezembro de cada ano. A busca recusa pedidos sobre preços, produção, abate ou partes do rebanho, como vacas leiteiras.
+"Gado de Santos e Recife desde 2021 em tabela" oferece dois links, um para bovinos e outro para ovinos. Se você disser a espécie, como em "quantos ovinos havia em Bagé em 2020?", a consulta abre o painel direto. O número de cabeças corresponde a 31 de dezembro de cada ano. Por isso, a próxima versão também reconhece expressões como "no fim de 2023" em perguntas sobre rebanhos. A busca recusa pedidos sobre preços, produção, abate ou partes do rebanho, como vacas leiteiras.
 
-"Economia de Santos" oferece as duas medidas de PIB. "PIB de Santos nos últimos 5 anos" usa os cinco últimos anos da série de PIB, de 2019 a 2023. Os valores estão a preços correntes. O PIB per capita divide a produção do município pela população e não informa a renda dos moradores.
+"Escolas da rede municipal em Santos de 2023 a 2024" abre o mesmo painel que a opção do campo **Métrica**. O número é de estabelecimentos com matrícula, não de alunos. Se a pergunta não disser a rede, como em "escolas de Santos", a busca pede esclarecimento, porque nem toda escola da cidade é da prefeitura.
+
+"Economia de Santos" oferece as duas medidas de PIB. "PIB de Santos nos últimos 5 anos" usa os cinco últimos anos da série de PIB, de 2019 a 2023. Os valores estão em reais, a preços correntes. A próxima versão corrige o tratamento de pedidos de PIB em moeda estrangeira, que a série não oferece. O PIB per capita divide a produção do município pela população e não informa a renda dos moradores.
 
 Na consulta de PIB per capita, a tabela e o CSV mostram o valor municipal do IBGE e as referências calculadas pelo site para a UF e o Brasil. Na edição 2022–2023, o IBGE usou a estimativa anual até 2021 e a população do Censo 2022 nos dois anos seguintes. O site só mostra a razão entre PIB e população totais quando há cobertura completa e os arredondamentos da planilha levam ao mesmo valor em reais inteiros. Quando falta uma referência, a tabela explica o motivo. O gráfico e o PNG continuam mostrando os valores municipais.
 
-O conjunto de população e a bateria de novembro avaliam a consulta com a população estimada. O conjunto de PIB acrescenta o PIB total e o PIB per capita. O da Pesquisa da Pecuária Municipal (PPM) reúne as cinco métricas. A avaliação reservou 64 novas perguntas de população, 80 de PIB e 100 de rebanhos até o fim do desenvolvimento.
+O conjunto de população e a bateria de novembro avaliam a consulta com a população estimada. O conjunto de PIB acrescenta o PIB total e o PIB per capita. O da Pesquisa da Pecuária Municipal (PPM) inclui também os rebanhos, e o de escolas reúne as seis métricas. A avaliação de 02/01/2027 usou 344 perguntas inéditas, sendo 64 de população, 80 de PIB, 100 de rebanhos e 100 de escolas.
 
 | Conjunto | Perguntas | Acerto nas respondíveis | Recusa ou desambiguação correta | Resposta errada |
 |---|---:|---:|---:|---:|
-| População, treino | 704 | 97,4% (343 de 352) | 97,7% (344 de 352) | 0% (0 de 704) |
-| População, teste | 64 | 93,8% (30 de 32) | 93,8% (30 de 32) | 0% (0 de 64) |
-| PIB e PIB per capita, treino | 752 | 97,8% (362 de 370) | 96,6% (369 de 382) | 0% (0 de 752) |
-| PIB e PIB per capita, teste | 80 | 85% (34 de 40) | 90% (36 de 40) | 1,3% (1 de 80) |
-| Bovinos e ovinos, treino | 644 | 97,2% (313 de 322) | 97,2% (313 de 322) | 0% (0 de 644) |
-| Bovinos e ovinos, teste | 100 | 96% (48 de 50) | 98% (49 de 50) | 0% (0 de 100) |
+| População, treino | 1536 | 99,7% (766 de 768) | 100% (768 de 768) | 0% (0 de 1536) |
+| População, teste | 64 | 87,5% (28 de 32) | 100% (32 de 32) | 0% (0 de 64) |
+| PIB e PIB per capita, treino | 1792 | 98,4% (876 de 890) | 100% (902 de 902) | 0% (0 de 1792) |
+| PIB e PIB per capita, teste | 80 | 92,5% (37 de 40) | 97,5% (39 de 40) | 0% (0 de 80) |
+| Bovinos e ovinos, treino | 1944 | 98,9% (961 de 972) | 99,7% (969 de 972) | 0% (0 de 1944) |
+| Bovinos e ovinos, teste | 100 | 84% (42 de 50) | 96% (48 de 50) | 0% (0 de 100) |
+| Escolas municipais, treino | 1320 | 98% (647 de 660) | 99,7% (658 de 660) | 0% (0 de 1320) |
+| Escolas municipais, teste | 100 | 92% (46 de 50) | 98% (49 de 50) | 1% (1 de 100) |
 | Bateria registrada em novembro, treino | 84 | 100% (6 de 6) | 100% (78 de 78) | 0% (0 de 84) |
 | Bateria registrada em novembro, teste | 36 | 100% (2 de 2) | 100% (34 de 34) | 0% (0 de 36) |
 
-Das 244 perguntas inéditas, a busca respondeu corretamente a 112 das 122 que tinham resposta. Nas outras 122, recusou ou pediu esclarecimento corretamente em 115. Houve 16 recusas indevidas e uma resposta errada no teste de PIB.
+Das 344 perguntas inéditas, a busca respondeu corretamente a 153 das 172 que tinham resposta. Nas outras 172, recusou ou pediu esclarecimento corretamente em 168. Houve 22 recusas indevidas e uma resposta errada, no teste de escolas. Nas mesmas perguntas, a versão anterior, que não lia escolas, respondeu corretamente a 64. As taxas que ela teve em 29/12/2026 eram mais altas, com outras 244 perguntas: veja a [comparação](docs/avaliacao/README.md#oitava-avaliação-com-escolas).
 
 **Limites conhecidos**
-- A cobertura vem da ficha de cada série. Não há estimativa de população em 2022 e 2023. As séries de PIB vão de 2010 a 2023 e as de rebanhos de 2013 a 2025 na edição usada na avaliação.
-- Pode recusar perguntas legítimas quando sobra uma palavra fora do dicionário. Para rebanhos, escreva o nome do município sem abreviar e acrescente a UF se houver dúvida.
+- A cobertura vem da ficha de cada série. Não há estimativa de população em 2022 e 2023. Na edição usada na avaliação, as séries de PIB vão de 2010 a 2023, as de rebanhos, de 2013 a 2025, e a de escolas, de 2019 a 2025.
+- Pode recusar perguntas legítimas quando sobra uma palavra fora do dicionário. Para rebanhos e escolas, escreva o nome do município sem abreviar e acrescente a UF se houver dúvida.
 - Um erro de digitação que forma o nome de outro município não dá para perceber: "Faro" é uma cidade do Pará, ainda que a pessoa quisesse Farol (PR). A tela mostra o município que entendeu.
 - Uma pergunta, um período e até 10 municípios. Não soma, não faz ranking nem calcula diferença.
 

@@ -198,7 +198,7 @@ const Pergunta = (() => {
     const sugerir = (painel) => {
       const { metrica, territorio, periodo: { de, ate }, grafico } = painel;
       const texto = `${catalogo.metricas[metrica].rotulo} de ${juntar(territorio.municipios.map((c) => nome(porCodigo.get(c))))}, `
-        + `${de === ate ? `em ${de}` : `de ${de} a ${ate}`}${NOME_DO_GRAFICO[grafico] ? `, ${NOME_DO_GRAFICO[grafico]}` : ''}`;
+        + `${de === ate ? `em ${/^\d{4}-/.test(de) ? E.data(de) : de}` : `de ${de} a ${ate}`}${NOME_DO_GRAFICO[grafico] ? `, ${NOME_DO_GRAFICO[grafico]}` : ''}`;
       return { texto, painel };
     };
 
@@ -808,12 +808,12 @@ const Pergunta = (() => {
       const coletados = publicada(id)?.anos.coletados;
       if (!coletados?.length) return recusa('indisponivel', 'Não foi possível saber quais anos estão publicados. Recarregue a página em alguns minutos.');
       const [primeiro, ultimo] = [coletados[0], coletados[coletados.length - 1]];
-      const painelDe = (codigos, tempo, pedido) => {
+      const painelDe = (codigos, tempo, pedido, qual = id) => {
         const grafico = pedido || (tempo.de !== tempo.ate ? 'linha' : codigos.length === 1 ? 'numero' : 'barras');
-        return { metrica: id, territorio: { municipios: codigos }, filtros: {}, detalhar: [], periodo: { de: String(tempo.de), ate: String(tempo.ate) }, grafico };
+        return { metrica: qual, territorio: { municipios: codigos }, filtros: {}, detalhar: [], periodo: { de: String(tempo.de), ate: String(tempo.ate) }, grafico };
       };
-      const opcao = (codigos, tempo, pedido) => {
-        const v = E.validar(catalogo, painelDe(codigos, tempo, pedido));
+      const opcao = (codigos, tempo, pedido, qual) => {
+        const v = E.validar(catalogo, painelDe(codigos, tempo, pedido, qual));
         return v.ok ? sugerir(v.painel) : null;
       };
       const serie = { de: primeiro, ate: ultimo };
@@ -835,6 +835,20 @@ const Pergunta = (() => {
           `A consulta de agropecuária só traz o efetivo dos rebanhos, sem dados sobre "${c.tema[0].escrito}".`);
         if (temPib && tema === 'economia') return recusa('tema_nao_publicado',
           `Não há dados sobre "${c.tema[0].escrito}" na consulta. As métricas de economia são PIB e PIB per capita a preços correntes.`, [], { tema });
+        // A consulta pode ter métrica de um tema que a busca ainda não lê. Dizer que o tema não está nela seria falso.
+        const serieDoCampo = (m) => (catalogo.cruzamentos_da_origem || []).find((x) => x.metricas.includes(m));
+        const soNoCampo = Object.keys(catalogo.metricas).filter((m) => catalogo.metricas[m].tema === tema && serieDoCampo(m));
+        if (nomeDoTema && soNoCampo.length) {
+          // A página só lê a ficha da posição de um dia quando o painel abre: é lá que ela é conferida.
+          const abrir = (m) => {
+            const { tempo, posicao_em: dia, anos } = serieDoCampo(m);
+            if (tempo === 'dia') return sugerir(painelDe(codigosCertos, { de: dia, ate: dia }, null, m));
+            return opcao(codigosCertos, { de: anos?.coletados?.[0], ate: anos?.coletados?.at(-1) }, null, m);
+          };
+          return recusa('tema_nao_publicado', `A busca ainda não lê perguntas de ${nomeDoTema} (li "${c.tema[0].escrito}"). Desse tema, a consulta mostra só `
+            + `${juntar(soNoCampo.map((m) => catalogo.metricas[m].rotulo))}, no campo Métrica.`,
+          codigosCertos.length ? soNoCampo.map(abrir) : [], { tema });
+        }
         return recusa('tema_nao_publicado', `${nomeDoTema ? `O tema ${nomeDoTema} ainda não está na consulta` : 'Esse dado não está no site'} (li "${c.tema[0].escrito}"). ${nada}`, noLugar, { tema });
       }
       // Na população, "qual é maior" com dois municípios pede comparação. Para PIB, a busca não indica o maior.

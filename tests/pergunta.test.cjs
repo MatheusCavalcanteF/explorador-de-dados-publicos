@@ -555,3 +555,41 @@ const semBovinos = P.preparar(E.comCobertura(completo, [menor]), municipios);
 assert.equal(semBovinos.interpretar('bovinos em Natal').motivo, 'indisponivel');
 const escolha = semBovinos.interpretar('gado em Natal');
 assert.deepEqual([escolha.tipo, escolha.opcoes.map((o) => o.painel.metrica)], ['ambigua', ['ovinos']]);
+
+// ---------------------------------------------------------------- tema que está na consulta e a busca ainda não lê
+
+// As escolas e os estabelecimentos de saúde só são escolhidos no campo. Dizer que o tema não está na consulta seria falso.
+const DIA = '2026-12-26';
+const arquivoDoDia = { arquivo: 'dados/cnes/x.parquet', parquet_sha256: 'a'.repeat(64), parquet_bytes: 1, posicao_em: DIA };
+const comCampo = { ...completo,
+  metricas: { ...completo.metricas, escolas_municipais: { ...catalogo.metricas.populacao_estimada, rotulo: 'Escolas da rede', tema: 'educacao', base: 'escolas' },
+    estabelecimentos: { ...catalogo.metricas.populacao_estimada, rotulo: 'Estabelecimentos', tema: 'saude', base: 'cnes' } },
+  bases: { ...completo.bases, escolas: catalogo.bases.ibge_estimativa, cnes: catalogo.bases.ibge_estimativa },
+  cruzamentos_da_origem: [...completo.cruzamentos_da_origem,
+    { id: 'escolas_ano', base: 'escolas', metricas: ['escolas_municipais'], dimensoes: ['municipio'], tempo: 'ano', anos: { primeiro: 2019 }, notas: [], quebras: [] },
+    { id: 'cnes_dia', base: 'cnes', metricas: ['estabelecimentos'], dimensoes: ['municipio'], tempo: 'dia', ...arquivoDoDia }] };
+const fichasDoCampo = [...fichas, { cruzamento: 'escolas_ano', anos: { 2019: {}, 2020: {}, 2025: {} } }, { cruzamento: 'cnes_dia', ...arquivoDoDia }];
+const noCampo = (lista) => P.preparar(E.comCobertura(comCampo, lista), municipios, { anoCorrente: 2027 });
+const comOCampo = noCampo(fichasDoCampo);
+const lido = (q, m = comOCampo) => { const r = m.interpretar(q); return [r.motivo, r.tema, r.mensagem, r.opcoes.map((o) => `${o.painel.metrica}: ${o.texto}`)]; };
+const SO_ESCOLAS = 'Desse tema, a consulta mostra só Escolas da rede, no campo Métrica.';
+assert.deepEqual(lido('quantas escolas tem em Santos'), ['tema_nao_publicado', 'educacao', `A busca ainda não lê perguntas de Educação (li "escolas"). ${SO_ESCOLAS}`,
+  ['escolas_municipais: Escolas da rede de Santos (SP), de 2019 a 2025, em linha']]);
+assert.deepEqual(lido('hospitais em Santos'), ['tema_nao_publicado', 'saude',
+  'A busca ainda não lê perguntas de Saúde (li "hospitais"). Desse tema, a consulta mostra só Estabelecimentos, no campo Métrica.',
+  ['estabelecimentos: Estabelecimentos de Santos (SP), em 26/12/2026']]);
+assert.deepEqual(lido('hospitais em Santos e Guarujá')[3], ['estabelecimentos: Estabelecimentos de Santos (SP) e Guarujá (SP), em 26/12/2026, em barras']);
+// Sem município certo, ou sem a ficha da série anual, a mensagem é a mesma e nenhum painel é oferecido. A ficha do CNES só é lida com
+// o painel aberto, e a busca oferece o painel sem ela.
+assert.deepEqual(lido('quantas escolas existem').slice(2), [`A busca ainda não lê perguntas de Educação (li "escolas"). ${SO_ESCOLAS}`, []]);
+assert.deepEqual(lido('quantos hospitais existem')[3], []);
+assert.deepEqual(lido('quantas escolas tem em Santos', noCampo(fichas))[3], []);
+assert.deepEqual(lido('hospitais em Santos', noCampo(fichas)), lido('hospitais em Santos'));
+for (const r of ['quantas escolas tem em Santos', 'hospitais em Santos e Guarujá'].map((q) => comOCampo.interpretar(q))) {
+  for (const o of r.opcoes) conferirLink(o.painel, E.comCobertura(comCampo, fichasDoCampo));
+}
+// O tema que não tem nenhuma métrica, e o catálogo sem as duas, continuam como antes.
+assert.match(lido('número de eleitores de Santos')[2], /^O tema Eleições ainda não está na consulta \(li "eleitores"\)\. A busca responde sobre /);
+assert.match(comPib.interpretar('quantas escolas tem em Santos').mensagem, /^O tema Educação ainda não está na consulta \(li "escolas"\)/);
+const semSerie = { ...comCampo, cruzamentos_da_origem: comCampo.cruzamentos_da_origem.filter((c) => c.id !== 'escolas_ano') };
+assert.match(P.preparar(E.comCobertura(semSerie, fichas), municipios).interpretar('quantas escolas tem em Santos').mensagem, /^O tema Educação ainda não está/);

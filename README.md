@@ -88,7 +88,7 @@ Internações do SUS, emprego formal, saneamento, segurança pública e meio amb
 
 ## Busca em português
 
-A página de consulta aceita perguntas sobre a população estimada, o PIB, o PIB per capita e os efetivos bovino e ovino, conforme as séries disponíveis. A busca por rebanhos entra na próxima publicação. Experimente "quantos habitantes tinha Campinas em 2020?" ou "PIB de Londrina e Maringá desde 2015". A pergunta gera o mesmo endereço que os campos do painel. A tela mostra a métrica, os municípios e o período para você conferir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (73,8 KB, ou 23,5 KB com gzip).
+A página de consulta aceita perguntas sobre a população estimada, o PIB, o PIB per capita e os efetivos bovino e ovino, conforme as séries disponíveis. A busca por rebanhos entra na próxima publicação. Experimente "quantos habitantes tinha Campinas em 2020?" ou "PIB de Londrina e Maringá desde 2015". A pergunta gera o mesmo endereço que os campos do painel. A tela mostra a métrica, os municípios e o período para você conferir. Tudo roda no navegador, com dicionário de sinônimos e correspondência aproximada, em `web/pergunta.js` (75,1 KB, ou 23,9 KB com gzip).
 
 "Gado de Santos e Recife desde 2021 em tabela" oferece dois links, um para bovinos e outro para ovinos. Se você disser a espécie, como em "quantos ovinos havia em Bagé em 2020?", a consulta abre o painel direto. O número de cabeças corresponde a 31 de dezembro de cada ano. A busca recusa pedidos sobre preços, produção, abate ou partes do rebanho, como vacas leiteiras.
 

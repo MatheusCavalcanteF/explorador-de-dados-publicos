@@ -19,6 +19,8 @@ const Consulta = (() => {
     sigilo: 'sigilo (X)',
     ausente: 'fora do levantamento',
     sem_cadastro: 'sem linha no CNES nesta posição',
+    sem_eleicao: 'sem eleição no município',
+    ausente_tse: 'município fora da coleta do TSE',
     // As das escolas municipais. Zero é um valor da tabela; estas são as razões de não haver número.
     sem_rede_municipal: 'sem rede municipal na tabela do ano',
     municipio_ausente: 'município fora da tabela do ano',
@@ -27,7 +29,7 @@ const Consulta = (() => {
   };
   const DO_ANO_INTEIRO = ['tabela_retida', 'lacuna_anual'];
   const situacao = (metrica, s) => ({
-    valor: `${termo(metrica)} do ${metrica.base === 'ms_cnes' ? 'CNES' : metrica.base === 'inep_censo_escolar' ? 'Inep' : 'IBGE'}`,
+    valor: `${termo(metrica)} do ${metrica.base === 'tse_resultados' ? 'TSE' : metrica.base === 'ms_cnes' ? 'CNES' : metrica.base === 'inep_censo_escolar' ? 'Inep' : 'IBGE'}`,
     sem_estimativa: `sem ${termo(metrica)} do IBGE para o município no ano`,
     sem_dado: `sem ${termo(metrica)} do IBGE no ano`,
     fora_da_cobertura: 'ano depois do último coletado',
@@ -47,10 +49,10 @@ const Consulta = (() => {
     const casas = { minimumFractionDigits: metrica.casas, maximumFractionDigits: metrica.casas };
     return cifrao(valor) + Math.abs(valor).toLocaleString('pt-BR', casas);
   };
-  const unidadeDe = (metrica, valor) => (['escolas', 'estabelecimentos'].includes(metrica.unidade) && valor === 1 ? metrica.unidade.slice(0, -1) : metrica.unidade || '');
+  const unidadeDe = (metrica, valor) => metrica.unidade === 'eleitores' && valor === 1 ? 'eleitor' : (['escolas', 'estabelecimentos'].includes(metrica.unidade) && valor === 1 ? metrica.unidade.slice(0, -1) : metrica.unidade || '');
   const comUnidade = (metrica, valor) => (emReais(metrica) ? formatar(metrica, valor) : `${numero(valor)} ${unidadeDe(metrica, valor)}`.trim());
   // "Escolas com matrícula, em escolas" não diz nada: ali a unidade é o que se conta.
-  const emUnidade = (metrica) => (['escolas', 'estabelecimentos'].includes(metrica.unidade) ? `, número de ${metrica.unidade}` : `, em ${metrica.unidade || ''}`);
+  const emUnidade = (metrica) => (['escolas', 'estabelecimentos', 'eleitores'].includes(metrica.unidade) ? `, número de ${metrica.unidade}` : `, em ${metrica.unidade || ''}`);
   const juntar = (lista) => (lista.length > 1 ? `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}` : lista[0] || '');
 
   // Anos em trechos contínuos: [2013..2021, 2024..2026] vira "2013 a 2021 e 2024 a 2026".
@@ -237,8 +239,17 @@ const Consulta = (() => {
       return { ok: false, motivo: 'sem_modelo', mensagem: 'Esta tela ainda não desenha consultas com filtros ou detalhes.' };
     }
     const codigos = consulta.territorio.municipios;
+    if (c.eleicoes && nomes && (nomes.size !== indice.porCodigo.size || [...indice.porCodigo.keys()].some((codigo) =>
+      nomes.get(codigo)?.uf !== UFS[codigo.slice(0, 2)]))) {
+      return { ok: false, motivo: 'municipios_divergentes', tentarDeNovo: true,
+        mensagem: 'A lista de municípios não confere com a ficha do TSE. Tente de novo para atualizar a lista.' };
+    }
     const desconhecidos = codigos.filter((codigo) => !indice.porCodigo.has(codigo) || (c.rebanho && nomes && !nomes.has(codigo)));
     if (desconhecidos.length) {
+      if (c.eleicoes && desconhecidos.some((codigo) => ficha.fora_da_dtb.includes(codigo))) {
+        return { ok: false, motivo: 'municipio_desconhecido', codigos: desconhecidos,
+          mensagem: `Código fora da divisão territorial atual: ${juntar(desconhecidos)}. Confira os municípios do link.` };
+      }
       const um = desconhecidos.length === 1;
       return { ok: false, motivo: 'municipio_desconhecido', codigos: desconhecidos,
         mensagem: `${um ? 'O código' : 'Os códigos'} ${juntar(desconhecidos)} não ${um ? 'é' : 'são'} de nenhum município `
@@ -247,8 +258,9 @@ const Consulta = (() => {
     const coletados = Object.keys(ficha.anos).map(Number).sort((a, b) => a - b);
     const ultimo = coletados[coletados.length - 1];
     const semDado = (c.anos && c.anos.sem_dado) || [];
-    const anos = [];
-    for (let ano = Number(consulta.de); ano <= Number(consulta.ate); ano += 1) anos.push(ano);
+    const anos = c.eleicoes ? anosComArquivo(consulta, ficha) : [];
+    if (c.eleicoes && !anos.length) return divergentes();
+    if (!c.eleicoes) for (let ano = Number(consulta.de); ano <= Number(consulta.ate); ano += 1) anos.push(ano);
     const celulas = {};
     for (const codigo of codigos) {
       const linhas = indice.porCodigo.get(codigo);
@@ -265,6 +277,7 @@ const Consulta = (() => {
     const referencias = referenciasDoPib(ficha, codigos, coletados, nomes, c.ufs, indice);
     return { ok: true, anos, municipios: [...codigos], celulas, coletados: coletados.filter((a) => a >= anos[0] && a <= anos[anos.length - 1]),
       ...(referencias ? { referencias } : {}),
+      ...(c.eleicoes ? { eleicoes: true, mantida: c.mantida } : {}),
       ...(c.rebanho ? { rebanho: c.rebanho } : {}) };
   };
 
@@ -412,6 +425,32 @@ const Consulta = (() => {
       }
     }
     return { ok: true, anos, municipios: [...codigos], celulas, coletados, rede: 'municipal' };
+  };
+
+  // As chaves e os totais por eleição são conferidos antes de inserir as ausências declaradas.
+  const indexarTse = (linhas, ficha) => {
+    const anos = Object.keys(ficha.anos).map(Number);
+    for (const l of linhas) {
+      if (typeof l.codigo !== 'string' || !CODIGO.test(l.codigo) || !UFS[l.codigo.slice(0, 2)]
+        || !anos.includes(l.ano) || !contagem(l.comparecimento)) invalido('traz uma linha inválida do TSE');
+    }
+    const indice = indexar(linhas, 'comparecimento');
+    exigir(conferir(indice, ficha));
+    const valores = indice.porCodigo;
+    for (const [codigo, serie] of valores) {
+      for (const ano of anos) {
+        const sem = Object.hasOwn(ficha.anos[ano].sem_eleicao, codigo);
+        if (serie.has(ano) === sem) exigir(divergentes());
+        if (sem) serie.set(ano, { valor: null, situacao: 'sem_eleicao', comparavel: null });
+        else serie.get(ano).comparavel = null;
+      }
+    }
+    for (const codigo of ficha.fora_da_dtb) if (!valores.delete(codigo)) exigir(divergentes());
+    for (const codigo of ficha.ausentes) {
+      if (valores.has(codigo)) exigir(divergentes());
+      valores.set(codigo, new Map(anos.map((a) => [a, { valor: null, situacao: 'ausente_tse', comparavel: null }])));
+    }
+    return indice;
   };
 
   // CNES: cada código tem no máximo uma linha. Nenhum ano é inferido da data da cópia.
@@ -614,7 +653,7 @@ const Consulta = (() => {
     if (!c?.anos?.coletados || !codigos.length) return null;
     const anos = c.anos.coletados;
     return { metrica, territorio: { municipios: [...codigos] }, filtros: {}, detalhar: [],
-      periodo: { de: String(anos[0]), ate: String(anos[anos.length - 1]) }, grafico: 'linha' };
+      periodo: { de: String(anos[0]), ate: String(anos[anos.length - 1]) }, grafico: c.eleicoes ? 'barras' : 'linha' };
   };
 
   // O painel com outra métrica. O período fica como está se couber na série dela; se passar das pontas, é cortado nos anos
@@ -623,6 +662,12 @@ const Consulta = (() => {
   const trocarMetrica = (catalogo, painel, metrica) => {
     const novo = { ...painel, metrica, tema: undefined, territorio: { municipios: painel.territorio.municipios }, filtros: {}, detalhar: [] };
     const c = serieDa(catalogo, metrica);
+    if (c?.eleicoes) {
+      const periodo = painel.periodo.de.length === 10 ? painelDaSerie(catalogo, novo.territorio.municipios, metrica).periodo : painel.periodo;
+      const barras = novo.grafico === 'linha' || (novo.grafico === 'numero' && periodo.de !== periodo.ate);
+      return { painel: { ...novo, periodo, grafico: barras ? 'barras' : novo.grafico },
+        aviso: 'O TSE mostra apenas as eleições presidenciais de 2022 e 2026 dentro do período escolhido.' };
+    }
     if (c?.tempo === 'dia') {
       const posicao = painelDaSerie(catalogo, novo.territorio.municipios, metrica);
       return { painel: { ...posicao, grafico: novo.grafico === 'linha' ? 'barras' : novo.grafico },
@@ -734,6 +779,8 @@ const Consulta = (() => {
     const quebras = (ressalvas || []).filter((r) => r.tipo === 'quebra_de_serie').map((r) => r.a_partir_de);
     const linhas = [['municipio', 'uf', 'codigo_ibge', 'ano', 'valor', 'unidade', 'situacao', 'comparavel_desde',
       'metrica', 'fonte', 'valor_exato', 'coletado_em', 'nota', 'quebras_de_serie_no_periodo', 'documentacao']];
+    if (modelo.eleicoes) linhas[0].push('data_eleicao', 'cargo', 'turno', 'atribuicao', 'licenca', 'origem_sha256', 'arquivo_publicado',
+      'arquivo_publicado_sha256', 'resumo_sha256', 'versao_mantida', 'ressalvas');
     const ref = modelo.referencias;
     if (ref) linhas[0].push('edicao_pib', 'populacao', 'ano_base_populacao', 'uf_referencia', 'uf_calculada_reais_por_habitante',
       'motivo_sem_uf', 'brasil_calculado_reais_por_habitante', 'motivo_sem_brasil');
@@ -760,6 +807,12 @@ const Consulta = (() => {
           });
           linhas[linhas.length - 1].push(base && ref.edicao, base?.populacao, base?.ano_base, base && uf, ...valores);
         }
+        if (modelo.eleicoes) {
+          const item = ficha.anos[ano];
+          linhas.at(-1).push(item.data, ficha.filtro.cargo, ficha.filtro.turno, ficha.fonte.licenca.atribuicao, 'CC BY', item.sha256,
+            new URL(`../../${ficha.arquivo}`, enderecoFicha).href, ficha.parquet_sha256, ficha.resumo.sha256, modelo.mantida ? 'sim' : 'não',
+            metrica.ressalvas.join(' '));
+        }
         if (modelo.rede) {
           const item = ficha.anos[ano];
           // A ficha fica em <raiz>/dados/consulta/, e o endereço do Parquet sai da mesma raiz.
@@ -773,7 +826,7 @@ const Consulta = (() => {
   };
 
   return {
-    COLUNAS_CNES, MANTIDA, conferirFichaCnes, indexarCnes, executarCnes,
+    indexarTse, COLUNAS_CNES, MANTIDA, conferirFichaCnes, indexarCnes, executarCnes,
     porAno, COLUNAS_DAS_ESCOLAS, conferirFichaDasEscolas, anosComArquivo, recusaDoAno, conferirArquivoDoAno, indexarEscolas, executarEscolas,
     DO_ANO_INTEIRO, unidadeDe, emUnidade,
     termo, naCelula, ESTADOS, NOME_DO_GRAFICO, emReais, formatar, comUnidade, minuscula, juntar, faixas, dataHora, cruzamento, comFicha, metricas, serieDa, enderecoDaFicha,
@@ -835,7 +888,11 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   };
   const SETA = () => icone('M5 3l5 5-5 5', 'seta');
   const XIS = () => icone('M4 4l8 8M12 4l-8 8', 'xis');
-  const anunciar = (texto) => { anuncio.textContent = ''; setTimeout(() => { anuncio.textContent = texto; }, 30); };
+  const anunciar = (texto, tela = geracao) => {
+    if (tela !== geracao) return;
+    anuncio.textContent = '';
+    setTimeout(() => { if (tela === geracao) anuncio.textContent = texto; }, 30);
+  };
 
   // ---------------------------------------------------------------- dados
 
@@ -845,6 +902,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     return r.json();
   });
   let base = null;
+  let tentativaLista = 0;
   const usarMunicipios = (lista) => {
     const nomes = new Map(lista.map(([codigo, nome, uf]) => [codigo, { nome, uf }]));
     dados.lista = typeof BuscaMunicipios !== 'undefined' ? BuscaMunicipios.indexar(lista) : null;
@@ -853,33 +911,27 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   };
   // A ficha do CNES só é pedida ao abrir um painel dele. A busca e as séries anuais não esperam por ela.
   let leituraCnes = null;
-  const carregarCnes = (c, cache = 'no-cache', atualizarLista = false) => {
+  const carregarCnes = (c, cache = 'no-cache') => {
     const leitura = {};
     leitura.promessa = (async () => {
       try {
-        if (atualizarLista) {
-          const lista = await baixarJson('../dados/municipios.json', { cache });
-          if (leituraCnes === leitura) usarMunicipios(lista);
-        } else {
-          const f = await baixarJson(`../${c.ficha}`, { cache });
-          const problema = C.conferirFichaCnes(f, c, catalogo.metricas[c.metricas[0]], catalogo.bases[c.base]);
-          if (problema) throw new Error(problema);
-          if (leituraCnes === leitura) dados.fichas.push(f);
-        }
+        const f = await baixarJson(`../${c.ficha}`, { cache });
+        const problema = C.conferirFichaCnes(f, c, catalogo.metricas[c.metricas[0]], catalogo.bases[c.base]);
+        if (problema) throw new Error(problema);
+        if (leituraCnes === leitura) dados.fichas.push(f);
       } catch (e) {
-        if (leituraCnes !== leitura) return;
-        if (atualizarLista) leitura.falha = { motivo: 'municipios_divergentes', tentarDeNovo: true,
-          mensagem: `Não foi possível atualizar a lista de municípios (${e.message}).` };
-        else dados.falhas[c.id] = e.message;
+        if (leituraCnes === leitura) dados.falhas[c.id] = e.message;
       }
     })().then(() => { leitura.pronta = true; });
     return leitura;
   };
   // As fichas decidem até onde cada série vai: pedidas sem cópia velha (o servidor confirma a atual). A lista
   // de municípios dá os nomes e a busca; sem ela, a tela mostra os códigos.
-  const anuais = C.comFicha(catalogo).filter((c) => c.tempo !== 'dia');
+  const anuais = C.comFicha(catalogo).filter((c) => c.tempo !== 'dia' && !c.eleicoes);
   const carregarBase = () => {
-    base ??= Promise.all([
+    if (base) return base;
+    const tentativa = ++tentativaLista;
+    const leitura = Promise.all([
       Promise.all(anuais.map((c) =>
         baixarJson(`../${C.enderecoDaFicha(c.arquivo, c.ficha)}`, { cache: 'no-cache' })
         .then((f) => {
@@ -900,20 +952,44 @@ if (typeof module !== 'undefined') module.exports = Consulta;
         }).catch((e) => ({ id: c.id, falha: e.message })))),
       baixarJson('../dados/municipios.json').catch(() => null),
     ]).then(([fichas, lista]) => {
+      if (base !== leitura) return;
       // Esta leitura substitui só as fichas anuais, inclusive quando o CNES terminou de carregar no meio dela.
       dados.fichas = dados.fichas.filter((f) => !anuais.some((c) => c.id === f.cruzamento));
       for (const { id, ficha, falha } of fichas) {
         if (ficha) dados.fichas.push(ficha);
         dados.falhas[id] = falha;
       }
-      if (lista) usarMunicipios(lista);
+      if (lista && tentativa === tentativaLista) usarMunicipios(lista);
     });
+    base = leitura;
     return base;
   };
   // O Parquet da série, pedido com a coleta da ficha no endereço e confirmado com o servidor, como a ficha. Depois de
   // uma recusa ou falha, a nova tentativa baixa tudo de novo, sem olhar a cópia guardada (`reload`).
   let cacheDaSerie = 'no-cache';
-  const chaveDaSerie = (c) => c.tempo === 'dia' ? `${c.id} ${c.posicao_em} ${c.parquet_sha256}` : c.id;
+  const chaveDaSerie = (c) => c.eleicoes ? `${c.id} ${c.ficha_sha256}` : c.tempo === 'dia' ? `${c.id} ${c.posicao_em} ${c.parquet_sha256}` : c.id;
+  // A ficha e o recorte das eleições formam uma versão só. Nenhum dos dois é usado sem o SHA-256.
+  const lerTse = async (c, subtle) => {
+    if (!subtle) C.exigir({ ok: false, motivo: 'sem_verificacao', tentarDeNovo: true,
+      mensagem: 'Este navegador não consegue conferir o SHA-256 dos arquivos do TSE. Abra o site por https.' });
+    const baixar = async (arquivo, tamanho, hash) => {
+      if (!Number.isSafeInteger(tamanho) || tamanho <= 0 || typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) {
+        throw new Error('faltam o tamanho ou o SHA-256 do TSE');
+      }
+      const r = await fetch(`../${arquivo}?versao=${hash}`, { cache: cacheDaSerie });
+      if (!r.ok) throw new Error(`o servidor respondeu ${r.status}`);
+      const bytes = await r.arrayBuffer();
+      C.exigir(await C.conferirArquivo(bytes, { parquet_bytes: tamanho, parquet_sha256: hash }, subtle));
+      return bytes;
+    };
+    const bruto = await baixar(c.ficha, c.ficha_bytes, c.ficha_sha256);
+    const ficha = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bruto));
+    if (ficha.cruzamento !== c.id || ficha.metrica !== c.metricas[0] || ficha.arquivo !== c.arquivo || ficha.filtro?.turno !== 1
+      || ficha.filtro.cargo !== 'presidente' || Object.keys(ficha.anos).join() !== c.anos.coletados.join()
+      || ficha.parquet_bytes !== c.parquet_bytes || ficha.parquet_sha256 !== c.parquet_sha256) throw new Error('a ficha do TSE não confere');
+    const file = await baixar(c.arquivo, ficha.parquet_bytes, ficha.parquet_sha256);
+    return { ficha, indice: C.indexarTse(await Leitor.parquetReadObjects({ file }), ficha) };
+  };
   const carregarSerie = (c, ficha) => {
     const chave = chaveDaSerie(c);
     const posicao = c.tempo === 'dia';
@@ -921,8 +997,8 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     if (posicao && !subtle) C.exigir({ ok: false, motivo: 'sem_verificacao',
       mensagem: 'Este navegador não consegue conferir o SHA-256 do arquivo do CNES. Abra o site por https.' });
     if (!dados.series.has(chave)) {
-      const url = posicao ? `../${c.arquivo}?versao=${c.parquet_sha256}` : `../${c.arquivo}?coleta=${encodeURIComponent(ficha.coletado_em || '')}`;
-      const promessa = fetch(url, { cache: cacheDaSerie }).then((r) => {
+      const url = posicao || c.eleicoes ? `../${c.arquivo}?versao=${c.parquet_sha256}` : `../${c.arquivo}?coleta=${encodeURIComponent(ficha.coletado_em || '')}`;
+      const promessa = c.eleicoes ? lerTse(c, subtle) : fetch(url, { cache: cacheDaSerie }).then((r) => {
         if (!r.ok) throw new Error(`o servidor respondeu ${r.status}`);
         return r.arrayBuffer();
       }).then(async (file) => {
@@ -1003,16 +1079,15 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       dados.series.delete(chaveDaSerie(c));
       dados.prontas.delete(chaveDaSerie(c));
     }
-    montados = montados.filter((m) => m.posicao);
+    montados = montados.filter((m) => m.posicao || m.eleicoes);
     motorDePerguntas = null;
     atualizar();
   };
   // Uma falha no CNES não exige outra leitura das séries já conferidas nos painéis vizinhos.
-  const repetirCnes = (c, falha) => {
-    const atualizarLista = falha?.motivo === 'municipios_divergentes';
-    if (!atualizarLista) dados.fichas = dados.fichas.filter((item) => item.cruzamento !== c.id);
+  const repetirCnes = (c) => {
+    dados.fichas = dados.fichas.filter((item) => item.cruzamento !== c.id);
     delete dados.falhas[c.id];
-    leituraCnes = carregarCnes(c, 'reload', atualizarLista);
+    leituraCnes = carregarCnes(c, 'reload');
     atualizar();
   };
 
@@ -1027,7 +1102,9 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   const ir = (r, { foco, rolar, aviso, nova, entendi, painel } = {}) => {
     if (nova && href(r.texto) !== location.hash) history.pushState(null, '', href(r.texto));
     else history.replaceState(null, '', href(r.texto));
-    atualizar({ foco, rolar, entendi, painel }).then(() => { if (aviso) anunciar(aviso); });
+    const pronto = atualizar({ foco, rolar, entendi, painel });
+    const tela = geracao;
+    if (aviso) pronto.then(() => anunciar(aviso, tela));
   };
   // A mudança que não cabe num link não acontece: o endereço fica como está, os campos voltam ao que ele diz, e o
   // aviso sai junto de onde a pessoa mexeu (`onde`), não no alto da página.
@@ -1049,6 +1126,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
 
   const anosDaSerie = (c) => {
     const coletados = (c && c.anos && c.anos.coletados) || [];
+    if (c?.eleicoes) return coletados;
     if (!coletados.length) return [];
     const anos = [];
     for (let ano = coletados[0]; ano <= coletados[coletados.length - 1]; ano += 1) anos.push(ano);
@@ -1056,11 +1134,13 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   };
 
   const seletorDeAno = (id, rotulo, valor, anos, c, aoMudar) => {
-    const opcoes = [...new Set([...anos, Number(valor)])].sort((a, b) => a - b);
+    const anual = /^\d{4}$/.test(valor);
+    const opcoes = anual ? [...new Set([...anos, Number(valor)])].sort((a, b) => a - b) : anos;
     const semDado = (c && c.anos && c.anos.sem_dado) || [];
     const select = h('select', { id, onchange: (e) => aoMudar(e.target.value) },
+      anual ? null : h('option', { value: valor, selected: true, disabled: true }, valor + ' (escolha um ano)'),
       opcoes.map((ano) => h('option', { value: String(ano), selected: String(ano) === valor },
-        String(ano) + (semDado.includes(ano) ? (C.porAno(c) ? ' (sem publicação)' : ' (sem estimativa)') : anos.length && !anos.includes(ano) ? ' (fora da série)' : ''))));
+        String(ano) + (semDado.includes(ano) ? (C.porAno(c) ? ' (sem publicação)' : ' (sem estimativa)') : anos.length && !anos.includes(ano) ? c?.eleicoes ? ' (sem edição)' : ' (fora da série)' : ''))));
     return h('label', { class: 'entendido__ano', for: id }, h('span', { class: 'sr-only' }, 'Período, '), h('span', null, rotulo), select);
   };
 
@@ -1081,14 +1161,14 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       if (achados === null) { aviso.textContent = ajuda; return; }
       const livres = achados.filter((m) => !jaTem.includes(m.codigo));
       for (const m of livres.slice(0, 8)) {
-        lista.append(h('li', null, h('button', { type: 'button', 'data-codigo': m.codigo, onclick: () => aoEscolher(m.codigo, id) },
+        lista.append(h('li', null, h('button', { type: 'button', id: `${id}-${m.codigo}`, 'data-codigo': m.codigo, onclick: () => aoEscolher(m.codigo, id) },
           h('span', null, m.nome), ' ', h('span', { class: 'escudo' }, m.uf))));
       }
       aviso.textContent = livres.length === 0 ? 'Nenhum município com esse nome. Confira a grafia.'
         : livres.length > 8 ? `${livres.length} municípios encontrados. Mostrando os 8 primeiros; digite mais letras.`
           : `${livres.length} ${livres.length === 1 ? 'município encontrado' : 'municípios encontrados'}. Enter escolhe o primeiro.`;
     };
-    // A leitura do CNES pode terminar depois de a pessoa ter começado a escrever na tela parcial.
+    // A leitura do CNES ou do TSE pode terminar depois de a pessoa ter começado a escrever na tela parcial.
     // Só reaproveita a digitação na mesma atualização, nunca depois de trocar de painel ou de link.
     const anterior = document.getElementById(id);
     campo.geracao = geracao;
@@ -1128,7 +1208,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const codigos = painel.territorio.municipios;
     // O número em destaque é de um município num ano. Com mais anos ele vira linha, e com mais municípios, barras: sem
     // isso, ampliar a consulta pelos campos daria numa recusa.
-    const comPeriodo = (de, ate) => ({ ...painel, periodo: { de, ate }, grafico: painel.grafico === 'numero' && de !== ate ? 'linha' : painel.grafico });
+    const comPeriodo = (de, ate) => ({ ...painel, periodo: { de, ate }, grafico: painel.grafico === 'numero' && de !== ate ? (coberto?.eleicoes ? 'barras' : 'linha') : painel.grafico });
     const comMunicipio = (codigo) => ({ ...painel, territorio: { ...painel.territorio, municipios: [...codigos, codigo] },
       grafico: painel.grafico === 'numero' ? 'barras' : painel.grafico });
     const umaCelula = codigos.length === 1 && painel.periodo.de === painel.periodo.ate;
@@ -1144,7 +1224,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
             `${prefixo}-busca`, `${C.nomeDe(dados.nomes, codigo)} saiu da consulta.`) }, XIS()) : null);
     }));
     const grafico = h('fieldset', { class: 'entendido__grupo entendido__grafico' }, h('legend', null, 'Gráfico'),
-      h('div', { class: 'segmentos' }, E.GRAFICOS.filter((g) => !posicao || g !== 'linha').map((g) => {
+      h('div', { class: 'segmentos' }, E.GRAFICOS.filter((g) => !(posicao || coberto?.eleicoes) || g !== 'linha').map((g) => {
         const id = `${prefixo}-grafico-${g}`;
         const bloqueado = g === 'numero' && !umaCelula && painel.grafico !== 'numero';
         return h('label', { class: 'segmento', for: id },
@@ -1161,6 +1241,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     // No celular, o campo fechado corta o rótulo inteiro das escolas antes de "municipal". Só o texto da opção é mais curto.
     const nomeNaOpcao = (nome) => {
       if (Object.hasOwn(catalogo.metricas, nome)) {
+        if (nome === 'comparecimento_presidente') return 'Comparecimento · Pres., 1º turno';
         if (nome === 'escolas_municipais') return 'Escolas da rede municipal';
         if (nome === 'estabelecimentos') return 'Estabelecimentos de saúde ativos';
       }
@@ -1190,9 +1271,9 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       h('span', { class: 'entendido__valor' }, C.textoDoPeriodo(painel.periodo))) :
     h('div', { class: 'entendido__grupo entendido__periodo' }, h('span', { class: 'entendido__rotulo' }, 'Período'),
       seletorDeAno(`${prefixo}-de`, 'de', painel.periodo.de, anos, coberto, (v) => trocar(i,
-        comPeriodo(v, Number(v) > Number(painel.periodo.ate) ? v : painel.periodo.ate), `${prefixo}-de`)),
+        comPeriodo(v, Number(v) <= Number(painel.periodo.ate) ? painel.periodo.ate : v), `${prefixo}-de`)),
       seletorDeAno(`${prefixo}-ate`, 'até', painel.periodo.ate, anos, coberto, (v) => trocar(i,
-        comPeriodo(Number(v) < Number(painel.periodo.de) ? v : painel.periodo.de, v), `${prefixo}-ate`))),
+        comPeriodo(Number(v) >= Number(painel.periodo.de) ? painel.periodo.de : v, v), `${prefixo}-ate`))),
     grafico);
   };
 
@@ -1267,7 +1348,8 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     const topo = 34;
     const base = H - 26;
     const passo = (W - esq - dir) / o.anos.length;
-    const x = (ano) => esq + (ano - o.anos[0] + 0.5) * passo;
+    // Nas eleições o eixo tem uma coluna por pleito, sem anos intermediários.
+    const x = (ano) => esq + ((o.metrica.base === 'tse_resultados' ? o.anos.indexOf(ano) : ano - o.anos[0]) + 0.5) * passo;
     const y = (v) => base - ((base - topo) * (v - e.inicio)) / (e.fim - e.inicio);
     const zero = colunas ? y(0) : base;
     const svg = svgNovo(W, H);
@@ -1511,7 +1593,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
 
   // A legenda também acompanha o PNG. Um espaço na linha não basta para dizer por que não há ponto.
   // A razão que vale para o ano inteiro sai uma vez, sem o nome de cada município.
-  const legendaDosSinais = (modelo) => modelo.rebanho || modelo.rede ? modelo.municipios.flatMap((codigo, k) =>
+  const legendaDosSinais = (modelo) => modelo.rebanho || modelo.rede || modelo.eleicoes ? modelo.municipios.flatMap((codigo, k) =>
     Object.entries(C.ESTADOS).flatMap(([situacao, texto]) => {
       const anos = modelo.anos.filter((ano) => modelo.celulas[codigo][ano].situacao === situacao);
       const doAno = C.DO_ANO_INTEIRO.includes(situacao);
@@ -1543,7 +1625,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
             : h('p', { class: 'destaque__numero' }, h('data', { value: String(c.valor) }, C.formatar(metrica, c.valor)), ' ', h('span', { class: 'destaque__unidade' }, C.unidadeDe(metrica, c.valor))),
         c.valor === null && modelo.rede ? h('p', { class: 'nota' }, `A ausência não é zero: ${c.situacao === 'sem_rede_municipal'
           ? 'a tabela do Inep traz o município neste ano, mas sem nenhuma linha da rede municipal.' : 'o município não está na tabela do Inep neste ano.'}`) : null,
-        c.valor === null && !modelo.rebanho && !modelo.rede && !modelo.posicao ? h('p', { class: 'nota' }, `A ausência não é zero: o IBGE não publicou ${C.termo(metrica)} para este município neste ano.`) : null)];
+        c.valor === null && !modelo.rebanho && !modelo.rede && !modelo.posicao && !modelo.eleicoes ? h('p', { class: 'nota' }, `A ausência não é zero: o IBGE não publicou ${C.termo(metrica)} para este município neste ano.`) : null)];
     }
     if (painel.grafico === 'tabela') return [];
     const rotuloDoGrafico = painel.grafico === 'linha' && !umAno ? 'Gráfico de linha' : painel.grafico === 'barras' && !umAno ? 'Gráfico de colunas' : 'Gráfico de barras';
@@ -1583,7 +1665,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
           + 'para que uma variação pequena não pareça grande; quando os valores cabem nessa faixa, a mesma variação percentual tem a mesma '
           + 'altura em todos os gráficos. '
         : 'Um gráfico por município, cada um na própria escala, a partir do zero. ')
-        + `A porcentagem é medida em cada trecho contínuo, nunca através de uma quebra ou de um ano sem ${C.termo(metrica)}.`
+        + (modelo.eleicoes ? 'Cada coluna representa uma eleição.' : `A porcentagem é medida em cada trecho contínuo, nunca através de uma quebra ou de um ano sem ${C.termo(metrica)}.`)
         + `${correntes ? ' Os valores são correntes: a variação entre anos inclui a inflação.' : ''}`));
       elementos.push(h('div', { class: 'multiplos' }, modelo.municipios.map((codigo) => {
         const nome = C.nomeDe(nomes, codigo);
@@ -1641,6 +1723,13 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       if (modelo.municipios.some((codigo) => modelo.coletados.some((ano) => modelo.celulas[codigo][ano].valor === null))) {
         itens.push(h('li', null, h('strong', null, 'Sem número não é zero. '),
           'O município pode estar na tabela do ano só com outras redes, ou não estar nela. A tabela abaixo diz qual é o caso em cada ano.'));
+      }
+    }
+    if (modelo.eleicoes) {
+      if (modelo.mantida) itens.push(h('li', null, 'A atualização do TSE falhou. O site manteve a versão anterior.'));
+      itens.push(...metrica.ressalvas.map((t) => h('li', null, t)));
+      if (modelo.municipios.some((codigo) => modelo.anos.some((ano) => modelo.celulas[codigo][ano].valor === null))) {
+        itens.push(h('li', null, 'A ausência não é zero. A tabela indica onde não houve eleição ou faltou o município na coleta.'));
       }
     }
     if (modelo.posicao) {
@@ -1704,7 +1793,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   };
 
   const datasDaColeta = (modelo, ficha) => {
-    if (modelo.posicao) return C.dataHora(ficha.coletado_em);
+    if (modelo.posicao || modelo.eleicoes) return C.dataHora(ficha.coletado_em);
     const datas = [...new Set(modelo.coletados.map((ano) => ficha.anos[ano].coletado_em))]
       .filter((d) => Number.isFinite(Date.parse(d))).sort((a, b) => Date.parse(a) - Date.parse(b));
     if (!datas.length) return '';
@@ -1755,6 +1844,25 @@ if (typeof module !== 'undefined') module.exports = Consulta;
             h('a', { href: new URL(c.ficha, RAIZ_DO_SITE).href }, 'ficha da posição'), ' com o tamanho e o SHA-256.'),
           linha('Privacidade', base.supressao.motivo),
           linha('Licença', h('a', { href: base.licenca.url }, 'Creative Commons Atribuição (CC BY)'), ', sem versão informada.'))));
+    }
+    if (modelo.eleicoes) {
+      const linha = (dt, ...dd) => [h('dt', null, dt), h('dd', null, ...dd)];
+      const { licenca, correspondencia } = ficha.fonte;
+      const link = (arquivo, texto) => h('a', { href: new URL(arquivo, RAIZ_DO_SITE).href }, texto);
+      return h('details', { class: 'fonte' }, h('summary', null, 'Fonte e método', SETA()),
+        h('section', { class: 'fonte__bloco' }, h('dl', { class: 'ficha' },
+          linha('Origem', licenca.atribuicao, '. ', ficha.fonte.pesquisa, '.'),
+          modelo.anos.map((ano) => {
+            const item = ficha.anos[ano];
+            return linha(`Eleição de ${item.data}`, link(item.url, 'Detalhe da apuração'), `, gerado em ${item.gerado_em}. `,
+              `Última totalização no arquivo de ${ano} em ${E.data(item.ultima_totalizacao)}.`);
+          }),
+          linha('Códigos', link(correspondencia.url, 'Correspondência entre os códigos do TSE e do IBGE'), `, gerada em ${correspondencia.gerado_em}.`),
+          linha('Coleta', datasDaColeta(modelo, ficha)),
+          linha('Alterações', licenca.alteracoes, ' ', ficha.alteracao),
+          linha('Arquivos usados', link(c.arquivo, 'Parquet do recorte'), ', ', link(c.ficha, 'ficha com tamanhos e SHA-256'),
+            ' e ', link(ficha.resumo.arquivo, 'resumo da coleta'), '.'),
+          linha('Licença', link(licenca.url, licenca.nome), ' (CC BY).'))));
     }
     if (modelo.rede) return fonteDasEscolas(modelo, metrica, c, ficha);
     const f = metrica.fonte;
@@ -1810,8 +1918,27 @@ if (typeof module !== 'undefined') module.exports = Consulta;
           linha('Licença', licenca))));
   };
 
-  const botaoTentar = (c, falha) => h('button', { type: 'button', class: 'acao',
-    onclick: c?.tempo === 'dia' ? () => repetirCnes(c, falha) : recomecar }, 'Tentar de novo');
+  // A lista é comum a todos os painéis. Só a resposta mais recente da tela atual pode trocá-la.
+  const botaoTentar = (c, falha) => {
+    const botao = (onclick) => h('button', { type: 'button', class: 'acao', onclick }, 'Tentar de novo');
+    if (falha?.motivo !== 'municipios_divergentes') {
+      return botao(c?.tempo === 'dia' ? () => repetirCnes(c) : c?.eleicoes ? () => atualizar() : recomecar);
+    }
+    const aviso = h('span', { role: 'status' });
+    return h('span', null, botao(async () => {
+      const tela = geracao, tentativa = ++tentativaLista;
+      const vigente = () => geracao === tela && tentativa === tentativaLista;
+      try {
+        const lista = await baixarJson('../dados/municipios.json', { cache: 'reload' });
+        if (!vigente()) return;
+        usarMunicipios(lista);
+      } catch {
+        if (vigente()) aviso.textContent = ' Não foi possível atualizar a lista de municípios.';
+        return;
+      }
+      atualizar();
+    }), aviso);
+  };
 
   // Recusa, ambiguidade ou falha: mensagem e sugestões no lugar do gráfico, nunca um gráfico vazio.
   const blocoRecusa = (i, titulo, mensagem, sugestoes, extra) => h('div', { class: 'recusa' },
@@ -1907,7 +2034,11 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       modelo.referencias && 'Este PNG mostra os valores municipais. As referências da UF e do Brasil ficam na página e no CSV.',
       (painel.metrica === 'populacao_estimada' || modelo.rede) && `Unidade: ${unidade(metrica)}.`,
       modelo.rede && REDE_MUNICIPAL,
-      ...(modelo.posicao ? [...metrica.ressalvas, modelo.mantida && C.MANTIDA, `Fonte: ${ficha.fonte.licenca.atribuicao}. CC BY.`]
+      ...(modelo.eleicoes ? [`Eleições: ${C.juntar(modelo.anos.map((a) => ficha.anos[a].data))}. Unidade: eleitores.`,
+        imagens.length > 1 && 'Um gráfico por município. Cada eixo tem escala própria e começa em zero.',
+        ...metrica.ressalvas, ...ressalvas.filter((r) => r.tipo === 'nota_do_municipio').map((r) => r.texto),
+        modelo.mantida && 'Versão anterior do TSE mantida após falha de atualização.', `Fonte: ${ficha.fonte.licenca.atribuicao}. CC BY.`]
+        : modelo.posicao ? [...metrica.ressalvas, modelo.mantida && C.MANTIDA, `Fonte: ${ficha.fonte.licenca.atribuicao}. CC BY.`]
         : [`Fonte: ${metrica.fonte.orgao}, ${metrica.fonte.pesquisa}.`]),
       datas && `Coleta: ${C.minuscula(datas)}.`,
       anosSemColeta(modelo, ficha).length && `A data de coleta de ${C.faixas(anosSemColeta(modelo, ficha))} não foi guardada.`,
@@ -1987,7 +2118,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
         'aria-label': `Tirar painel ${i + 1}: ${titulo}`, onclick: () => tirarPainel(i) }, 'Tirar painel')), entendido(i, painel)]
       : cabeca);
     if (r.pendente) {
-      secao.append(h('p', { class: 'carregando', role: 'status' }, 'Conferindo a posição do CNES…'));
+      secao.append(h('p', { class: 'carregando', role: 'status' }, r.pendente));
       return { secao, depois: [] };
     }
     const v = r.validacao;
@@ -2018,7 +2149,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
         if (val.ok) sugestoes = sugestoesDe(i, [{ painel: val.painel }]);
       }
       const serie = C.serieDa(catalogo, painel.metrica);
-      const tituloFalha = serie?.tempo === 'dia' ? 'A posição do CNES não pôde ser lida' : 'A série não pôde ser lida';
+      const tituloFalha = serie?.eleicoes ? 'A consulta do TSE não pôde ser lida' : serie?.tempo === 'dia' ? 'A posição do CNES não pôde ser lida' : 'A série não pôde ser lida';
       secao.append(blocoRecusa(i, r.falha.motivo === 'municipio_desconhecido' ? 'Município que não existe na lista' : tituloFalha,
         r.falha.mensagem, sugestoes, r.falha.tentarDeNovo ? botaoTentar(serie, r.falha) : null));
       return { secao, depois: [] };
@@ -2056,6 +2187,11 @@ if (typeof module !== 'undefined') module.exports = Consulta;
   const NOVO = 'novo';
   const TITULO_DO_NOVO = 'Comparar em outro painel';
   const acrescentar = (comResultado) => {
+    // Uma ficha que chega depois não pode mudar o painel que a pessoa já começou a repetir.
+    const buscaAnterior = document.getElementById('novo-busca');
+    if (buscaAnterior?.geracao === geracao && (buscaAnterior.value || document.activeElement?.id?.startsWith('novo-'))) {
+      return document.getElementById(NOVO);
+    }
     const n = atual.paineis.length;
     const coberto = C.comCobertura(catalogo, dados.fichas);
     const painelCom = (codigo) => C.painelNovo(coberto, atual, comResultado, codigo);
@@ -2209,7 +2345,7 @@ if (typeof module !== 'undefined') module.exports = Consulta;
       // Os painéis que não mudaram ficam na tela, e o aviso toma o lugar dos outros. Com um painel só, os campos já são os
       // do estado novo: quem trocar a métrica e logo depois o ano não volta para a métrica anterior.
       const aviso = h('p', { class: 'carregando', role: 'status' }, pendentes.every((c) => c.tempo === 'dia') ? 'Conferindo a posição do CNES…'
-        : pendentes.some((c) => c.tempo === 'dia') ? 'Lendo os dados da consulta neste navegador…'
+        : pendentes.some((c) => c.eleicoes || c.tempo === 'dia') ? 'Lendo os dados da consulta neste navegador…'
         : !faltaLer.includes(true) ? 'Lendo a série do IBGE neste navegador…'
         : faltaLer.includes(false) ? 'Lendo as séries do IBGE e do Inep neste navegador…' : 'Lendo os arquivos do Inep, um por ano, neste navegador…');
       const secoes = atual.paineis.map((p, i) => (montados.find((m) => m.chave === chaveDe(p, i)) || { secao: aviso }).secao);
@@ -2224,35 +2360,48 @@ if (typeof module !== 'undefined') module.exports = Consulta;
         await leitura.promessa;
         if (minha !== geracao) return;
         v = E.validar(C.comCobertura(catalogo, dados.fichas), aberto.estado.paineis[i]);
-        if (leitura.falha) return { validacao: v, falha: leitura.falha };
       }
       if (!v.ok) return { validacao: v };
       const c = C.cruzamento(catalogo, v.cruzamento);
-      const ficha = C.fichaDe(dados.fichas, c.id);
       try {
+        const eleicoes = c.eleicoes ? await carregarSerie(c) : null;
+        const ficha = eleicoes?.ficha || C.fichaDe(dados.fichas, c.id);
         const modelo = C.porAno(c) ? C.executarEscolas(await carregarAnos(v.consulta, ficha), v.consulta, ficha, dados.nomes)
           : c.tempo === 'dia' ? C.executarCnes(await carregarSerie(c, ficha), v.consulta, ficha, c.mantida, dados.nomes)
-          : C.executar(await carregarSerie(c, ficha), v.consulta, c, ficha, dados.nomes);
+          : C.executar(eleicoes?.indice || await carregarSerie(c, ficha), v.consulta, c, ficha, dados.nomes);
         return modelo.ok ? { validacao: v, modelo, cruzamento: c, ficha } : { validacao: v, falha: modelo };
       } catch (e) {
-        const arquivo = posicoes[i] ? 'o arquivo do CNES' : 'a série';
+        const arquivo = posicoes[i] ? 'o arquivo do CNES' : c.eleicoes ? 'os arquivos do TSE' : 'a série';
         return { validacao: v, falha: e.recusa || { motivo: 'sem_rede', mensagem: `Não foi possível baixar ou ler ${arquivo}: ${e.message}.`, tentarDeNovo: true } };
       }
     };
-    // Num painel misto, a ficha e o Parquet do CNES podem continuar pendentes depois das séries.
-    // Mostra as séries nesse meio-tempo, sem impedir a busca nem uma mudança de endereço.
+    // A leitura sob demanda não deve segurar os painéis prontos num link misto.
     const leituras = aberto.paineis.map(lerPainel);
     const opcoes = { varios, chaveDe, foco, rolar, entendi, dono };
-    if (posicoes.some(Boolean) && posicoes.some((c) => !c) && pendentes.some((c) => c.tempo === 'dia')) {
-      const parciais = await Promise.all(leituras.map((p, i) => posicoes[i] ? { pendente: true } : p));
+    const focoAoIniciar = document.activeElement;
+    const aguardando = aberto.paineis.map((v, i) => {
+      const c = pendentes.find((x) => x === posicoes[i] || x.id === v.cruzamento);
+      if (c?.eleicoes) return 'Conferindo os arquivos do TSE…';
+      if (c?.tempo === 'dia') return 'Conferindo a posição do CNES…';
+      // Quem já está em cache não espera por uma série anual que ainda precisa de download.
+      return c ? 'Lendo os dados da consulta…' : null;
+    });
+    // CNES e eleições também são independentes entre si. Uma leitura compartilhada libera de uma vez
+    // os painéis que dependem dela, sem esperar pela outra nem reabrir uma consulta que já mudou.
+    const resultados = aguardando.map((aviso) => ({ pendente: aviso || 'Lendo os dados da consulta…' }));
+    await Promise.all([...new Set(aguardando)].map(async (grupo) => {
+      await Promise.all(leituras.map(async (p, i) => {
+        if (aguardando[i] === grupo) resultados[i] = await p;
+      }));
       if (minha !== geracao) return;
-      mostrarPaineis(parciais, opcoes);
+      // Mesmo num painel único, a pessoa pode navegar pelos campos enquanto a ficha é conferida.
+      if (opcoes.rolar === false || document.activeElement !== focoAoIniciar) {
+        opcoes.foco = document.activeElement?.id;
+        opcoes.rolar = false;
+      }
+      mostrarPaineis(resultados, opcoes);
       opcoes.rolar = false;
-    }
-    const resultados = await Promise.all(leituras);
-    if (minha !== geracao) return;
-    if (opcoes.rolar === false) opcoes.foco = document.activeElement?.id;
-    mostrarPaineis(resultados, opcoes);
+    }));
   };
 
   const mostrarPaineis = (resultados, { varios, chaveDe, foco, rolar, entendi, dono }) => {
@@ -2265,20 +2414,22 @@ if (typeof module !== 'undefined') module.exports = Consulta;
     } else {
       const { metrica } = atual.paineis[0];
       tituloDaPagina.textContent = C.serieDa(catalogo, metrica) ? C.rotuloDaMetrica(catalogo, metrica) : ROTULO;
-      lead.textContent = metrica === 'estabelecimentos' ? 'Por município, na posição do dia da cópia do CNES, sem histórico.' : LEAD;
+      lead.textContent = metrica === 'comparecimento_presidente' ? 'Quantos eleitores compareceram em cada município nas eleições de 2022 e 2026, segundo o TSE.'
+        : metrica === 'estabelecimentos' ? 'Por município, na posição do dia da cópia do CNES, sem histórico.' : LEAD;
       placa.replaceChildren(entendido(0, atual.paineis[0]), ...(novo ? [caminhoParaNovo()] : []));
     }
-    // Um painel com resultado que não mudou fica como está. A recusa é sempre refeita: as sugestões dela são links
-    // com o estado inteiro, também dos outros painéis.
+    // Preserve a tentativa em curso se só um painel vizinho terminou a leitura nesta mesma atualização.
+    // Em outra atualização, refaça as recusas: as sugestões incluem o estado inteiro do link.
     const antes = montados;
     const aDesenhar = [];
     montados = atual.paineis.map((p, i) => {
+      if (antes[i]?.resultado === resultados[i]) return antes[i];
       const chave = resultados[i].modelo ? chaveDe(p, i) : null;
       const igual = chave && antes.find((m) => m.chave === chave);
       if (igual) return igual;
       const { secao, depois } = secaoDoPainel(i, p, resultados[i], varios);
       aDesenhar.push(...depois);
-      return { chave, secao, posicao: resultados[i].modelo?.posicao };
+      return { chave, secao, resultado: resultados[i], posicao: resultados[i].modelo?.posicao, eleicoes: resultados[i].modelo?.eleicoes };
     });
     document.querySelectorAll('.nota--aviso').forEach((e) => e.remove());
     document.querySelectorAll('.entendi').forEach((e) => e.remove());

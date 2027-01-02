@@ -439,7 +439,7 @@ def _mais_votados(dele: dict, regras: dict) -> str:
     return _recolhido("Partidos mais votados", _tabela(["Partido", "Votos válidos"], "".join(grupos)))
 
 
-def secao(municipio: dict, dados: DadosTse) -> str:
+def secao(municipio: dict, dados: DadosTse, comparar=False) -> str:
     """Seção das eleições na página de município."""
     codigo, nome, regras = municipio["codigo"], _html(municipio["nome"]), dados.regras
     abre, dele = '<section class="tse" aria-labelledby="tse">\n<h2 id="tse">Eleições</h2>\n', dados.votacao.get(codigo)
@@ -447,6 +447,9 @@ def secao(municipio: dict, dados: DadosTse) -> str:
         return f"{abre}{_nota(f'A coleta do TSE não traz {nome}. A ausência não é zero.')}\n</section>"
     partes = ["<p>Cada cargo e cada turno é uma votação à parte, com os mesmos eleitores: os números não se somam. Votos anulados e sub judice só aparecem onde houve algum.</p>",
               *(_destaque(c, codigo, dele, regras) for c in DESTAQUES), *_avisos(codigo, nome, dados), _historico(dele, regras), _mais_votados(dados.partidos.get(codigo, {}), regras)]
+    if comparar:
+        from . import site_consulta
+        partes.insert(2, site_consulta.link_tse(codigo))
     return abre + "\n".join(p for p in partes if p) + "\n</section>"
 
 

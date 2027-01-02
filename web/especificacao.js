@@ -178,6 +178,8 @@ const Especificacao = (() => {
           && f.parquet_sha256 === c.parquet_sha256 && f.parquet_bytes === c.parquet_bytes && f.arquivo === c.arquivo);
         continue;
       }
+      // As eleições são discretas e vêm da própria página. A ficha só é pedida ao abrir o painel.
+      if (c.eleicoes) continue;
       const ficha = (Array.isArray(fichas) ? fichas : []).find((f) => objeto(f) && f.cruzamento === c.id && objeto(f.anos));
       if (!c.anos || !ficha) continue;
       const anos = Object.keys(ficha.anos).filter((a) => PERIODO.ano.test(a)).map(Number).sort((a, b) => a - b);
@@ -210,12 +212,13 @@ const Especificacao = (() => {
     // O ano que o catálogo já declara sem dado tem a razão dele acima, e não é um ano por coletar.
     const ultimo = c.anos.coletados[c.anos.coletados.length - 1];
     const alem = anosDoPeriodo(painel.periodo).filter((ano) => ano > ultimo && !faltam.includes(ano));
-    if (alem.length) {
+    if (!c.eleicoes && alem.length) {
       saida.push({ tipo: 'fora_da_cobertura', periodos: alem.map(String),
         texto: `Sem dado em ${enumerar(alem)}: o último ano coletado da fonte é ${ultimo}.` });
     }
     // Nota sem `municipios` é da série e vale para qualquer um deles; sem `anos`, vale em todos.
     for (const nota of c.notas || []) {
+      if (nota.entre_eleicoes && c.anos.coletados.filter((ano) => ano >= de && ano <= ate).length < 2) continue;
       const municipios = nota.municipios && painel.territorio.municipios.filter((m) => nota.municipios.includes(m));
       const anos = nota.anos && nota.anos.filter((ano) => ano >= de && ano <= ate);
       if ((municipios && !municipios.length) || (anos && !anos.length)) continue;
@@ -286,7 +289,7 @@ const Especificacao = (() => {
       filtros,
       detalhar: livres.filter((d) => !Object.hasOwn(filtros, d)).sort(),
       periodo: c.tempo === 'dia' ? { de: c.posicao_em, ate: c.posicao_em } : ajustarAosAnos(converterPeriodo(painel.periodo, c.tempo), c),
-      grafico: c.tempo === 'dia' && painel.grafico === 'linha' ? 'barras' : painel.grafico,
+      grafico: (c.tempo === 'dia' || c.eleicoes) && painel.grafico === 'linha' ? 'barras' : painel.grafico,
     };
     // O número em destaque não sobrevive a um grão com mais de uma célula: a sugestão vira tabela.
     if (adaptado.grafico === 'numero' && !umaCelula(adaptado)) adaptado.grafico = 'tabela';
@@ -354,6 +357,9 @@ const Especificacao = (() => {
     };
     const metrica = Object.hasOwn(catalogo.metricas, painel.metrica) ? catalogo.metricas[painel.metrica] : null;
     if (!metrica) {
+      if (painel.metrica === 'comparecimento_presidente') {
+        return recusa('nao_publicada', 'O comparecimento presidencial do TSE não está disponível nesta publicação.', []);
+      }
       if (painel.metrica === 'estabelecimentos') {
         return recusa('nao_publicada', 'O CNES está indisponível ou desligado nesta publicação. A posição pedida não está no site.', []);
       }
@@ -417,7 +423,16 @@ const Especificacao = (() => {
       // Nunca chega a este grão somando outro: células ocultas dariam um total errado e silencioso.
       return recusa('grao_indisponivel', `${descrever(catalogo, painel)}: este cruzamento não está publicado.`, [painel.metrica]);
     }
-    if (cruzamento.anos && tempo === 'ano') {
+    if (cruzamento.eleicoes) {
+      const edicoes = cruzamento.anos.coletados;
+      if (!edicoes.some((a) => a >= Number(painel.periodo.de) && a <= Number(painel.periodo.ate))) {
+        return recusa('periodo_sem_dado', 'O período não inclui nenhuma eleição presidencial disponível aqui. '
+          + 'Escolha uma das eleições de ' + enumerar(edicoes) + ' ou compare as duas.', [painel.metrica]);
+      }
+      if (painel.grafico === 'linha') {
+        return recusa('grafico_indisponivel', 'As eleições não formam uma série anual. Compare em barras ou na tabela.', [painel.metrica]);
+      }
+    } else if (cruzamento.anos && tempo === 'ano') {
       const coletados = cruzamento.anos.coletados || [];
       if (!coletados.length) {
         return recusa('cobertura_desconhecida', `${rotulo}: não foi possível saber quais anos estão publicados.`, [painel.metrica]);

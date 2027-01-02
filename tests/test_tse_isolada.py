@@ -28,7 +28,7 @@ from test_site_pib import Pagina, ligar, pib_sintetico
 from test_site_tse import tse_sintetico
 
 from pipeline import __main__ as cli
-from pipeline import agropecuaria, catalogo, cnes, educacao_no_ar, isoladas, pib, projeto, rede, site, site_tse, tse
+from pipeline import agropecuaria, catalogo, cnes, educacao_no_ar, isoladas, pib, projeto, rede, site, site_consulta, site_tse, tse
 
 # Cada teste liga só a base de que precisa: todas partem desligadas, qualquer que seja a chave no repositório.
 pytestmark = pytest.mark.usefixtures("desligadas")
@@ -37,6 +37,13 @@ BASE, PASTA = "tse_resultados", "dados/tse/"
 OS_CINCO = sorted(PASTA + n for n in ("tse.json", "votacao.parquet", "partidos_2022.parquet", "partidos_2024.parquet", "partidos_2026.parquet"))
 REGRAS = tse.carregar_regras()
 SANTOS = "municipio/3548500/index.html"
+RECORTE = {f"dados/consulta/comparecimento_presidente.{ext}" for ext in ("json", "parquet")}
+
+
+def sem_link(html, codigo="3548500"):
+    link = (site_consulta.link_tse(codigo) + "\n").encode()
+    assert html.count(link) == 1
+    return html.replace(link, b"")
 COLETAR = tse.coletar
 DECIDE, PASSO = "O catálogo manda publicar as eleições?", "TSE: coleta e contrato"
 LIGADO = [*DECISOES[:DECISOES.index(DECIDE) + 1], PASSO, *DECISOES[DECISOES.index(DECIDE) + 1:], *FIM]
@@ -262,14 +269,15 @@ def test_coleta_que_passa_leva_a_secao_e_os_cinco_arquivos(ligada, publicar, ver
     assert (item["rotulo"], item["situacao"], item["execucao"], item["reprovada"]) == ("Eleições", "publicada", "1", None)
     assert item["arquivos"] == {n: {"sha256": rede.sha256(d), "bytes": len(d)} for n, d in e.do_tse().items()}
     assert json.loads(e.site["versao.json"])["tse"] == "publicadas, com os arquivos em dados/tse"
-    # As páginas são as que o build local mostra, e o resto do site é o de sempre. A data do IBGE é mais nova: o sitemap não muda.
+    # Só a versão publicada ganha o link e a comparação. A data do IBGE é mais nova: o sitemap não muda.
     cat, base = catalogo.carregar(), coleta_com_serie()[0]
     site.construir(base, cat, tmp_path / "sem", execucao="1")
     site.construir(base, cat, tmp_path / "local", execucao="1", tse_local=versao)
     sem, local = arquivos(tmp_path / "sem"), arquivos(tmp_path / "local")
     paginas = {n for n in sem if n.startswith("municipio/")}
-    assert len(paginas) == 3 and all(e.site[n] == local[n] != sem[n] for n in paginas) and local.keys() == sem.keys()
-    assert {n for n in sem if e.site[n] != sem[n]} == paginas | {"versao.json"} and e.site.keys() - sem.keys() == set(OS_CINCO)
+    assert len(paginas) == 3 and all(sem_link(e.site[n], n.split("/")[1]) == local[n] != sem[n] for n in paginas) and local.keys() == sem.keys()
+    assert {n for n in sem if e.site[n] != sem[n]} == paginas | {"versao.json", "consulta/index.html"}
+    assert e.site.keys() - sem.keys() == set(OS_CINCO) | RECORTE
 
 
 def test_publicar_e_o_que_roda_no_ci(ligada, tmp_path, monkeypatch, versao):
@@ -288,7 +296,7 @@ def test_revisao_na_origem_muda_sitemap_e_data_so_quando_publicada(ligada, tmp_p
     # Todas as páginas de município, e só elas: a inicial e as de UF não mostram as eleições.
     assert publicado["sitemap.xml"].count(b"<lastmod>" + data + b"</lastmod>") == len(coleta()["municipios"]) == 3
     assert b'"dateModified":"' + data + b'"' in publicado[SANTOS].replace(b" ", b"")
-    assert blocos(publicado[SANTOS].decode("utf-8")) == blocos(local[SANTOS].decode("utf-8"))
+    assert blocos(sem_link(publicado[SANTOS]).decode("utf-8")) == blocos(local[SANTOS].decode("utf-8"))
     assert "baixados em 16/01/2027" in blocos(publicado[SANTOS].decode("utf-8"))[1]
 
 
@@ -335,6 +343,8 @@ def test_falha_da_fonte_mantem_a_versao_que_esta_no_ar(fonte, erro, motivo, liga
     assert not (e.pasta / "build" / "tse").exists()
     # Os cinco arquivos vêm do site, um pedido para cada um, conferidos com o manifesto, e vão para o novo iguais byte a byte.
     assert e.pedidos_ao_site() == OS_CINCO and e.do_tse() == {n: site_antes[n] for n in OS_CINCO}
+    assert all(e.site[n] == site_antes[n] for n in RECORTE)
+    assert re.search(rb'"mantida":\s*true', e.site["consulta/index.html"])
     # As páginas saem deles, com a data da coleta da versão, e não a desta execução. O sitemap também não anda.
     assert blocos(e.pagina()) == blocos(site_antes[SANTOS].decode("utf-8")) and len(blocos(e.pagina())) == 2 and "baixados em 16/01/2027" in blocos(e.pagina())[1]
     assert e.site["sitemap.xml"].count(b"<lastmod>2027-01-15T02:30:00Z</lastmod>") == 3

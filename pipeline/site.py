@@ -370,7 +370,7 @@ def com_indice(secoes: str) -> str:
 def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
                      revisao: dict | None = None, alterado_em: str | None = None, sih: dict | None = None,
                      serie: dict | None = None, educacao=None, pib=None, agropecuaria=None, cnes=None, sim_sinasc=None,
-                     siconfi=None, tse=None, inpe=None) -> str:
+                     siconfi=None, tse=None, inpe=None, comparar_tse=False) -> str:
     """`links` é o resultado de conferencias(), já comparado com o que a página mostra. `sih` são os dados do
     build local com --sih-local (site_sih.carregar); sem eles, a página não tem SIH. `serie` é o link para a
     consulta da série do município (site_consulta.links_da_serie); sem ele, a página fica como era. `educacao` são os
@@ -425,7 +425,7 @@ def pagina_municipio(m: dict, coleta: dict, catalogo: dict, links: dict | None,
         secao_siconfi, fonte_siconfi = "\n" + site_siconfi.secao(m, siconfi), "\n" + site_siconfi.fonte(m, siconfi)
     if tse is not None:
         from . import site_tse
-        secao_tse, fonte_tse = "\n" + site_tse.secao(m, tse), "\n" + site_tse.fonte(tse)
+        secao_tse, fonte_tse = "\n" + site_tse.secao(m, tse, comparar_tse), "\n" + site_tse.fonte(tse)
     if inpe is not None:
         from . import site_inpe
         secao_inpe, fonte_inpe = "\n" + site_inpe.secao(m, inpe), "\n" + site_inpe.fonte(m, inpe)
@@ -735,7 +735,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     as fichas dos efetivos bovino e ovino para a consulta.
     `cnes` é a dos leitos e dos estabelecimentos de saúde, com a regra em catalogo/cnes.yaml: a seção e os três arquivos.
     `sim_sinasc` é a dos óbitos e nascidos vivos, com a regra em catalogo/sim_sinasc.yaml: a seção e os três arquivos.
-    `tse` é a das eleições, com a regra em catalogo/tse.yaml: a seção e os cinco arquivos.
+    `tse` é a das eleições, com a regra em catalogo/tse.yaml: a seção e os cinco arquivos. A consulta inclui o comparecimento presidencial.
     `siconfi` é a das finanças públicas, com a regra em catalogo/siconfi.yaml: a seção e os oito arquivos, com o aviso da ODbL.
     `inpe` é a do desmatamento e dos focos de queimada, com a regra em catalogo/inpe.yaml: a seção e os quatro arquivos, com o aviso da
     CC BY-SA. As oito são bases isoladas: se uma está em `reprovadas`, as páginas saem da versão mantida, ou sem ela (_resolver_isolada).
@@ -823,6 +823,7 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
     ppm_na_consulta = site_consulta.gravar_ppm(dados_agropecuaria, municipios, saida) if construtor and pasta_agropecuaria else None
     escolas_na_consulta = site_escolas.gravar(dados_educacao, municipios, saida, pasta_educacao) if construtor and pasta_educacao else None
     ativos = site_consulta.gravar_cnes(dados_cnes, municipios, saida, pasta_cnes, situacao_cnes) if construtor and pasta_cnes else None
+    comparecimento = site_consulta.gravar_tse(dados_tse, municipios, saida, pasta_tse, situacao_tse) if construtor and pasta_tse else None
     series = site_consulta.links_da_serie(saida, catalogo) if construtor else {}
     gravar("index.html", pagina_inicial(coleta, catalogo))
     gravar("404.html", pagina_404(rodape(coleta)))
@@ -845,14 +846,14 @@ def construir(coleta: dict, catalogo: dict, saida: Path, links: dict | None = No
                                           dados_inpe if situacao_inpe != "local" else None)
         gravar(f"municipio/{m['codigo']}/index.html",
                pagina_municipio(m, coleta, catalogo, links, revisao, alterado_em, sih, series.get(m["codigo"]), dados_educacao,
-                                dados_pib, dados_agropecuaria, dados_cnes, dados_vitais, dados_siconfi, dados_tse, dados_inpe))
+                                dados_pib, dados_agropecuaria, dados_cnes, dados_vitais, dados_siconfi, dados_tse, dados_inpe, comparar_tse=bool(comparecimento)))
         paginas_municipio.append((f"municipio/{m['codigo']}/", alterado_em))
     for uf, lista in sorted(por_uf.items()):
         gravar(f"uf/{uf.lower()}/index.html", pagina_uf(uf, lista[0]["uf_nome"], lista, coleta, catalogo))
         enderecos.append((f"uf/{uf.lower()}/", buscadores.desde(fontes["dtb"])))
     if construtor:
         ficha = site_consulta.ficha_da_serie(saida, catalogo)
-        da_consulta = (coleta, ficha, pib_na_consulta, ppm_na_consulta, escolas_na_consulta, ativos)
+        da_consulta = (coleta, ficha, pib_na_consulta, ppm_na_consulta, escolas_na_consulta, ativos, comparecimento)
         gravar(site_consulta.CAMINHO + "index.html", site_consulta.pagina(catalogo, *da_consulta))
         enderecos.append((site_consulta.CAMINHO, site_consulta.alterado_em(*da_consulta)))
     gravar("sitemap.xml", buscadores.sitemap(enderecos + sorted(paginas_municipio)))

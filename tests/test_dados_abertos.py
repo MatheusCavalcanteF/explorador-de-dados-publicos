@@ -56,6 +56,7 @@ CONTRATO = {
         "estabelecimentos", "unidades_basicas", "hospitalares", "pronto_atendimento", "caps"), "int32"),
     "dados/sim_sinasc/obitos.parquet": {"codigo": "string", "ano": "int16", "obitos": "int32"},
     "dados/sim_sinasc/nascidos_vivos.parquet": {"codigo": "string", "ano": "int16", "nascidos_vivos": "int32"},
+    "dados/consulta/comparecimento_presidente.parquet": {"codigo": "string", "ano": "int16", "comparecimento": "int32"},
     "dados/tse/votacao.parquet": {"codigo": "string", "ano": "int16", "turno": "int8", "cargo": "string", "votos_por_eleitor": "int8"} | dict.fromkeys((
         "aptos", "aptos_sem_secao", "comparecimento", "abstencoes", "votos", "votos_validos", "votos_nominais", "votos_legenda", "votos_brancos",
         "votos_nulos", "votos_anulados", "votos_sub_judice", "votos_em_separado"), "int32") | {"partidos_completos": "bool"},
@@ -74,6 +75,7 @@ FICHAS_PPM = {f"dados/consulta/{nome}_por_ano.json": f"dados/agropecuaria/ppm/{n
 # Uma ficha só para vários Parquets: os da educação, um por ano. Por isso não traz `arquivo` no topo.
 FICHA_ESCOLAS = "dados/consulta/escolas_municipais_por_ano.json"
 FICHA_CNES = "dados/consulta/estabelecimentos.json"
+FICHA_TSE = "dados/consulta/comparecimento_presidente.json"
 CAMPOS_DA_FICHA = {"cruzamento", "metrica", "rotulo", "unidade", "arquivo", "parquet_sha256", "parquet_bytes", "colunas", "fonte", "coletado_em", "anos", "sem_dado", "quebras", "notas", "supressao"}
 # Das fichas das bases com catálogo próprio, só `arquivos` é prometido.
 FICHAS = {f"dados/{nome}/{nome}.json" for nome in ("educacao", "pib", "agropecuaria", "cnes", "sim_sinasc", "tse", "siconfi")}
@@ -85,6 +87,7 @@ CHAVES = {
     "dados/agropecuaria/pam/PRODUTO.parquet": ["codigo", "ano"], "dados/agropecuaria/ppm/REBANHO.parquet": ["codigo", "ano"],
     "dados/cnes/leitos.parquet": ["codigo", "competencia"], "dados/cnes/estabelecimentos.parquet": ["codigo"],
     "dados/sim_sinasc/obitos.parquet": ["codigo", "ano"], "dados/sim_sinasc/nascidos_vivos.parquet": ["codigo", "ano"],
+    "dados/consulta/comparecimento_presidente.parquet": ["codigo", "ano"],
     "dados/tse/votacao.parquet": ["codigo", "ano", "turno", "cargo"],
     **dict.fromkeys((f"dados/tse/partidos_{ano}.parquet" for ano in (2022, 2024, 2026)), ["codigo", "turno", "cargo", "partido"]),
     **dict.fromkeys(DO_SICONFI, ["codigo"]),
@@ -176,6 +179,19 @@ def test_a_ficha_das_escolas_aponta_para_o_parquet_de_cada_ano(publicado, secao)
     assert set(re.findall(r"`(\w+)`", campos)) == set(ficha)
 
 
+def test_a_ficha_do_recorte_presidencial_identifica_os_arquivos(publicado, secao):
+    ficha = json.loads((publicado / FICHA_TSE).read_text(encoding="utf-8"))
+    campos = re.search(r"^\*\*`comparecimento_presidente\.json`\*\* inclui (.*)$", secao, re.M)[1]
+    assert set(re.findall(r"`(\w+)`", campos)) == set(ficha)
+    assert ficha["filtro"] == {"cargo": "presidente", "turno": 1} and set(ficha["anos"]) == {"2022", "2026"}
+    parquet = FICHA_TSE.replace(".json", ".parquet")
+    assert ficha["arquivo"] == parquet and set(ficha["colunas"]) == set(esquema(publicado, parquet))
+    dados = (publicado / parquet).read_bytes()
+    assert (ficha["parquet_bytes"], ficha["parquet_sha256"]) == (len(dados), rede.sha256(dados))
+    for campo, caminho in (("resumo", "dados/tse/tse.json"), ("votacao", "dados/tse/votacao.parquet")):
+        assert ficha[campo]["arquivo"] == caminho and ficha[campo]["sha256"] == rede.sha256((publicado / caminho).read_bytes())
+
+
 def test_a_ficha_de_cada_base_lista_os_arquivos_que_estao_no_ar(publicado):
     listados = set()
     for ficha in FICHAS:
@@ -254,7 +270,7 @@ def test_a_lista_de_caminhos_e_a_dos_arquivos_que_o_site_publica(publicado, seca
     valores = {"PRODUTO": nomes(secao, "PRODUTO"), "REBANHO": nomes(secao, "REBANHO"), "AAAA": sorted({n.split("ano=")[1][:4] for n in no_ar(publicado) if "ano=" in n})}
     assert valores["PRODUTO"] == list(tabelas["pam"]["categorias"]) and valores["REBANHO"] == list(tabelas["ppm"]["categorias"])
     documentados = re.findall(r"^\| `(dados/[^`]+)` \|", secao, re.M)
-    assert set(documentados) == {*CONTRATO, FICHA, *DA_CONSULTA, *FICHAS_PPM, FICHA_ESCOLAS, FICHA_CNES, *FICHAS, LICENCA} and len(documentados) == len(set(documentados))
+    assert set(documentados) == {*CONTRATO, FICHA, *DA_CONSULTA, *FICHAS_PPM, FICHA_ESCOLAS, FICHA_CNES, FICHA_TSE, *FICHAS, LICENCA} and len(documentados) == len(set(documentados))
     expandidos = set()
     for caminho in documentados:
         marca = next((m for m in valores if m in caminho), None)

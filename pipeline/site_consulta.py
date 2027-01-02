@@ -22,7 +22,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from . import buscadores, projeto, rede, referencias_pib, site, site_agropecuaria, site_cnes, site_pib
+from . import buscadores, projeto, rede, referencias_pib, site, site_agropecuaria, site_cnes, site_pib, site_tse, tse as pipeline_tse
 from .populacao_por_ano import comparavel_desde
 
 CAMINHO = "consulta/"
@@ -318,8 +318,86 @@ def gravar_cnes(dados: site_cnes.DadosCnes, municipios: list[dict], saida: Path,
             "fichas": {nome: ficha}, "partes": [parte], "distribuicao": _downloads(arquivo, caminho)}
 
 
+COMPARECIMENTO = "comparecimento_presidente"
+PRESIDENCIAIS = (2022, 2026)
+
+
+def link_tse(codigo: str) -> str:
+    pedido = f"v=1&p=m:{COMPARECIMENTO};t:n,{codigo};p:{PRESIDENCIAIS[0]},{PRESIDENCIAIS[-1]};g:barras"
+    return (f'<p class="serie-link"><a href="../../{CAMINHO}#{escape(pedido)}">'
+            f'Comparar o comparecimento no 1º turno para presidente{site.SETA}</a></p>')
+
+
+def gravar_tse(dados: site_tse.DadosTse, municipios: list[dict], saida: Path, pasta: str, situacao: str) -> dict:
+    """Recorte do primeiro turno já validado. Não cria linhas para municípios sem eleição nem para anos intermediários."""
+    nome = COMPARECIMENTO
+    meta = dados.arquivos[site_tse.VOTACAO]
+    votacao, resumo = f"{pasta}/{site_tse.VOTACAO}", f"{pasta}/{site_tse.RESUMO}"
+    bruto = (saida / votacao).read_bytes()
+    if len(bruto) != meta["bytes"] or rede.sha256(bruto) != meta["sha256"] or rede.sha256((saida / resumo).read_bytes()) != dados.resumo_sha256:
+        raise site_tse.ErroTse(f"{pasta}: a versão do TSE no site diverge da que as páginas mostram")
+
+    base = dados.regras["base"] | {"publicacao": {"site": True}}
+    fonte = {"orgao": base["orgao"], "pesquisa": base["nome"], "tabela": site_tse.PORTAL + "resultados-{periodo}",
+             "acesso": {"tipo": "arquivo", "url": dados.regras["coleta"]["arquivos"]["detalhe"]["url"].replace("{ano}", "{periodo}")}}
+    ressalvas = ["O comparecimento inclui o voto em trânsito. Não mede a população residente nem o total de votos válidos.",
+                 "Ficam de fora os votos no exterior e as eleições suplementares. O TSE pode retotalizar os resultados após a coleta."]
+    medida = {"rotulo": "Comparecimento no 1º turno para presidente", "unidade": "eleitores"}
+    metrica = medida | {"tema": "eleicoes", "base": base["id"], "termo": "total", "genero": "m", "fonte": fonte, "ressalvas": ressalvas}
+    arquivo, caminho = f"{PASTA_DAS_SERIES}/{nome}.parquet", f"{PASTA_DAS_SERIES}/{nome}.json"
+    dtb, presentes = {m["codigo"] for m in municipios}, set(dados.votacao)
+    anos, partes = {}, []
+    # Municípios de origem segundo a nota territorial em catalogo/catalogo.yaml. Sem inferir transferências eleitorais.
+    notas = [{"entre_eleicoes": True, "municipios": ["5106240", "5106307", "5107925", "5108501"],
+              "ressalva": "Os limites municipais mudaram entre as eleições com o desmembramento de Boa Esperança do Norte (MT)."}]
+    for ano in PRESIDENCIAIS:
+        regra = dados.regras["eleicoes"][ano]
+        detalhe = dados.fontes[str(ano)]["detalhe"]
+        sem = {c: motivo for c, motivo in regra["sem_eleicao"].items() if c in presentes}
+        anos[str(ano)] = detalhe | {"data": regra["turnos"][1]["data"], "ultima_totalizacao": dados.totalizacoes[ano],
+                                   "municipios_com_valor": len(presentes) - len(sem), "sem_eleicao": sem, "coletado_em": dados.coletado_em}
+        notas.extend({"anos": [ano], "municipios": [c], "ressalva": motivo} for c, motivo in sem.items())
+        origem = fonte | {"tabela": fonte["tabela"].format(periodo=ano)}
+        partes.append(buscadores.parte_metrica(nome, metrica | {"fonte": origem}, base, {"periodo": str(ano), "url": detalhe["url"]}))
+
+    linhas = []
+    for codigo, por_eleicao in sorted(dados.votacao.items()):
+        for ano in PRESIDENCIAIS:
+            linha = por_eleicao.get((ano, 1, "presidente"))
+            if linha is None and codigo in anos[str(ano)]["sem_eleicao"]:
+                continue
+            valor = linha and linha.get("comparecimento")
+            if type(valor) is not int or valor < 0 or codigo in anos[str(ano)]["sem_eleicao"]:
+                raise site_tse.ErroTse(f"Comparecimento presidencial inválido em {ano} para {codigo}")
+            linhas.append((codigo, ano, valor))
+    destino = saida / arquivo
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    esquema = pa.schema([("codigo", pa.string()), ("ano", pa.int16()), ("comparecimento", pa.int32())])
+    pq.write_table(pa.Table.from_arrays(list(zip(*linhas)), schema=esquema), destino, compression="NONE", use_dictionary=["codigo", "ano"])
+    bruto = destino.read_bytes()
+    edicao = {"arquivo": arquivo, "parquet_bytes": len(bruto), "parquet_sha256": rede.sha256(bruto)}
+    cruzamento = {"id": "tse_" + nome, "base": base["id"], "dimensoes": ["municipio"], "tempo": "ano", "metricas": [nome],
+                  "anos": {"primeiro": PRESIDENCIAIS[0], "coletados": list(PRESIDENCIAIS)}, "eleicoes": True, "notas": notas,
+                  "ficha": caminho, "mantida": situacao == "mantido", **edicao}
+    tabela = dados.fontes["correspondencia"]["tabela"]
+    alterado = max(pipeline_tse.modificado(o["last_modified"]) for o in [tabela, *anos.values()]).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ficha = {"cruzamento": cruzamento["id"], "metrica": nome, **medida, **edicao, "coletado_em": dados.coletado_em,
+             "colunas": {"codigo": "Código IBGE de 7 dígitos", "ano": "Ano da eleição", "comparecimento": medida["rotulo"]},
+             "filtro": {"cargo": "presidente", "turno": 1}, "anos": anos,
+             "fonte": fonte | {"licenca": base["licenca"], "valores_desde": alterado, "correspondencia": tabela},
+             "resumo": {"arquivo": resumo, "sha256": dados.resumo_sha256}, "votacao": {"arquivo": votacao, **meta},
+             "alteracao": "Seleção do comparecimento por município no primeiro turno para presidente em 2022 e 2026, sem somar cargos ou turnos.",
+             "ausentes": sorted(dtb - presentes), "fora_da_dtb": sorted(presentes - dtb),
+             "ressalvas": ressalvas + dados.regras["ressalvas"], "supressao": base["supressao"]}
+    bruto = (json.dumps(ficha, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode()
+    (saida / caminho).write_bytes(bruto)
+    cruzamento.update(ficha_bytes=len(bruto), ficha_sha256=rede.sha256(bruto))
+    return {"bases": {base["id"]: base}, "metricas": {nome: metrica}, "cruzamentos_da_origem": [cruzamento],
+            "fichas": {nome: ficha}, "partes": partes, "distribuicao": _downloads(arquivo, caminho)}
+
+
 def alterado_em(coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None, escolas: dict | None = None,
-                cnes: dict | None = None) -> str:
+                cnes: dict | None = None, tse: dict | None = None) -> str:
     """Data da última mudança dos dados usados pela página de consulta, para o sitemap e o JSON-LD."""
     fontes = coleta["fontes"]
     datas = [buscadores.desde(fontes["dtb"]), buscadores.desde(fontes["estimativa"])]
@@ -334,6 +412,8 @@ def alterado_em(coleta: dict, ficha: dict | None = None, pib: dict | None = None
         datas.extend(buscadores.desde(a) for a in f["anos"].values() if a.keys() & {"valores_desde", "coletado_em"})
     if cnes:
         datas.append(cnes["fichas"][site_cnes.TOTAL]["fonte"]["valores_desde"])
+    if tse:
+        datas.append(tse["fichas"][COMPARECIMENTO]["fonte"]["valores_desde"])
     return max(datas)
 
 
@@ -348,7 +428,7 @@ def _juntar(nomes: list[str]) -> str:
 
 
 def _dados_consulta(catalogo: dict, publicado: dict, coleta: dict, ficha: dict | None, pib: dict | None, ppm: dict | None,
-                    escolas: dict | None, cnes: dict | None, rotulo: str, descricao: str) -> dict:
+                    escolas: dict | None, cnes: dict | None, tse: dict | None, rotulo: str, descricao: str) -> dict:
     fontes, bases, metricas = coleta["fontes"], catalogo["bases"], catalogo["metricas"]
     cruzamento = _serie(publicado)
     metrica_id = cruzamento["metricas"][0] if cruzamento else "populacao_estimada"
@@ -374,33 +454,35 @@ def _dados_consulta(catalogo: dict, publicado: dict, coleta: dict, ficha: dict |
             partes.append(buscadores.parte_metrica(nome, medida, grupo["bases"][c["base"]],
                                                    {"periodo": f"{anos[0]}/{anos[-1]}", "url": url}))
             distribuicao += _downloads(c["arquivo"], c.get("ficha"))
-    for grupo in (escolas, cnes):
+    for grupo in (escolas, cnes, tse):
         if grupo:
             partes += grupo["partes"]
             distribuicao += grupo["distribuicao"]
     return buscadores.dataset(
-        f"{rotulo} por município" + ("" if cnes else " e ano"), descricao, CAMINHO, alterado_em(coleta, ficha, pib, ppm, escolas, cnes), buscadores.BRASIL, partes,
+        f"{rotulo} por município" + ("" if cnes else " e ano"), descricao, CAMINHO, alterado_em(coleta, ficha, pib, ppm, escolas, cnes, tse), buscadores.BRASIL, partes,
         ["consulta", "municípios", "população", *(["PIB"] if pib else []), *(ppm["metricas"] if ppm else []),
-         *(["escolas", "Censo Escolar", "INEP"] if escolas else []), *(["CNES", "saúde"] if cnes else []), "série histórica", "IBGE", "Brasil", "dados públicos"],
+         *(["escolas", "Censo Escolar", "INEP"] if escolas else []), *(["CNES", "saúde"] if cnes else []),
+         *(["TSE", "eleições"] if tse else []), "série histórica", "IBGE", "Brasil", "dados públicos"],
         distribuicao)
 
 
 def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None, pib: dict | None = None, ppm: dict | None = None,
-           escolas: dict | None = None, cnes: dict | None = None) -> str:
+           escolas: dict | None = None, cnes: dict | None = None, tse: dict | None = None) -> str:
     """A população vem antes das séries isoladas: é o título, e a consulta começa por ela."""
     publicado = catalogo_publicado(catalogo)
     cruzamento = _serie(publicado)
     rotulo = publicado["metricas"][cruzamento["metricas"][0]]["rotulo"] if cruzamento else "Consulta"
     nomes = [rotulo]
-    for grupo in (pib, ppm, escolas, cnes):
+    for grupo in (pib, ppm, escolas, cnes, tse):
         if grupo:
             publicado["bases"] |= grupo["bases"]
             publicado["metricas"] |= grupo["metricas"]
             publicado["cruzamentos_da_origem"] += grupo["cruzamentos_da_origem"]
-            if grupo is not escolas and grupo is not cnes:
+            if grupo is pib or grupo is ppm:
                 nomes.extend(m["rotulo"] for m in grupo["metricas"].values())
     do_inep = [m["rotulo"][0].lower() + m["rotulo"][1:] for m in escolas["metricas"].values()] if escolas else []
-    rotulos = _juntar(nomes + do_inep + (["estabelecimentos de saúde ativos"] if cnes else []))
+    rotulos = _juntar(nomes + do_inep + (["estabelecimentos de saúde ativos"] if cnes else [])
+                      + (["comparecimento no 1º turno para presidente"] if tse else []))
     # As escolas são do Inep: a descrição não pode atribuí-las ao IBGE.
     quem = f"{_juntar(nomes)} pelo IBGE" + (f" e {_juntar(do_inep)} pelo Inep" if do_inep else "")
     descricao = (f"{quem}, por município e ano, em gráfico e tabela, com fonte, período, data da coleta "
@@ -408,6 +490,8 @@ def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None, pib: dict | 
     if cnes:
         dia = site_cnes._barras(cnes["fichas"][site_cnes.TOTAL]["posicao_em"])
         descricao += f" Compare também os estabelecimentos de saúde ativos por município em {dia} (Ministério da Saúde, CNES)."
+    if tse:
+        descricao += " Compare o total de eleitores que compareceram no primeiro turno para presidente em 2022 e 2026 (TSE)."
     # O formato da posição deve chegar ao navegador junto da tela que o usa. Se um muda, os dois endereços mudam.
     versao = rede.sha256(b"\0".join((site.WEB / nome).read_bytes() for nome in PAR_DA_CONSULTA))[:16]
     cabeca = "".join(f'\n<script src="../{nome}{"?v=" + versao if nome in PAR_DA_CONSULTA else ""}" defer></script>' for nome in SCRIPTS)
@@ -426,6 +510,6 @@ def pagina(catalogo: dict, coleta: dict, ficha: dict | None = None, pib: dict | 
 </main>
 <p class="sr-only" id="anuncio" aria-live="polite"></p>
 <script type="application/json" id="catalogo">{_json_no_html(publicado)}</script>"""
-    dados = _dados_consulta(catalogo, publicado, coleta, ficha, pib, ppm, escolas, cnes, rotulos, descricao)
+    dados = _dados_consulta(catalogo, publicado, coleta, ficha, pib, ppm, escolas, cnes, tse, rotulos, descricao)
     return site.pagina(f"Consulta · {site.NOME}", descricao, "../", corpo, rodape(coleta),
                        endereco=CAMINHO, dados=dados, cabeca_extra=cabeca)

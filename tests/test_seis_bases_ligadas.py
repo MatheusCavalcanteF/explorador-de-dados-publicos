@@ -31,6 +31,10 @@ from pipeline import (agropecuaria, caged, catalogo, cnes, educacao_no_ar, inpe,
 AS_SEIS = {"inep_educacao": "educacao", "ibge_pib_municipios": "pib", "ibge_agropecuaria": "agropecuaria", "ms_cnes": "cnes",
            "ms_sim_sinasc": "sim_sinasc", "tse_resultados": "tse"}
 SERIE_POR_ANO = "ibge_pop_ano"
+METRICAS = ["populacao_estimada", "pib", "pib_per_capita", "bovinos", "ovinos", "escolas_municipais", "estabelecimentos"]
+FICHAS = {f"dados/consulta/{nome}.json" for nome in ("bovinos_por_ano", "ovinos_por_ano", "escolas_municipais_por_ano", "estabelecimentos")}
+SERIES = FICHAS | {f"dados/consulta/{nome}_por_ano.{ext}" for nome in ("pib", "pib_per_capita") for ext in ("parquet", "json")}
+RECORTE = {f"dados/consulta/comparecimento_presidente.{ext}" for ext in ("parquet", "json")}
 SANTOS = "municipio/3548500/index.html"
 COM_COLETA = {"pib": pib, "agropecuaria": agropecuaria, "cnes": cnes, "tse": tse, "sim_sinasc": sim_sinasc}
 SICONFI_DO_REPOSITORIO = siconfi.CATALOGO
@@ -79,10 +83,12 @@ class Execucoes(Publicar):
     def das_seis(self):
         return {n: d for n, d in self.site.items() if n.split("/")[:2] in [["dados", p] for p in AS_SEIS.values()]}
 
-    def metricas_da_consulta(self):
-        """As métricas da consulta, as séries do PIB e as fichas da PPM, das escolas e do CNES."""
+    def cruzamentos_da_consulta(self):
         embutido = json.loads(re.search(r'id="catalogo">(.*?)</script>', self.site["consulta/index.html"].decode("utf-8"), re.S)[1])
-        return [m for c in embutido["cruzamentos_da_origem"] for m in c["metricas"]], {n: d for n, d in self.site.items() if n.startswith("dados/consulta/")}
+        return embutido["cruzamentos_da_origem"]
+
+    def metricas_da_consulta(self):
+        return [m for c in self.cruzamentos_da_consulta() for m in c["metricas"]], {n: d for n, d in self.site.items() if n.startswith("dados/consulta/")}
 
     def situacoes(self):
         return {base: item["situacao"] for base, item in self.registro.items()}
@@ -141,13 +147,24 @@ def test_primeira_publicacao_e_a_seguinte(publicar):
     for secao in ("educacao", "pib", "agropecuaria", "cnes", "sim-sinasc", "tse"):
         assert html.count(f'<h2 id="{secao}"') == 1, secao
     metricas, series = e.metricas_da_consulta()
-    assert metricas == ["populacao_estimada", "pib", "pib_per_capita", "bovinos", "ovinos", "escolas_municipais", "estabelecimentos"] and len(series) == 8
+    assert metricas == METRICAS + ["comparecimento_presidente"] and set(series) == SERIES | RECORTE
+    assert not e.cruzamentos_da_consulta()[-1]["mantida"] and not RECORTE.intersection(registrados)
     # A seguinte confere no site as duas que têm supressão, e publica tudo de novo.
     antes = e.das_seis()
     e = publicar(coleta=SEMANA_SEGUINTE)
     assert (e.codigo, e.erros) == (0, []) and e.das_seis() == antes and set(e.situacoes().values()) == {"publicada"}
     pedidos = {u.removeprefix(projeto.SITE).split("?")[0] for u, _ in e.site_no_ar.pedidos}
     assert pedidos == {n for n in antes if n.startswith(("dados/educacao/", "dados/sim_sinasc/"))}
+    assert e.metricas_da_consulta() == (metricas, series)
+
+
+def test_primeira_publicacao_sem_eleicoes_preserva_as_demais_consultas(publicar):
+    e = publicar(sem_fonte=["tse"])
+    assert e.codigo == 1 and set(e.reprovadas()) == {tse.BASE}
+    assert e.situacoes() == dict.fromkeys((SERIE_POR_ANO, *AS_SEIS), "publicada") | {tse.BASE: "fora"}
+    metricas, series = e.metricas_da_consulta()
+    assert metricas == METRICAS and set(series) == SERIES
+    assert "comparecimento_presidente" not in e.pagina() and not any(n.startswith("dados/tse/") for n in e.site)
 
 
 def test_primeira_publicacao_com_todas_as_fontes_fora_do_ar_sai_sem_as_seis(publicar, tmp_path):
@@ -174,8 +191,12 @@ def test_fonte_fora_do_ar_depois_de_publicada_mantem_a_versao_no_ar(sem_fonte, p
     # Igual byte a byte ao que estava no ar, com a seção na página.
     assert e.das_seis() == antes and all(f"dados/{nome}/" in "".join(antes) for nome in AS_SEIS.values())
     assert e.pagina().count("<h2 id=") >= 6
-    # A consulta continua com o PIB, a PPM, as escolas e o CNES, publicados de novo ou mantidos.
-    assert e.metricas_da_consulta() == da_consulta and len(da_consulta[1]) == 8
+    # A consulta deriva os mesmos arquivos da versão publicada ou mantida, sem acrescentá-los ao manifesto.
+    assert e.metricas_da_consulta() == da_consulta and set(da_consulta[1]) == SERIES | RECORTE
+    recorte, = [c for c in e.cruzamentos_da_consulta() if c["base"] == tse.BASE]
+    assert recorte["mantida"] is ("tse" in sem_fonte)
+    assert {recorte["ficha"], recorte["arquivo"]} == RECORTE
+    assert not RECORTE.intersection(e.registro[tse.BASE]["arquivos"])
 
 
 def test_versao_no_ar_que_nao_responde_para_o_job_antes_do_site(publicar):

@@ -82,6 +82,8 @@ A ficha `escolas_municipais_por_ano.json`, em `dados/consulta/`, aponta para os 
 
 Também para a próxima publicação, **Estabelecimentos de saúde ativos** permite comparar municípios na data da cópia do CNES. O total inclui estabelecimentos públicos e privados e não indica atendimento pelo SUS. Escolha a opção no campo **Métrica**. O link guarda o dia exato e, quando a posição muda, pede uma escolha antes de abrir a nova. Veja [CNES na consulta](docs/plano/arquitetura.md#cnes-na-consulta).
 
+Na próxima publicação, escolha **Comparecimento no 1º turno para presidente** no campo **Métrica** ou abra a comparação pela seção de eleições do município. O TSE informa quantos eleitores compareceram em 2022 e 2026. O total inclui voto em trânsito e difere de votos válidos e de população residente. Veja [Eleições na consulta](docs/plano/arquitetura.md#eleições-na-consulta).
+
 Em educação, óbitos e nascidos vivos, valor nulo também pode ser contagem oculta por privacidade.
 
 Internações do SUS, emprego formal, saneamento, segurança pública e meio ambiente ainda não vão ao site (`publicacao: {site: false}`), e os arquivos deles só entram nesta lista quando forem ligados. Caminhos, colunas, tipos, política completa e disponibilidade: [Dados abertos e caminhos estáveis](docs/plano/arquitetura.md#dados-abertos-e-caminhos-estáveis).

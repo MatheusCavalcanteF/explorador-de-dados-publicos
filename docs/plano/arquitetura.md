@@ -158,6 +158,21 @@ A página pede `especificacao.js` e `consulta.js` com a mesma versão no endere�
 
 No ensaio local com 5.571 códigos fictícios idênticos na DTB e no CNES, o Parquet de 80.318 bytes foi reutilizado. A ficha ocupou 2.190 bytes, ou 1.044 com gzip. O HTML da consulta passou de 11.700 a 15.714 bytes. Sem o CNES, os dois endereços versionados levam o HTML a 11.738 bytes. Os cinco arquivos JavaScript passaram de 93.923 a 98.347 bytes com `gzip -9n`. A ficha e o Parquet do CNES só são pedidos ao abrir o painel da posição. Enquanto a leitura estiver pendente, a busca e os painéis anuais continuam disponíveis. Se a lista municipal divergir da cobertura do cadastro ou se a UF não corresponder ao prefixo do código, "Tentar de novo" atualiza só a lista e reaproveita o Parquet conferido. No Chrome, uma nova tentativa após falha da ficha, da transferência ou do hash do CNES preservou o painel anual ao lado, sem reler seu Parquet. No teste com falha da ficha ou do Parquet da população, a nova tentativa preservou a tabela do CNES sem pedir seus arquivos novamente.
 
+### Eleições na consulta
+
+O campo **Métrica** e o link na seção de eleições do município abrem a comparação de comparecimento presidencial. Este exemplo seleciona dois municípios e as duas eleições disponíveis.
+
+```
+v=1&p=m:comparecimento_presidente;t:n,3548500,5101837;p:2022,2026;g:barras
+```
+
+O indicador reproduz `comparecimento` de `dados/tse/votacao.parquet`, por código IBGE de sete dígitos e ano, somente para `cargo=presidente` e `turno=1`. A tela conserva os limites do intervalo escolhido e mostra as eleições contidas nele. Se nenhuma estiver disponível, o painel indica os anos possíveis. Há barras, tabela e número para um município e um ano. Os pleitos são eventos separados, sem interpolação. A busca em português não cobre eleições.
+
+- O Tribunal Superior Eleitoral (TSE), Portal de Dados Abertos, publica os resultados sob CC BY sem versão declarada. O recorte mantém a contagem por município da coleta, sem somar cargos nem turnos. Votos em trânsito entram, votos no exterior e eleições suplementares ficam de fora. Comparecimento difere de votos válidos e de população residente. O TSE pode retotalizar os resultados. O link acompanha correções futuras e o CSV identifica a versão consultada.
+- Zero é uma contagem. Boa Esperança do Norte (5101837) não tinha eleição própria em 2022. Ao comparar os dois pleitos, uma nota avisa sobre a mudança de limites nos quatro municípios de origem. A consulta distingue ausência na coleta de ausência de eleição. Códigos fora da divisão territorial atual não são convertidos. Uma chave ausente sem explicação interrompe a leitura.
+- Com o construtor ligado, o build gera `dados/consulta/comparecimento_presidente.parquet` e a ficha `comparecimento_presidente.json` a partir da votação validada, publicada ou mantida. A base isolada continua com cinco arquivos. A opção local não habilita o indicador. A ficha registra as datas das eleições e da coleta, o detalhe da apuração de cada eleição, a tabela de correspondência de códigos, o resumo da coleta e os hashes dos arquivos. O sitemap considera a última alteração das origens usadas, sem incluir votação por partido ou eleições municipais.
+- Os painéis compartilham uma leitura sob demanda. O navegador confere o tamanho e o SHA-256 da ficha e do Parquet contra o catálogo embutido na página antes de usar cada arquivo. A falta de verificação impede a exibição. No ensaio prévio com 81.214 linhas fictícias em 5.571 municípios e dicionários nas três colunas, a votação ocupou 2.713.634 bytes e o recorte de 11.141 linhas, 143.559 bytes. Com gzip, os tamanhos foram 2.197.802 e 79.935 bytes. O leitor da página em Node, com SHA-256, passou de 34,2 para 3,0 ms na mediana de sete leituras após aquecimento, com chaves e valores idênticos. Na implementação final, os dicionários ficam apenas no código e no ano. Em outro ensaio local, com 77.993 linhas fictícias de votação, os 11.141 totais coincidiram um a um e o recorte mediu 126.401 bytes, ou 49.218 com gzip. Ambos os ensaios são simulações.
+
 ### Busca em português
 
 Feita em 24/12/2026, em [`web/pergunta.js`](../../web/pergunta.js), sem dependência nem pedido de rede além da lista de municípios e da ficha que a página de consulta já lê. O campo fica na placa, acima dos que ela preenche, no início e com painéis abertos.
@@ -196,6 +211,8 @@ Os arquivos que o site lê são públicos e podem ser usados fora dele. Estes ca
 | `dados/consulta/ovinos_por_ano.json` | Ficha do efetivo ovino, com o caminho do Parquet, os sinais e a cobertura da PPM por ano | (não é tabela) |
 | `dados/consulta/escolas_municipais_por_ano.json` | Ficha das escolas da rede municipal, com o caminho do `censo_mun_rede.parquet` de cada ano e a cobertura | (não é tabela) |
 | `dados/consulta/estabelecimentos.json` | Ficha do total de estabelecimentos de saúde ativos na posição do dia da cópia do CNES | (não é tabela) |
+| `dados/consulta/comparecimento_presidente.parquet` | Eleitores que compareceram no 1º turno para presidente em 2022 e 2026 | Município e eleição |
+| `dados/consulta/comparecimento_presidente.json` | Ficha do recorte presidencial, com cobertura, origem e identificação dos arquivos | (não é tabela) |
 | `dados/agropecuaria/agropecuaria.json` | Ficha das lavouras (PAM) e dos rebanhos (PPM), do IBGE | (não é tabela) |
 | `dados/agropecuaria/pam/PRODUTO.parquet` | Área, quantidade e valor da produção, um arquivo por lavoura, de 2013 em diante | Município e ano |
 | `dados/agropecuaria/ppm/REBANHO.parquet` | Efetivo, um arquivo por rebanho, de 2013 em diante | Município e ano |
@@ -392,6 +409,18 @@ O navegador confere a edição, a origem, o ano-base e as contagens por territó
 | `ano` | int16 | Ano do nascimento. Só anos que o DATASUS dá como definitivos |
 | `nascidos_vivos` | int32 | Nascidos vivos de mães residentes. Nula é contagem oculta |
 
+**`comparecimento_presidente.parquet`**
+
+| Coluna | Tipo | O que é |
+|---|---|---|
+| `codigo` | string | Código do município no IBGE, com 7 dígitos |
+| `ano` | int16 | Ano da eleição presidencial, 2022 ou 2026 |
+| `comparecimento` | int32 | Eleitores que compareceram no primeiro turno. O zero é explícito. Não há linha onde não houve eleição |
+
+**`comparecimento_presidente.json`** inclui `cruzamento`, `metrica`, `rotulo`, `unidade`, `arquivo`, `parquet_bytes`, `parquet_sha256`, `coletado_em`, `colunas`, `filtro`, `anos`, `fonte`, `resumo`, `votacao`, `alteracao`, `ausentes`, `fora_da_dtb`, `ressalvas` e `supressao`.
+
+Em `anos`, cada eleição identifica o arquivo de detalhe da apuração e os códigos sem eleição em `sem_eleicao`. Já `ausentes` lista os municípios da DTB atual que faltam na coleta inteira, e `fora_da_dtb` identifica códigos do TSE que saíram da divisão atual. A [comparação de eleições](#eleições-na-consulta) usa a votação publicada ou mantida. Sem ela, o recorte e a ficha ficam indisponíveis.
+
 **`votacao.parquet`**
 
 | Coluna | Tipo | O que é |
@@ -530,7 +559,7 @@ O navegador confere a edição, a origem, o ano-base e as contagens por territó
 - **Uma tabela do Censo Escolar pode faltar num ano**, se não passar no critério de publicação. O motivo fica em `educacao.json`.
 - **A ordem das linhas e a compressão.** Hoje o arquivo não é comprimido por dentro, e o host manda em gzip.
 
-**Disponibilidade.** Os arquivos são refeitos toda semana, menos os das finanças municipais, que vêm de uma [coleta mensal](ci-e-historico.md#release-mensal-do-siconfi). A série por ano e as sete bases são [isoladas](ci-e-historico.md#falha-isolada-por-base): se a fonte de uma falhar, ficam os arquivos anteriores dela; se eles também não puderem ser conferidos, ela sai do site, e os caminhos dela respondem 404 até uma publicação seguinte. Os arquivos de `dados/consulta/` acompanham a publicação de suas bases, como PIB, agropecuária, educação e CNES. O SHA-256 de cada arquivo está em [`manifesto/publicado.json`](../../manifesto/publicado.json), e o das séries de `dados/consulta/`, na ficha de cada uma. O host aceita pedidos de outros sites (`Access-Control-Allow-Origin: *`) e guarda cópia por 10 minutos, conferido em 24/12/2026.
+**Disponibilidade.** Os arquivos são refeitos toda semana, menos os das finanças municipais, que vêm de uma [coleta mensal](ci-e-historico.md#release-mensal-do-siconfi). A série por ano e as sete bases são [isoladas](ci-e-historico.md#falha-isolada-por-base): se a fonte de uma falhar, ficam os arquivos anteriores dela; se eles também não puderem ser conferidos, ela sai do site, e os caminhos dela respondem 404 até uma publicação seguinte. Os arquivos de `dados/consulta/` acompanham a publicação de suas bases, como PIB, agropecuária, educação, CNES e eleições. O SHA-256 de cada arquivo está em [`manifesto/publicado.json`](../../manifesto/publicado.json), e o das séries de `dados/consulta/`, na ficha de cada uma. O host aceita pedidos de outros sites (`Access-Control-Allow-Origin: *`) e guarda cópia por 10 minutos, conferido em 24/12/2026.
 
 **Só entra nesta lista o que o catálogo manda publicar.** SIH, emprego formal, saneamento, segurança pública e meio ambiente estão com `publicacao: {site: false}`: os caminhos previstos para eles não existem no site e não são contrato. Cada um entra aqui quando for ligado, com as colunas dele. `dados/municipios.json` alimenta a busca do site e pode mudar. Um teste ([`tests/test_dados_abertos.py`](../../tests/test_dados_abertos.py)) compara estas tabelas com os arquivos que o build grava.
 
